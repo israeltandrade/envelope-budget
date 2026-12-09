@@ -4,12 +4,15 @@ import type {
   BalanceSource,
   FinancialTransaction,
 } from '../domain/balance-source'
+import type { ExpenseEnvelope, IncomeCategory } from '../domain/plan'
 
 export const DEFAULT_DATABASE_NAME = 'envelope-budget'
 
 export class EnvelopeBudgetDatabase extends Dexie {
   balanceSources!: Table<BalanceSource, string>
   transactions!: Table<FinancialTransaction, string>
+  incomeCategories!: Table<IncomeCategory, string>
+  expenseEnvelopes!: Table<ExpenseEnvelope, string>
 
   constructor(name = DEFAULT_DATABASE_NAME) {
     super(name)
@@ -18,6 +21,11 @@ export class EnvelopeBudgetDatabase extends Dexie {
       balanceSources: 'id, &name, isArchived',
       transactions:
         'id, sourceId, destinationSourceId, type, date, incomeCategoryId, envelopeId',
+    })
+
+    this.version(2).stores({
+      incomeCategories: 'id, &name, isArchived',
+      expenseEnvelopes: 'id, &name, isArchived',
     })
   }
 }

@@ -7,13 +7,19 @@ Aplicativo web **local-first** de finanças pessoais por envelopes, em portuguê
 Walking skeleton do app com o primeiro fluxo vertical:
 
 - **Fontes de Saldo**: criar, listar, editar na própria linha e arquivar.
+- **Envelopes & Orçamento**: criar, listar, editar na própria linha e arquivar
+  **Envelopes** e **Categorias de Receita**, com **Valor Previsto** (≥ 0) e
+  nome único por tipo.
+- **Balanço Planejado** = total de entradas previsto − total de envelopes
+  previsto, com somas e participação (%) recalculadas a cada edição.
 - **Arquivadas**: seção separada, com ação de desarquivar e histórico preservado.
 - Nome único, **Saldo Inicial** e **Saldo Mínimo** (valores ≥ 0).
 - **Saldo atual** calculado como Saldo Inicial + movimentação líquida.
 - **Distância ao Saldo Mínimo** em verde (folga) ou vermelho (abaixo do piso).
 - Arquivamento lógico: não existe exclusão física de registros.
 
-Envelopes, Categorias de Receita, Movimentações, Dashboard, Extrato e backup entram nas próximas fatias, cobertas pelas issues do repositório.
+Movimentações (que preencherão Realizado e Gasto), Dashboard, Extrato e backup
+entram nas próximas fatias, cobertas pelas issues do repositório.
 
 ## Como rodar
 

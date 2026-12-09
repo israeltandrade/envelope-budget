@@ -3,14 +3,17 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BalanceSourcesService } from '../application/balance-sources-service'
+import { PlanService } from '../application/plan-service'
 import {
   InMemoryBalanceSourceRepository,
+  InMemoryPlannedItemRepository,
   InMemoryTransactionRepository,
 } from '../test/in-memory-repositories'
 import { App } from './App'
 
 describe('App smoke (Fontes de Saldo)', () => {
   let service: BalanceSourcesService
+  let planService: PlanService
 
   beforeEach(() => {
     let nextId = 0
@@ -24,11 +27,21 @@ describe('App smoke (Fontes de Saldo)', () => {
         },
       },
     )
+    planService = new PlanService(
+      new InMemoryPlannedItemRepository(),
+      new InMemoryPlannedItemRepository(),
+      {
+        generateId: () => {
+          nextId += 1
+          return `plan-${nextId}`
+        },
+      },
+    )
   })
 
   it('creates, lists, edits, archives and unarchives a Balance Source', async () => {
     const user = userEvent.setup()
-    render(<App service={service} />)
+    render(<App service={service} planService={planService} />)
 
     expect(
       screen.getByRole('heading', { name: 'Fontes de Saldo' }),
@@ -112,7 +125,7 @@ describe('App smoke (Fontes de Saldo)', () => {
 
   it('formats amounts on blur and adjusts excess decimals immediately', async () => {
     const user = userEvent.setup()
-    render(<App service={service} />)
+    render(<App service={service} planService={planService} />)
 
     const initial = screen.getByLabelText('Saldo Inicial')
     await user.click(initial)
@@ -135,7 +148,7 @@ describe('App smoke (Fontes de Saldo)', () => {
 
   it('cleans stray characters and separators on blur', async () => {
     const user = userEvent.setup()
-    render(<App service={service} />)
+    render(<App service={service} planService={planService} />)
 
     const initial = screen.getByLabelText('Saldo Inicial')
     await user.clear(initial)
@@ -149,7 +162,7 @@ describe('App smoke (Fontes de Saldo)', () => {
 
   it('dismisses the adjustment warning after a few seconds', async () => {
     const user = userEvent.setup()
-    render(<App service={service} />)
+    render(<App service={service} planService={planService} />)
 
     const minimum = screen.getByLabelText('Saldo Mínimo')
     await user.clear(minimum)
@@ -174,7 +187,7 @@ describe('App smoke (Fontes de Saldo)', () => {
       initialBalance: 0,
       minimumBalance: 0,
     })
-    render(<App service={service} />)
+    render(<App service={service} planService={planService} />)
 
     await screen.findByText('Carteira')
 
@@ -184,5 +197,22 @@ describe('App smoke (Fontes de Saldo)', () => {
     expect(
       await screen.findByText('Já existe uma Fonte de Saldo com esse nome.'),
     ).toBeInTheDocument()
+  })
+
+  it('opens the Envelopes & Orçamento screen', async () => {
+    const user = userEvent.setup()
+    render(<App service={service} planService={planService} />)
+
+    await user.click(
+      screen.getByRole('button', { name: 'Envelopes & Orçamento' }),
+    )
+
+    expect(
+      await screen.findByRole('heading', {
+        level: 2,
+        name: 'Envelopes & Orçamento',
+      }),
+    ).toBeInTheDocument()
+    expect(await screen.findByText(/Período:/)).toBeInTheDocument()
   })
 })

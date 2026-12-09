@@ -1,0 +1,379 @@
+import { useEffect, useState } from 'react'
+
+import type {
+  PlanService,
+  PlannedAmountInput,
+} from '../application/plan-service'
+import type { BudgetPlanSummary } from '../core/plan'
+import { formatBRL } from '../domain/money'
+import { formatPeriodLabel } from '../domain/period'
+import type { PlannedItem } from '../domain/plan'
+import { PlanItemForm } from './PlanItemForm'
+import { PlanItemsTable } from './PlanItemsTable'
+
+interface PlanPageProps {
+  service: PlanService
+}
+
+type EditingItem = {
+  kind: 'income' | 'envelope'
+  id: string
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error
+    ? error.message
+    : 'Não foi possível concluir a operação.'
+}
+
+function balanceClass(balance: number): string {
+  return balance < 0 ? 'text-rose-600' : 'text-emerald-600'
+}
+
+export function PlanPage({ service }: PlanPageProps) {
+  const [summary, setSummary] = useState<BudgetPlanSummary | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
+  const [editing, setEditing] = useState<EditingItem | null>(null)
+  const [refreshToken, setRefreshToken] = useState(0)
+
+  useEffect(() => {
+    let cancelled = false
+    setIsLoading(true)
+
+    service
+      .getPlan()
+      .then((plan) => {
+        if (!cancelled) {
+          setSummary(plan)
+          setLoadError(null)
+        }
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setLoadError(errorMessage(error))
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoading(false)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [service, refreshToken])
+
+  function refresh() {
+    setRefreshToken((token) => token + 1)
+  }
+
+  async function handleCreateIncome(input: PlannedAmountInput) {
+    await service.createIncomeCategory(input)
+    setActionError(null)
+    refresh()
+  }
+
+  async function handleCreateEnvelope(input: PlannedAmountInput) {
+    await service.createEnvelope(input)
+    setActionError(null)
+    refresh()
+  }
+
+  async function handleSaveIncome(id: string, input: PlannedAmountInput) {
+    await service.updateIncomeCategory(id, input)
+    setEditing(null)
+    setActionError(null)
+    refresh()
+  }
+
+  async function handleSaveEnvelope(id: string, input: PlannedAmountInput) {
+    await service.updateEnvelope(id, input)
+    setEditing(null)
+    setActionError(null)
+    refresh()
+  }
+
+  async function handleArchive(
+    kind: EditingItem['kind'],
+    item: PlannedItem,
+  ) {
+    const confirmed = window.confirm(
+      `Arquivar "${item.name}"? O item sai do plano do período, mas o histórico é preservado.`,
+    )
+    if (!confirmed) {
+      return
+    }
+
+    try {
+      if (kind === 'income') {
+        await service.archiveIncomeCategory(item.id)
+      } else {
+        await service.archiveEnvelope(item.id)
+      }
+      setActionError(null)
+      if (editing?.id === item.id) {
+        setEditing(null)
+      }
+      refresh()
+    } catch (error) {
+      setActionError(errorMessage(error))
+    }
+  }
+
+  async function handleUnarchive(
+    kind: EditingItem['kind'],
+    item: PlannedItem,
+  ) {
+    try {
+      if (kind === 'income') {
+        await service.unarchiveIncomeCategory(item.id)
+      } else {
+        await service.unarchiveEnvelope(item.id)
+      }
+      setActionError(null)
+      refresh()
+    } catch (error) {
+      setActionError(errorMessage(error))
+    }
+  }
+
+  const activeIncome =
+    summary?.incomeCategories.filter(({ item }) => !item.isArchived) ?? []
+  const archivedIncome =
+    summary?.incomeCategories.filter(({ item }) => item.isArchived) ?? []
+  const activeEnvelopes =
+    summary?.envelopes.filter(({ item }) => !item.isArchived) ?? []
+  const archivedEnvelopes =
+    summary?.envelopes.filter(({ item }) => item.isArchived) ?? []
+  const archivedTotal = archivedIncome.length + archivedEnvelopes.length
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+          Envelopes & Orçamento
+        </h2>
+        <p className="text-sm text-slate-500">
+          Plano do período{' '}
+          {summary === null
+            ? 'corrente'
+            : formatPeriodLabel(summary.period)}
+          . O Valor Previsto é um teto planejado, não dinheiro custodiado.
+        </p>
+      </div>
+
+      {isLoading && summary === null ? (
+        <p className="rounded-2xl border border-slate-200 bg-white px-5 py-8 text-sm text-slate-500">
+          Carregando…
+        </p>
+      ) : loadError !== null ? (
+        <p
+          role="alert"
+          className="rounded-2xl border border-slate-200 bg-white px-5 py-8 text-sm text-rose-700"
+        >
+          {loadError}
+        </p>
+      ) : summary !== null ? (
+        <section
+          aria-labelledby="plan-summary-title"
+          className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+        >
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h3
+                id="plan-summary-title"
+                className="text-lg font-semibold text-slate-900"
+              >
+                Resumo do plano
+              </h3>
+              <p className="text-sm text-slate-500">
+                Período: {formatPeriodLabel(summary.period)}
+              </p>
+            </div>
+          </div>
+
+          <dl className="grid gap-4 sm:grid-cols-3">
+            <div className="rounded-xl bg-slate-50 p-4">
+              <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Entradas previstas
+              </dt>
+              <dd className="mt-1 text-2xl font-bold tabular-nums text-slate-900">
+                {formatBRL(summary.totalPlannedIncome)}
+              </dd>
+            </div>
+            <div className="rounded-xl bg-slate-50 p-4">
+              <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Envelopes previstos
+              </dt>
+              <dd className="mt-1 text-2xl font-bold tabular-nums text-slate-900">
+                {formatBRL(summary.totalPlannedEnvelopes)}
+              </dd>
+            </div>
+            <div className="rounded-xl bg-slate-50 p-4">
+              <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Balanço Planejado
+              </dt>
+              <dd
+                className={`mt-1 text-2xl font-bold tabular-nums ${balanceClass(summary.plannedBalance)}`}
+              >
+                {formatBRL(summary.plannedBalance)}
+              </dd>
+              <p className="mt-1 text-xs text-slate-500">
+                {summary.plannedBalance < 0
+                  ? 'Envelopes previstos acima das entradas previstas.'
+                  : 'Capacidade planejada de poupança.'}
+              </p>
+            </div>
+          </dl>
+        </section>
+      ) : null}
+
+      {actionError !== null && (
+        <p
+          role="alert"
+          className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700"
+        >
+          {actionError}
+        </p>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <PlanItemForm
+          idPrefix="income-category"
+          title="Nova Categoria de Receita"
+          description="Origem prevista de recursos do período."
+          submitLabel="Adicionar Categoria"
+          onSubmit={handleCreateIncome}
+        />
+        <PlanItemForm
+          idPrefix="envelope"
+          title="Novo Envelope"
+          description="Teto de gasto planejado para o período."
+          submitLabel="Adicionar Envelope"
+          onSubmit={handleCreateEnvelope}
+        />
+      </div>
+
+      <section
+        aria-labelledby="income-list-title"
+        className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+      >
+        <div className="border-b border-slate-200 px-5 py-4">
+          <h3
+            id="income-list-title"
+            className="text-lg font-semibold text-slate-900"
+          >
+            Categorias de Receita
+          </h3>
+          <p className="text-sm text-slate-500">
+            Somas e participação sobre o total de entradas previstas.
+          </p>
+        </div>
+
+        <PlanItemsTable
+          lines={activeIncome}
+          mode="active"
+          realizedLabel="Realizado"
+          emptyMessage="Nenhuma Categoria de Receita ativa. Adicione a primeira acima."
+          editingId={editing?.kind === 'income' ? editing.id : null}
+          onEdit={(item) => setEditing({ kind: 'income', id: item.id })}
+          onSave={handleSaveIncome}
+          onCancelEdit={() => setEditing(null)}
+          onArchive={(item) => void handleArchive('income', item)}
+        />
+      </section>
+
+      <section
+        aria-labelledby="envelope-list-title"
+        className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+      >
+        <div className="border-b border-slate-200 px-5 py-4">
+          <h3
+            id="envelope-list-title"
+            className="text-lg font-semibold text-slate-900"
+          >
+            Envelopes
+          </h3>
+          <p className="text-sm text-slate-500">
+            Somas e participação sobre o total de envelopes previstos.
+          </p>
+        </div>
+
+        <PlanItemsTable
+          lines={activeEnvelopes}
+          mode="active"
+          realizedLabel="Gasto"
+          emptyMessage="Nenhum Envelope ativo. Adicione o primeiro acima."
+          editingId={editing?.kind === 'envelope' ? editing.id : null}
+          onEdit={(item) => setEditing({ kind: 'envelope', id: item.id })}
+          onSave={handleSaveEnvelope}
+          onCancelEdit={() => setEditing(null)}
+          onArchive={(item) => void handleArchive('envelope', item)}
+        />
+      </section>
+
+      {archivedTotal > 0 && (
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <details className="group">
+            <summary className="cursor-pointer list-none px-5 py-4 transition hover:bg-slate-50">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-lg font-semibold text-slate-900">
+                    Itens arquivados ({archivedTotal})
+                  </h3>
+                  <p className="text-sm text-slate-500">
+                    Fora do plano do período, com histórico preservado.
+                    Desarquive para voltar a usá-los.
+                  </p>
+                </div>
+                <span className="text-xs font-medium text-slate-500">
+                  <span className="group-open:hidden">Mostrar</span>
+                  <span className="hidden group-open:inline">Ocultar</span>
+                </span>
+              </div>
+            </summary>
+
+            <div className="space-y-6 border-t border-slate-200 p-5">
+              {archivedIncome.length > 0 && (
+                <div>
+                  <h4 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
+                    Categorias de Receita
+                  </h4>
+                  <PlanItemsTable
+                    lines={archivedIncome}
+                    mode="archived"
+                    realizedLabel="Realizado"
+                    emptyMessage=""
+                    archivedLabel="Arquivada"
+                    onUnarchive={(item) => void handleUnarchive('income', item)}
+                  />
+                </div>
+              )}
+
+              {archivedEnvelopes.length > 0 && (
+                <div>
+                  <h4 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
+                    Envelopes
+                  </h4>
+                  <PlanItemsTable
+                    lines={archivedEnvelopes}
+                    mode="archived"
+                    realizedLabel="Gasto"
+                    emptyMessage=""
+                    archivedLabel="Arquivado"
+                    onUnarchive={(item) =>
+                      void handleUnarchive('envelope', item)
+                    }
+                  />
+                </div>
+              )}
+            </div>
+          </details>
+        </section>
+      )}
+    </div>
+  )
+}

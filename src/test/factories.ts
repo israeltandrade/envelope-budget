@@ -2,6 +2,7 @@ import type {
   BalanceSource,
   FinancialTransaction,
 } from '../domain/balance-source'
+import type { ExpenseEnvelope, IncomeCategory } from '../domain/plan'
 
 let sequence = 0
 
@@ -30,6 +31,32 @@ export function makeTransaction(
     type: 'INCOME',
     amount: 10_000,
     sourceId: 'source-1',
+    ...overrides,
+  }
+}
+
+export function makeIncomeCategory(
+  overrides: Partial<IncomeCategory> = {},
+): IncomeCategory {
+  sequence += 1
+  return {
+    id: `income-${sequence}`,
+    name: `Categoria ${sequence}`,
+    plannedAmount: 100_000,
+    isArchived: false,
+    ...overrides,
+  }
+}
+
+export function makeEnvelope(
+  overrides: Partial<ExpenseEnvelope> = {},
+): ExpenseEnvelope {
+  sequence += 1
+  return {
+    id: `envelope-${sequence}`,
+    name: `Envelope ${sequence}`,
+    plannedAmount: 50_000,
+    isArchived: false,
     ...overrides,
   }
 }

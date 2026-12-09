@@ -6,8 +6,8 @@ export class ValidationError extends Error {
 }
 
 export class DuplicateNameError extends ValidationError {
-  constructor() {
-    super('Já existe uma Fonte de Saldo com esse nome.')
+  constructor(message = 'Já existe uma Fonte de Saldo com esse nome.') {
+    super(message)
     this.name = 'DuplicateNameError'
   }
 }

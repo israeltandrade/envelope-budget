@@ -1,0 +1,26 @@
+const monthFormatter = new Intl.DateTimeFormat('pt-BR', {
+  month: 'long',
+  year: 'numeric',
+})
+
+/**
+ * The current Período is a calendar month. ADR-0005 keeps the MVP to a
+ * single current-period snapshot while isolating the seam for later
+ * month navigation.
+ */
+export function currentPeriod(date: Date = new Date()): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  return `${date.getFullYear()}-${month}`
+}
+
+/** Renders a `YYYY-MM` period as a pt-BR label, e.g. "dezembro de 2026". */
+export function formatPeriodLabel(period: string): string {
+  const match = /^(\d{4})-(\d{2})$/.exec(period)
+  if (match === null) {
+    return period
+  }
+
+  const year = Number(match[1])
+  const month = Number(match[2]) - 1
+  return monthFormatter.format(new Date(year, month, 1))
+}

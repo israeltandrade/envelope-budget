@@ -1,7 +1,9 @@
 import { useState } from 'react'
 
 import type { BalanceSourcesService } from '../application/balance-sources-service'
+import type { PlanService } from '../application/plan-service'
 import { BalanceSourcesPage } from './BalanceSourcesPage'
+import { PlanPage } from './PlanPage'
 
 type TabId = 'sources' | 'envelopes' | 'dashboard'
 
@@ -18,6 +20,7 @@ const TABS: readonly Tab[] = [
 
 interface AppProps {
   service: BalanceSourcesService
+  planService: PlanService
 }
 
 function Placeholder({ title }: { title: string }) {
@@ -31,7 +34,7 @@ function Placeholder({ title }: { title: string }) {
   )
 }
 
-export function App({ service }: AppProps) {
+export function App({ service, planService }: AppProps) {
   const [activeTab, setActiveTab] = useState<TabId>('sources')
 
   return (
@@ -75,9 +78,7 @@ export function App({ service }: AppProps) {
 
       <main className="mx-auto max-w-6xl px-4 py-8">
         {activeTab === 'sources' && <BalanceSourcesPage service={service} />}
-        {activeTab === 'envelopes' && (
-          <Placeholder title="Envelopes & Orçamento" />
-        )}
+        {activeTab === 'envelopes' && <PlanPage service={planService} />}
         {activeTab === 'dashboard' && <Placeholder title="Dashboard" />}
       </main>
     </div>

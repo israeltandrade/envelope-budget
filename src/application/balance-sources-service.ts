@@ -4,15 +4,12 @@ import {
 } from '../core/balance'
 import type { BalanceSource } from '../domain/balance-source'
 import type { Cents } from '../domain/money'
-import {
-  DuplicateNameError,
-  NotFoundError,
-  ValidationError,
-} from './errors'
+import { DuplicateNameError, NotFoundError, ValidationError } from './errors'
 import type {
   BalanceSourceRepository,
   TransactionRepository,
 } from './ports'
+import { normalizeName, sameName, validateCents } from './validation'
 
 export interface BalanceSourceInput {
   name: string
@@ -32,37 +29,22 @@ function defaultGenerateId(): string {
   return globalThis.crypto?.randomUUID?.() ?? `id-${Date.now()}-${Math.random()}`
 }
 
-function normalizeName(name: string): string {
-  return name.trim()
-}
-
-function validateAmount(value: Cents, label: string): void {
-  if (!Number.isSafeInteger(value)) {
-    throw new ValidationError(`${label} deve ser um valor inteiro em centavos.`)
-  }
-  if (value < 0) {
-    throw new ValidationError(`${label} não pode ser negativo.`)
-  }
-}
-
-function validateInput(input: BalanceSourceInput): BalanceSourceInput {
+function normalizeAndValidateInput(
+  input: BalanceSourceInput,
+): BalanceSourceInput {
   const name = normalizeName(input.name)
   if (name === '') {
     throw new ValidationError('Nome é obrigatório.')
   }
 
-  validateAmount(input.initialBalance, 'Saldo Inicial')
-  validateAmount(input.minimumBalance, 'Saldo Mínimo')
+  validateCents(input.initialBalance, 'Saldo Inicial')
+  validateCents(input.minimumBalance, 'Saldo Mínimo')
 
   return {
     name,
     initialBalance: input.initialBalance,
     minimumBalance: input.minimumBalance,
   }
-}
-
-function sameName(a: string, b: string): boolean {
-  return a.localeCompare(b, 'pt-BR', { sensitivity: 'accent' }) === 0
 }
 
 /**
@@ -99,7 +81,7 @@ export class BalanceSourcesService {
   }
 
   async create(input: BalanceSourceInput): Promise<BalanceSource> {
-    const valid = validateInput(input)
+    const valid = normalizeAndValidateInput(input)
 
     const existing = await this.sources.listAll()
     if (existing.some((source) => sameName(source.name, valid.name))) {
@@ -119,7 +101,7 @@ export class BalanceSourcesService {
   }
 
   async update(id: string, input: BalanceSourceInput): Promise<BalanceSource> {
-    const valid = validateInput(input)
+    const valid = normalizeAndValidateInput(input)
     const current = await this.sources.findById(id)
     if (current === undefined) {
       throw new NotFoundError()

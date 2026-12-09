@@ -3,10 +3,18 @@ import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import type { BalanceSource } from '../domain/balance-source'
-import { makeSource, makeTransaction } from '../test/factories'
+import type { IncomeCategory } from '../domain/plan'
+import {
+  makeEnvelope,
+  makeIncomeCategory,
+  makeSource,
+  makeTransaction,
+} from '../test/factories'
 import { EnvelopeBudgetDatabase } from './database'
 import {
   DexieBalanceSourceRepository,
+  DexieExpenseEnvelopeRepository,
+  DexieIncomeCategoryRepository,
   DexieTransactionRepository,
 } from './dexie-repositories'
 
@@ -76,5 +84,95 @@ describe('Dexie adapters (Seam C)', () => {
     await database.transactions.add(transaction)
 
     await expect(transactions.listAll()).resolves.toEqual([transaction])
+  })
+})
+
+describe('Dexie planned item adapters (Seam C)', () => {
+  let databaseName: string
+  let database: EnvelopeBudgetDatabase
+  let incomeCategories: DexieIncomeCategoryRepository
+  let envelopes: DexieExpenseEnvelopeRepository
+
+  beforeEach(() => {
+    databaseCounter += 1
+    databaseName = `envelope-budget-plan-test-${databaseCounter}`
+    database = new EnvelopeBudgetDatabase(databaseName)
+    incomeCategories = new DexieIncomeCategoryRepository(database)
+    envelopes = new DexieExpenseEnvelopeRepository(database)
+  })
+
+  afterEach(async () => {
+    await database.delete()
+  })
+
+  it('adds, reads and lists Income Categories', async () => {
+    const category = makeIncomeCategory({ name: 'Salário' })
+
+    await incomeCategories.add(category)
+
+    await expect(incomeCategories.findById(category.id)).resolves.toEqual(
+      category,
+    )
+    await expect(incomeCategories.listAll()).resolves.toEqual([category])
+  })
+
+  it('adds, reads and lists Envelopes', async () => {
+    const envelope = makeEnvelope({ name: 'Mercado' })
+
+    await envelopes.add(envelope)
+
+    await expect(envelopes.findById(envelope.id)).resolves.toEqual(envelope)
+    await expect(envelopes.listAll()).resolves.toEqual([envelope])
+  })
+
+  it('saves planned amount changes and archiving', async () => {
+    const category = makeIncomeCategory({ name: 'Salário' })
+    await incomeCategories.add(category)
+
+    const updated: IncomeCategory = {
+      ...category,
+      plannedAmount: 900_000,
+      isArchived: true,
+    }
+    await incomeCategories.save(updated)
+
+    await expect(incomeCategories.findById(category.id)).resolves.toEqual(
+      updated,
+    )
+  })
+
+  it('persists planned items across database connections', async () => {
+    const category = makeIncomeCategory({ name: 'Vendas' })
+    const envelope = makeEnvelope({ name: 'Transporte' })
+    await incomeCategories.add(category)
+    await envelopes.add(envelope)
+    database.close()
+
+    const reopenedDatabase = new EnvelopeBudgetDatabase(databaseName)
+    const reopenedIncome = new DexieIncomeCategoryRepository(reopenedDatabase)
+    const reopenedEnvelopes = new DexieExpenseEnvelopeRepository(
+      reopenedDatabase,
+    )
+
+    await expect(reopenedIncome.listAll()).resolves.toEqual([category])
+    await expect(reopenedEnvelopes.listAll()).resolves.toEqual([envelope])
+
+    await reopenedDatabase.delete()
+  })
+
+  it('rejects duplicate exact names per planned item kind', async () => {
+    await incomeCategories.add(
+      makeIncomeCategory({ id: 'income-one', name: 'Vendas' }),
+    )
+    await envelopes.add(makeEnvelope({ id: 'envelope-one', name: 'Mercado' }))
+
+    await expect(
+      incomeCategories.add(
+        makeIncomeCategory({ id: 'income-two', name: 'Vendas' }),
+      ),
+    ).rejects.toThrow()
+    await expect(
+      envelopes.add(makeEnvelope({ id: 'envelope-two', name: 'Mercado' })),
+    ).rejects.toThrow()
   })
 })

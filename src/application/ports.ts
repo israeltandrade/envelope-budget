@@ -2,6 +2,11 @@ import type {
   BalanceSource,
   FinancialTransaction,
 } from '../domain/balance-source'
+import type {
+  ExpenseEnvelope,
+  IncomeCategory,
+  PlannedItem,
+} from '../domain/plan'
 
 /**
  * Repository port. There is deliberately no delete operation:
@@ -18,3 +23,14 @@ export interface BalanceSourceRepository {
 export interface TransactionRepository {
   listAll(): Promise<FinancialTransaction[]>
 }
+
+/** Repository port shared by planned items (income and envelopes). */
+export interface PlannedItemRepository<T extends PlannedItem> {
+  add(item: T): Promise<void>
+  save(item: T): Promise<void>
+  findById(id: string): Promise<T | undefined>
+  listAll(): Promise<T[]>
+}
+
+export type IncomeCategoryRepository = PlannedItemRepository<IncomeCategory>
+export type ExpenseEnvelopeRepository = PlannedItemRepository<ExpenseEnvelope>

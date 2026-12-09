@@ -113,6 +113,20 @@ describe('App smoke (Fontes de Saldo)', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  it('cleans stray characters and separators on blur', async () => {
+    const user = userEvent.setup()
+    render(<App service={service} />)
+
+    const initial = screen.getByLabelText('Saldo Inicial')
+    await user.clear(initial)
+    await user.keyboard(',1500,00')
+    await user.tab()
+
+    expect(initial).toHaveValue('1.500,00')
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('dismisses the adjustment warning after a few seconds', async () => {
     const user = userEvent.setup()
     render(<App service={service} />)

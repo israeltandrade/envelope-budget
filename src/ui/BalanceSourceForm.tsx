@@ -4,8 +4,8 @@ import type { BalanceSourceInput } from '../application/balance-sources-service'
 import type { BalanceSource } from '../domain/balance-source'
 import {
   formatCentsForInput,
+  normalizeAmountInput,
   parseAmountToCents,
-  truncateExtraAmountDecimals,
 } from '../domain/money'
 
 interface BalanceSourceFormProps {
@@ -62,10 +62,9 @@ export function BalanceSourceForm({
       return
     }
 
-    const normalized = truncateExtraAmountDecimals(raw)
-    const cents = parseAmountToCents(normalized.text)
+    const normalized = normalizeAmountInput(raw)
 
-    if (cents === null) {
+    if (normalized.cents === null) {
       setWarning(null)
       setError(
         'Valor inválido. Use apenas números, com no máximo 2 casas decimais (ex.: 1.234,56).',
@@ -73,7 +72,7 @@ export function BalanceSourceForm({
       return
     }
 
-    setValue(formatCentsForInput(cents))
+    setValue(formatCentsForInput(normalized.cents))
     setError(null)
     setWarning(
       normalized.truncated

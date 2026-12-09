@@ -63,6 +63,48 @@ export interface AmountTextNormalization {
   truncated: boolean
 }
 
+function cleanAmountText(raw: string): string {
+  let text = raw
+    .replace(/R\$/gi, '')
+    .replace(/[\s\u00a0]/g, '')
+    .replace(/[^\d.,]/g, '')
+
+  if (text === '') {
+    return ''
+  }
+
+  const lastComma = text.lastIndexOf(',')
+  if (lastComma !== -1) {
+    const whole = text.slice(0, lastComma).replace(/,/g, '')
+    const decimals = text.slice(lastComma + 1).replace(/,/g, '')
+    text = `${whole},${decimals}`
+  }
+
+  return text.replace(/^[.,]+/, '').replace(/[.,]+$/, '')
+}
+
+export interface NormalizedAmountInput {
+  text: string
+  cents: Cents | null
+  truncated: boolean
+}
+
+/**
+ * Normalizes free-form amount input at the UI edge: removes stray
+ * characters and separators, keeps at most two decimal places and
+ * parses the result into integer cents.
+ */
+export function normalizeAmountInput(raw: string): NormalizedAmountInput {
+  const cleaned = cleanAmountText(raw)
+  const truncated = truncateExtraAmountDecimals(cleaned)
+
+  return {
+    text: truncated.text,
+    cents: parseAmountToCents(truncated.text),
+    truncated: truncated.truncated,
+  }
+}
+
 /**
  * Amounts have at most two decimal places. When someone types more than
  * that (for example "0,000500"), keep the first two decimal digits and

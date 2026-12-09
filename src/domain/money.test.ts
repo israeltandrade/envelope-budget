@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   formatBRL,
   formatCentsForInput,
+  normalizeAmountInput,
   parseAmountToCents,
   truncateExtraAmountDecimals,
 } from './money'
@@ -49,5 +50,19 @@ describe('money at the UI edge', () => {
     ['', { text: '', truncated: false }],
   ])('truncates extra decimals in %j', (input, expected) => {
     expect(truncateExtraAmountDecimals(input)).toEqual(expected)
+  })
+
+  it.each([
+    [',1500,00', { text: '1500,00', cents: 150_000, truncated: false }],
+    ['.1500,00', { text: '1500,00', cents: 150_000, truncated: false }],
+    ['1500,,00', { text: '1500,00', cents: 150_000, truncated: false }],
+    ['1500,', { text: '1500', cents: 150_000, truncated: false }],
+    ['R$ 1.500,00', { text: '1.500,00', cents: 150_000, truncated: false }],
+    ['  abc1.500,00xyz ', { text: '1.500,00', cents: 150_000, truncated: false }],
+    ['0,000500', { text: '0,00', cents: 0, truncated: true }],
+    ['abc', { text: '', cents: null, truncated: false }],
+    [',', { text: '', cents: null, truncated: false }],
+  ])('normalizes free-form amount %j', (input, expected) => {
+    expect(normalizeAmountInput(input)).toEqual(expected)
   })
 })

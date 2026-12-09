@@ -32,7 +32,8 @@ describe('money at the UI edge', () => {
   })
 
   it('formats cents for an editable input', () => {
-    expect(formatCentsForInput(123_456)).toBe('1234,56')
+    expect(formatCentsForInput(123_456)).toBe('1.234,56')
     expect(formatCentsForInput(50)).toBe('0,50')
+    expect(formatCentsForInput(0)).toBe('0,00')
   })
 })

@@ -39,6 +39,28 @@ export function BalanceSourceForm({
     setError(null)
   }, [editing])
 
+  function handleAmountBlur(
+    raw: string,
+    setValue: (value: string) => void,
+  ) {
+    if (raw.trim() === '') {
+      setValue(EMPTY_AMOUNT)
+      setError(null)
+      return
+    }
+
+    const cents = parseAmountToCents(raw)
+    if (cents === null) {
+      setError(
+        'Valor inválido. Use apenas números, com no máximo 2 casas decimais (ex.: 1.234,56).',
+      )
+      return
+    }
+
+    setValue(formatCentsForInput(cents))
+    setError(null)
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
@@ -127,6 +149,10 @@ export function BalanceSourceForm({
             id="source-initial-balance"
             value={initialBalance}
             onChange={(event) => setInitialBalance(event.target.value)}
+            onFocus={(event) => event.currentTarget.select()}
+            onBlur={(event) =>
+              handleAmountBlur(event.target.value, setInitialBalance)
+            }
             inputMode="decimal"
             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
           />
@@ -143,6 +169,10 @@ export function BalanceSourceForm({
             id="source-minimum-balance"
             value={minimumBalance}
             onChange={(event) => setMinimumBalance(event.target.value)}
+            onFocus={(event) => event.currentTarget.select()}
+            onBlur={(event) =>
+              handleAmountBlur(event.target.value, setMinimumBalance)
+            }
             inputMode="decimal"
             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
           />

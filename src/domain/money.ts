@@ -9,6 +9,11 @@ const brlFormatter = new Intl.NumberFormat('pt-BR', {
   currency: 'BRL',
 })
 
+const inputFormatter = new Intl.NumberFormat('pt-BR', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
+
 export function formatBRL(cents: Cents): string {
   return brlFormatter.format(cents / 100)
 }
@@ -50,5 +55,5 @@ export function parseAmountToCents(text: string): Cents | null {
 }
 
 export function formatCentsForInput(cents: Cents): string {
-  return (cents / 100).toFixed(2).replace('.', ',')
+  return inputFormatter.format(cents / 100)
 }

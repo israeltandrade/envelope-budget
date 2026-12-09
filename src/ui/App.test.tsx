@@ -90,8 +90,29 @@ describe('App smoke (Fontes de Saldo)', () => {
     confirmSpy.mockRestore()
   })
 
-  it('shows a validation error when the name is duplicated', async () => {
+  it('formats amounts on blur and flags excess decimals immediately', async () => {
     const user = userEvent.setup()
+    render(<App service={service} />)
+
+    const initial = screen.getByLabelText('Saldo Inicial')
+    await user.click(initial)
+    await user.keyboard('500')
+    await user.tab()
+
+    expect(initial).toHaveValue('500,00')
+
+    const minimum = screen.getByLabelText('Saldo Mínimo')
+    await user.clear(minimum)
+    await user.keyboard('0,000500')
+    await user.tab()
+
+    expect(minimum).toHaveValue('0,000500')
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /no máximo 2 casas decimais/,
+    )
+  })
+
+  it('shows a validation error when the name is duplicated', async () => {    const user = userEvent.setup()
     await service.create({
       name: 'Carteira',
       initialBalance: 0,

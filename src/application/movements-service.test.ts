@@ -197,6 +197,84 @@ describe('MovementsService (Seam A)', () => {
     await expect(transactions.listAll()).resolves.toEqual([])
   })
 
+  describe('update and delete', () => {
+    it('updates an expense, keeping its id and type', async () => {
+      const created = await service.createExpense({
+        amount: 10_000,
+        date: '2026-12-05',
+        description: 'Antes',
+        sourceId: 'wallet',
+        envelopeId: 'market',
+      })
+
+      const updated = await service.update(created.id, {
+        amount: 20_000,
+        date: '2026-12-06',
+        description: 'Depois',
+        sourceId: 'wallet',
+        envelopeId: 'market',
+      })
+
+      expect(updated).toMatchObject({
+        id: created.id,
+        type: 'EXPENSE',
+        amount: 20_000,
+        description: 'Depois',
+        envelopeId: 'market',
+      })
+      expect(await transactions.listAll()).toHaveLength(1)
+    })
+
+    it('rejects an update that breaks a reference', async () => {
+      const created = await service.createExpense({
+        amount: 10_000,
+        date: '2026-12-05',
+        description: 'Teste',
+        sourceId: 'wallet',
+        envelopeId: 'market',
+      })
+
+      await expect(
+        service.update(created.id, {
+          amount: 10_000,
+          date: '2026-12-05',
+          description: 'Teste',
+          sourceId: 'wallet',
+          envelopeId: 'missing',
+        }),
+      ).rejects.toBeInstanceOf(NotFoundError)
+    })
+
+    it('removes a movement physically', async () => {
+      const created = await service.createIncome({
+        amount: 50_000,
+        date: '2026-12-05',
+        description: 'Salário',
+        sourceId: 'wallet',
+        incomeCategoryId: 'salary',
+      })
+
+      await service.delete(created.id)
+
+      await expect(transactions.listAll()).resolves.toEqual([])
+    })
+
+    it('fails to update or delete an unknown movement', async () => {
+      await expect(
+        service.update('missing', {
+          amount: 10_000,
+          date: '2026-12-05',
+          description: 'Teste',
+          sourceId: 'wallet',
+          envelopeId: 'market',
+        }),
+      ).rejects.toBeInstanceOf(NotFoundError)
+      await expect(service.delete('missing')).rejects.toBeInstanceOf(
+        NotFoundError,
+      )
+    })
+  })
+
   describe('createTransfer', () => {
     beforeEach(() => {
       sources.seed([makeSource({ id: 'bank', initialBalance: 10_000 })])

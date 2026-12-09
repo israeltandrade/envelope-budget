@@ -22,6 +22,12 @@ export interface BalanceSourceRepository {
 /** Transaction port used both to derive balances and to record Movimentações. */
 export interface TransactionRepository {
   add(transaction: FinancialTransaction): Promise<void>
+  save(transaction: FinancialTransaction): Promise<void>
+  /**
+   * The only physical removal in the app: Movimentações are dated entries,
+   * not historical entities, so editing or removing one is safe.
+   */
+  delete(id: string): Promise<void>
   listAll(): Promise<FinancialTransaction[]>
 }
 

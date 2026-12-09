@@ -4,10 +4,11 @@ import type { BalanceSourcesService } from '../application/balance-sources-servi
 import type { MovementsService } from '../application/movements-service'
 import type { PlanService } from '../application/plan-service'
 import { BalanceSourcesPage } from './BalanceSourcesPage'
+import { ExtratoPage } from './ExtratoPage'
 import { MovementsPage } from './MovementsPage'
 import { PlanPage } from './PlanPage'
 
-type TabId = 'sources' | 'movements' | 'envelopes' | 'dashboard'
+type TabId = 'sources' | 'movements' | 'envelopes' | 'extrato' | 'dashboard'
 
 interface Tab {
   id: TabId
@@ -18,6 +19,7 @@ const TABS: readonly Tab[] = [
   { id: 'sources', label: 'Fontes de Saldo' },
   { id: 'movements', label: 'Movimentações' },
   { id: 'envelopes', label: 'Envelopes & Orçamento' },
+  { id: 'extrato', label: 'Extrato' },
   { id: 'dashboard', label: 'Dashboard' },
 ]
 
@@ -91,6 +93,13 @@ export function App({ service, movementsService, planService }: AppProps) {
           />
         )}
         {activeTab === 'envelopes' && <PlanPage service={planService} />}
+        {activeTab === 'extrato' && (
+          <ExtratoPage
+            service={movementsService}
+            sourcesService={service}
+            planService={planService}
+          />
+        )}
         {activeTab === 'dashboard' && <Placeholder title="Dashboard" />}
       </main>
     </div>

@@ -45,6 +45,14 @@ export class DexieTransactionRepository implements TransactionRepository {
     await this.db.transactions.add(transaction)
   }
 
+  async save(transaction: FinancialTransaction): Promise<void> {
+    await this.db.transactions.put(transaction)
+  }
+
+  async delete(id: string): Promise<void> {
+    await this.db.transactions.delete(id)
+  }
+
   async listAll(): Promise<FinancialTransaction[]> {
     return this.db.transactions.toArray()
   }

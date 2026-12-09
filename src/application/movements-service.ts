@@ -36,6 +36,11 @@ export interface TransferMovementInput extends MovementBaseInput {
   destinationSourceId: string
 }
 
+export type MovementInput =
+  | IncomeMovementInput
+  | ExpenseMovementInput
+  | TransferMovementInput
+
 export interface MovementsServiceDependencies {
   generateId?: () => string
 }
@@ -151,6 +156,92 @@ export class MovementsService {
       type: 'TRANSFER',
       destinationSourceId: destination.id,
     })
+  }
+
+  async delete(id: string): Promise<void> {
+    const current = await this.findById(id)
+    if (current === undefined) {
+      throw new NotFoundError('Movimentação não encontrada.')
+    }
+    await this.transactions.delete(id)
+  }
+
+  /**
+   * Re-validate a Movimentação when it is edited. The type is fixed by the
+   * original record; only the amount, date, description and reference can
+   * change, and must satisfy the same rules as creation.
+   */
+  async update(
+    id: string,
+    input: MovementInput,
+  ): Promise<FinancialTransaction> {
+    const current = await this.findById(id)
+    if (current === undefined) {
+      throw new NotFoundError('Movimentação não encontrada.')
+    }
+
+    const base = normalizeBase(input)
+    const refs = await this.validateReferences(current.type, base, input)
+
+    const updated: FinancialTransaction = {
+      ...current,
+      ...base,
+      type: current.type,
+      incomeCategoryId: undefined,
+      envelopeId: undefined,
+      destinationSourceId: undefined,
+      ...refs,
+    }
+
+    await this.transactions.save(updated)
+    return updated
+  }
+
+  private async findById(id: string): Promise<FinancialTransaction | undefined> {
+    const all = await this.transactions.listAll()
+    return all.find((transaction) => transaction.id === id)
+  }
+
+  private async validateReferences(
+    type: FinancialTransaction['type'],
+    base: ValidBase,
+    input: MovementInput,
+  ): Promise<Partial<FinancialTransaction>> {
+    if (type === 'INCOME') {
+      const category = await this.incomeCategories.findById(
+        (input as IncomeMovementInput).incomeCategoryId,
+      )
+      if (category === undefined) {
+        throw new NotFoundError('Categoria de Receita não encontrada.')
+      }
+      if (category.isArchived) {
+        throw new ValidationError('A Categoria de Receita está arquivada.')
+      }
+      return { incomeCategoryId: category.id }
+    }
+
+    if (type === 'EXPENSE') {
+      const envelope = await this.envelopes.findById(
+        (input as ExpenseMovementInput).envelopeId,
+      )
+      if (envelope === undefined) {
+        throw new NotFoundError('Envelope não encontrado.')
+      }
+      if (envelope.isArchived) {
+        throw new ValidationError('O Envelope está arquivado.')
+      }
+      return { envelopeId: envelope.id }
+    }
+
+    const destination = await this.findActiveSource(
+      (input as TransferMovementInput).destinationSourceId ?? '',
+    )
+    if (destination.id === base.sourceId) {
+      throw new ValidationError(
+        'A origem e o destino da Transferência devem ser Fontes diferentes.',
+      )
+    }
+    return { destinationSourceId: destination.id }
   }
 
   private async requireActiveSource(sourceId: string): Promise<void> {

@@ -74,6 +74,19 @@ export class InMemoryTransactionRepository implements TransactionRepository {
     this.items.push({ ...transaction })
   }
 
+  async save(transaction: FinancialTransaction): Promise<void> {
+    const index = this.items.findIndex((entry) => entry.id === transaction.id)
+    if (index === -1) {
+      this.items.push({ ...transaction })
+      return
+    }
+    this.items[index] = { ...transaction }
+  }
+
+  async delete(id: string): Promise<void> {
+    this.items = this.items.filter((entry) => entry.id !== id)
+  }
+
   async listAll(): Promise<FinancialTransaction[]> {
     return this.items.map((transaction) => ({ ...transaction }))
   }

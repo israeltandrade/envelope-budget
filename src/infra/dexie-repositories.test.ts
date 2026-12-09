@@ -110,6 +110,22 @@ describe('Dexie adapters (Seam C)', () => {
 
     await reopenedDatabase.delete()
   })
+
+  it('saves and deletes a Movimentação', async () => {
+    const transactions = new DexieTransactionRepository(database)
+    const transaction = makeTransaction({ sourceId: 'carteira' })
+    await transactions.add(transaction)
+
+    const updated: import('../domain/balance-source').FinancialTransaction = {
+      ...transaction,
+      amount: 9_999,
+    }
+    await transactions.save(updated)
+    await expect(transactions.listAll()).resolves.toEqual([updated])
+
+    await transactions.delete(updated.id)
+    await expect(transactions.listAll()).resolves.toEqual([])
+  })
 })
 
 describe('Dexie planned item adapters (Seam C)', () => {

@@ -12,6 +12,7 @@ import type {
 import { formatBRL } from '../domain/money'
 import { formatPeriodLabel } from '../domain/period'
 import type { PlannedItem } from '../domain/plan'
+import { errorMessage } from './errors'
 import { PlanItemForm } from './PlanItemForm'
 import { PlanItemsTable, type PlanTableRow } from './PlanItemsTable'
 
@@ -24,12 +25,6 @@ type ItemKind = 'income' | 'envelope'
 type EditingItem = {
   kind: ItemKind
   id: string
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error
-    ? error.message
-    : 'Não foi possível concluir a operação.'
 }
 
 function incomeRows(lines: readonly IncomeLine[]): PlanTableRow[] {

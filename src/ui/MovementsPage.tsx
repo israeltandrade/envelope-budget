@@ -8,6 +8,7 @@ import { parseAmountToCents } from '../domain/money'
 import { isoDate } from '../domain/period'
 import type { ExpenseEnvelope, IncomeCategory } from '../domain/plan'
 import { AmountField, type AmountFeedback } from './AmountField'
+import { errorMessage } from './errors'
 import { useTransientWarning } from './useTransientWarning'
 
 const EMPTY_AMOUNT = '0,00'
@@ -18,18 +19,15 @@ interface MovementsPageProps {
   service: MovementsService
   sourcesService: BalanceSourcesService
   planService: PlanService
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error
-    ? error.message
-    : 'Não foi possível registrar a Movimentação.'
+  /** Jumps to the Envelopes & Orçamento screen, where the realized values show. */
+  onOpenPlan?: () => void
 }
 
 export function MovementsPage({
   service,
   sourcesService,
   planService,
+  onOpenPlan,
 }: MovementsPageProps) {
   const [kind, setKind] = useState<MovementKind>('expense')
   const [amount, setAmount] = useState(EMPTY_AMOUNT)
@@ -383,12 +381,18 @@ export function MovementsPage({
             )}
 
             {success !== null && (
-              <p
-                role="status"
-                className="sm:col-span-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700"
-              >
-                {success}
-              </p>
+              <div className="sm:col-span-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+                <p role="status">{success}</p>
+                {onOpenPlan !== undefined && (
+                  <button
+                    type="button"
+                    onClick={onOpenPlan}
+                    className="mt-1 rounded-lg bg-emerald-600 px-3 py-1 text-xs font-medium text-white transition hover:bg-emerald-500"
+                  >
+                    Ver no Envelopes & Orçamento
+                  </button>
+                )}
+              </div>
             )}
 
             <div className="sm:col-span-2">

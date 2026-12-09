@@ -8,15 +8,10 @@ import type { BalanceSourceSummary } from '../core/balance'
 import type { BalanceSource } from '../domain/balance-source'
 import { BalanceSourceForm } from './BalanceSourceForm'
 import { BalanceSourcesTable } from './BalanceSourcesTable'
+import { errorMessage } from './errors'
 
 interface BalanceSourcesPageProps {
   service: BalanceSourcesService
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error
-    ? error.message
-    : 'Não foi possível concluir a operação.'
 }
 
 export function BalanceSourcesPage({ service }: BalanceSourcesPageProps) {

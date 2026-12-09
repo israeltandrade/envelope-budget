@@ -87,6 +87,7 @@ export function App({ service, movementsService, planService }: AppProps) {
             service={movementsService}
             sourcesService={service}
             planService={planService}
+            onOpenPlan={() => setActiveTab('envelopes')}
           />
         )}
         {activeTab === 'envelopes' && <PlanPage service={planService} />}

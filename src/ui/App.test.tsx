@@ -245,9 +245,13 @@ describe('App smoke (Fontes de Saldo)', () => {
       await screen.findByText('Saída registrada.'),
     ).toBeInTheDocument()
 
-    await user.click(
-      screen.getByRole('button', { name: 'Envelopes & Orçamento' }),
-    )
+    // The Movimentações screen links straight to the plan where the
+    // realized values are shown (criterion c of #5/#6).
+    await user.click(screen.getByRole('button', { name: 'Ver no Envelopes & Orçamento' }))
+    await screen.findByRole('heading', {
+      level: 2,
+      name: 'Envelopes & Orçamento',
+    })
 
     const row = (await screen.findByText('Mercado')).closest('tr')
     expect(row).not.toBeNull()
@@ -260,7 +264,11 @@ describe('App smoke (Fontes de Saldo)', () => {
     expect(
       within(row as HTMLTableRowElement).getByText(/consumido/i),
     ).toBeInTheDocument()
+    expect(
+      within(row as HTMLTableRowElement).getByText(/4% consumido/),
+    ).toBeInTheDocument()
 
+    // The source balance updated in place.
     await user.click(
       screen.getByRole('button', { name: 'Fontes de Saldo' }),
     )

@@ -57,3 +57,40 @@ export function parseAmountToCents(text: string): Cents | null {
 export function formatCentsForInput(cents: Cents): string {
   return inputFormatter.format(cents / 100)
 }
+
+export interface AmountTextNormalization {
+  text: string
+  truncated: boolean
+}
+
+/**
+ * Amounts have at most two decimal places. When someone types more than
+ * that (for example "0,000500"), keep the first two decimal digits and
+ * report that the text was adjusted. Other invalid shapes are left alone
+ * so the caller can show a blocking validation error.
+ */
+export function truncateExtraAmountDecimals(
+  text: string,
+): AmountTextNormalization {
+  const cleaned = text
+    .replace(/R\$/gi, '')
+    .replace(/[\s\u00a0]/g, '')
+    .trim()
+
+  if (!cleaned.includes(',')) {
+    return { text: cleaned, truncated: false }
+  }
+
+  const match = /^(\d{1,3}(?:\.\d{3})*|\d+),(\d{3,})$/.exec(cleaned)
+  if (match === null) {
+    return { text: cleaned, truncated: false }
+  }
+
+  const whole = match[1] ?? ''
+  const decimals = match[2] ?? ''
+
+  return {
+    text: `${whole},${decimals.slice(0, 2)}`,
+    truncated: true,
+  }
+}

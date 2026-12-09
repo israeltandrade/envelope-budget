@@ -5,6 +5,7 @@ import type { BalanceSource } from '../domain/balance-source'
 import {
   formatCentsForInput,
   parseAmountToCents,
+  truncateExtraAmountDecimals,
 } from '../domain/money'
 
 interface BalanceSourceFormProps {
@@ -24,6 +25,7 @@ export function BalanceSourceForm({
   const [initialBalance, setInitialBalance] = useState(EMPTY_AMOUNT)
   const [minimumBalance, setMinimumBalance] = useState(EMPTY_AMOUNT)
   const [error, setError] = useState<string | null>(null)
+  const [warning, setWarning] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   useEffect(() => {
@@ -37,7 +39,17 @@ export function BalanceSourceForm({
       setMinimumBalance(formatCentsForInput(editing.minimumBalance))
     }
     setError(null)
+    setWarning(null)
   }, [editing])
+
+  useEffect(() => {
+    if (warning === null) {
+      return
+    }
+
+    const timeout = window.setTimeout(() => setWarning(null), 4000)
+    return () => window.clearTimeout(timeout)
+  }, [warning])
 
   function handleAmountBlur(
     raw: string,
@@ -46,11 +58,15 @@ export function BalanceSourceForm({
     if (raw.trim() === '') {
       setValue(EMPTY_AMOUNT)
       setError(null)
+      setWarning(null)
       return
     }
 
-    const cents = parseAmountToCents(raw)
+    const normalized = truncateExtraAmountDecimals(raw)
+    const cents = parseAmountToCents(normalized.text)
+
     if (cents === null) {
+      setWarning(null)
       setError(
         'Valor inválido. Use apenas números, com no máximo 2 casas decimais (ex.: 1.234,56).',
       )
@@ -59,10 +75,16 @@ export function BalanceSourceForm({
 
     setValue(formatCentsForInput(cents))
     setError(null)
+    setWarning(
+      normalized.truncated
+        ? 'Valor ajustado para no máximo 2 casas decimais.'
+        : null,
+    )
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    setWarning(null)
 
     if (name.trim() === '') {
       setError('Nome é obrigatório.')
@@ -177,6 +199,15 @@ export function BalanceSourceForm({
             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
           />
         </div>
+
+        {warning !== null && (
+          <p
+            role="status"
+            className="md:col-span-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800"
+          >
+            {warning}
+          </p>
+        )}
 
         {error !== null && (
           <p

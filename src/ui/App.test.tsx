@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -90,7 +90,7 @@ describe('App smoke (Fontes de Saldo)', () => {
     confirmSpy.mockRestore()
   })
 
-  it('formats amounts on blur and flags excess decimals immediately', async () => {
+  it('formats amounts on blur and adjusts excess decimals immediately', async () => {
     const user = userEvent.setup()
     render(<App service={service} />)
 
@@ -106,9 +106,30 @@ describe('App smoke (Fontes de Saldo)', () => {
     await user.keyboard('0,000500')
     await user.tab()
 
-    expect(minimum).toHaveValue('0,000500')
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      /no máximo 2 casas decimais/,
+    expect(minimum).toHaveValue('0,00')
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /ajustado para no máximo 2 casas decimais/,
+    )
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('dismisses the adjustment warning after a few seconds', async () => {
+    const user = userEvent.setup()
+    render(<App service={service} />)
+
+    const minimum = screen.getByLabelText('Saldo Mínimo')
+    await user.clear(minimum)
+    await user.keyboard('0,000500')
+    await user.tab()
+
+    expect(minimum).toHaveValue('0,00')
+    expect(screen.getByRole('status')).toBeInTheDocument()
+
+    await waitFor(
+      () => {
+        expect(screen.queryByRole('status')).not.toBeInTheDocument()
+      },
+      { timeout: 5000 },
     )
   })
 

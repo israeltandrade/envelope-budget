@@ -4,6 +4,7 @@ import {
   formatBRL,
   formatCentsForInput,
   parseAmountToCents,
+  truncateExtraAmountDecimals,
 } from './money'
 
 describe('money at the UI edge', () => {
@@ -35,5 +36,18 @@ describe('money at the UI edge', () => {
     expect(formatCentsForInput(123_456)).toBe('1.234,56')
     expect(formatCentsForInput(50)).toBe('0,50')
     expect(formatCentsForInput(0)).toBe('0,00')
+  })
+
+  it.each([
+    ['0,000500', { text: '0,00', truncated: true }],
+    ['12,345', { text: '12,34', truncated: true }],
+    ['1.234,567', { text: '1.234,56', truncated: true }],
+    ['R$ 0,000500', { text: '0,00', truncated: true }],
+    ['12,34', { text: '12,34', truncated: false }],
+    ['500', { text: '500', truncated: false }],
+    ['1,2,3', { text: '1,2,3', truncated: false }],
+    ['', { text: '', truncated: false }],
+  ])('truncates extra decimals in %j', (input, expected) => {
+    expect(truncateExtraAmountDecimals(input)).toEqual(expected)
   })
 })

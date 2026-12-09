@@ -1,0 +1,199 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+
+import type { FinancialTransaction } from '../domain/balance-source'
+import type { ExpenseEnvelope, IncomeCategory } from '../domain/plan'
+import { netMovementForSource } from '../core/balance'
+import {
+  makeEnvelope,
+  makeIncomeCategory,
+  makeSource,
+} from '../test/factories'
+import {
+  InMemoryBalanceSourceRepository,
+  InMemoryPlannedItemRepository,
+  InMemoryTransactionRepository,
+} from '../test/in-memory-repositories'
+import { MovementsService } from './movements-service'
+import { NotFoundError, ValidationError } from './errors'
+
+describe('MovementsService (Seam A)', () => {
+  let transactions: InMemoryTransactionRepository
+  let sources: InMemoryBalanceSourceRepository
+  let incomeCategories: InMemoryPlannedItemRepository<IncomeCategory>
+  let envelopes: InMemoryPlannedItemRepository<ExpenseEnvelope>
+  let service: MovementsService
+  let nextId: number
+
+  beforeEach(() => {
+    transactions = new InMemoryTransactionRepository()
+    sources = new InMemoryBalanceSourceRepository()
+    incomeCategories = new InMemoryPlannedItemRepository()
+    envelopes = new InMemoryPlannedItemRepository()
+    nextId = 0
+    service = new MovementsService(
+      transactions,
+      sources,
+      incomeCategories,
+      envelopes,
+      {
+        generateId: () => {
+          nextId += 1
+          return `movement-${nextId}`
+        },
+      },
+    )
+
+    sources.seed([makeSource({ id: 'wallet', initialBalance: 100_000 })])
+    incomeCategories.seed([
+      makeIncomeCategory({ id: 'salary', name: 'Salário' }),
+    ])
+    envelopes.seed([makeEnvelope({ id: 'market', name: 'Mercado' })])
+  })
+
+  it('records an expense linked to its source and envelope', async () => {
+    const recorded = await service.createExpense({
+      amount: 40_000,
+      date: '2026-12-05',
+      description: '  Compras da semana  ',
+      sourceId: 'wallet',
+      envelopeId: 'market',
+    })
+
+    expect(recorded).toEqual({
+      id: 'movement-1',
+      amount: 40_000,
+      date: '2026-12-05',
+      description: 'Compras da semana',
+      sourceId: 'wallet',
+      type: 'EXPENSE',
+      envelopeId: 'market',
+    })
+    expect(recorded.incomeCategoryId).toBeUndefined()
+  })
+
+  it('debits the source when an expense is recorded', async () => {
+    await service.createExpense({
+      amount: 40_000,
+      date: '2026-12-05',
+      description: 'Compras da semana',
+      sourceId: 'wallet',
+      envelopeId: 'market',
+    })
+
+    expect(netMovementForSource('wallet', await transactions.listAll())).toBe(
+      -40_000,
+    )
+  })
+
+  it('records an income linked to its source and category', async () => {
+    const recorded = await service.createIncome({
+      amount: 500_000,
+      date: '2026-12-05',
+      description: 'Salário de dezembro',
+      sourceId: 'wallet',
+      incomeCategoryId: 'salary',
+    })
+
+    expect(recorded).toMatchObject({
+      type: 'INCOME',
+      amount: 500_000,
+      sourceId: 'wallet',
+      incomeCategoryId: 'salary',
+    })
+    expect(recorded.envelopeId).toBeUndefined()
+    expect(netMovementForSource('wallet', await transactions.listAll())).toBe(
+      500_000,
+    )
+  })
+
+  it('lists movements newest first', async () => {
+    await service.createExpense({
+      amount: 1_000,
+      date: '2026-12-01',
+      description: 'Primeira',
+      sourceId: 'wallet',
+      envelopeId: 'market',
+    })
+    await service.createIncome({
+      amount: 2_000,
+      date: '2026-12-09',
+      description: 'Segunda',
+      sourceId: 'wallet',
+      incomeCategoryId: 'salary',
+    })
+
+    const listed = await service.list()
+
+    expect(listed.map((entry: FinancialTransaction) => entry.description)).toEqual(
+      ['Segunda', 'Primeira'],
+    )
+  })
+
+  it.each([
+    ['zero amount', { amount: 0 }],
+    ['negative amount', { amount: -1 }],
+    ['fractional cents', { amount: 10.5 }],
+    ['empty description', { description: '   ' }],
+    ['invalid date', { date: '2026-13-40' }],
+    ['malformed date', { date: '05/12/2026' }],
+  ])('rejects an expense with %s', async (_label, overrides) => {
+    await expect(
+      service.createExpense({
+        amount: 1_000,
+        date: '2026-12-05',
+        description: 'Teste',
+        sourceId: 'wallet',
+        envelopeId: 'market',
+        ...overrides,
+      }),
+    ).rejects.toBeInstanceOf(ValidationError)
+  })
+
+  it('rejects unknown or archived references', async () => {
+    sources.seed([makeSource({ id: 'old-source', isArchived: true })])
+    envelopes.seed([makeEnvelope({ id: 'old-envelope', isArchived: true })])
+    incomeCategories.seed([
+      makeIncomeCategory({ id: 'old-category', isArchived: true }),
+    ])
+
+    const base = {
+      amount: 1_000,
+      date: '2026-12-05',
+      description: 'Teste',
+      sourceId: 'wallet',
+    }
+
+    await expect(
+      service.createExpense({ ...base, sourceId: 'missing', envelopeId: 'market' }),
+    ).rejects.toBeInstanceOf(NotFoundError)
+    await expect(
+      service.createExpense({ ...base, sourceId: 'old-source', envelopeId: 'market' }),
+    ).rejects.toBeInstanceOf(ValidationError)
+    await expect(
+      service.createExpense({ ...base, envelopeId: 'missing' }),
+    ).rejects.toBeInstanceOf(NotFoundError)
+    await expect(
+      service.createExpense({ ...base, envelopeId: 'old-envelope' }),
+    ).rejects.toBeInstanceOf(ValidationError)
+    await expect(
+      service.createIncome({ ...base, incomeCategoryId: 'missing' }),
+    ).rejects.toBeInstanceOf(NotFoundError)
+    await expect(
+      service.createIncome({ ...base, incomeCategoryId: 'old-category' }),
+    ).rejects.toBeInstanceOf(ValidationError)
+  })
+
+  it('does not persist a movement when validation fails', async () => {
+    await expect(
+      service.createExpense({
+        amount: 0,
+        date: '2026-12-05',
+        description: 'Teste',
+        sourceId: 'wallet',
+        envelopeId: 'market',
+      }),
+    ).rejects.toBeInstanceOf(ValidationError)
+
+    await expect(transactions.listAll()).resolves.toEqual([])
+  })
+})

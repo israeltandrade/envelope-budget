@@ -19,8 +19,9 @@ export interface BalanceSourceRepository {
   listAll(): Promise<BalanceSource[]>
 }
 
-/** Read-only transaction port used to derive balances. */
+/** Transaction port used both to derive balances and to record Movimentações. */
 export interface TransactionRepository {
+  add(transaction: FinancialTransaction): Promise<void>
   listAll(): Promise<FinancialTransaction[]>
 }
 

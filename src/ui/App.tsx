@@ -1,11 +1,13 @@
 import { useState } from 'react'
 
 import type { BalanceSourcesService } from '../application/balance-sources-service'
+import type { MovementsService } from '../application/movements-service'
 import type { PlanService } from '../application/plan-service'
 import { BalanceSourcesPage } from './BalanceSourcesPage'
+import { MovementsPage } from './MovementsPage'
 import { PlanPage } from './PlanPage'
 
-type TabId = 'sources' | 'envelopes' | 'dashboard'
+type TabId = 'sources' | 'movements' | 'envelopes' | 'dashboard'
 
 interface Tab {
   id: TabId
@@ -14,12 +16,14 @@ interface Tab {
 
 const TABS: readonly Tab[] = [
   { id: 'sources', label: 'Fontes de Saldo' },
+  { id: 'movements', label: 'Movimentações' },
   { id: 'envelopes', label: 'Envelopes & Orçamento' },
   { id: 'dashboard', label: 'Dashboard' },
 ]
 
 interface AppProps {
   service: BalanceSourcesService
+  movementsService: MovementsService
   planService: PlanService
 }
 
@@ -34,7 +38,7 @@ function Placeholder({ title }: { title: string }) {
   )
 }
 
-export function App({ service, planService }: AppProps) {
+export function App({ service, movementsService, planService }: AppProps) {
   const [activeTab, setActiveTab] = useState<TabId>('sources')
 
   return (
@@ -78,6 +82,13 @@ export function App({ service, planService }: AppProps) {
 
       <main className="mx-auto max-w-6xl px-4 py-8">
         {activeTab === 'sources' && <BalanceSourcesPage service={service} />}
+        {activeTab === 'movements' && (
+          <MovementsPage
+            service={movementsService}
+            sourcesService={service}
+            planService={planService}
+          />
+        )}
         {activeTab === 'envelopes' && <PlanPage service={planService} />}
         {activeTab === 'dashboard' && <Placeholder title="Dashboard" />}
       </main>

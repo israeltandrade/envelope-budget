@@ -4,12 +4,16 @@ import type {
   PlanService,
   PlannedAmountInput,
 } from '../application/plan-service'
-import type { BudgetPlanSummary } from '../core/plan'
+import type {
+  BudgetPlanSummary,
+  EnvelopeLine,
+  IncomeLine,
+} from '../core/plan'
 import { formatBRL } from '../domain/money'
 import { formatPeriodLabel } from '../domain/period'
 import type { PlannedItem } from '../domain/plan'
 import { PlanItemForm } from './PlanItemForm'
-import { PlanItemsTable } from './PlanItemsTable'
+import { PlanItemsTable, type PlanTableRow } from './PlanItemsTable'
 
 interface PlanPageProps {
   service: PlanService
@@ -26,6 +30,38 @@ function errorMessage(error: unknown): string {
   return error instanceof Error
     ? error.message
     : 'Não foi possível concluir a operação.'
+}
+
+function incomeRows(lines: readonly IncomeLine[]): PlanTableRow[] {
+  return lines.map(({ item, share, realized, occasions, realizedShare }) => ({
+    item,
+    share,
+    realized,
+    occasions,
+    realizedShare,
+  }))
+}
+
+function envelopeRows(lines: readonly EnvelopeLine[]): PlanTableRow[] {
+  return lines.map(
+    ({
+      item,
+      share,
+      spent,
+      occasions,
+      remaining,
+      consumedShare,
+      overBudget,
+    }) => ({
+      item,
+      share,
+      realized: spent,
+      occasions,
+      remaining,
+      consumedShare,
+      overBudget,
+    }),
+  )
 }
 
 function balanceClass(balance: number): string {
@@ -154,14 +190,18 @@ export function PlanPage({ service }: PlanPageProps) {
     }
   }
 
-  const activeIncome =
-    summary?.incomeCategories.filter(({ item }) => !item.isArchived) ?? []
-  const archivedIncome =
-    summary?.incomeCategories.filter(({ item }) => item.isArchived) ?? []
-  const activeEnvelopes =
-    summary?.envelopes.filter(({ item }) => !item.isArchived) ?? []
-  const archivedEnvelopes =
-    summary?.envelopes.filter(({ item }) => item.isArchived) ?? []
+  const activeIncome = incomeRows(
+    summary?.incomeCategories.filter(({ item }) => !item.isArchived) ?? [],
+  )
+  const archivedIncome = incomeRows(
+    summary?.incomeCategories.filter(({ item }) => item.isArchived) ?? [],
+  )
+  const activeEnvelopes = envelopeRows(
+    summary?.envelopes.filter(({ item }) => !item.isArchived) ?? [],
+  )
+  const archivedEnvelopes = envelopeRows(
+    summary?.envelopes.filter(({ item }) => item.isArchived) ?? [],
+  )
   const archivedTotal = archivedIncome.length + archivedEnvelopes.length
 
   return (
@@ -244,6 +284,25 @@ export function PlanPage({ service }: PlanPageProps) {
               </p>
             </div>
           </dl>
+
+          <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div className="rounded-xl bg-emerald-50 p-4">
+              <dt className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
+                Entradas realizadas
+              </dt>
+              <dd className="mt-1 text-2xl font-bold tabular-nums text-emerald-700">
+                {formatBRL(summary.totalRealizedIncome)}
+              </dd>
+            </div>
+            <div className="rounded-xl bg-rose-50 p-4">
+              <dt className="text-xs font-semibold uppercase tracking-wide text-rose-700">
+                Gastos realizados
+              </dt>
+              <dd className="mt-1 text-2xl font-bold tabular-nums text-rose-700">
+                {formatBRL(summary.totalSpentEnvelopes)}
+              </dd>
+            </div>
+          </dl>
         </section>
       ) : null}
 
@@ -290,9 +349,9 @@ export function PlanPage({ service }: PlanPageProps) {
         </div>
 
         <PlanItemsTable
-          lines={activeIncome}
+          rows={activeIncome}
+          variant="income"
           mode="active"
-          realizedLabel="Realizado"
           emptyMessage="Nenhuma Categoria de Receita ativa. Adicione a primeira acima."
           editingId={editing?.kind === 'income' ? editing.id : null}
           onEdit={(item) => setEditing({ kind: 'income', id: item.id })}
@@ -319,9 +378,9 @@ export function PlanPage({ service }: PlanPageProps) {
         </div>
 
         <PlanItemsTable
-          lines={activeEnvelopes}
+          rows={activeEnvelopes}
+          variant="envelope"
           mode="active"
-          realizedLabel="Gasto"
           emptyMessage="Nenhum Envelope ativo. Adicione o primeiro acima."
           editingId={editing?.kind === 'envelope' ? editing.id : null}
           onEdit={(item) => setEditing({ kind: 'envelope', id: item.id })}
@@ -359,9 +418,9 @@ export function PlanPage({ service }: PlanPageProps) {
                     Categorias de Receita
                   </h4>
                   <PlanItemsTable
-                    lines={archivedIncome}
+                    rows={archivedIncome}
+                    variant="income"
                     mode="archived"
-                    realizedLabel="Realizado"
                     emptyMessage=""
                     archivedLabel="Arquivada"
                     onUnarchive={(item) => void handleUnarchive('income', item)}
@@ -375,9 +434,9 @@ export function PlanPage({ service }: PlanPageProps) {
                     Envelopes
                   </h4>
                   <PlanItemsTable
-                    lines={archivedEnvelopes}
+                    rows={archivedEnvelopes}
+                    variant="envelope"
                     mode="archived"
-                    realizedLabel="Gasto"
                     emptyMessage=""
                     archivedLabel="Arquivado"
                     onUnarchive={(item) =>

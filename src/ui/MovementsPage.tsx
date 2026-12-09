@@ -1,0 +1,412 @@
+import { type FormEvent, useEffect, useState } from 'react'
+
+import type { BalanceSourcesService } from '../application/balance-sources-service'
+import type { MovementsService } from '../application/movements-service'
+import type { PlanService } from '../application/plan-service'
+import type { BalanceSource } from '../domain/balance-source'
+import { parseAmountToCents } from '../domain/money'
+import { isoDate } from '../domain/period'
+import type { ExpenseEnvelope, IncomeCategory } from '../domain/plan'
+import { AmountField, type AmountFeedback } from './AmountField'
+import { useTransientWarning } from './useTransientWarning'
+
+const EMPTY_AMOUNT = '0,00'
+
+type MovementKind = 'expense' | 'income'
+
+interface MovementsPageProps {
+  service: MovementsService
+  sourcesService: BalanceSourcesService
+  planService: PlanService
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error
+    ? error.message
+    : 'Não foi possível registrar a Movimentação.'
+}
+
+export function MovementsPage({
+  service,
+  sourcesService,
+  planService,
+}: MovementsPageProps) {
+  const [kind, setKind] = useState<MovementKind>('expense')
+  const [amount, setAmount] = useState(EMPTY_AMOUNT)
+  const [date, setDate] = useState(isoDate())
+  const [description, setDescription] = useState('')
+  const [sourceId, setSourceId] = useState('')
+  const [envelopeId, setEnvelopeId] = useState('')
+  const [incomeCategoryId, setIncomeCategoryId] = useState('')
+
+  const [sources, setSources] = useState<BalanceSource[]>([])
+  const [envelopes, setEnvelopes] = useState<ExpenseEnvelope[]>([])
+  const [categories, setCategories] = useState<IncomeCategory[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [success, setSuccess] = useState<string | null>(null)
+  const [warning, setWarning] = useTransientWarning()
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [refreshToken, setRefreshToken] = useState(0)
+
+  useEffect(() => {
+    let cancelled = false
+    setIsLoading(true)
+
+    Promise.all([sourcesService.list(), planService.getPlan()])
+      .then(([sourceSummaries, plan]) => {
+        if (cancelled) {
+          return
+        }
+
+        const activeSources = sourceSummaries
+          .map((summary) => summary.source)
+          .filter((source) => !source.isArchived)
+        const activeEnvelopes = plan.envelopes
+          .map((line) => line.item)
+          .filter((item) => !item.isArchived)
+        const activeCategories = plan.incomeCategories
+          .map((line) => line.item)
+          .filter((item) => !item.isArchived)
+
+        setSources(activeSources)
+        setEnvelopes(activeEnvelopes)
+        setCategories(activeCategories)
+        setSourceId((previous) =>
+          activeSources.some((source) => source.id === previous)
+            ? previous
+            : (activeSources[0]?.id ?? ''),
+        )
+        setEnvelopeId((previous) =>
+          activeEnvelopes.some((envelope) => envelope.id === previous)
+            ? previous
+            : (activeEnvelopes[0]?.id ?? ''),
+        )
+        setIncomeCategoryId((previous) =>
+          activeCategories.some((category) => category.id === previous)
+            ? previous
+            : (activeCategories[0]?.id ?? ''),
+        )
+        setLoadError(null)
+      })
+      .catch((loadFailure: unknown) => {
+        if (!cancelled) {
+          setLoadError(errorMessage(loadFailure))
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoading(false)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [sourcesService, planService, refreshToken])
+
+  function handleAmountFeedback(feedback: AmountFeedback | null) {
+    if (feedback?.kind === 'warning') {
+      setWarning(feedback.message)
+      setError(null)
+    } else if (feedback?.kind === 'error') {
+      setWarning(null)
+      setError(feedback.message)
+    } else {
+      setWarning(null)
+      setError(null)
+    }
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setWarning(null)
+    setSuccess(null)
+
+    const cents = parseAmountToCents(amount)
+    if (cents === null || cents <= 0) {
+      setError('Informe um valor maior que zero (ex.: 1.234,56).')
+      return
+    }
+    if (description.trim() === '') {
+      setError('Descrição é obrigatória.')
+      return
+    }
+    if (sourceId === '') {
+      setError('Selecione uma Fonte de Saldo.')
+      return
+    }
+    if (kind === 'expense' && envelopeId === '') {
+      setError('Selecione um Envelope.')
+      return
+    }
+    if (kind === 'income' && incomeCategoryId === '') {
+      setError('Selecione uma Categoria de Receita.')
+      return
+    }
+
+    setIsSubmitting(true)
+    setError(null)
+
+    try {
+      if (kind === 'expense') {
+        await service.createExpense({
+          amount: cents,
+          date,
+          description,
+          sourceId,
+          envelopeId,
+        })
+        setSuccess('Saída registrada.')
+      } else {
+        await service.createIncome({
+          amount: cents,
+          date,
+          description,
+          sourceId,
+          incomeCategoryId,
+        })
+        setSuccess('Entrada registrada.')
+      }
+
+      setAmount(EMPTY_AMOUNT)
+      setDescription('')
+      setRefreshToken((token) => token + 1)
+    } catch (submitError) {
+      setError(errorMessage(submitError))
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const hasSource = sources.length > 0
+  const hasTarget =
+    kind === 'expense' ? envelopes.length > 0 : categories.length > 0
+  const canSubmit = hasSource && hasTarget && !isSubmitting
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+          Movimentações
+        </h2>
+        <p className="text-sm text-slate-500">
+          Registre uma Saída ou Entrada. O tipo define o efeito contábil; nunca
+          é preciso digitar sinal negativo.
+        </p>
+      </div>
+
+      <section
+        aria-labelledby="movement-form-title"
+        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+      >
+        <div className="mb-4">
+          <h3
+            id="movement-form-title"
+            className="text-lg font-semibold text-slate-900"
+          >
+            Registrar Movimentação
+          </h3>
+          <p className="text-sm text-slate-500">
+            Saída debita a Fonte e consome o Envelope. Entrada credita a Fonte e
+            realiza a Categoria de Receita.
+          </p>
+        </div>
+
+        {isLoading ? (
+          <p className="text-sm text-slate-500">Carregando…</p>
+        ) : loadError !== null ? (
+          <p
+            role="alert"
+            className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700"
+          >
+            {loadError}
+          </p>
+        ) : (
+          <form className="grid gap-4 sm:grid-cols-2" onSubmit={handleSubmit}>
+            <div>
+              <label
+                htmlFor="movement-kind"
+                className="mb-1 block text-sm font-medium text-slate-700"
+              >
+                Tipo
+              </label>
+              <select
+                id="movement-kind"
+                value={kind}
+                onChange={(event) =>
+                  setKind(event.target.value as MovementKind)
+                }
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+              >
+                <option value="expense">Saída</option>
+                <option value="income">Entrada</option>
+              </select>
+            </div>
+
+            <AmountField
+              id="movement-amount"
+              label="Valor"
+              value={amount}
+              onChange={setAmount}
+              onFeedback={handleAmountFeedback}
+            />
+
+            <div>
+              <label
+                htmlFor="movement-date"
+                className="mb-1 block text-sm font-medium text-slate-700"
+              >
+                Data
+              </label>
+              <input
+                id="movement-date"
+                type="date"
+                value={date}
+                onChange={(event) => setDate(event.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="movement-source"
+                className="mb-1 block text-sm font-medium text-slate-700"
+              >
+                Fonte de Saldo
+              </label>
+              <select
+                id="movement-source"
+                value={sourceId}
+                onChange={(event) => setSourceId(event.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+              >
+                {sources.map((source) => (
+                  <option key={source.id} value={source.id}>
+                    {source.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="sm:col-span-2">
+              <label
+                htmlFor="movement-description"
+                className="mb-1 block text-sm font-medium text-slate-700"
+              >
+                Descrição
+              </label>
+              <input
+                id="movement-description"
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+                placeholder="Ex.: compras da semana"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+              />
+            </div>
+
+            {kind === 'expense' ? (
+              <div className="sm:col-span-2">
+                <label
+                  htmlFor="movement-envelope"
+                  className="mb-1 block text-sm font-medium text-slate-700"
+                >
+                  Envelope
+                </label>
+                <select
+                  id="movement-envelope"
+                  value={envelopeId}
+                  onChange={(event) => setEnvelopeId(event.target.value)}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+                >
+                  {envelopes.map((envelope) => (
+                    <option key={envelope.id} value={envelope.id}>
+                      {envelope.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              <div className="sm:col-span-2">
+                <label
+                  htmlFor="movement-income-category"
+                  className="mb-1 block text-sm font-medium text-slate-700"
+                >
+                  Categoria de Receita
+                </label>
+                <select
+                  id="movement-income-category"
+                  value={incomeCategoryId}
+                  onChange={(event) => setIncomeCategoryId(event.target.value)}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+                >
+                  {categories.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {!hasSource && (
+              <p className="sm:col-span-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                Cadastre uma Fonte de Saldo ativa para registrar Movimentações.
+              </p>
+            )}
+
+            {hasSource && !hasTarget && (
+              <p className="sm:col-span-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                {kind === 'expense'
+                  ? 'Cadastre um Envelope ativo para registrar Saídas.'
+                  : 'Cadastre uma Categoria de Receita ativa para registrar Entradas.'}
+              </p>
+            )}
+
+            {warning !== null && (
+              <p
+                role="status"
+                className="sm:col-span-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800"
+              >
+                {warning}
+              </p>
+            )}
+
+            {error !== null && (
+              <p
+                role="alert"
+                className="sm:col-span-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700"
+              >
+                {error}
+              </p>
+            )}
+
+            {success !== null && (
+              <p
+                role="status"
+                className="sm:col-span-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700"
+              >
+                {success}
+              </p>
+            )}
+
+            <div className="sm:col-span-2">
+              <button
+                type="submit"
+                disabled={!canSubmit}
+                className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isSubmitting
+                  ? 'Registrando…'
+                  : kind === 'expense'
+                    ? 'Registrar Saída'
+                    : 'Registrar Entrada'}
+              </button>
+            </div>
+          </form>
+        )}
+      </section>
+    </div>
+  )
+}

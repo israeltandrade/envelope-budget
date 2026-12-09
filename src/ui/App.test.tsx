@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BalanceSourcesService } from '../application/balance-sources-service'
+import { MovementsService } from '../application/movements-service'
 import { PlanService } from '../application/plan-service'
 import {
   InMemoryBalanceSourceRepository,
@@ -13,35 +14,53 @@ import { App } from './App'
 
 describe('App smoke (Fontes de Saldo)', () => {
   let service: BalanceSourcesService
+  let movementsService: MovementsService
   let planService: PlanService
 
   beforeEach(() => {
     let nextId = 0
+    const sourceRepository = new InMemoryBalanceSourceRepository()
+    const transactionRepository = new InMemoryTransactionRepository()
+    const incomeRepository = new InMemoryPlannedItemRepository()
+    const envelopeRepository = new InMemoryPlannedItemRepository()
+    const generateId = () => {
+      nextId += 1
+      return `id-${nextId}`
+    }
+
     service = new BalanceSourcesService(
-      new InMemoryBalanceSourceRepository(),
-      new InMemoryTransactionRepository(),
-      {
-        generateId: () => {
-          nextId += 1
-          return `source-${nextId}`
-        },
-      },
+      sourceRepository,
+      transactionRepository,
+      { generateId },
     )
     planService = new PlanService(
-      new InMemoryPlannedItemRepository(),
-      new InMemoryPlannedItemRepository(),
-      {
-        generateId: () => {
-          nextId += 1
-          return `plan-${nextId}`
-        },
-      },
+      incomeRepository,
+      envelopeRepository,
+      transactionRepository,
+      { generateId },
+    )
+    movementsService = new MovementsService(
+      transactionRepository,
+      sourceRepository,
+      incomeRepository,
+      envelopeRepository,
+      { generateId },
     )
   })
 
+  function renderApp() {
+    return render(
+      <App
+        service={service}
+        movementsService={movementsService}
+        planService={planService}
+      />,
+    )
+  }
+
   it('creates, lists, edits, archives and unarchives a Balance Source', async () => {
     const user = userEvent.setup()
-    render(<App service={service} planService={planService} />)
+    renderApp()
 
     expect(
       screen.getByRole('heading', { name: 'Fontes de Saldo' }),
@@ -55,14 +74,18 @@ describe('App smoke (Fontes de Saldo)', () => {
     await user.type(screen.getByLabelText('Saldo Mínimo'), '500,00')
     await user.click(screen.getByRole('button', { name: 'Adicionar Fonte' }))
 
-    const row = (await screen.findByText('Carteira')).closest('tr')
-    expect(row).not.toBeNull()
+    // Re-query the row fresh just before interacting with it: the create
+    // triggers a refresh that replaces the <tr> DOM node, so a reference
+    // captured earlier can go stale between renders.
+    const sourceRow = () => screen.getByText('Carteira').closest('tr') as HTMLTableRowElement
 
-    const rowScope = within(row as HTMLTableRowElement)
-    expect(rowScope.getAllByText('R$ 1.234,56')).toHaveLength(2)
-    expect(rowScope.getByText('R$ 734,56')).toBeInTheDocument()
+    await screen.findByText('Carteira')
+    expect(sourceRow()).not.toBeNull()
+    expect(within(sourceRow()).getAllByText('R$ 1.234,56')).toHaveLength(2)
+    expect(within(sourceRow()).getByText('R$ 734,56')).toBeInTheDocument()
 
-    await user.click(rowScope.getByRole('button', { name: 'Editar' }))
+    await screen.findByRole('button', { name: 'Editar' })
+    await user.click(within(sourceRow()).getByRole('button', { name: 'Editar' }))
 
     const editRow = screen
       .getByRole('button', { name: 'Salvar' })
@@ -76,48 +99,31 @@ describe('App smoke (Fontes de Saldo)', () => {
     await user.type(editScope.getByLabelText('Saldo Mínimo'), '1.300,00')
     await user.click(editScope.getByRole('button', { name: 'Salvar' }))
 
-    const editedRow = (await screen.findByText('Carteira principal')).closest(
-      'tr',
-    )
-    expect(editedRow).not.toBeNull()
-    expect(
-      within(editedRow as HTMLTableRowElement).getByText(/65,44/),
-    ).toHaveClass('text-rose-600')
+    await screen.findByText('Carteira principal')
+    const editedRow = screen
+      .getByText('Carteira principal')
+      .closest('tr') as HTMLTableRowElement
+    expect(within(editedRow).getByText(/65,44/)).toHaveClass('text-rose-600')
 
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
-    await user.click(
-      within(editedRow as HTMLTableRowElement).getByRole('button', {
-        name: 'Arquivar',
-      }),
-    )
+    await user.click(await screen.findByRole('button', { name: 'Arquivar' }))
 
     expect(confirmSpy).toHaveBeenCalled()
     await screen.findByText(/Nenhuma Fonte de Saldo ativa/)
 
     await user.click(await screen.findByText(/Fontes arquivadas \(1\)/))
 
-    const archivedRow = (await screen.findByText('Carteira principal')).closest(
-      'tr',
-    )
-    expect(archivedRow).not.toBeNull()
+    // Re-query each action button fresh: archiving/unarchiving refresh the
+    // table and replace the <tr> nodes, so a captured row reference can go
+    // stale between the click and the re-render.
     expect(
-      within(archivedRow as HTMLTableRowElement).getByText('Arquivada'),
+      await screen.findByText('Arquivada'),
     ).toBeInTheDocument()
 
-    await user.click(
-      within(archivedRow as HTMLTableRowElement).getByRole('button', {
-        name: 'Desarquivar',
-      }),
-    )
+    await user.click(await screen.findByRole('button', { name: 'Desarquivar' }))
 
-    const activeRow = (await screen.findByText('Carteira principal')).closest(
-      'tr',
-    )
-    expect(
-      within(activeRow as HTMLTableRowElement).getByRole('button', {
-        name: 'Editar',
-      }),
-    ).toBeInTheDocument()
+    await screen.findByRole('button', { name: 'Editar' })
+    expect(screen.getByRole('button', { name: 'Editar' })).toBeInTheDocument()
     expect(screen.queryByText(/Fontes arquivadas/)).not.toBeInTheDocument()
 
     confirmSpy.mockRestore()
@@ -125,7 +131,7 @@ describe('App smoke (Fontes de Saldo)', () => {
 
   it('formats amounts on blur and adjusts excess decimals immediately', async () => {
     const user = userEvent.setup()
-    render(<App service={service} planService={planService} />)
+    renderApp()
 
     const initial = screen.getByLabelText('Saldo Inicial')
     await user.click(initial)
@@ -148,7 +154,7 @@ describe('App smoke (Fontes de Saldo)', () => {
 
   it('cleans stray characters and separators on blur', async () => {
     const user = userEvent.setup()
-    render(<App service={service} planService={planService} />)
+    renderApp()
 
     const initial = screen.getByLabelText('Saldo Inicial')
     await user.clear(initial)
@@ -162,7 +168,7 @@ describe('App smoke (Fontes de Saldo)', () => {
 
   it('dismisses the adjustment warning after a few seconds', async () => {
     const user = userEvent.setup()
-    render(<App service={service} planService={planService} />)
+    renderApp()
 
     const minimum = screen.getByLabelText('Saldo Mínimo')
     await user.clear(minimum)
@@ -187,7 +193,7 @@ describe('App smoke (Fontes de Saldo)', () => {
       initialBalance: 0,
       minimumBalance: 0,
     })
-    render(<App service={service} planService={planService} />)
+    renderApp()
 
     await screen.findByText('Carteira')
 
@@ -201,7 +207,7 @@ describe('App smoke (Fontes de Saldo)', () => {
 
   it('opens the Envelopes & Orçamento screen', async () => {
     const user = userEvent.setup()
-    render(<App service={service} planService={planService} />)
+    renderApp()
 
     await user.click(
       screen.getByRole('button', { name: 'Envelopes & Orçamento' }),
@@ -214,5 +220,53 @@ describe('App smoke (Fontes de Saldo)', () => {
       }),
     ).toBeInTheDocument()
     expect(await screen.findByText(/Período:/)).toBeInTheDocument()
+  })
+
+  it('records a Saída and reflects it on the Envelopes screen', async () => {
+    const user = userEvent.setup()
+    await service.create({
+      name: 'Carteira',
+      initialBalance: 100_000,
+      minimumBalance: 20_000,
+    })
+    await planService.createEnvelope({ name: 'Mercado', plannedAmount: 100_000 })
+    renderApp()
+
+    await user.click(screen.getByRole('button', { name: 'Movimentações' }))
+    await screen.findByText('Registrar Movimentação')
+
+    await user.clear(screen.getByLabelText('Valor'))
+    await user.type(screen.getByLabelText('Valor'), '40,00')
+    await user.type(screen.getByLabelText('Descrição'), 'Compras da semana')
+    await user.selectOptions(screen.getByLabelText('Envelope'), 'Mercado')
+    await user.click(screen.getByRole('button', { name: 'Registrar Saída' }))
+
+    expect(
+      await screen.findByText('Saída registrada.'),
+    ).toBeInTheDocument()
+
+    await user.click(
+      screen.getByRole('button', { name: 'Envelopes & Orçamento' }),
+    )
+
+    const row = (await screen.findByText('Mercado')).closest('tr')
+    expect(row).not.toBeNull()
+    expect(
+      within(row as HTMLTableRowElement).getByText('R$ 40,00'),
+    ).toBeInTheDocument()
+    expect(
+      within(row as HTMLTableRowElement).getByText('R$ 960,00'),
+    ).toBeInTheDocument()
+    expect(
+      within(row as HTMLTableRowElement).getByText(/consumido/i),
+    ).toBeInTheDocument()
+
+    await user.click(
+      screen.getByRole('button', { name: 'Fontes de Saldo' }),
+    )
+    const sourceRow = (await screen.findByText('Carteira')).closest('tr')
+    expect(
+      within(sourceRow as HTMLTableRowElement).getByText('R$ 960,00'),
+    ).toBeInTheDocument()
   })
 })

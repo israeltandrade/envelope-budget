@@ -12,6 +12,7 @@ import type {
   ExpenseEnvelopeRepository,
   IncomeCategoryRepository,
   PlannedItemRepository,
+  TransactionRepository,
 } from './ports'
 import { normalizeName, sameName, validateCents } from './validation'
 
@@ -163,6 +164,7 @@ export class PlanService {
   constructor(
     incomeCategories: IncomeCategoryRepository,
     envelopes: ExpenseEnvelopeRepository,
+    private readonly transactions: TransactionRepository,
     dependencies: PlanServiceDependencies = {},
   ) {
     const generateId = dependencies.generateId ?? generateDefaultId
@@ -183,16 +185,25 @@ export class PlanService {
   }
 
   async getPlan(): Promise<BudgetPlanSummary> {
-    const [incomeCategories, envelopes] = await Promise.all([
+    const period = currentPeriod(this.now())
+    const [incomeCategories, envelopes, transactions] = await Promise.all([
       this.income.listAll(),
       this.envelopes.listAll(),
+      this.transactions.listAll(),
     ])
 
-    return summarizeBudgetPlan({
-      period: currentPeriod(this.now()),
-      incomeCategories: sortByName(incomeCategories),
-      envelopes: sortByName(envelopes),
-    })
+    const periodTransactions = transactions.filter((transaction) =>
+      transaction.date.startsWith(period),
+    )
+
+    return summarizeBudgetPlan(
+      {
+        period,
+        incomeCategories: sortByName(incomeCategories),
+        envelopes: sortByName(envelopes),
+      },
+      periodTransactions,
+    )
   }
 
   createIncomeCategory(input: PlannedAmountInput): Promise<IncomeCategory> {

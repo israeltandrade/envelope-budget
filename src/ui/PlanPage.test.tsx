@@ -3,7 +3,14 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { PlanService } from '../application/plan-service'
-import { InMemoryPlannedItemRepository } from '../test/in-memory-repositories'
+import {
+  makeEnvelope,
+  makeTransaction,
+} from '../test/factories'
+import {
+  InMemoryPlannedItemRepository,
+  InMemoryTransactionRepository,
+} from '../test/in-memory-repositories'
 import { PlanPage } from './PlanPage'
 
 describe('PlanPage (UI smoke)', () => {
@@ -14,6 +21,7 @@ describe('PlanPage (UI smoke)', () => {
     service = new PlanService(
       new InMemoryPlannedItemRepository(),
       new InMemoryPlannedItemRepository(),
+      new InMemoryTransactionRepository(),
       {
         generateId: () => {
           nextId += 1
@@ -136,6 +144,43 @@ describe('PlanPage (UI smoke)', () => {
     expect(within(balanceCard).getByText('R$ 0,00')).toHaveClass(
       'text-slate-600',
     )
+  })
+
+  it('shows an envelope with over-budget spending in red', async () => {
+    const income = new InMemoryPlannedItemRepository()
+    const envelopes = new InMemoryPlannedItemRepository()
+    const transactions = new InMemoryTransactionRepository()
+
+    envelopes.seed([
+      makeEnvelope({ id: 'market', name: 'Mercado', plannedAmount: 5_000 }),
+    ])
+    transactions.seed([
+      makeTransaction({
+        type: 'EXPENSE',
+        envelopeId: 'market',
+        amount: 7_000,
+        date: '2026-12-05',
+      }),
+    ])
+
+    const spendingService = new PlanService(
+      income,
+      envelopes,
+      transactions,
+      {
+        generateId: () => 'unused',
+        now: () => new Date(2026, 11, 9),
+      },
+    )
+
+    render(<PlanPage service={spendingService} />)
+
+    const row = await screen.findByText('Mercado')
+    const rowScope = within(row.closest('tr') as HTMLTableRowElement)
+
+    expect(rowScope.getByText('R$ 70,00')).toBeInTheDocument()
+    expect(rowScope.getByText('-R$ 20,00')).toBeInTheDocument()
+    expect(rowScope.getByText(/Estouro de R\$/)).toHaveClass('text-rose-600')
   })
 
   it('shows a validation error for a duplicated name', async () => {

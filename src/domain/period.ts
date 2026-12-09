@@ -13,6 +13,13 @@ export function currentPeriod(date: Date = new Date()): string {
   return `${date.getFullYear()}-${month}`
 }
 
+/** Renders a local date as `YYYY-MM-DD`, the stored Movimentação format. */
+export function isoDate(date: Date = new Date()): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${date.getFullYear()}-${month}-${day}`
+}
+
 /** Renders a `YYYY-MM` period as a pt-BR label, e.g. "dezembro de 2026". */
 export function formatPeriodLabel(period: string): string {
   const match = /^(\d{4})-(\d{2})$/.exec(period)

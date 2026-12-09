@@ -70,6 +70,10 @@ export class InMemoryPlannedItemRepository<T extends PlannedItem>
 export class InMemoryTransactionRepository implements TransactionRepository {
   private items: FinancialTransaction[] = []
 
+  async add(transaction: FinancialTransaction): Promise<void> {
+    this.items.push({ ...transaction })
+  }
+
   async listAll(): Promise<FinancialTransaction[]> {
     return this.items.map((transaction) => ({ ...transaction }))
   }

@@ -73,7 +73,7 @@ export function PlanItemEditRow({
 
   return (
     <tr className="bg-amber-50/50">
-      <td colSpan={5} className="px-5 py-4">
+      <td colSpan={7} className="px-5 py-4">
         <form onSubmit={handleSubmit}>
           <div className="grid gap-3 lg:grid-cols-12 lg:items-end">
             <div className="lg:col-span-5">

@@ -13,12 +13,19 @@ Walking skeleton do app com o primeiro fluxo vertical:
 - **Balanço Planejado** = total de entradas previsto − total de envelopes
   previsto, com somas e participação (%) recalculadas a cada edição.
 - **Arquivadas**: seção separada, com ação de desarquivar e histórico preservado.
+- **Movimentações**: registrar **Saída** (debita a Fonte e consome o Envelope)
+  e **Entrada** (credita a Fonte e realiza a Categoria de Receita). O tipo define
+  o sinal contábil; nunca se digita valor negativo.
+- O plano confronta o **previsto** com o **realizado**: Envelopes mostram Gasto,
+  Ocasiões, Restante e **Estouro** (vermelho quando acima do teto); Categorias de
+  Receita mostram Realizado, Ocasiões e % do previsto. Saldos das Fontes atualizam
+  na hora.
 - Nome único, **Saldo Inicial** e **Saldo Mínimo** (valores ≥ 0).
 - **Saldo atual** calculado como Saldo Inicial + movimentação líquida.
 - **Distância ao Saldo Mínimo** em verde (folga) ou vermelho (abaixo do piso).
 - Arquivamento lógico: não existe exclusão física de registros.
 
-Movimentações (que preencherão Realizado e Gasto), Dashboard, Extrato e backup
+Transferências, Extrato (edição/remoção de Movimentação), Dashboard e backup
 entram nas próximas fatias, cobertas pelas issues do repositório.
 
 ## Como rodar

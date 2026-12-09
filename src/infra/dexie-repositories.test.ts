@@ -85,6 +85,31 @@ describe('Dexie adapters (Seam C)', () => {
 
     await expect(transactions.listAll()).resolves.toEqual([transaction])
   })
+
+  it('adds a Movimentação and persists it across connections', async () => {
+    const transactions = new DexieTransactionRepository(database)
+    const transaction = makeTransaction({
+      type: 'EXPENSE',
+      sourceId: 'carteira',
+      envelopeId: 'mercado',
+      amount: 4_250,
+    })
+
+    await transactions.add(transaction)
+    await expect(transactions.listAll()).resolves.toEqual([transaction])
+
+    database.close()
+    const reopenedDatabase = new EnvelopeBudgetDatabase(databaseName)
+    const reopenedTransactions = new DexieTransactionRepository(
+      reopenedDatabase,
+    )
+
+    await expect(reopenedTransactions.listAll()).resolves.toEqual([
+      transaction,
+    ])
+
+    await reopenedDatabase.delete()
+  })
 })
 
 describe('Dexie planned item adapters (Seam C)', () => {

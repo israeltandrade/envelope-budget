@@ -5,6 +5,7 @@ import type {
   ExpenseEnvelope,
   IncomeCategory,
 } from '../domain/plan'
+import { makeTransaction } from '../test/factories'
 import { plannedShare, summarizeBudgetPlan } from './plan'
 
 function incomeCategory(
@@ -47,6 +48,8 @@ describe('plan core (Seam B)', () => {
       totalPlannedIncome: 0,
       totalPlannedEnvelopes: 0,
       plannedBalance: 0,
+      totalRealizedIncome: 0,
+      totalSpentEnvelopes: 0,
     })
   })
 
@@ -112,6 +115,195 @@ describe('plan core (Seam B)', () => {
     )
 
     expect(summary.incomeCategories[0]?.share).toBe(0)
+  })
+
+  it('starts each envelope with zero spent and a full remaining balance', () => {
+    const summary = summarizeBudgetPlan(
+      plan({ envelopes: [envelope({ plannedAmount: 100_000 })] }),
+    )
+
+    expect(summary.envelopes[0]).toMatchObject({
+      spent: 0,
+      remaining: 100_000,
+      consumedShare: 0,
+      overBudget: 0,
+    })
+  })
+
+  it('sums expenses into each envelope spent and remaining amounts', () => {
+    const summary = summarizeBudgetPlan(
+      plan({ envelopes: [envelope({ id: 'market', plannedAmount: 100_000 })] }),
+      [
+        makeTransaction({
+          type: 'EXPENSE',
+          envelopeId: 'market',
+          amount: 40_000,
+        }),
+        makeTransaction({
+          type: 'EXPENSE',
+          envelopeId: 'market',
+          amount: 10_000,
+        }),
+      ],
+    )
+
+    expect(summary.envelopes[0]).toMatchObject({
+      spent: 50_000,
+      remaining: 50_000,
+      consumedShare: 0.5,
+      overBudget: 0,
+    })
+  })
+
+  it('reports the over-budget amount and a negative remaining balance', () => {
+    const summary = summarizeBudgetPlan(
+      plan({ envelopes: [envelope({ plannedAmount: 100_000 })] }),
+      [
+        makeTransaction({
+          type: 'EXPENSE',
+          envelopeId: 'envelope-1',
+          amount: 120_000,
+        }),
+      ],
+    )
+
+    expect(summary.envelopes[0]).toMatchObject({
+      spent: 120_000,
+      remaining: -20_000,
+      consumedShare: 1.2,
+      overBudget: 20_000,
+    })
+  })
+
+  it('returns a null consumed share when the envelope has no planned amount', () => {
+    const summary = summarizeBudgetPlan(
+      plan({ envelopes: [envelope({ plannedAmount: 0 })] }),
+      [
+        makeTransaction({
+          type: 'EXPENSE',
+          envelopeId: 'envelope-1',
+          amount: 5_000,
+        }),
+      ],
+    )
+
+    expect(summary.envelopes[0]).toMatchObject({
+      spent: 5_000,
+      remaining: -5_000,
+      consumedShare: null,
+      overBudget: 5_000,
+    })
+  })
+
+  it('ignores income and expenses from other envelopes in the spent total', () => {
+    const summary = summarizeBudgetPlan(
+      plan({ envelopes: [envelope({ id: 'market', plannedAmount: 100_000 })] }),
+      [
+        makeTransaction({
+          type: 'EXPENSE',
+          envelopeId: 'market',
+          amount: 10_000,
+        }),
+        makeTransaction({
+          type: 'EXPENSE',
+          envelopeId: 'other',
+          amount: 90_000,
+        }),
+        makeTransaction({
+          type: 'INCOME',
+          envelopeId: 'market',
+          amount: 70_000,
+        }),
+        makeTransaction({ type: 'EXPENSE', amount: 30_000 }),
+      ],
+    )
+
+    expect(summary.envelopes[0]).toMatchObject({ spent: 10_000 })
+  })
+
+  it('sums income into each category realized and occasions', () => {
+    const summary = summarizeBudgetPlan(
+      plan({
+        incomeCategories: [
+          incomeCategory({ id: 'salary', plannedAmount: 300_000 }),
+        ],
+      }),
+      [
+        makeTransaction({
+          type: 'INCOME',
+          incomeCategoryId: 'salary',
+          amount: 200_000,
+        }),
+        makeTransaction({
+          type: 'INCOME',
+          incomeCategoryId: 'salary',
+          amount: 100_000,
+        }),
+        makeTransaction({
+          type: 'INCOME',
+          incomeCategoryId: 'other',
+          amount: 90_000,
+        }),
+        makeTransaction({
+          type: 'EXPENSE',
+          incomeCategoryId: 'salary',
+          amount: 50_000,
+        }),
+      ],
+    )
+
+    expect(summary.incomeCategories[0]).toMatchObject({
+      realized: 300_000,
+      occasions: 2,
+      realizedShare: 1,
+    })
+  })
+
+  it('returns a null realized share when the category has no planned amount', () => {
+    const summary = summarizeBudgetPlan(
+      plan({ incomeCategories: [incomeCategory({ plannedAmount: 0 })] }),
+      [
+        makeTransaction({
+          type: 'INCOME',
+          incomeCategoryId: 'income-1',
+          amount: 5_000,
+        }),
+      ],
+    )
+
+    expect(summary.incomeCategories[0]).toMatchObject({
+      realized: 5_000,
+      occasions: 1,
+      realizedShare: null,
+    })
+  })
+
+  it('reports realized totals and per-item realized values', () => {
+    const summary = summarizeBudgetPlan(
+      plan({
+        incomeCategories: [
+          incomeCategory({ id: 'salary', plannedAmount: 300_000 }),
+        ],
+        envelopes: [envelope({ id: 'market', plannedAmount: 100_000 })],
+      }),
+      [
+        makeTransaction({
+          type: 'INCOME',
+          incomeCategoryId: 'salary',
+          amount: 250_000,
+        }),
+        makeTransaction({
+          type: 'EXPENSE',
+          envelopeId: 'market',
+          amount: 40_000,
+        }),
+      ],
+    )
+
+    expect(summary.totalRealizedIncome).toBe(250_000)
+    expect(summary.totalSpentEnvelopes).toBe(40_000)
+    expect(summary.incomeCategories[0]).toMatchObject({ realized: 250_000 })
+    expect(summary.envelopes[0]).toMatchObject({ spent: 40_000 })
   })
 
   it('keeps archived items out of the totals and gives them no share', () => {

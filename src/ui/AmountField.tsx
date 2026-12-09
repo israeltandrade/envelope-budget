@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { formatCentsForInput, normalizeAmountInput } from '../domain/money'
 
 const EMPTY_AMOUNT = '0,00'
@@ -28,7 +29,14 @@ export function AmountField({
   autoFocus = false,
   className,
 }: AmountFieldProps) {
+  const [isFocused, setIsFocused] = useState(false)
+  const [hasBeenFocused, setHasBeenFocused] = useState(false)
+
+  const isEmpty = value === EMPTY_AMOUNT
+  const showAsPlaceholder = isEmpty && !isFocused && !hasBeenFocused
+
   function handleBlur(raw: string) {
+    setIsFocused(false)
     if (raw.trim() === '') {
       onChange(EMPTY_AMOUNT)
       onFeedback(null)
@@ -72,11 +80,17 @@ export function AmountField({
         id={id}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        onFocus={(event) => event.currentTarget.select()}
+        onFocus={(event) => {
+          setIsFocused(true)
+          setHasBeenFocused(true)
+          event.currentTarget.select()
+        }}
         onBlur={(event) => handleBlur(event.target.value)}
         inputMode="decimal"
         autoFocus={autoFocus}
-        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+        className={`w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 ${
+          showAsPlaceholder ? 'text-slate-400' : 'text-slate-900'
+        }`}
       />
     </div>
   )

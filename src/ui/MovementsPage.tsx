@@ -4,7 +4,8 @@ import type { BalanceSourcesService } from '../application/balance-sources-servi
 import type { MovementsService } from '../application/movements-service'
 import type { PlanService } from '../application/plan-service'
 import type { BalanceSource } from '../domain/balance-source'
-import { parseAmountToCents } from '../domain/money'
+import type { FinancialTransaction } from '../domain/balance-source'
+import { formatBRL, parseAmountToCents } from '../domain/money'
 import { isoDate } from '../domain/period'
 import type { ExpenseEnvelope, IncomeCategory } from '../domain/plan'
 import { AmountField, type AmountFeedback } from './AmountField'
@@ -21,6 +22,18 @@ interface MovementsPageProps {
   planService: PlanService
   /** Jumps to the Envelopes & Orçamento screen, where the realized values show. */
   onOpenPlan?: () => void
+}
+
+function typeLabel(type: FinancialTransaction['type']): string {
+  if (type === 'EXPENSE') return 'Saída'
+  if (type === 'INCOME') return 'Entrada'
+  return 'Transferência'
+}
+
+function typeColor(type: FinancialTransaction['type']): string {
+  if (type === 'EXPENSE') return 'text-rose-600'
+  if (type === 'INCOME') return 'text-emerald-600'
+  return 'text-slate-600'
 }
 
 export function MovementsPage({
@@ -41,6 +54,7 @@ export function MovementsPage({
   const [sources, setSources] = useState<BalanceSource[]>([])
   const [envelopes, setEnvelopes] = useState<ExpenseEnvelope[]>([])
   const [categories, setCategories] = useState<IncomeCategory[]>([])
+  const [movements, setMovements] = useState<FinancialTransaction[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -53,8 +67,8 @@ export function MovementsPage({
     let cancelled = false
     setIsLoading(true)
 
-    Promise.all([sourcesService.list(), planService.getPlan()])
-      .then(([sourceSummaries, plan]) => {
+    Promise.all([sourcesService.list(), planService.getPlan(), service.list()])
+      .then(([sourceSummaries, plan, movementList]) => {
         if (cancelled) {
           return
         }
@@ -72,6 +86,7 @@ export function MovementsPage({
         setSources(activeSources)
         setEnvelopes(activeEnvelopes)
         setCategories(activeCategories)
+        setMovements(movementList.slice(0, 10))
         setSourceId((previous) =>
           activeSources.some((source) => source.id === previous)
             ? previous
@@ -110,7 +125,7 @@ export function MovementsPage({
     return () => {
       cancelled = true
     }
-  }, [sourcesService, planService, refreshToken])
+  }, [sourcesService, planService, service, refreshToken])
 
   function handleAmountFeedback(feedback: AmountFeedback | null) {
     if (feedback?.kind === 'warning') {
@@ -470,6 +485,71 @@ export function MovementsPage({
           </form>
         )}
       </section>
+
+      {movements.length > 0 && (
+        <section
+          aria-labelledby="recent-movements-title"
+          className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+        >
+          <h3
+            id="recent-movements-title"
+            className="mb-4 text-lg font-semibold text-slate-900"
+          >
+            Movimentações recentes
+          </h3>
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-slate-200 text-sm">
+              <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th scope="col" className="px-5 py-3 font-semibold">
+                    Data
+                  </th>
+                  <th scope="col" className="px-5 py-3 font-semibold">
+                    Descrição
+                  </th>
+                  <th scope="col" className="px-5 py-3 font-semibold">
+                    Tipo
+                  </th>
+                  <th scope="col" className="px-5 py-3 font-semibold">
+                    Fonte
+                  </th>
+                  <th scope="col" className="px-5 py-3 text-right font-semibold">
+                    Valor
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {movements.map((movement) => {
+                  const source = sources.find((s) => s.id === movement.sourceId)
+                  const sourceName = source?.name ?? movement.sourceId
+                  return (
+                    <tr key={movement.id}>
+                      <td className="px-5 py-3 whitespace-nowrap">
+                        {movement.date}
+                      </td>
+                      <td className="px-5 py-3">
+                        {movement.description}
+                      </td>
+                      <td className="px-5 py-3">
+                        <span className={`font-medium ${typeColor(movement.type)}`}>
+                          {typeLabel(movement.type)}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3">{sourceName}</td>
+                      <td className="px-5 py-3 text-right font-mono tabular-nums">
+                        {formatBRL(movement.amount)}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-3 text-xs text-slate-500">
+            Mostrando as 10 mais recentes. Histórico completo na aba Extrato.
+          </p>
+        </section>
+      )}
     </div>
   )
 }

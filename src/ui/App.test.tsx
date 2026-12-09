@@ -145,7 +145,7 @@ describe('App smoke (Fontes de Saldo)', () => {
     await user.keyboard('0,000500')
     await user.tab()
 
-    expect(minimum).toHaveValue('0,00')
+    await waitFor(() => expect(minimum).toHaveValue('0,00'))
     expect(screen.getByRole('status')).toHaveTextContent(
       /ajustado para no máximo 2 casas decimais/,
     )
@@ -161,7 +161,7 @@ describe('App smoke (Fontes de Saldo)', () => {
     await user.keyboard(',1500,00')
     await user.tab()
 
-    expect(initial).toHaveValue('1.500,00')
+    await waitFor(() => expect(initial).toHaveValue('1.500,00'))
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
@@ -175,7 +175,7 @@ describe('App smoke (Fontes de Saldo)', () => {
     await user.keyboard('0,000500')
     await user.tab()
 
-    expect(minimum).toHaveValue('0,00')
+    await waitFor(() => expect(minimum).toHaveValue('0,00'))
     expect(screen.getByRole('status')).toBeInTheDocument()
 
     await waitFor(

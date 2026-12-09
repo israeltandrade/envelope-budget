@@ -195,7 +195,7 @@ describe('plan core (Seam B)', () => {
     })
   })
 
-  it('ignores income and expenses from other envelopes in the spent total', () => {
+  it('ignores transfers, income and expenses of other envelopes in the spent total', () => {
     const summary = summarizeBudgetPlan(
       plan({ envelopes: [envelope({ id: 'market', plannedAmount: 100_000 })] }),
       [
@@ -213,6 +213,13 @@ describe('plan core (Seam B)', () => {
           type: 'INCOME',
           envelopeId: 'market',
           amount: 70_000,
+        }),
+        makeTransaction({
+          type: 'TRANSFER',
+          envelopeId: 'market',
+          sourceId: 'wallet',
+          destinationSourceId: 'bank',
+          amount: 40_000,
         }),
         makeTransaction({ type: 'EXPENSE', amount: 30_000 }),
       ],

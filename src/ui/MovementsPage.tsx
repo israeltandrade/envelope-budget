@@ -13,7 +13,7 @@ import { useTransientWarning } from './useTransientWarning'
 
 const EMPTY_AMOUNT = '0,00'
 
-type MovementKind = 'expense' | 'income'
+type MovementKind = 'expense' | 'income' | 'transfer'
 
 interface MovementsPageProps {
   service: MovementsService
@@ -36,6 +36,7 @@ export function MovementsPage({
   const [sourceId, setSourceId] = useState('')
   const [envelopeId, setEnvelopeId] = useState('')
   const [incomeCategoryId, setIncomeCategoryId] = useState('')
+  const [destinationSourceId, setDestinationSourceId] = useState('')
 
   const [sources, setSources] = useState<BalanceSource[]>([])
   const [envelopes, setEnvelopes] = useState<ExpenseEnvelope[]>([])
@@ -75,6 +76,13 @@ export function MovementsPage({
           activeSources.some((source) => source.id === previous)
             ? previous
             : (activeSources[0]?.id ?? ''),
+        )
+        // Default the transfer destination to a source different from the
+        // origin so the form is valid out of the box when two exist.
+        setDestinationSourceId((previous) =>
+          activeSources.some((source) => source.id === previous)
+            ? previous
+            : (activeSources[1]?.id ?? activeSources[0]?.id ?? ''),
         )
         setEnvelopeId((previous) =>
           activeEnvelopes.some((envelope) => envelope.id === previous)
@@ -143,6 +151,14 @@ export function MovementsPage({
       setError('Selecione uma Categoria de Receita.')
       return
     }
+    if (kind === 'transfer' && destinationSourceId === '') {
+      setError('Selecione uma Fonte de destino.')
+      return
+    }
+    if (kind === 'transfer' && sourceId === destinationSourceId) {
+      setError('A origem e o destino devem ser Fontes diferentes.')
+      return
+    }
 
     setIsSubmitting(true)
     setError(null)
@@ -157,7 +173,7 @@ export function MovementsPage({
           envelopeId,
         })
         setSuccess('Saída registrada.')
-      } else {
+      } else if (kind === 'income') {
         await service.createIncome({
           amount: cents,
           date,
@@ -166,6 +182,15 @@ export function MovementsPage({
           incomeCategoryId,
         })
         setSuccess('Entrada registrada.')
+      } else {
+        await service.createTransfer({
+          amount: cents,
+          date,
+          description,
+          sourceId,
+          destinationSourceId,
+        })
+        setSuccess('Transferência registrada.')
       }
 
       setAmount(EMPTY_AMOUNT)
@@ -180,7 +205,11 @@ export function MovementsPage({
 
   const hasSource = sources.length > 0
   const hasTarget =
-    kind === 'expense' ? envelopes.length > 0 : categories.length > 0
+    kind === 'expense'
+      ? envelopes.length > 0
+      : kind === 'income'
+        ? categories.length > 0
+        : sources.length >= 2
   const canSubmit = hasSource && hasTarget && !isSubmitting
 
   return (
@@ -240,6 +269,7 @@ export function MovementsPage({
               >
                 <option value="expense">Saída</option>
                 <option value="income">Entrada</option>
+                <option value="transfer">Transferência</option>
               </select>
             </div>
 
@@ -272,7 +302,7 @@ export function MovementsPage({
                 htmlFor="movement-source"
                 className="mb-1 block text-sm font-medium text-slate-700"
               >
-                Fonte de Saldo
+                {kind === 'transfer' ? 'Fonte (origem)' : 'Fonte de Saldo'}
               </label>
               <select
                 id="movement-source"
@@ -325,7 +355,7 @@ export function MovementsPage({
                   ))}
                 </select>
               </div>
-            ) : (
+            ) : kind === 'income' ? (
               <div className="sm:col-span-2">
                 <label
                   htmlFor="movement-income-category"
@@ -346,6 +376,31 @@ export function MovementsPage({
                   ))}
                 </select>
               </div>
+            ) : (
+              <div className="sm:col-span-2">
+                <label
+                  htmlFor="movement-destination"
+                  className="mb-1 block text-sm font-medium text-slate-700"
+                >
+                  Fonte (destino)
+                </label>
+                <select
+                  id="movement-destination"
+                  value={destinationSourceId}
+                  onChange={(event) =>
+                    setDestinationSourceId(event.target.value)
+                  }
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+                >
+                  {sources
+                    .filter((source) => source.id !== sourceId)
+                    .map((source) => (
+                      <option key={source.id} value={source.id}>
+                        {source.name}
+                      </option>
+                    ))}
+                </select>
+              </div>
             )}
 
             {!hasSource && (
@@ -358,7 +413,9 @@ export function MovementsPage({
               <p className="sm:col-span-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
                 {kind === 'expense'
                   ? 'Cadastre um Envelope ativo para registrar Saídas.'
-                  : 'Cadastre uma Categoria de Receita ativa para registrar Entradas.'}
+                  : kind === 'income'
+                    ? 'Cadastre uma Categoria de Receita ativa para registrar Entradas.'
+                    : 'Cadastre pelo menos duas Fontes de Saldo ativas para registrar Transferências.'}
               </p>
             )}
 
@@ -405,7 +462,9 @@ export function MovementsPage({
                   ? 'Registrando…'
                   : kind === 'expense'
                     ? 'Registrar Saída'
-                    : 'Registrar Entrada'}
+                    : kind === 'income'
+                      ? 'Registrar Entrada'
+                      : 'Registrar Transferência'}
               </button>
             </div>
           </form>

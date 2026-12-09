@@ -153,6 +153,54 @@ describe('MovementsPage (UI smoke)', () => {
     ).toBeInTheDocument()
   })
 
+  it('registers a Transferência that moves money without changing the total', async () => {
+    const user = userEvent.setup()
+    const bank = await sourcesService.create({
+      name: 'Banco',
+      initialBalance: 10_000,
+      minimumBalance: 0,
+    })
+    renderPage()
+
+    await screen.findByText('Registrar Movimentação')
+
+    await user.selectOptions(screen.getByLabelText('Tipo'), 'Transferência')
+    await user.selectOptions(
+      screen.getByLabelText('Fonte (origem)'),
+      'Carteira',
+    )
+    await user.selectOptions(
+      screen.getByLabelText('Fonte (destino)'),
+      'Banco',
+    )
+    await user.clear(screen.getByLabelText('Valor'))
+    await user.type(screen.getByLabelText('Valor'), '50,00')
+    await user.type(screen.getByLabelText('Descrição'), 'Move para o banco')
+    await user.click(
+      screen.getByRole('button', { name: 'Registrar Transferência' }),
+    )
+
+    expect(
+      await screen.findByText('Transferência registrada.'),
+    ).toBeInTheDocument()
+
+    const movements = await service.list()
+    expect(movements[0]).toMatchObject({
+      type: 'TRANSFER',
+      amount: 5_000,
+      sourceId: 'carteira',
+      destinationSourceId: bank.id,
+    })
+
+    // Total geral is unchanged: the transfer only moves money between sources.
+    const summaries = await sourcesService.list()
+    const total = summaries.reduce(
+      (sum, entry) => sum + entry.currentBalance,
+      0,
+    )
+    expect(total).toBe(110_000)
+  })
+
   it('rejects an empty description', async () => {
     const user = userEvent.setup()
     renderPage()

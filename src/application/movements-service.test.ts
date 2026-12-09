@@ -196,4 +196,71 @@ describe('MovementsService (Seam A)', () => {
 
     await expect(transactions.listAll()).resolves.toEqual([])
   })
+
+  describe('createTransfer', () => {
+    beforeEach(() => {
+      sources.seed([makeSource({ id: 'bank', initialBalance: 10_000 })])
+    })
+
+    it('debits the origin and credits the destination in one record', async () => {
+      const recorded = await service.createTransfer({
+        amount: 30_000,
+        date: '2026-12-05',
+        description: 'Transfere para o banco',
+        sourceId: 'wallet',
+        destinationSourceId: 'bank',
+      })
+
+      expect(recorded).toEqual({
+        id: 'movement-1',
+        amount: 30_000,
+        date: '2026-12-05',
+        description: 'Transfere para o banco',
+        sourceId: 'wallet',
+        destinationSourceId: 'bank',
+        type: 'TRANSFER',
+      })
+      expect(recorded.envelopeId).toBeUndefined()
+      expect(recorded.incomeCategoryId).toBeUndefined()
+
+      const all = await transactions.listAll()
+      expect(netMovementForSource('wallet', all)).toBe(-30_000)
+      expect(netMovementForSource('bank', all)).toBe(30_000)
+    })
+
+    it('rejects a transfer whose origin equals its destination', async () => {
+      await expect(
+        service.createTransfer({
+          amount: 5_000,
+          date: '2026-12-05',
+          description: 'Mesma fonte',
+          sourceId: 'wallet',
+          destinationSourceId: 'wallet',
+        }),
+      ).rejects.toBeInstanceOf(ValidationError)
+    })
+
+    it('rejects an unknown or archived destination source', async () => {
+      sources.seed([makeSource({ id: 'old-bank', isArchived: true })])
+
+      await expect(
+        service.createTransfer({
+          amount: 5_000,
+          date: '2026-12-05',
+          description: 'Teste',
+          sourceId: 'wallet',
+          destinationSourceId: 'missing',
+        }),
+      ).rejects.toBeInstanceOf(NotFoundError)
+      await expect(
+        service.createTransfer({
+          amount: 5_000,
+          date: '2026-12-05',
+          description: 'Teste',
+          sourceId: 'wallet',
+          destinationSourceId: 'old-bank',
+        }),
+      ).rejects.toBeInstanceOf(ValidationError)
+    })
+  })
 })

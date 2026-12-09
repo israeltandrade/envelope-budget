@@ -1,4 +1,7 @@
-import type { FinancialTransaction } from '../domain/balance-source'
+import type {
+  BalanceSource,
+  FinancialTransaction,
+} from '../domain/balance-source'
 import type { Cents } from '../domain/money'
 import { NotFoundError, ValidationError } from './errors'
 import { generateDefaultId } from './ids'
@@ -27,6 +30,10 @@ export interface IncomeMovementInput extends MovementBaseInput {
 
 export interface ExpenseMovementInput extends MovementBaseInput {
   envelopeId: string
+}
+
+export interface TransferMovementInput extends MovementBaseInput {
+  destinationSourceId: string
 }
 
 export interface MovementsServiceDependencies {
@@ -125,7 +132,32 @@ export class MovementsService {
     })
   }
 
+  async createTransfer(
+    input: TransferMovementInput,
+  ): Promise<FinancialTransaction> {
+    const base = normalizeBase(input)
+
+    const origin = await this.findActiveSource(base.sourceId)
+    const destination = await this.findActiveSource(input.destinationSourceId)
+
+    if (origin.id === destination.id) {
+      throw new ValidationError(
+        'A origem e o destino da Transferência devem ser Fontes diferentes.',
+      )
+    }
+
+    return this.record({
+      ...base,
+      type: 'TRANSFER',
+      destinationSourceId: destination.id,
+    })
+  }
+
   private async requireActiveSource(sourceId: string): Promise<void> {
+    await this.findActiveSource(sourceId)
+  }
+
+  private async findActiveSource(sourceId: string): Promise<BalanceSource> {
     const source = await this.sources.findById(sourceId)
     if (source === undefined) {
       throw new NotFoundError('Fonte de Saldo não encontrada.')
@@ -133,6 +165,7 @@ export class MovementsService {
     if (source.isArchived) {
       throw new ValidationError('A Fonte de Saldo está arquivada.')
     }
+    return source
   }
 
   private async record(

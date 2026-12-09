@@ -1,1 +1,47 @@
-# envelope-budget
+# Envelope Budget
+
+Aplicativo web **local-first** de finanças pessoais por envelopes, em português (pt-BR) e BRL. Confronta o **plano** (Valores Previstos) com o **realizado** (Movimentações) sem exigir que o usuário digite sinais negativos.
+
+## Estado atual (MVP)
+
+Walking skeleton do app com o primeiro fluxo vertical:
+
+- **Fontes de Saldo**: criar, editar, listar e arquivar.
+- Nome único, **Saldo Inicial** e **Saldo Mínimo** (valores ≥ 0).
+- **Saldo atual** calculado como Saldo Inicial + movimentação líquida.
+- **Distância ao Saldo Mínimo** em verde (folga) ou vermelho (abaixo do piso).
+- Arquivamento lógico: não existe exclusão física de registros.
+
+Envelopes, Categorias de Receita, Movimentações, Dashboard, Extrato e backup entram nas próximas fatias, cobertas pelas issues do repositório.
+
+## Como rodar
+
+```bash
+npm install
+npm run dev       # http://localhost:5173
+npm test          # Vitest: seams A, B, C + smoke de UI
+npm run build     # typecheck + build de produção
+npm run typecheck
+```
+
+Os dados ficam no IndexedDB do navegador (Dexie) e sobrevivem a reload.
+
+## Arquitetura
+
+```
+src/
+├── domain/       tipos e dinheiro (inteiro em centavos) — sem React/Dexie
+├── core/         cálculo puro: saldo atual, movimentação líquida, distância
+├── application/  serviço de aplicação + portas de repositório
+├── infra/        adaptador Dexie/IndexedDB
+└── ui/           React + Tailwind
+```
+
+Seams de teste:
+
+- **A — application service** (`src/application/*.test.ts`): comportamento com núcleo real e repositórios em memória.
+- **B — núcleo puro** (`src/core/*.test.ts`, `src/domain/money.test.ts`): tabelas de fórmulas e bordas.
+- **C — adaptador Dexie** (`src/infra/*.test.ts`): contrato com `fake-indexeddb`.
+- **UI** (`src/ui/App.test.tsx`): smoke de fluxo com React Testing Library.
+
+Contexto de domínio e decisões: [`GLOSSARY.md`](GLOSSARY.md), [`docs/adr/`](docs/adr/) e as especificações [`especificacao-app.md`](especificacao-app.md) / [`especificacao-planilha.md`](especificacao-planilha.md).

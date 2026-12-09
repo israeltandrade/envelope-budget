@@ -1,0 +1,54 @@
+/**
+ * Money is always represented as an integer number of cents (ADR-0003).
+ * Formatting and parsing happen only at the UI edge.
+ */
+export type Cents = number
+
+const brlFormatter = new Intl.NumberFormat('pt-BR', {
+  style: 'currency',
+  currency: 'BRL',
+})
+
+export function formatBRL(cents: Cents): string {
+  return brlFormatter.format(cents / 100)
+}
+
+/**
+ * Parses a pt-BR friendly amount ("1.234,56", "1234,56", "1234.56")
+ * into integer cents. Returns null when the text is not a valid,
+ * non-negative amount with at most two decimal places.
+ */
+export function parseAmountToCents(text: string): Cents | null {
+  const cleaned = text
+    .replace(/R\$/gi, '')
+    .replace(/[\s\u00a0]/g, '')
+    .trim()
+
+  if (cleaned === '') {
+    return null
+  }
+
+  let normalized: string
+  if (cleaned.includes(',')) {
+    normalized = cleaned.replace(/\./g, '').replace(',', '.')
+  } else {
+    const parts = cleaned.split('.')
+    normalized =
+      parts.length === 2 && parts[1] !== undefined && parts[1].length <= 2
+        ? cleaned
+        : parts.join('')
+  }
+
+  if (!/^\d+(?:\.\d{1,2})?$/.test(normalized)) {
+    return null
+  }
+
+  const [whole, fraction = ''] = normalized.split('.')
+  const cents = Number(whole) * 100 + Number(fraction.padEnd(2, '0'))
+
+  return Number.isSafeInteger(cents) ? cents : null
+}
+
+export function formatCentsForInput(cents: Cents): string {
+  return (cents / 100).toFixed(2).replace('.', ',')
+}

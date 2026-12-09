@@ -1,0 +1,111 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { BalanceSourcesService } from '../application/balance-sources-service'
+import {
+  InMemoryBalanceSourceRepository,
+  InMemoryTransactionRepository,
+} from '../test/in-memory-repositories'
+import { App } from './App'
+
+describe('App smoke (Fontes de Saldo)', () => {
+  let service: BalanceSourcesService
+
+  beforeEach(() => {
+    let nextId = 0
+    service = new BalanceSourcesService(
+      new InMemoryBalanceSourceRepository(),
+      new InMemoryTransactionRepository(),
+      {
+        generateId: () => {
+          nextId += 1
+          return `source-${nextId}`
+        },
+      },
+    )
+  })
+
+  it('creates, lists, edits and archives a Balance Source', async () => {
+    const user = userEvent.setup()
+    render(<App service={service} />)
+
+    expect(
+      screen.getByRole('heading', { name: 'Fontes de Saldo' }),
+    ).toBeInTheDocument()
+    await screen.findByText(/Nenhuma Fonte de Saldo cadastrada/)
+
+    await user.type(screen.getByLabelText('Nome'), 'Carteira')
+    await user.clear(screen.getByLabelText('Saldo Inicial'))
+    await user.type(screen.getByLabelText('Saldo Inicial'), '1.234,56')
+    await user.clear(screen.getByLabelText('Saldo Mínimo'))
+    await user.type(screen.getByLabelText('Saldo Mínimo'), '500,00')
+    await user.click(screen.getByRole('button', { name: 'Adicionar Fonte' }))
+
+    const row = (await screen.findByText('Carteira')).closest('tr')
+    expect(row).not.toBeNull()
+
+    const rowScope = within(row as HTMLTableRowElement)
+    expect(rowScope.getAllByText('R$ 1.234,56')).toHaveLength(2)
+    expect(rowScope.getByText('R$ 734,56')).toBeInTheDocument()
+
+    await user.click(rowScope.getByRole('button', { name: 'Editar' }))
+    expect(screen.getByLabelText('Nome')).toHaveValue('Carteira')
+
+    await user.clear(screen.getByLabelText('Nome'))
+    await user.type(screen.getByLabelText('Nome'), 'Carteira principal')
+    await user.clear(screen.getByLabelText('Saldo Mínimo'))
+    await user.type(screen.getByLabelText('Saldo Mínimo'), '1.300,00')
+    await user.click(
+      screen.getByRole('button', { name: 'Salvar alterações' }),
+    )
+
+    const editedRow = (await screen.findByText('Carteira principal')).closest(
+      'tr',
+    )
+    expect(editedRow).not.toBeNull()
+    expect(
+      within(editedRow as HTMLTableRowElement).getByText(/65,44/),
+    ).toHaveClass('text-rose-600')
+
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    await user.click(
+      within(editedRow as HTMLTableRowElement).getByRole('button', {
+        name: 'Arquivar',
+      }),
+    )
+
+    expect(confirmSpy).toHaveBeenCalled()
+    await screen.findByText(/Nenhuma Fonte de Saldo cadastrada/)
+
+    await user.click(screen.getByLabelText('Mostrar arquivadas'))
+    const archivedRow = (await screen.findByText('Carteira principal')).closest(
+      'tr',
+    )
+    expect(archivedRow).not.toBeNull()
+    expect(
+      within(archivedRow as HTMLTableRowElement).getByText('Arquivada'),
+    ).toBeInTheDocument()
+
+    confirmSpy.mockRestore()
+  })
+
+  it('shows a validation error when the name is duplicated', async () => {
+    const user = userEvent.setup()
+    await service.create({
+      name: 'Carteira',
+      initialBalance: 0,
+      minimumBalance: 0,
+    })
+    render(<App service={service} />)
+
+    await screen.findByText('Carteira')
+
+    await user.type(screen.getByLabelText('Nome'), 'carteira')
+    await user.click(screen.getByRole('button', { name: 'Adicionar Fonte' }))
+
+    expect(
+      await screen.findByText('Já existe uma Fonte de Saldo com esse nome.'),
+    ).toBeInTheDocument()
+  })
+})

@@ -1,0 +1,156 @@
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { PlanService } from '../application/plan-service'
+import { InMemoryPlannedItemRepository } from '../test/in-memory-repositories'
+import { PlanPage } from './PlanPage'
+
+describe('PlanPage (UI smoke)', () => {
+  let service: PlanService
+
+  beforeEach(() => {
+    let nextId = 0
+    service = new PlanService(
+      new InMemoryPlannedItemRepository(),
+      new InMemoryPlannedItemRepository(),
+      {
+        generateId: () => {
+          nextId += 1
+          return `plan-${nextId}`
+        },
+        now: () => new Date(2026, 11, 9),
+      },
+    )
+  })
+
+  function renderPage() {
+    render(<PlanPage service={service} />)
+  }
+
+  function formFor(heading: string): HTMLElement {
+    return screen.getByRole('heading', { name: heading }).closest(
+      'section',
+    ) as HTMLElement
+  }
+
+  async function addItem(
+    heading: string,
+    submitLabel: string,
+    name: string,
+    amount: string,
+  ) {
+    const user = userEvent.setup()
+    const form = formFor(heading)
+
+    await user.type(within(form).getByLabelText('Nome'), name)
+    await user.clear(within(form).getByLabelText('Valor Previsto'))
+    await user.type(within(form).getByLabelText('Valor Previsto'), amount)
+    await user.click(within(form).getByRole('button', { name: submitLabel }))
+  }
+
+  function rowFor(name: string): HTMLTableRowElement {
+    return screen.getByText(name).closest('tr') as HTMLTableRowElement
+  }
+
+  function summaryRegion(): HTMLElement {
+    return screen.getByRole('region', { name: 'Resumo do plano' })
+  }
+
+  it('creates categories and envelopes, showing totals, shares and the planned balance', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    await screen.findAllByText(/dezembro de 2026/)
+
+    await addItem('Nova Categoria de Receita', 'Adicionar Categoria', 'Salário', '4.000,00')
+    await addItem('Nova Categoria de Receita', 'Adicionar Categoria', 'Vendas', '1.000,00')
+    await addItem('Novo Envelope', 'Adicionar Envelope', 'Mercado', '1.500,00')
+
+    await screen.findByText('R$ 3.500,00')
+
+    const summary = summaryRegion()
+    expect(within(summary).getByText('R$ 5.000,00')).toBeInTheDocument()
+    expect(within(summary).getByText('R$ 1.500,00')).toBeInTheDocument()
+    expect(within(summary).getByText('R$ 3.500,00')).toBeInTheDocument()
+
+    const salaryRow = within(rowFor('Salário'))
+    expect(salaryRow.getByText('R$ 4.000,00')).toBeInTheDocument()
+    expect(salaryRow.getByText('80%')).toBeInTheDocument()
+    expect(salaryRow.getByText('R$ 0,00')).toBeInTheDocument()
+
+    const salesRow = within(rowFor('Vendas'))
+    expect(salesRow.getByText('20%')).toBeInTheDocument()
+
+    const marketRow = within(rowFor('Mercado'))
+    expect(marketRow.getByText('100%')).toBeInTheDocument()
+
+    await user.click(within(rowFor('Salário')).getByRole('button', { name: 'Editar' }))
+    const editRow = screen
+      .getByRole('button', { name: 'Salvar' })
+      .closest('tr') as HTMLTableRowElement
+    await user.clear(within(editRow).getByLabelText('Valor Previsto'))
+    await user.type(within(editRow).getByLabelText('Valor Previsto'), '3.000,00')
+    await user.click(within(editRow).getByRole('button', { name: 'Salvar' }))
+
+    await screen.findByText('R$ 2.500,00')
+    expect(within(rowFor('Salário')).getByText('75%')).toBeInTheDocument()
+    expect(within(rowFor('Vendas')).getByText('25%')).toBeInTheDocument()
+
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    await user.click(
+      within(rowFor('Vendas')).getByRole('button', { name: 'Arquivar' }),
+    )
+
+    expect(confirmSpy).toHaveBeenCalled()
+    await screen.findByText(/Itens arquivados \(1\)/)
+
+    await user.click(screen.getByText(/Itens arquivados \(1\)/))
+    const archivedRow = rowFor('Vendas')
+    expect(within(archivedRow).getByText('Arquivada')).toBeInTheDocument()
+
+    await user.click(
+      within(archivedRow).getByRole('button', { name: 'Desarquivar' }),
+    )
+
+    await waitFor(() => {
+      expect(screen.queryByText(/Itens arquivados/)).not.toBeInTheDocument()
+    })
+    expect(
+      within(rowFor('Vendas')).getByRole('button', { name: 'Editar' }),
+    ).toBeInTheDocument()
+
+    confirmSpy.mockRestore()
+  })
+
+  it('shows a zero planned balance with neutral, not positive, styling', async () => {
+    renderPage()
+
+    const summary = await screen.findByRole('region', {
+      name: 'Resumo do plano',
+    })
+    const balanceCard = within(summary)
+      .getByText('Balanço Planejado')
+      .closest('div') as HTMLElement
+
+    expect(within(balanceCard).getByText('R$ 0,00')).toHaveClass(
+      'text-slate-600',
+    )
+  })
+
+  it('shows a validation error for a duplicated name', async () => {
+    const user = userEvent.setup()
+    await service.createEnvelope({ name: 'Mercado', plannedAmount: 0 })
+    renderPage()
+
+    const form = formFor('Novo Envelope')
+    await user.type(within(form).getByLabelText('Nome'), 'mercado')
+    await user.click(
+      within(form).getByRole('button', { name: 'Adicionar Envelope' }),
+    )
+
+    expect(
+      await screen.findByText('Já existe um Envelope com esse nome.'),
+    ).toBeInTheDocument()
+  })
+})

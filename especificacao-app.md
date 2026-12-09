@@ -1,0 +1,228 @@
+# Especificação de Produto e Engenharia — Aplicativo de Finanças Pessoais, Envelopes e Investimentos
+
+> **Destinatário:** Agente de Engenharia / Arquitetura de Software.
+>
+> **Escopo:** Especificação completa de domínio, modelos de dados, motor de cálculo, regras semânticas de transações, investimentos e experiência do utilizador. Este documento é totalmente independente de qualquer implementação tabular prévia.
+
+---
+
+## 1. Visão do Produto e Princípios de Design
+
+O aplicativo é um sistema integrado de **gestão financeira pessoal baseada no método de envelopes (orçamento limite por categoria)** combinado com **controle multi-contas (fontes de saldo)** e **gestão de carteira de investimentos**.
+
+### Princípios Arquiteturais Fundamentais
+
+1. **Semântica acima de matemática manual:** O utilizador nunca deve digitar sinais negativos (`-`) ou criar lançamentos dobrados manualmente. O motor transacional infere automaticamente o impacto contábil a partir do tipo da operação (`Entrada`, `Saída` ou `Transferência`).
+2. **Separação estrita entre Dados Salvos e Dados Calculados:** Saldos atuais, gastos por envelope, receitas realizadas, quantidade de ocorrências, percentuais e desvios de alocação são **sempre calculados dinamicamente** a partir dos cadastros base e das movimentações registradas.
+3. **Prevenção de estados inválidos:** Divisões por zero, valores negativos em campos de valor, transferências para a mesma conta e metas de investimento que não somam `100%` são tratados nativamente pelas regras de domínio e pela interface.
+4. **Feedback visual imediato (Semântica de Cores):**
+   * **Verde (Positivo/Saudável):** saldos acima do mínimo, envelopes com orçamento disponível, metas de receita atingidas e rentabilidade positiva.
+   * **Vermelho (Alerta/Negativo):** fontes abaixo da reserva mínima, envelopes estourados, receitas abaixo do previsto e rentabilidade negativa.
+   * **Neutro/Informativo:** valores zerados, metas atingidas na exatidão (`0,00`) e indicadores de rebalanceamento.
+
+---
+
+## 2. Modelo de Dados (Entidades e Esquema)
+
+### 2.1. `BalanceSource` (Fonte de Saldo / Custódia)
+Representa qualquer local onde o dinheiro é guardado (conta corrente, carteira física, reserva em espécie, vale-refeição/alimentação, conta em corretora).
+
+| Campo | Tipo | Obrigatório | Regra / Padrão | Descrição |
+| :--- | :--- | :--- | :--- | :--- |
+| `id` | `UUID` | Sim | Chave Primária | Identificador único |
+| `name` | `String` | Sim | Único | Nome da fonte (ex.: *Banco Bradesco*, *Carteira*, *Ticket Restaurante*) |
+| `initial_balance` | `Decimal(14,2)` | Sim | `>= 0.00`, padrão `0.00` | Saldo inicial no início do acompanhamento |
+| `minimum_balance` | `Decimal(14,2)` | Sim | `>= 0.00`, padrão `0.00` | Reserva mínima desejada (piso de segurança) |
+| `is_archived` | `Boolean` | Sim | padrão `false` | Permite desativar fontes antigas sem perder histórico |
+
+### 2.2. `IncomeCategory` (Categoria de Receita / Ativo)
+Representa as origens previstas de entrada de recursos.
+
+| Campo | Tipo | Obrigatório | Regra / Padrão | Descrição |
+| :--- | :--- | :--- | :--- | :--- |
+| `id` | `UUID` | Sim | Chave Primária | Identificador único |
+| `name` | `String` | Sim | Único | Nome da categoria (ex.: *Salário*, *Ajuda Financeira*, *Vendas*) |
+| `planned_amount` | `Decimal(14,2)` | Sim | `>= 0.00`, padrão `0.00` | Receita esperada para o período |
+| `is_archived` | `Boolean` | Sim | padrão `false` | Arquivamento lógico |
+
+### 2.3. `ExpenseEnvelope` (Envelope de Orçamento / Passivo)
+Representa os compartimentos de despesa com teto orçamentário.
+
+| Campo | Tipo | Obrigatório | Regra / Padrão | Descrição |
+| :--- | :--- | :--- | :--- | :--- |
+| `id` | `UUID` | Sim | Chave Primária | Identificador único |
+| `name` | `String` | Sim | Único | Nome do envelope (ex.: *Mercado*, *Saúde*, *Internet*, *Transporte*) |
+| `planned_amount` | `Decimal(14,2)` | Sim | `>= 0.00`, padrão `0.00` | Limite orçamentário destinado ao envelope |
+| `is_archived` | `Boolean` | Sim | padrão `false` | Arquivamento lógico |
+
+### 2.4. `Transaction` (Lançamento Financeiro Unificado)
+Entidade central de movimentações. Todo valor armazenado em `amount` é **estritamente positivo (`> 0`)**; o campo `type` determina se o valor soma ou subtrai nos saldos.
+
+| Campo | Tipo | Obrigatório | Regra / Padrão | Descrição |
+| :--- | :--- | :--- | :--- | :--- |
+| `id` | `UUID` | Sim | Chave Primária | Identificador único |
+| `date` | `Date` | Sim | ISO-8601 | Data efetiva da movimentação |
+| `description` | `String` | Sim | Não vazio | Histórico/descrição do lançamento |
+| `type` | `Enum` | Sim | `INCOME`, `EXPENSE` ou `TRANSFER` | Natureza semântica da transação |
+| `amount` | `Decimal(14,2)` | Sim | `> 0.00` | Valor monetário positivo da operação |
+| `source_id` | `UUID` | Sim | FK `BalanceSource` | Fonte creditada (`INCOME`) ou debitada (`EXPENSE`, `TRANSFER`) |
+| `destination_source_id` | `UUID` | Condicional | FK `BalanceSource` | Obrigatório se `type = TRANSFER` (e diferente de `source_id`); nulo nos demais casos |
+| `income_category_id` | `UUID` | Condicional | FK `IncomeCategory` | Opcional/recomendado se `type = INCOME`; nulo nos demais casos |
+| `envelope_id` | `UUID` | Condicional | FK `ExpenseEnvelope` | Opcional/recomendado se `type = EXPENSE`; nulo nos demais casos |
+
+### 2.5. `InvestmentAsset` (Posição de Investimento)
+Representa um ativo financeiro individual na carteira do utilizador.
+
+| Campo | Tipo | Obrigatório | Regra / Padrão | Descrição |
+| :--- | :--- | :--- | :--- | :--- |
+| `id` | `UUID` | Sim | Chave Primária | Identificador único |
+| `name` | `String` | Sim | Não vazio | Nome ou ticker do ativo (ex.: *ITSA4*, *HGLG11*, *Bitcoin*, *Tesouro IPCA 2035*) |
+| `asset_class` | `Enum` | Sim | Ver catálogo 2.6 | Classe padronizada do ativo |
+| `institution` | `String` | Sim | Não vazio | Instituição custodiante / corretora / carteira |
+| `started_at` | `Date` | Sim | `<= hoje` | Data do primeiro aporte na posição |
+| `invested_amount` | `Decimal(14,2)` | Sim | `>= 0.00` | Capital líquido aportado (custo de aquisição) |
+| `current_value` | `Decimal(14,2)` | Sim | `>= 0.00` | Valor atual de mercado |
+| `target_pct` | `Decimal(7,6)` | Sim | `0.000000` a `1.000000` | Meta de participação no portfólio (`0%` a `100%`) |
+
+### 2.6. Catálogo Canónico `AssetClass`
+Enumeração fechada utilizada tanto no cadastro do ativo quanto nos agrupamentos consolidados:
+`STOCKS` (Ações), `CDB` (CDB), `CRYPTO` (Cripto Ativos), `EQUITY_FUND` (Fundo de Ações), `FX_FUND` (Fundo Cambial), `DI_FUND` (Fundo DI), `REIT` (Fundo Imobiliário), `MULTIMARKET_FUND` (Fundo Multimercado), `GOLD_FUND` (Fundo de Investimento em Ouro), `FIXED_INCOME_FUND` (Fundo de Renda Fixa), `LCA` (LCA), `LCI` (LCI), `TREASURY` (Tesouro Direto), `TRADE` (Trade).
+
+---
+
+## 3. Motor de Cálculo e Regras de Negócio
+
+### 3.1. Cálculo de Saldos por Fonte (`BalanceSource`)
+Para cada fonte cadastrada:
+
+- **`total_entradas_fonte`:** soma de `Transaction.amount` onde `type = INCOME` e `source_id = fonte.id`, **somada** à soma de `Transaction.amount` onde `type = TRANSFER` e `destination_source_id = fonte.id`.
+- **`total_saidas_fonte`:** soma de `Transaction.amount` onde `type = EXPENSE` e `source_id = fonte.id`, **somada** à soma de `Transaction.amount` onde `type = TRANSFER` e `source_id = fonte.id`.
+- **`movimentacao_liquida`:** `total_entradas_fonte - total_saidas_fonte`.
+- **`saldo_atual`:** `fonte.initial_balance + movimentacao_liquida`.
+- **`diferenca_saldo_minimo`:** `saldo_atual - fonte.minimum_balance`
+  - Resultado `> 0`: folga financeira acima do mínimo estipulado.
+  - Resultado `< 0`: défice/alerta abaixo do mínimo estipulado.
+
+**Indicadores Globais de Caixa (todas as fontes ativas):**
+- **`saldo_inicial_geral`:** soma de `initial_balance` de todas as fontes.
+- **`saldo_minimo_geral`:** soma de `minimum_balance` de todas as fontes.
+- **`movimentacao_geral`:** soma de `movimentacao_liquida` de todas as fontes *(nota: transferências internas anulam-se automaticamente no total geral)*.
+- **`saldo_atual_geral`:** soma de `saldo_atual` de todas as fontes.
+- **`diferenca_minimo_geral`:** `saldo_atual_geral - saldo_minimo_geral`.
+
+### 3.2. Cálculo de Receitas (`IncomeCategory`)
+Para cada categoria de receita cadastrada:
+
+- **`valor_realizado`:** soma de `Transaction.amount` de todas as transações onde `type = INCOME` e `income_category_id = categoria.id`.
+- **`ocasioes`:** contagem de transações onde `type = INCOME` e `income_category_id = categoria.id`.
+- **`saldo_previsto_vs_realizado`:** `valor_realizado - categoria.planned_amount`
+  - Resultado `< 0`: quanto falta receber para atingir o previsto.
+  - Resultado `>= 0`: meta de receita atingida ou superada.
+- **`porcentagem_prevista`:**
+  - Se `total_entradas_previstas = 0`: retorna `0%`.
+  - Caso contrário: `categoria.planned_amount / total_entradas_previstas`.
+
+**Indicadores Globais de Receitas:**
+- **`total_entradas_previstas`:** soma de `planned_amount` de todas as categorias de receita.
+- **`total_entradas_realizadas`:** soma de `valor_realizado` de todas as categorias de receita.
+- **`saldo_geral_entradas`:** `total_entradas_realizadas - total_entradas_previstas`.
+
+### 3.3. Cálculo de Envelopes (`ExpenseEnvelope`)
+Para cada envelope cadastrado:
+
+- **`valor_gasto`:** soma de `Transaction.amount` de todas as transações onde `type = EXPENSE` e `envelope_id = envelope.id` *(armazenado e somado como valor positivo `>= 0`)*.
+- **`ocasioes`:** contagem de transações onde `type = EXPENSE` e `envelope_id = envelope.id`.
+- **`saldo_restante`:** `envelope.planned_amount - valor_gasto`
+  - Resultado `>= 0`: saldo ainda disponível no envelope (exibir em verde/neutro).
+  - Resultado `< 0`: envelope estourado pelo valor excedente (exibir em vermelho).
+- **`porcentagem_orcamento`:**
+  - Se `total_envelopes_previstos = 0`: retorna `0%`.
+  - Caso contrário: `envelope.planned_amount / total_envelopes_previstos`.
+- **`percentual_consumido`:**
+  - Se `envelope.planned_amount = 0`: retorna `null` (indica gasto em envelope sem orçamento definido).
+  - Caso contrário: `valor_gasto / envelope.planned_amount`.
+
+**Indicadores Globais de Orçamento:**
+- **`total_envelopes_previstos`:** soma de `planned_amount` de todos os envelopes.
+- **`total_gastos_realizados`:** soma de `valor_gasto` de todos os envelopes.
+- **`saldo_geral_envelopes`:** `total_envelopes_previstos - total_gastos_realizados`.
+- **`balanco_planejado`:** `total_entradas_previstas - total_envelopes_previstos` *(indica a capacidade planejada de poupança ou sobra orçamentária do período)*.
+
+### 3.4. Cálculo do Portfólio e Rebalanceamento (`InvestmentAsset`)
+
+**Totais Base da Carteira:**
+- **`portfolio_aplicado`:** soma de `invested_amount` de todos os ativos.
+- **`portfolio_atual`:** soma de `current_value` de todos os ativos.
+- **`data_inicial_portfolio`:** menor data `started_at` entre todos os ativos cadastrados.
+- **`rentabilidade_total_valor`:** `portfolio_atual - portfolio_aplicado`.
+- **`rentabilidade_total_percentual`:**
+  - Se `portfolio_aplicado = 0`: retorna `null` (exibir `"-"`).
+  - Caso contrário: `(portfolio_atual / portfolio_aplicado) - 1`.
+- **`soma_metas_percentuais`:** soma de `target_pct` de todos os ativos *(deve fechar em `100%`; exibir aviso se for diferente)*.
+
+**Cálculos por Posição Individual:**
+- **`participacao_atual`:**
+  - Se `portfolio_atual = 0`: retorna `0%`.
+  - Caso contrário: `ativo.current_value / portfolio_atual`.
+- **`valor_objetivo`:** `portfolio_atual * ativo.target_pct`.
+- **`excedendo`:** `max(0, ativo.current_value - valor_objetivo)` *(quanto o ativo está acima da meta)*.
+- **`faltando`:** `max(0, valor_objetivo - ativo.current_value)` *(quanto falta aportar no ativo para atingir a meta)*.
+- **`rentabilidade_valor`:** `ativo.current_value - ativo.invested_amount`.
+- **`rentabilidade_percentual`:**
+  - Se `ativo.invested_amount = 0`: retorna `null` (exibir `"-"`).
+  - Caso contrário: `(ativo.current_value / ativo.invested_amount) - 1`.
+- **`tempo_investido`:** diferença de calendário entre `data_atual` e `ativo.started_at`, exibida em `anos`, `meses` e `dias`.
+
+**Consolidado por Classe de Ativo (`AssetClass`):**
+Para cada classe do catálogo `AssetClass`, filtrando os ativos com o mesmo `asset_class`:
+- **`quantidade_ativos`:** contagem de ativos pertencentes àquela classe.
+- **`saldo_total_classe`:** soma de `current_value` dos ativos daquela classe.
+- **`participacao_classe`:**
+  - Se `portfolio_atual = 0`: retorna `0%`.
+  - Caso contrário: `saldo_total_classe / portfolio_atual`.
+- **`objetivo_percentual_classe`:** soma de `target_pct` dos ativos daquela classe.
+- **`valor_objetivo_classe`:** `portfolio_atual * objetivo_percentual_classe`.
+- **`excedendo_classe`:** `max(0, saldo_total_classe - valor_objetivo_classe)`.
+- **`faltando_classe`:** `max(0, valor_objetivo_classe - saldo_total_classe)`.
+
+---
+
+## 4. Experiência do Utilizador e Fluxos de Tela
+
+### 4.1. Fluxo Inteligente de Novo Lançamento
+O formulário de lançamento adapta-se automaticamente ao **Tipo de Operação** escolhido no topo (via seletor segmentado):
+
+1. **Aba `Saída` (Padrão):**
+   * Campos: `Valor` (numérico positivo), `Envelope` (obrigatório), `Fonte de Saldo` (obrigatório), `Data` (padrão: hoje), `Descrição`.
+   * Ao salvar: subtrai `Valor` da `Fonte de Saldo` e soma `Valor` ao total gasto do `Envelope`.
+2. **Aba `Entrada`:**
+   * Campos: `Valor` (numérico positivo), `Categoria de Receita` (obrigatório), `Fonte de Saldo` (obrigatório), `Data` (padrão: hoje), `Descrição`.
+   * Ao salvar: soma `Valor` na `Fonte de Saldo` e soma `Valor` ao total realizado da `Categoria de Receita`.
+3. **Aba `Transferência`:**
+   * Campos: `Valor` (numérico positivo), `Fonte de Origem` (obrigatório), `Fonte de Destino` (obrigatório, ocultando a fonte já escolhida na origem), `Data` (padrão: hoje), `Descrição` (sugestão automática: *"Transferência: [Origem] -> [Destino]"*).
+   * Ao salvar: cria uma única transação do tipo `TRANSFER` que subtrai `Valor` da `Origem` e soma `Valor` no `Destino` simultaneamente, sem afetar receitas nem envelopes.
+
+### 4.2. Telas Principais da Aplicação
+
+1. **Dashboard Executivo:**
+   * Cartões de topo: *Saldo Atual Total*, *Folga vs. Saldo Mínimo*, *Entradas (Realizado vs. Previsto)*, *Envelopes (Disponível vs. Orçado)* e *Balanço Planejado*.
+   * Alertas prioritários: lista rápida de envelopes estourados (`saldo_restante < 0`) e fontes abaixo do mínimo (`diferenca_saldo_minimo < 0`).
+2. **Envelopes & Orçamento:**
+   * Lista de envelopes com barra de progresso (`valor_gasto / planned_amount`), contador de ocasiões, valor previsto, valor gasto e saldo restante destacado em verde ou vermelho.
+   * Edição rápida do `planned_amount` de cada envelope e categoria de receita.
+3. **Fontes de Saldo & Extrato:**
+   * Cartões por fonte exibindo saldo inicial, movimentação líquida, saldo atual e distância para o saldo mínimo.
+   * Histórico de lançamentos filtrável por período, fonte, tipo (`Entrada`, `Saída`, `Transferência`), categoria ou envelope.
+4. **Carteira de Investimentos:**
+   * Cabeçalho consolidado: patrimônio aplicado, patrimônio atual, rentabilidade (`R$` e `%`) e tempo total investido (`X anos, Y meses, Z dias`).
+   * Visão por **Classe de Ativo** (tabela/gráfico comparando `% Atual` vs. `% Objetivo` e apontando quanto falta aportar ou quanto excede em cada classe).
+   * Visão detalhada por **Posição Individual** com atualização rápida de saldo atual e indicador de rebalanceamento (`Faltando R$ X` / `Excedendo R$ Y`).
+
+---
+
+## 5. Regras de Validação e Integridade
+
+1. `Transaction.amount` deve ser estritamente maior que `0`.
+2. Em transações `TRANSFER`, `source_id` e `destination_source_id` são obrigatórios e devem ser diferentes entre si (`source_id != destination_source_id`).
+3. Não permitir exclusão física de `BalanceSource`, `IncomeCategory` ou `ExpenseEnvelope` que possuam transações vinculadas; oferecer **arquivamento** (`is_archived = true`).
+4. Na tela de investimentos, exibir aviso não-bloqueante sempre que a soma de `target_pct` de todos os ativos for diferente de `100%`, informando a diferença percentual restante para fechar a alocação alvo.

@@ -1,0 +1,87 @@
+# Envelope Budget
+
+Contexto de finanças pessoais que combina o método de **envelopes** (teto de gasto planejado por categoria) com o controle de **Fontes de Saldo** (onde o dinheiro está) e uma carteira de **investimentos**. O valor central é confrontar o **plano** com o **realizado** pelas movimentações, revelando o que a realidade impôs sobre o planejamento para sugerir adaptações.
+
+## Fontes e dinheiro
+
+**Fonte de Saldo**:
+Local onde o dinheiro está custodiado: conta bancária, carteira física, reserva em espécie, vale (refeição/alimentação) ou conta em corretora. Tem um **Saldo Inicial** e um **Saldo Mínimo** desejados.
+_Avoid_: conta, banco.
+
+**Saldo Inicial**:
+Saldo de abertura de uma **Fonte de Saldo** no início do acompanhamento.
+
+**Saldo Mínimo**:
+Piso de segurança desejado de uma **Fonte de Saldo**; ficar abaixo dele é um alerta, não um erro.
+_Avoid_: reserva, buffer.
+
+**Movimentação**:
+Registro datado de uma operação que afeta uma **Fonte de Saldo**. É sempre de um tipo: **Entrada**, **Saída** ou **Transferência**. O valor é sempre positivo; o tipo determina o sinal contábil.
+_Avoid_: transação, lançamento.
+
+**Entrada**:
+**Movimentação** que credita uma **Fonte de Saldo** e realiza uma **Categoria de Receita**.
+
+**Saída**:
+**Movimentação** que debita uma **Fonte de Saldo** e consome o orçamento de um **Envelope**.
+
+**Transferência**:
+**Movimentação** que move dinheiro entre duas **Fontes de Saldo** sem tocar em receitas ou envelopes; o impacto no total geral é nulo.
+
+## Planejamento
+
+**Categoria de Receita**:
+Origem prevista de entrada de recursos (ex.: salário, vendas, ajuda financeira). Tem um **Valor Previsto** e um **Realizado**.
+_Avoid_: entrada, receita.
+
+**Envelope**:
+Teto de gasto planejado para uma categoria (ex.: mercado, saúde, transporte). É **plano**, não custódia: o dinheiro não mora no envelope — ele confronta **Valor Previsto** com **Gasto**. A diferença entre plano e realidade é o que sugere adaptações.
+_Avoid_: categoria de despesa, pote, conta.
+
+**Valor Previsto**:
+Orçamento/limite planejado do **Período** para uma **Categoria de Receita** ou um **Envelope**.
+
+**Período**:
+Janela de planejamento — hoje, o mês corrente.
+_Avoid_: ciclo, competência.
+
+**Plano**:
+Conjunto planejado de um **Período**: os **Valores Previstos** de receitas e envelopes.
+
+## Realizado e indicadores
+
+**Realizado**:
+Soma do que de fato aconteceu: entradas efetivadas numa **Categoria de Receita** ou **Gasto** num **Envelope**.
+
+**Gasto**:
+Total consumido de um **Envelope** pelas **Saídas**; comparado ao **Valor Previsto** revela **Estouro** ou folga.
+
+**Ocasiões**:
+Contagem de **Movimentações** enquadradas numa **Categoria de Receita** ou **Envelope**.
+
+**Estouro**:
+Situação em que o **Gasto** de um **Envelope** ultrapassa o **Valor Previsto**.
+
+**Balanço Planejado**:
+Total de receitas previstas menos total de envelopes previstos — a capacidade de poupança planejada do **Período**.
+
+**Arquivamento**:
+Desativação lógica de uma **Fonte de Saldo**, **Categoria de Receita** ou **Envelope** que já tenha histórico, preservando as **Movimentações** vinculadas.
+_Avoid_: exclusão.
+
+## Investimentos
+
+**Ativo**:
+Posição individual da carteira (ex.: um papel, um fundo, uma cripto), com classe, instituição, valor aplicado e valor atual.
+
+**Classe de Ativo**:
+Enumeração canônica e fechada que padroniza os tipos de investimento (ações, CDB, cripto, fundos, tesouro etc.).
+
+**Portfólio**:
+Carteira consolidada — soma dos **Ativos** por valor atual.
+
+**Meta de Alocação**:
+Fração-alvo de um **Ativo** ou **Classe de Ativo** no **Portfólio**; a soma das metas deve fechar 100%.
+
+**Rebalanceamento**:
+Confronto entre alocação atual e **Meta de Alocação**, indicando quanto falta aportar (*faltando*) ou quanto excede (*excedendo*) em cada ativo/classe.

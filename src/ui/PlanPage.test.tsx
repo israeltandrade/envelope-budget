@@ -123,6 +123,21 @@ describe('PlanPage (UI smoke)', () => {
     confirmSpy.mockRestore()
   })
 
+  it('shows a zero planned balance with neutral, not positive, styling', async () => {
+    renderPage()
+
+    const summary = await screen.findByRole('region', {
+      name: 'Resumo do plano',
+    })
+    const balanceCard = within(summary)
+      .getByText('Balanço Planejado')
+      .closest('div') as HTMLElement
+
+    expect(within(balanceCard).getByText('R$ 0,00')).toHaveClass(
+      'text-slate-600',
+    )
+  })
+
   it('shows a validation error for a duplicated name', async () => {
     const user = userEvent.setup()
     await service.createEnvelope({ name: 'Mercado', plannedAmount: 0 })

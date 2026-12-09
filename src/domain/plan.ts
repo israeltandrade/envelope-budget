@@ -12,10 +12,10 @@ export interface PlannedItem {
 }
 
 /** Planned income source (GLOSSARY: Categoria de Receita). */
-export interface IncomeCategory extends PlannedItem {}
+export type IncomeCategory = PlannedItem
 
 /** Planned spending ceiling (GLOSSARY: Envelope). */
-export interface ExpenseEnvelope extends PlannedItem {}
+export type ExpenseEnvelope = PlannedItem
 
 /**
  * Conceptual BudgetPlan seam (ADR-0005): the plan is a set of targets for

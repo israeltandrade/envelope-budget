@@ -234,12 +234,6 @@ describe('PlanService (Seam A)', () => {
     ])
   })
 
-  it('uses the injected period when one is provided', async () => {
-    const summary = await service.getPlan('2031-01')
-
-    expect(summary.period).toBe('2031-01')
-  })
-
   it('sorts items by name using pt-BR collation', async () => {
     incomeCategories.seed([
       makeIncomeCategory({ id: 'z', name: 'Zebra' }),

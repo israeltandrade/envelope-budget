@@ -7,6 +7,7 @@ import type {
   PlannedItem,
 } from '../domain/plan'
 import { DuplicateNameError, NotFoundError, ValidationError } from './errors'
+import { generateDefaultId } from './ids'
 import type {
   ExpenseEnvelopeRepository,
   IncomeCategoryRepository,
@@ -37,10 +38,6 @@ const INCOME_MESSAGES: ItemMessages = {
 const ENVELOPE_MESSAGES: ItemMessages = {
   duplicate: 'Já existe um Envelope com esse nome.',
   notFound: 'Envelope não encontrado.',
-}
-
-function defaultGenerateId(): string {
-  return globalThis.crypto?.randomUUID?.() ?? `id-${Date.now()}-${Math.random()}`
 }
 
 function normalizeAndValidateInput(
@@ -168,7 +165,7 @@ export class PlanService {
     envelopes: ExpenseEnvelopeRepository,
     dependencies: PlanServiceDependencies = {},
   ) {
-    const generateId = dependencies.generateId ?? defaultGenerateId
+    const generateId = dependencies.generateId ?? generateDefaultId
     this.now = dependencies.now ?? (() => new Date())
 
     this.income = new PlannedItemCollection(
@@ -185,16 +182,14 @@ export class PlanService {
     )
   }
 
-  async getPlan(
-    period: string = currentPeriod(this.now()),
-  ): Promise<BudgetPlanSummary> {
+  async getPlan(): Promise<BudgetPlanSummary> {
     const [incomeCategories, envelopes] = await Promise.all([
       this.income.listAll(),
       this.envelopes.listAll(),
     ])
 
     return summarizeBudgetPlan({
-      period,
+      period: currentPeriod(this.now()),
       incomeCategories: sortByName(incomeCategories),
       envelopes: sortByName(envelopes),
     })

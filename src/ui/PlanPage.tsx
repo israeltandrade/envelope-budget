@@ -15,8 +15,10 @@ interface PlanPageProps {
   service: PlanService
 }
 
+type ItemKind = 'income' | 'envelope'
+
 type EditingItem = {
-  kind: 'income' | 'envelope'
+  kind: ItemKind
   id: string
 }
 
@@ -27,7 +29,13 @@ function errorMessage(error: unknown): string {
 }
 
 function balanceClass(balance: number): string {
-  return balance < 0 ? 'text-rose-600' : 'text-emerald-600'
+  if (balance < 0) {
+    return 'text-rose-600'
+  }
+  if (balance > 0) {
+    return 'text-emerald-600'
+  }
+  return 'text-slate-600'
 }
 
 export function PlanPage({ service }: PlanPageProps) {
@@ -70,36 +78,53 @@ export function PlanPage({ service }: PlanPageProps) {
     setRefreshToken((token) => token + 1)
   }
 
-  async function handleCreateIncome(input: PlannedAmountInput) {
-    await service.createIncomeCategory(input)
+  const createByKind: Record<
+    ItemKind,
+    (input: PlannedAmountInput) => Promise<PlannedItem>
+  > = {
+    income: (input) => service.createIncomeCategory(input),
+    envelope: (input) => service.createEnvelope(input),
+  }
+
+  const updateByKind: Record<
+    ItemKind,
+    (id: string, input: PlannedAmountInput) => Promise<PlannedItem>
+  > = {
+    income: (id, input) => service.updateIncomeCategory(id, input),
+    envelope: (id, input) => service.updateEnvelope(id, input),
+  }
+
+  const archiveByKind: Record<ItemKind, (id: string) => Promise<PlannedItem>> = {
+    income: (id) => service.archiveIncomeCategory(id),
+    envelope: (id) => service.archiveEnvelope(id),
+  }
+
+  const unarchiveByKind: Record<
+    ItemKind,
+    (id: string) => Promise<PlannedItem>
+  > = {
+    income: (id) => service.unarchiveIncomeCategory(id),
+    envelope: (id) => service.unarchiveEnvelope(id),
+  }
+
+  async function handleCreate(kind: ItemKind, input: PlannedAmountInput) {
+    await createByKind[kind](input)
     setActionError(null)
     refresh()
   }
 
-  async function handleCreateEnvelope(input: PlannedAmountInput) {
-    await service.createEnvelope(input)
-    setActionError(null)
-    refresh()
-  }
-
-  async function handleSaveIncome(id: string, input: PlannedAmountInput) {
-    await service.updateIncomeCategory(id, input)
-    setEditing(null)
-    setActionError(null)
-    refresh()
-  }
-
-  async function handleSaveEnvelope(id: string, input: PlannedAmountInput) {
-    await service.updateEnvelope(id, input)
-    setEditing(null)
-    setActionError(null)
-    refresh()
-  }
-
-  async function handleArchive(
-    kind: EditingItem['kind'],
-    item: PlannedItem,
+  async function handleSave(
+    kind: ItemKind,
+    id: string,
+    input: PlannedAmountInput,
   ) {
+    await updateByKind[kind](id, input)
+    setEditing(null)
+    setActionError(null)
+    refresh()
+  }
+
+  async function handleArchive(kind: ItemKind, item: PlannedItem) {
     const confirmed = window.confirm(
       `Arquivar "${item.name}"? O item sai do plano do período, mas o histórico é preservado.`,
     )
@@ -108,11 +133,7 @@ export function PlanPage({ service }: PlanPageProps) {
     }
 
     try {
-      if (kind === 'income') {
-        await service.archiveIncomeCategory(item.id)
-      } else {
-        await service.archiveEnvelope(item.id)
-      }
+      await archiveByKind[kind](item.id)
       setActionError(null)
       if (editing?.id === item.id) {
         setEditing(null)
@@ -123,16 +144,9 @@ export function PlanPage({ service }: PlanPageProps) {
     }
   }
 
-  async function handleUnarchive(
-    kind: EditingItem['kind'],
-    item: PlannedItem,
-  ) {
+  async function handleUnarchive(kind: ItemKind, item: PlannedItem) {
     try {
-      if (kind === 'income') {
-        await service.unarchiveIncomeCategory(item.id)
-      } else {
-        await service.unarchiveEnvelope(item.id)
-      }
+      await unarchiveByKind[kind](item.id)
       setActionError(null)
       refresh()
     } catch (error) {
@@ -224,7 +238,9 @@ export function PlanPage({ service }: PlanPageProps) {
               <p className="mt-1 text-xs text-slate-500">
                 {summary.plannedBalance < 0
                   ? 'Envelopes previstos acima das entradas previstas.'
-                  : 'Capacidade planejada de poupança.'}
+                  : summary.plannedBalance > 0
+                    ? 'Capacidade planejada de poupança.'
+                    : 'Entradas previstas iguais aos envelopes previstos.'}
               </p>
             </div>
           </dl>
@@ -246,14 +262,14 @@ export function PlanPage({ service }: PlanPageProps) {
           title="Nova Categoria de Receita"
           description="Origem prevista de recursos do período."
           submitLabel="Adicionar Categoria"
-          onSubmit={handleCreateIncome}
+          onSubmit={(input) => handleCreate('income', input)}
         />
         <PlanItemForm
           idPrefix="envelope"
           title="Novo Envelope"
           description="Teto de gasto planejado para o período."
           submitLabel="Adicionar Envelope"
-          onSubmit={handleCreateEnvelope}
+          onSubmit={(input) => handleCreate('envelope', input)}
         />
       </div>
 
@@ -280,7 +296,7 @@ export function PlanPage({ service }: PlanPageProps) {
           emptyMessage="Nenhuma Categoria de Receita ativa. Adicione a primeira acima."
           editingId={editing?.kind === 'income' ? editing.id : null}
           onEdit={(item) => setEditing({ kind: 'income', id: item.id })}
-          onSave={handleSaveIncome}
+          onSave={(id, input) => handleSave('income', id, input)}
           onCancelEdit={() => setEditing(null)}
           onArchive={(item) => void handleArchive('income', item)}
         />
@@ -309,7 +325,7 @@ export function PlanPage({ service }: PlanPageProps) {
           emptyMessage="Nenhum Envelope ativo. Adicione o primeiro acima."
           editingId={editing?.kind === 'envelope' ? editing.id : null}
           onEdit={(item) => setEditing({ kind: 'envelope', id: item.id })}
-          onSave={handleSaveEnvelope}
+          onSave={(id, input) => handleSave('envelope', id, input)}
           onCancelEdit={() => setEditing(null)}
           onArchive={(item) => void handleArchive('envelope', item)}
         />

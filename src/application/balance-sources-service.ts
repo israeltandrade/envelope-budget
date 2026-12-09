@@ -5,6 +5,7 @@ import {
 import type { BalanceSource } from '../domain/balance-source'
 import type { Cents } from '../domain/money'
 import { DuplicateNameError, NotFoundError, ValidationError } from './errors'
+import { generateDefaultId } from './ids'
 import type {
   BalanceSourceRepository,
   TransactionRepository,
@@ -23,10 +24,6 @@ export interface ListBalanceSourcesOptions {
 
 export interface ServiceDependencies {
   generateId?: () => string
-}
-
-function defaultGenerateId(): string {
-  return globalThis.crypto?.randomUUID?.() ?? `id-${Date.now()}-${Math.random()}`
 }
 
 function normalizeAndValidateInput(
@@ -59,7 +56,7 @@ export class BalanceSourcesService {
     private readonly transactions: TransactionRepository,
     dependencies: ServiceDependencies = {},
   ) {
-    this.generateId = dependencies.generateId ?? defaultGenerateId
+    this.generateId = dependencies.generateId ?? generateDefaultId
   }
 
   async list(

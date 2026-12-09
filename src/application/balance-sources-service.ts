@@ -163,4 +163,19 @@ export class BalanceSourcesService {
     await this.sources.save(archived)
     return archived
   }
+
+  async unarchive(id: string): Promise<BalanceSource> {
+    const current = await this.sources.findById(id)
+    if (current === undefined) {
+      throw new NotFoundError()
+    }
+
+    if (!current.isArchived) {
+      return current
+    }
+
+    const active: BalanceSource = { ...current, isArchived: false }
+    await this.sources.save(active)
+    return active
+  }
 }

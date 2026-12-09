@@ -6,7 +6,8 @@ Aplicativo web **local-first** de finanças pessoais por envelopes, em portuguê
 
 Walking skeleton do app com o primeiro fluxo vertical:
 
-- **Fontes de Saldo**: criar, editar, listar e arquivar.
+- **Fontes de Saldo**: criar, listar, editar na própria linha e arquivar.
+- **Arquivadas**: seção separada, com ação de desarquivar e histórico preservado.
 - Nome único, **Saldo Inicial** e **Saldo Mínimo** (valores ≥ 0).
 - **Saldo atual** calculado como Saldo Inicial + movimentação líquida.
 - **Distância ao Saldo Mínimo** em verde (folga) ou vermelho (abaixo do piso).

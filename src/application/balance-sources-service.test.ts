@@ -206,6 +206,35 @@ describe('BalanceSourcesService (Seam A)', () => {
     expect('remove' in service).toBe(false)
   })
 
+  it('unarchives a source without losing its identity', async () => {
+    const created = await service.create({
+      name: 'Carteira',
+      initialBalance: 10_000,
+      minimumBalance: 1_000,
+    })
+    await service.archive(created.id)
+
+    const active = await service.unarchive(created.id)
+
+    expect(active).toMatchObject({ id: created.id, isArchived: false })
+    await expect(service.list()).resolves.toMatchObject([
+      { source: { id: created.id, isArchived: false } },
+    ])
+  })
+
+  it('is idempotent when unarchiving an already active source', async () => {
+    const created = await service.create({
+      name: 'Carteira',
+      initialBalance: 0,
+      minimumBalance: 0,
+    })
+
+    await expect(service.unarchive(created.id)).resolves.toMatchObject({
+      id: created.id,
+      isArchived: false,
+    })
+  })
+
   it('fails updates and archives for an unknown source', async () => {
     await expect(
       service.update('missing', {
@@ -216,6 +245,9 @@ describe('BalanceSourcesService (Seam A)', () => {
     ).rejects.toBeInstanceOf(NotFoundError)
 
     await expect(service.archive('missing')).rejects.toBeInstanceOf(NotFoundError)
+    await expect(service.unarchive('missing')).rejects.toBeInstanceOf(
+      NotFoundError,
+    )
   })
 
   it('is idempotent when archiving an already archived source', async () => {

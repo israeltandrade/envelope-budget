@@ -6,21 +6,11 @@ import type {
 } from '../application/balance-sources-service'
 import type { BalanceSourceSummary } from '../core/balance'
 import type { BalanceSource } from '../domain/balance-source'
-import { formatBRL } from '../domain/money'
 import { BalanceSourceForm } from './BalanceSourceForm'
+import { BalanceSourcesTable } from './BalanceSourcesTable'
 
 interface BalanceSourcesPageProps {
   service: BalanceSourcesService
-}
-
-function distanceClass(distance: number): string {
-  if (distance < 0) {
-    return 'text-rose-600'
-  }
-  if (distance > 0) {
-    return 'text-emerald-600'
-  }
-  return 'text-slate-500'
 }
 
 function errorMessage(error: unknown): string {
@@ -31,11 +21,10 @@ function errorMessage(error: unknown): string {
 
 export function BalanceSourcesPage({ service }: BalanceSourcesPageProps) {
   const [summaries, setSummaries] = useState<BalanceSourceSummary[]>([])
-  const [includeArchived, setIncludeArchived] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
-  const [editing, setEditing] = useState<BalanceSource | null>(null)
+  const [editingId, setEditingId] = useState<string | null>(null)
   const [refreshToken, setRefreshToken] = useState(0)
 
   useEffect(() => {
@@ -43,7 +32,7 @@ export function BalanceSourcesPage({ service }: BalanceSourcesPageProps) {
     setIsLoading(true)
 
     service
-      .list({ includeArchived })
+      .list({ includeArchived: true })
       .then((rows) => {
         if (!cancelled) {
           setSummaries(rows)
@@ -64,26 +53,31 @@ export function BalanceSourcesPage({ service }: BalanceSourcesPageProps) {
     return () => {
       cancelled = true
     }
-  }, [service, includeArchived, refreshToken])
+  }, [service, refreshToken])
+
+  const activeSources = summaries.filter(({ source }) => !source.isArchived)
+  const archivedSources = summaries.filter(({ source }) => source.isArchived)
 
   function refresh() {
     setRefreshToken((token) => token + 1)
   }
 
-  async function handleSubmit(input: BalanceSourceInput) {
-    if (editing === null) {
-      await service.create(input)
-    } else {
-      await service.update(editing.id, input)
-    }
-    setEditing(null)
+  async function handleCreate(input: BalanceSourceInput) {
+    await service.create(input)
+    setActionError(null)
+    refresh()
+  }
+
+  async function handleSave(sourceId: string, input: BalanceSourceInput) {
+    await service.update(sourceId, input)
+    setEditingId(null)
     setActionError(null)
     refresh()
   }
 
   async function handleArchive(source: BalanceSource) {
     const confirmed = window.confirm(
-      `Arquivar "${source.name}"? O histórico de Movimentações será preservado.`,
+      `Arquivar "${source.name}"? Ela sai da lista ativa, mas o histórico de Movimentações é preservado.`,
     )
     if (!confirmed) {
       return
@@ -92,9 +86,19 @@ export function BalanceSourcesPage({ service }: BalanceSourcesPageProps) {
     try {
       await service.archive(source.id)
       setActionError(null)
-      if (editing?.id === source.id) {
-        setEditing(null)
+      if (editingId === source.id) {
+        setEditingId(null)
       }
+      refresh()
+    } catch (error) {
+      setActionError(errorMessage(error))
+    }
+  }
+
+  async function handleUnarchive(source: BalanceSource) {
+    try {
+      await service.unarchive(source.id)
+      setActionError(null)
       refresh()
     } catch (error) {
       setActionError(errorMessage(error))
@@ -103,33 +107,17 @@ export function BalanceSourcesPage({ service }: BalanceSourcesPageProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-            Fontes de Saldo
-          </h2>
-          <p className="text-sm text-slate-500">
-            Onde o dinheiro está. Saldo atual = Saldo Inicial + movimentação
-            líquida.
-          </p>
-        </div>
-
-        <label className="flex items-center gap-2 text-sm text-slate-600">
-          <input
-            type="checkbox"
-            checked={includeArchived}
-            onChange={(event) => setIncludeArchived(event.target.checked)}
-            className="h-4 w-4 rounded border-slate-300"
-          />
-          Mostrar arquivadas
-        </label>
+      <div>
+        <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+          Fontes de Saldo
+        </h2>
+        <p className="text-sm text-slate-500">
+          Onde o dinheiro está. Saldo atual = Saldo Inicial + movimentação
+          líquida.
+        </p>
       </div>
 
-      <BalanceSourceForm
-        editing={editing}
-        onSubmit={handleSubmit}
-        onCancel={() => setEditing(null)}
-      />
+      <BalanceSourceForm onSubmit={handleCreate} />
 
       {actionError !== null && (
         <p
@@ -159,106 +147,54 @@ export function BalanceSourcesPage({ service }: BalanceSourcesPageProps) {
           <p role="alert" className="px-5 py-8 text-sm text-rose-700">
             {loadError}
           </p>
-        ) : summaries.length === 0 ? (
+        ) : activeSources.length === 0 ? (
           <p className="px-5 py-8 text-sm text-slate-500">
-            Nenhuma Fonte de Saldo cadastrada ainda. Adicione a primeira acima.
+            Nenhuma Fonte de Saldo ativa. Adicione a primeira acima.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
-                <tr>
-                  <th scope="col" className="px-5 py-3 font-semibold">
-                    Fonte
-                  </th>
-                  <th scope="col" className="px-5 py-3 text-right font-semibold">
-                    Saldo inicial
-                  </th>
-                  <th scope="col" className="px-5 py-3 text-right font-semibold">
-                    Saldo mínimo
-                  </th>
-                  <th scope="col" className="px-5 py-3 text-right font-semibold">
-                    Saldo atual
-                  </th>
-                  <th scope="col" className="px-5 py-3 text-right font-semibold">
-                    Distância ao mínimo
-                  </th>
-                  <th scope="col" className="px-5 py-3 text-right font-semibold">
-                    Ações
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {summaries.map(({ source, currentBalance, distanceToMinimum }) => (
-                  <tr
-                    key={source.id}
-                    className={source.isArchived ? 'bg-slate-50/60' : undefined}
-                  >
-                    <td className="px-5 py-4">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium text-slate-900">
-                          {source.name}
-                        </span>
-                        {source.isArchived && (
-                          <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-600">
-                            Arquivada
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-5 py-4 text-right tabular-nums text-slate-600">
-                      {formatBRL(source.initialBalance)}
-                    </td>
-                    <td className="px-5 py-4 text-right tabular-nums text-slate-600">
-                      {formatBRL(source.minimumBalance)}
-                    </td>
-                    <td className="px-5 py-4 text-right font-semibold tabular-nums text-slate-900">
-                      {formatBRL(currentBalance)}
-                    </td>
-                    <td
-                      className={`px-5 py-4 text-right font-semibold tabular-nums ${distanceClass(distanceToMinimum)}`}
-                    >
-                      {formatBRL(distanceToMinimum)}
-                      {distanceToMinimum < 0 && (
-                        <span className="ml-2 text-xs font-medium text-rose-600">
-                          abaixo do mínimo
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-5 py-4">
-                      <div className="flex justify-end gap-2">
-                        {!source.isArchived && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => setEditing(source)}
-                              className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
-                            >
-                              Editar
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => void handleArchive(source)}
-                              className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
-                            >
-                              Arquivar
-                            </button>
-                          </>
-                        )}
-                        {source.isArchived && (
-                          <span className="text-xs text-slate-400">
-                            Somente leitura
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <BalanceSourcesTable
+            summaries={activeSources}
+            mode="active"
+            editingId={editingId}
+            onEdit={(source) => setEditingId(source.id)}
+            onSave={handleSave}
+            onCancelEdit={() => setEditingId(null)}
+            onArchive={(source) => void handleArchive(source)}
+          />
         )}
       </section>
+
+      {archivedSources.length > 0 && (
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <details className="group">
+            <summary className="cursor-pointer list-none px-5 py-4 transition hover:bg-slate-50">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-lg font-semibold text-slate-900">
+                    Fontes arquivadas ({archivedSources.length})
+                  </h3>
+                  <p className="text-sm text-slate-500">
+                    Desativadas, com histórico preservado. Desarquive para
+                    voltar a usá-las.
+                  </p>
+                </div>
+                <span className="text-xs font-medium text-slate-500">
+                  <span className="group-open:hidden">Mostrar</span>
+                  <span className="hidden group-open:inline">Ocultar</span>
+                </span>
+              </div>
+            </summary>
+
+            <div className="border-t border-slate-200">
+              <BalanceSourcesTable
+                summaries={archivedSources}
+                mode="archived"
+                onUnarchive={(source) => void handleUnarchive(source)}
+              />
+            </div>
+          </details>
+        </section>
+      )}
     </div>
   )
 }

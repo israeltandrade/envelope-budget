@@ -26,14 +26,14 @@ describe('App smoke (Fontes de Saldo)', () => {
     )
   })
 
-  it('creates, lists, edits and archives a Balance Source', async () => {
+  it('creates, lists, edits, archives and unarchives a Balance Source', async () => {
     const user = userEvent.setup()
     render(<App service={service} />)
 
     expect(
       screen.getByRole('heading', { name: 'Fontes de Saldo' }),
     ).toBeInTheDocument()
-    await screen.findByText(/Nenhuma Fonte de Saldo cadastrada/)
+    await screen.findByText(/Nenhuma Fonte de Saldo ativa/)
 
     await user.type(screen.getByLabelText('Nome'), 'Carteira')
     await user.clear(screen.getByLabelText('Saldo Inicial'))
@@ -50,15 +50,18 @@ describe('App smoke (Fontes de Saldo)', () => {
     expect(rowScope.getByText('R$ 734,56')).toBeInTheDocument()
 
     await user.click(rowScope.getByRole('button', { name: 'Editar' }))
-    expect(screen.getByLabelText('Nome')).toHaveValue('Carteira')
 
-    await user.clear(screen.getByLabelText('Nome'))
-    await user.type(screen.getByLabelText('Nome'), 'Carteira principal')
-    await user.clear(screen.getByLabelText('Saldo Mínimo'))
-    await user.type(screen.getByLabelText('Saldo Mínimo'), '1.300,00')
-    await user.click(
-      screen.getByRole('button', { name: 'Salvar alterações' }),
-    )
+    const editRow = screen
+      .getByRole('button', { name: 'Salvar' })
+      .closest('tr') as HTMLTableRowElement
+    const editScope = within(editRow)
+    expect(editScope.getByLabelText('Nome')).toHaveValue('Carteira')
+
+    await user.clear(editScope.getByLabelText('Nome'))
+    await user.type(editScope.getByLabelText('Nome'), 'Carteira principal')
+    await user.clear(editScope.getByLabelText('Saldo Mínimo'))
+    await user.type(editScope.getByLabelText('Saldo Mínimo'), '1.300,00')
+    await user.click(editScope.getByRole('button', { name: 'Salvar' }))
 
     const editedRow = (await screen.findByText('Carteira principal')).closest(
       'tr',
@@ -76,9 +79,10 @@ describe('App smoke (Fontes de Saldo)', () => {
     )
 
     expect(confirmSpy).toHaveBeenCalled()
-    await screen.findByText(/Nenhuma Fonte de Saldo cadastrada/)
+    await screen.findByText(/Nenhuma Fonte de Saldo ativa/)
 
-    await user.click(screen.getByLabelText('Mostrar arquivadas'))
+    await user.click(await screen.findByText(/Fontes arquivadas \(1\)/))
+
     const archivedRow = (await screen.findByText('Carteira principal')).closest(
       'tr',
     )
@@ -86,6 +90,22 @@ describe('App smoke (Fontes de Saldo)', () => {
     expect(
       within(archivedRow as HTMLTableRowElement).getByText('Arquivada'),
     ).toBeInTheDocument()
+
+    await user.click(
+      within(archivedRow as HTMLTableRowElement).getByRole('button', {
+        name: 'Desarquivar',
+      }),
+    )
+
+    const activeRow = (await screen.findByText('Carteira principal')).closest(
+      'tr',
+    )
+    expect(
+      within(activeRow as HTMLTableRowElement).getByRole('button', {
+        name: 'Editar',
+      }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/Fontes arquivadas/)).not.toBeInTheDocument()
 
     confirmSpy.mockRestore()
   })
@@ -147,7 +167,8 @@ describe('App smoke (Fontes de Saldo)', () => {
     )
   })
 
-  it('shows a validation error when the name is duplicated', async () => {    const user = userEvent.setup()
+  it('shows a validation error when the name is duplicated', async () => {
+    const user = userEvent.setup()
     await service.create({
       name: 'Carteira',
       initialBalance: 0,

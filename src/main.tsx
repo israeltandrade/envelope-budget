@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { BalanceSourcesService } from './application/balance-sources-service'
+import { DashboardService } from './application/dashboard-service'
 import { MovementsService } from './application/movements-service'
 import { PlanService } from './application/plan-service'
 import { EnvelopeBudgetDatabase } from './infra/database'
@@ -32,6 +33,11 @@ const planService = new PlanService(
   transactionRepository,
 )
 
+const dashboardService = new DashboardService(
+  service,
+  planService,
+)
+
 const movementsService = new MovementsService(
   transactionRepository,
   sourceRepository,
@@ -50,6 +56,7 @@ createRoot(rootElement).render(
       service={service}
       movementsService={movementsService}
       planService={planService}
+      dashboardService={dashboardService}
     />
   </StrictMode>,
 )

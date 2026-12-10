@@ -1,9 +1,11 @@
 import { useState } from 'react'
 
 import type { BalanceSourcesService } from '../application/balance-sources-service'
+import type { DashboardService } from '../application/dashboard-service'
 import type { MovementsService } from '../application/movements-service'
 import type { PlanService } from '../application/plan-service'
 import { BalanceSourcesPage } from './BalanceSourcesPage'
+import { DashboardPage } from './DashboardPage'
 import { ExtratoPage } from './ExtratoPage'
 import { MovementsPage } from './MovementsPage'
 import { PlanPage } from './PlanPage'
@@ -27,20 +29,15 @@ interface AppProps {
   service: BalanceSourcesService
   movementsService: MovementsService
   planService: PlanService
+  dashboardService: DashboardService
 }
 
-function Placeholder({ title }: { title: string }) {
-  return (
-    <section className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-      <h2 className="text-xl font-semibold text-slate-900">{title}</h2>
-      <p className="mt-2 text-sm text-slate-500">
-        Esta área será construída nas próximas fatias do MVP.
-      </p>
-    </section>
-  )
-}
-
-export function App({ service, movementsService, planService }: AppProps) {
+export function App({
+  service,
+  movementsService,
+  planService,
+  dashboardService,
+}: AppProps) {
   const [activeTab, setActiveTab] = useState<TabId>('sources')
 
   return (
@@ -100,7 +97,9 @@ export function App({ service, movementsService, planService }: AppProps) {
             planService={planService}
           />
         )}
-        {activeTab === 'dashboard' && <Placeholder title="Dashboard" />}
+        {activeTab === 'dashboard' && (
+          <DashboardPage service={dashboardService} />
+        )}
       </main>
     </div>
   )

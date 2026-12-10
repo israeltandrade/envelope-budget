@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BalanceSourcesService } from '../application/balance-sources-service'
+import { DashboardService } from '../application/dashboard-service'
 import { MovementsService } from '../application/movements-service'
 import { PlanService } from '../application/plan-service'
 import {
@@ -16,6 +17,7 @@ describe('App smoke (Fontes de Saldo)', () => {
   let service: BalanceSourcesService
   let movementsService: MovementsService
   let planService: PlanService
+  let dashboardService: DashboardService
 
   beforeEach(() => {
     let nextId = 0
@@ -46,6 +48,7 @@ describe('App smoke (Fontes de Saldo)', () => {
       envelopeRepository,
       { generateId },
     )
+    dashboardService = new DashboardService(service, planService)
   })
 
   function renderApp() {
@@ -54,6 +57,7 @@ describe('App smoke (Fontes de Saldo)', () => {
         service={service}
         movementsService={movementsService}
         planService={planService}
+        dashboardService={dashboardService}
       />,
     )
   }

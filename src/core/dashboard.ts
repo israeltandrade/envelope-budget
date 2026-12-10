@@ -1,0 +1,104 @@
+import type { Cents } from '../domain/money'
+import type { BalanceSourceSummary } from './balance'
+import type { BudgetPlanSummary } from './plan'
+
+/** Alerta prioritário do Dashboard: **Envelope** em **Estouro**. */
+export interface EnvelopeOverageAlert {
+  envelopeId: string
+  name: string
+  /** Quanto o **Gasto** ultrapassou o **Valor Previsto** (nunca negativo). */
+  overBudget: Cents
+}
+
+/** Alerta prioritário do Dashboard: **Fonte de Saldo** abaixo do **Saldo Mínimo**. */
+export interface SourceDeficitAlert {
+  sourceId: string
+  name: string
+  /** Quanto o saldo atual fica abaixo do **Saldo Mínimo** (déficit, nunca negativo). */
+  deficit: Cents
+}
+
+export interface DashboardSummary {
+  /** **Período** corrente que enquadra os cartões de plano (ADR-0005). */
+  period: string
+  /** Saldo Atual Total: soma cumulativa dos saldos das Fontes ativas. */
+  totalCurrentBalance: Cents
+  /** **Folga** total: Saldo Atual Total menos a soma dos Saldos Mínimos; negativa é déficit. */
+  totalFolga: Cents
+  /** Realizado do **Período** corrente (cartão de Entradas). */
+  totalRealizedIncome: Cents
+  /** Previsto do **Período** corrente (cartão de Entradas). */
+  totalPlannedIncome: Cents
+  /** Disponível do **Período**: previsto menos gasto dos Envelopes (cartão de Envelopes). */
+  totalAvailableEnvelopes: Cents
+  /** Orçado do **Período** corrente (cartão de Envelopes). */
+  totalPlannedEnvelopes: Cents
+  /** **Balanço Planejado** do **Período** corrente. */
+  plannedBalance: Cents
+  /** **Envelopes** ativos em **Estouro**, do mais grave ao menos grave. */
+  envelopeOverages: EnvelopeOverageAlert[]
+  /** **Fontes de Saldo** ativas abaixo do **Saldo Mínimo**, da mais grave à menos grave. */
+  sourceDeficits: SourceDeficitAlert[]
+}
+
+/**
+ * Pure dashboard calculations (ADR-0002). Composes the cumulative source
+ * summaries with the period-scoped BudgetPlanSummary into the card
+ * figures and the priority alerts. Only active items are considered;
+ * the input summaries already follow the services' active-view default.
+ */
+export function summarizeDashboard(
+  sourceSummaries: readonly BalanceSourceSummary[],
+  plan: BudgetPlanSummary,
+): DashboardSummary {
+  const activeSources = sourceSummaries.filter(
+    ({ source }) => !source.isArchived,
+  )
+  const totalCurrentBalance = activeSources.reduce(
+    (total, summary) => total + summary.currentBalance,
+    0,
+  )
+  const totalMinimumBalance = activeSources.reduce(
+    (total, summary) => total + summary.source.minimumBalance,
+    0,
+  )
+
+  const envelopeOverages = plan.envelopes
+    .filter((line) => !line.item.isArchived && line.overBudget > 0)
+    .sort(
+      (a, b) =>
+        b.overBudget - a.overBudget ||
+        a.item.name.localeCompare(b.item.name, 'pt-BR'),
+    )
+    .map((line) => ({
+      envelopeId: line.item.id,
+      name: line.item.name,
+      overBudget: line.overBudget,
+    }))
+
+  const sourceDeficits = activeSources
+    .filter((summary) => summary.distanceToMinimum < 0)
+    .sort(
+      (a, b) =>
+        a.distanceToMinimum - b.distanceToMinimum ||
+        a.source.name.localeCompare(b.source.name, 'pt-BR'),
+    )
+    .map((summary) => ({
+      sourceId: summary.source.id,
+      name: summary.source.name,
+      deficit: -summary.distanceToMinimum,
+    }))
+
+  return {
+    period: plan.period,
+    totalCurrentBalance,
+    totalFolga: totalCurrentBalance - totalMinimumBalance,
+    totalRealizedIncome: plan.totalRealizedIncome,
+    totalPlannedIncome: plan.totalPlannedIncome,
+    totalAvailableEnvelopes: plan.totalPlannedEnvelopes - plan.totalSpentEnvelopes,
+    totalPlannedEnvelopes: plan.totalPlannedEnvelopes,
+    plannedBalance: plan.plannedBalance,
+    envelopeOverages,
+    sourceDeficits,
+  }
+}

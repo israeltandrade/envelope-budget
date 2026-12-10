@@ -192,8 +192,11 @@ export class PlanService {
       this.transactions.listAll(),
     ])
 
-    const periodTransactions = transactions.filter((transaction) =>
-      transaction.date.startsWith(period),
+    // Archived Movimentações stay out of the active view: they preserve
+    // history but no longer feed realized values or envelopes (#9).
+    const periodTransactions = transactions.filter(
+      (transaction) =>
+        !transaction.isArchived && transaction.date.startsWith(period),
     )
 
     return summarizeBudgetPlan(

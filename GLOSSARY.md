@@ -15,6 +15,10 @@ Saldo de abertura de uma **Fonte de Saldo** no início do acompanhamento.
 Piso de segurança desejado de uma **Fonte de Saldo**; ficar abaixo dele é um alerta, não um erro.
 _Avoid_: reserva, buffer.
 
+**Folga**:
+Distância do saldo atual de uma **Fonte de Saldo** em relação ao seu **Saldo Mínimo**; positiva é folga acima do piso, negativa é déficit.
+_Avoid_: folga financeira.
+
 **Movimentação**:
 Registro datado de uma operação que afeta uma **Fonte de Saldo**. É sempre de um tipo: **Entrada**, **Saída** ou **Transferência**. O valor é sempre positivo; o tipo determina o sinal contábil.
 _Avoid_: transação, lançamento.

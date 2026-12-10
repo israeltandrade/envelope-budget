@@ -67,10 +67,16 @@ export class BalanceSourcesService {
       this.transactions.listAll(),
     ])
 
+    // Archived Movimentações stay out of the active view: they preserve
+    // history but no longer feed the current balances (#9).
+    const activeTransactions = transactions.filter(
+      (transaction) => !transaction.isArchived,
+    )
+
     return sources
       .filter((source) => options.includeArchived === true || !source.isArchived)
       .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
-      .map((source) => summarizeSource(source, transactions))
+      .map((source) => summarizeSource(source, activeTransactions))
   }
 
   async getById(id: string): Promise<BalanceSource | undefined> {

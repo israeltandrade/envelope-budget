@@ -34,6 +34,18 @@ function typeLabel(type: FinancialTransaction['type']): string {
   return 'Transferência'
 }
 
+function periodOptions(): { value: string; label: string }[] {
+  const now = new Date()
+  const opts: { value: string; label: string }[] = []
+  for (let i = 0; i < 12; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
+    const value = d.toISOString().slice(0, 7) // YYYY-MM
+    const label = d.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
+    opts.push({ value, label })
+  }
+  return opts
+}
+
 export function ExtratoPage({
   service,
   sourcesService,
@@ -49,6 +61,8 @@ export function ExtratoPage({
   const [sourceFilter, setSourceFilter] = useState<Filter>('all')
   const [categoryFilter, setCategoryFilter] = useState<Filter>('all')
   const [envelopeFilter, setEnvelopeFilter] = useState<Filter>('all')
+  const [periodFilter, setPeriodFilter] = useState<Filter>('all')
+  const [includeArchived, setIncludeArchived] = useState(false)
 
   const [editingId, setEditingId] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -57,7 +71,7 @@ export function ExtratoPage({
   useEffect(() => {
     let cancelled = false
     Promise.all([
-      service.list(),
+      service.list({ includeArchived }),
       sourcesService.list({ includeArchived: true }),
       planService.getPlan(),
     ])
@@ -85,7 +99,7 @@ export function ExtratoPage({
     return () => {
       cancelled = true
     }
-  }, [service, sourcesService, planService, refreshToken])
+  }, [service, sourcesService, planService, refreshToken, includeArchived])
 
   const sourceName = useMemo(
     () => Object.fromEntries(sources.map((source) => [source.id, source.name])),
@@ -105,6 +119,9 @@ export function ExtratoPage({
     if (envelopeFilter !== 'all' && movement.envelopeId !== envelopeFilter) {
       return false
     }
+    if (periodFilter !== 'all' && !movement.date.startsWith(periodFilter)) {
+      return false
+    }
     return true
   })
 
@@ -118,20 +135,37 @@ export function ExtratoPage({
     setRefreshToken((token) => token + 1)
   }
 
-  async function handleRemove(movement: FinancialTransaction) {
+  async function handleArchive(movement: FinancialTransaction) {
     const confirmed = window.confirm(
-      `Remover a Movimentação "${movement.description}"? O efeito nos saldos é desfeito.`,
+      `Arquivar a Movimentação "${movement.description}"? Ela sairá da lista, mas o histórico será preservado.`,
     )
     if (!confirmed) {
       return
     }
 
     try {
-      await service.delete(movement.id)
+      await service.archive(movement.id)
       setActionError(null)
       setRefreshToken((token) => token + 1)
-    } catch (removeError) {
-      setActionError(errorMessage(removeError))
+    } catch (archiveError) {
+      setActionError(errorMessage(archiveError))
+    }
+  }
+
+  async function handleUnarchive(movement: FinancialTransaction) {
+    const confirmed = window.confirm(
+      `Desarquivar a Movimentação "${movement.description}"? Ela voltará à lista ativa.`,
+    )
+    if (!confirmed) {
+      return
+    }
+
+    try {
+      await service.unarchive(movement.id)
+      setActionError(null)
+      setRefreshToken((token) => token + 1)
+    } catch (unarchiveError) {
+      setActionError(errorMessage(unarchiveError))
     }
   }
 
@@ -216,7 +250,7 @@ export function ExtratoPage({
       )}
 
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {filterSelect(
             'extrato-type',
             'Tipo',
@@ -255,6 +289,24 @@ export function ExtratoPage({
               label: envelope.name,
             })),
           )}
+          {filterSelect(
+            'extrato-period',
+            'Período',
+            periodFilter,
+            setPeriodFilter,
+            periodOptions(),
+          )}
+        </div>
+        <div className="mt-4 flex items-center gap-4">
+          <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={includeArchived}
+              onChange={(e) => setIncludeArchived(e.target.checked)}
+              className="rounded border-slate-300 text-slate-600 focus:ring-slate-500"
+            />
+            Incluir arquivadas
+          </label>
         </div>
       </section>
 
@@ -345,13 +397,23 @@ export function ExtratoPage({
                           >
                             Editar
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => void handleRemove(movement)}
-                            className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
-                          >
-                            Remover
-                          </button>
+                          {movement.isArchived ? (
+                            <button
+                              type="button"
+                              onClick={() => void handleUnarchive(movement)}
+                              className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+                            >
+                              Desarquivar
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => void handleArchive(movement)}
+                              className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
+                            >
+                              Arquivar
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>

@@ -89,8 +89,11 @@ export class MovementsService {
     this.generateId = dependencies.generateId ?? generateDefaultId
   }
 
-  async list(): Promise<FinancialTransaction[]> {
-    return sortNewestFirst(await this.transactions.listAll())
+  async list(options?: { includeArchived?: boolean }): Promise<FinancialTransaction[]> {
+    const all = await this.transactions.listAll()
+    return sortNewestFirst(
+      all.filter((t) => options?.includeArchived === true || !t.isArchived),
+    )
   }
 
   async createIncome(
@@ -158,12 +161,20 @@ export class MovementsService {
     })
   }
 
-  async delete(id: string): Promise<void> {
+  async archive(id: string): Promise<void> {
     const current = await this.findById(id)
     if (current === undefined) {
       throw new NotFoundError('Movimentação não encontrada.')
     }
-    await this.transactions.delete(id)
+    await this.transactions.archive(id)
+  }
+
+  async unarchive(id: string): Promise<void> {
+    const current = await this.findById(id)
+    if (current === undefined) {
+      throw new NotFoundError('Movimentação não encontrada.')
+    }
+    await this.transactions.save({ ...current, isArchived: false })
   }
 
   /**
@@ -260,11 +271,12 @@ export class MovementsService {
   }
 
   private async record(
-    transaction: Omit<FinancialTransaction, 'id'>,
+    transaction: Omit<FinancialTransaction, 'id' | 'isArchived'>,
   ): Promise<FinancialTransaction> {
     const recorded: FinancialTransaction = {
       id: this.generateId(),
       ...transaction,
+      isArchived: false,
     }
 
     await this.transactions.add(recorded)

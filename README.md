@@ -23,10 +23,10 @@ Walking skeleton do app com o primeiro fluxo vertical:
 - Nome único, **Saldo Inicial** e **Saldo Mínimo** (valores ≥ 0).
 - **Saldo atual** calculado como Saldo Inicial + movimentação líquida.
 - **Distância ao Saldo Mínimo** em verde (folga) ou vermelho (abaixo do piso).
-- Arquivamento lógico: não existe exclusão física de registros.
+- Arquivamento lógico: **Fontes de Saldo, Categorias de Receita e Envelopes** não têm exclusão física; Movimentações podem ser arquivadas (remoção lógica com histórico preservado).
 
 Transferências, Extrato (edição/remoção de Movimentação), Dashboard e backup
-entram nas próximas fatias, cobertas pelas issues do repositório.
+estão implementados nas fatias atuais (issues #5–#8).
 
 ## Como rodar
 

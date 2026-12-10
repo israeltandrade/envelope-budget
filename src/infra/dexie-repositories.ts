@@ -49,8 +49,12 @@ export class DexieTransactionRepository implements TransactionRepository {
     await this.db.transactions.put(transaction)
   }
 
-  async delete(id: string): Promise<void> {
-    await this.db.transactions.delete(id)
+  async archive(id: string): Promise<void> {
+    await this.db.transactions.update(id, { isArchived: true })
+  }
+
+  async unarchive(id: string): Promise<void> {
+    await this.db.transactions.update(id, { isArchived: false })
   }
 
   async listAll(): Promise<FinancialTransaction[]> {

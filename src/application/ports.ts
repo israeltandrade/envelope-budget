@@ -24,10 +24,14 @@ export interface TransactionRepository {
   add(transaction: FinancialTransaction): Promise<void>
   save(transaction: FinancialTransaction): Promise<void>
   /**
-   * The only physical removal in the app: Movimentações are dated entries,
-   * not historical entities, so editing or removing one is safe.
+   * Archive a transaction (soft delete). Movimentações are dated entries
+   * that can be archived to preserve history while removing from active view.
    */
-  delete(id: string): Promise<void>
+  archive(id: string): Promise<void>
+  /**
+   * Unarchive a previously archived transaction.
+   */
+  unarchive(id: string): Promise<void>
   listAll(): Promise<FinancialTransaction[]>
 }
 

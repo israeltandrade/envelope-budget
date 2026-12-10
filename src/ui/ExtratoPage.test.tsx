@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -136,7 +136,7 @@ describe('ExtratoPage (UI smoke)', () => {
     expect(screen.getAllByText('R$ 1.000,00').length).toBeGreaterThan(0)
   })
 
-  it('removes a movement after confirmation', async () => {
+  it('archives and unarchives a movement after confirmation', async () => {
     await seedExpenses()
     renderPage()
 
@@ -145,13 +145,31 @@ describe('ExtratoPage (UI smoke)', () => {
     const row = firstPurchase!.closest('tr')
     expect(row).not.toBeNull()
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+
+    // Archive
     await user.click(
-      within(row as HTMLTableRowElement).getByRole('button', { name: 'Remover' }),
+      within(row as HTMLTableRowElement).getByRole('button', { name: 'Arquivar' }),
+    )
+    expect(confirmSpy).toHaveBeenCalled()
+
+    // Wait for the row to disappear (refresh triggered)
+    await waitFor(() => expect(screen.queryByText('Compras')).not.toBeInTheDocument())
+
+    // Enable "include archived" to see it again
+    await user.click(screen.getByLabelText('Incluir arquivadas'))
+    await waitFor(() => expect(screen.getByText('Compras')).toBeInTheDocument())
+
+    // Unarchive
+    const archivedRow = (await screen.findByText('Compras')).closest('tr')
+    expect(archivedRow).not.toBeNull()
+    await user.click(
+      within(archivedRow as HTMLTableRowElement).getByRole('button', { name: 'Desarquivar' }),
     )
 
-    expect(confirmSpy).toHaveBeenCalled()
-    expect(await screen.findAllByText('Salário')).not.toHaveLength(0)
-    expect(screen.queryByText('Compras')).not.toBeInTheDocument()
+    // Should reappear in active list
+    await user.click(screen.getByLabelText('Incluir arquivadas')) // uncheck
+    await waitFor(() => expect(screen.getByText('Compras')).toBeInTheDocument())
+
     confirmSpy.mockRestore()
   })
 })

@@ -32,6 +32,7 @@ function transaction(
     type: 'INCOME',
     amount: 10_000,
     sourceId: 'source-1',
+    isArchived: false,
     ...overrides,
   }
 }

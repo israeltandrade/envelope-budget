@@ -67,6 +67,7 @@ describe('MovementsService (Seam A)', () => {
       sourceId: 'wallet',
       type: 'EXPENSE',
       envelopeId: 'market',
+      isArchived: false,
     })
     expect(recorded.incomeCategoryId).toBeUndefined()
   })
@@ -245,7 +246,7 @@ describe('MovementsService (Seam A)', () => {
       ).rejects.toBeInstanceOf(NotFoundError)
     })
 
-    it('removes a movement physically', async () => {
+    it('archives a movement', async () => {
       const created = await service.createIncome({
         amount: 50_000,
         date: '2026-12-05',
@@ -254,12 +255,14 @@ describe('MovementsService (Seam A)', () => {
         incomeCategoryId: 'salary',
       })
 
-      await service.delete(created.id)
+      await service.archive(created.id)
 
-      await expect(transactions.listAll()).resolves.toEqual([])
+      const all = await transactions.listAll()
+      expect(all).toHaveLength(1)
+      expect(all[0]!.isArchived).toBe(true)
     })
 
-    it('fails to update or delete an unknown movement', async () => {
+    it('fails to update or archive an unknown movement', async () => {
       await expect(
         service.update('missing', {
           amount: 10_000,
@@ -269,7 +272,7 @@ describe('MovementsService (Seam A)', () => {
           envelopeId: 'market',
         }),
       ).rejects.toBeInstanceOf(NotFoundError)
-      await expect(service.delete('missing')).rejects.toBeInstanceOf(
+      await expect(service.archive('missing')).rejects.toBeInstanceOf(
         NotFoundError,
       )
     })
@@ -297,6 +300,7 @@ describe('MovementsService (Seam A)', () => {
         sourceId: 'wallet',
         destinationSourceId: 'bank',
         type: 'TRANSFER',
+        isArchived: false,
       })
       expect(recorded.envelopeId).toBeUndefined()
       expect(recorded.incomeCategoryId).toBeUndefined()

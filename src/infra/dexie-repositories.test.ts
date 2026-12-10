@@ -123,8 +123,16 @@ describe('Dexie adapters (Seam C)', () => {
     await transactions.save(updated)
     await expect(transactions.listAll()).resolves.toEqual([updated])
 
-    await transactions.delete(updated.id)
-    await expect(transactions.listAll()).resolves.toEqual([])
+    await transactions.archive(updated.id)
+    // Archived transactions are still in listAll(), but filtered by list()
+    await expect(transactions.listAll()).resolves.toHaveLength(1)
+    const archived = (await transactions.listAll())[0]!
+    expect(archived.isArchived).toBe(true)
+
+    // Unarchive
+    await transactions.unarchive(updated.id)
+    const unarchived = (await transactions.listAll())[0]!
+    expect(unarchived.isArchived).toBe(false)
   })
 })
 

@@ -83,8 +83,20 @@ export class InMemoryTransactionRepository implements TransactionRepository {
     this.items[index] = { ...transaction }
   }
 
-  async delete(id: string): Promise<void> {
-    this.items = this.items.filter((entry) => entry.id !== id)
+  async archive(id: string): Promise<void> {
+    const index = this.items.findIndex((entry) => entry.id === id)
+    if (index !== -1) {
+      const current = this.items[index]!
+      this.items[index] = { ...current, isArchived: true }
+    }
+  }
+
+  async unarchive(id: string): Promise<void> {
+    const index = this.items.findIndex((entry) => entry.id === id)
+    if (index !== -1) {
+      const current = this.items[index]!
+      this.items[index] = { ...current, isArchived: false }
+    }
   }
 
   async listAll(): Promise<FinancialTransaction[]> {
@@ -92,6 +104,6 @@ export class InMemoryTransactionRepository implements TransactionRepository {
   }
 
   seed(transactions: readonly FinancialTransaction[]): void {
-    this.items = transactions.map((transaction) => ({ ...transaction }))
+    this.items = transactions.map((transaction) => ({ ...transaction, isArchived: transaction.isArchived ?? false }))
   }
 }

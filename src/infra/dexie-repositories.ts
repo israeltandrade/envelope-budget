@@ -41,6 +41,22 @@ export class DexieBalanceSourceRepository implements BalanceSourceRepository {
 export class DexieTransactionRepository implements TransactionRepository {
   constructor(private readonly db: EnvelopeBudgetDatabase) {}
 
+  async add(transaction: FinancialTransaction): Promise<void> {
+    await this.db.transactions.add(transaction)
+  }
+
+  async save(transaction: FinancialTransaction): Promise<void> {
+    await this.db.transactions.put(transaction)
+  }
+
+  async archive(id: string): Promise<void> {
+    await this.db.transactions.update(id, { isArchived: true })
+  }
+
+  async unarchive(id: string): Promise<void> {
+    await this.db.transactions.update(id, { isArchived: false })
+  }
+
   async listAll(): Promise<FinancialTransaction[]> {
     return this.db.transactions.toArray()
   }

@@ -70,11 +70,40 @@ export class InMemoryPlannedItemRepository<T extends PlannedItem>
 export class InMemoryTransactionRepository implements TransactionRepository {
   private items: FinancialTransaction[] = []
 
+  async add(transaction: FinancialTransaction): Promise<void> {
+    this.items.push({ ...transaction })
+  }
+
+  async save(transaction: FinancialTransaction): Promise<void> {
+    const index = this.items.findIndex((entry) => entry.id === transaction.id)
+    if (index === -1) {
+      this.items.push({ ...transaction })
+      return
+    }
+    this.items[index] = { ...transaction }
+  }
+
+  async archive(id: string): Promise<void> {
+    const index = this.items.findIndex((entry) => entry.id === id)
+    if (index !== -1) {
+      const current = this.items[index]!
+      this.items[index] = { ...current, isArchived: true }
+    }
+  }
+
+  async unarchive(id: string): Promise<void> {
+    const index = this.items.findIndex((entry) => entry.id === id)
+    if (index !== -1) {
+      const current = this.items[index]!
+      this.items[index] = { ...current, isArchived: false }
+    }
+  }
+
   async listAll(): Promise<FinancialTransaction[]> {
     return this.items.map((transaction) => ({ ...transaction }))
   }
 
   seed(transactions: readonly FinancialTransaction[]): void {
-    this.items = transactions.map((transaction) => ({ ...transaction }))
+    this.items = transactions.map((transaction) => ({ ...transaction, isArchived: transaction.isArchived ?? false }))
   }
 }

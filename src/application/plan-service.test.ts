@@ -1,8 +1,15 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import type { ExpenseEnvelope, IncomeCategory } from '../domain/plan'
-import { makeEnvelope, makeIncomeCategory } from '../test/factories'
-import { InMemoryPlannedItemRepository } from '../test/in-memory-repositories'
+import {
+  makeEnvelope,
+  makeIncomeCategory,
+  makeTransaction,
+} from '../test/factories'
+import {
+  InMemoryPlannedItemRepository,
+  InMemoryTransactionRepository,
+} from '../test/in-memory-repositories'
 import {
   DuplicateNameError,
   NotFoundError,
@@ -13,14 +20,16 @@ import { PlanService } from './plan-service'
 describe('PlanService (Seam A)', () => {
   let incomeCategories: InMemoryPlannedItemRepository<IncomeCategory>
   let envelopes: InMemoryPlannedItemRepository<ExpenseEnvelope>
+  let transactions: InMemoryTransactionRepository
   let service: PlanService
   let nextId: number
 
   beforeEach(() => {
     incomeCategories = new InMemoryPlannedItemRepository()
     envelopes = new InMemoryPlannedItemRepository()
+    transactions = new InMemoryTransactionRepository()
     nextId = 0
-    service = new PlanService(incomeCategories, envelopes, {
+    service = new PlanService(incomeCategories, envelopes, transactions, {
       generateId: () => {
         nextId += 1
         return `generated-${nextId}`
@@ -232,6 +241,47 @@ describe('PlanService (Seam A)', () => {
       'Aluguel',
       'Mercado',
     ])
+  })
+
+  it('feeds current-period movimentações into realized and spent values', async () => {
+    incomeCategories.seed([
+      makeIncomeCategory({ id: 'salary', plannedAmount: 300_000 }),
+    ])
+    envelopes.seed([makeEnvelope({ id: 'market', plannedAmount: 100_000 })])
+    transactions.seed([
+      makeTransaction({
+        type: 'INCOME',
+        incomeCategoryId: 'salary',
+        amount: 250_000,
+        date: '2026-12-05',
+      }),
+      makeTransaction({
+        type: 'EXPENSE',
+        envelopeId: 'market',
+        amount: 40_000,
+        date: '2026-12-06',
+      }),
+      makeTransaction({
+        type: 'EXPENSE',
+        envelopeId: 'market',
+        amount: 990_000,
+        date: '2026-11-30',
+      }),
+    ])
+
+    const summary = await service.getPlan()
+
+    expect(summary.incomeCategories[0]).toMatchObject({
+      realized: 250_000,
+      occasions: 1,
+    })
+    expect(summary.envelopes[0]).toMatchObject({
+      spent: 40_000,
+      remaining: 60_000,
+      occasions: 1,
+    })
+    expect(summary.totalRealizedIncome).toBe(250_000)
+    expect(summary.totalSpentEnvelopes).toBe(40_000)
   })
 
   it('sorts items by name using pt-BR collation', async () => {

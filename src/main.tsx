@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { BalanceSourcesService } from './application/balance-sources-service'
+import { MovementsService } from './application/movements-service'
 import { PlanService } from './application/plan-service'
 import { EnvelopeBudgetDatabase } from './infra/database'
 import {
@@ -15,14 +16,27 @@ import { App } from './ui/App'
 
 const database = new EnvelopeBudgetDatabase()
 
+const sourceRepository = new DexieBalanceSourceRepository(database)
+const incomeCategoryRepository = new DexieIncomeCategoryRepository(database)
+const expenseEnvelopeRepository = new DexieExpenseEnvelopeRepository(database)
+const transactionRepository = new DexieTransactionRepository(database)
+
 const service = new BalanceSourcesService(
-  new DexieBalanceSourceRepository(database),
-  new DexieTransactionRepository(database),
+  sourceRepository,
+  transactionRepository,
 )
 
 const planService = new PlanService(
-  new DexieIncomeCategoryRepository(database),
-  new DexieExpenseEnvelopeRepository(database),
+  incomeCategoryRepository,
+  expenseEnvelopeRepository,
+  transactionRepository,
+)
+
+const movementsService = new MovementsService(
+  transactionRepository,
+  sourceRepository,
+  incomeCategoryRepository,
+  expenseEnvelopeRepository,
 )
 
 const rootElement = document.getElementById('root')
@@ -32,6 +46,10 @@ if (rootElement === null) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <App service={service} planService={planService} />
+    <App
+      service={service}
+      movementsService={movementsService}
+      planService={planService}
+    />
   </StrictMode>,
 )

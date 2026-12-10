@@ -19,8 +19,19 @@ export interface BalanceSourceRepository {
   listAll(): Promise<BalanceSource[]>
 }
 
-/** Read-only transaction port used to derive balances. */
+/** Transaction port used both to derive balances and to record Movimentações. */
 export interface TransactionRepository {
+  add(transaction: FinancialTransaction): Promise<void>
+  save(transaction: FinancialTransaction): Promise<void>
+  /**
+   * Archive a transaction (soft delete). Movimentações are dated entries
+   * that can be archived to preserve history while removing from active view.
+   */
+  archive(id: string): Promise<void>
+  /**
+   * Unarchive a previously archived transaction.
+   */
+  unarchive(id: string): Promise<void>
   listAll(): Promise<FinancialTransaction[]>
 }
 

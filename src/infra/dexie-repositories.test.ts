@@ -85,6 +85,55 @@ describe('Dexie adapters (Seam C)', () => {
 
     await expect(transactions.listAll()).resolves.toEqual([transaction])
   })
+
+  it('adds a Movimentação and persists it across connections', async () => {
+    const transactions = new DexieTransactionRepository(database)
+    const transaction = makeTransaction({
+      type: 'EXPENSE',
+      sourceId: 'carteira',
+      envelopeId: 'mercado',
+      amount: 4_250,
+    })
+
+    await transactions.add(transaction)
+    await expect(transactions.listAll()).resolves.toEqual([transaction])
+
+    database.close()
+    const reopenedDatabase = new EnvelopeBudgetDatabase(databaseName)
+    const reopenedTransactions = new DexieTransactionRepository(
+      reopenedDatabase,
+    )
+
+    await expect(reopenedTransactions.listAll()).resolves.toEqual([
+      transaction,
+    ])
+
+    await reopenedDatabase.delete()
+  })
+
+  it('saves and deletes a Movimentação', async () => {
+    const transactions = new DexieTransactionRepository(database)
+    const transaction = makeTransaction({ sourceId: 'carteira' })
+    await transactions.add(transaction)
+
+    const updated: import('../domain/balance-source').FinancialTransaction = {
+      ...transaction,
+      amount: 9_999,
+    }
+    await transactions.save(updated)
+    await expect(transactions.listAll()).resolves.toEqual([updated])
+
+    await transactions.archive(updated.id)
+    // Archived transactions are still in listAll(), but filtered by list()
+    await expect(transactions.listAll()).resolves.toHaveLength(1)
+    const archived = (await transactions.listAll())[0]!
+    expect(archived.isArchived).toBe(true)
+
+    // Unarchive
+    await transactions.unarchive(updated.id)
+    const unarchived = (await transactions.listAll())[0]!
+    expect(unarchived.isArchived).toBe(false)
+  })
 })
 
 describe('Dexie planned item adapters (Seam C)', () => {

@@ -27,5 +27,10 @@ export class EnvelopeBudgetDatabase extends Dexie {
       incomeCategories: 'id, &name, isArchived',
       expenseEnvelopes: 'id, &name, isArchived',
     })
+
+    this.version(3).stores({
+      transactions:
+        'id, sourceId, destinationSourceId, type, date, incomeCategoryId, envelopeId, isArchived',
+    })
   }
 }

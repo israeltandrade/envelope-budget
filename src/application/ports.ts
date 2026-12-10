@@ -45,3 +45,18 @@ export interface PlannedItemRepository<T extends PlannedItem> {
 
 export type IncomeCategoryRepository = PlannedItemRepository<IncomeCategory>
 export type ExpenseEnvelopeRepository = PlannedItemRepository<ExpenseEnvelope>
+
+/** Every entity kind that composes a Backup, mirroring the Dexie tables (Q7/#10). */
+export type EntityKind =
+  | 'balanceSources'
+  | 'incomeCategories'
+  | 'expenseEnvelopes'
+  | 'transactions'
+
+/** All app records as plain arrays — the payload inside a Backup (Q2/#10: archived included). */
+export interface BackupData {
+  balanceSources: BalanceSource[]
+  incomeCategories: IncomeCategory[]
+  expenseEnvelopes: ExpenseEnvelope[]
+  transactions: FinancialTransaction[]
+}

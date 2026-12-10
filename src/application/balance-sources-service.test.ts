@@ -84,6 +84,42 @@ describe('BalanceSourcesService (Seam A)', () => {
     })
   })
 
+  it('excludes archived Movimentações from the current balance', async () => {
+    sources.seed([
+      makeSource({
+        id: 'carteira',
+        name: 'Carteira',
+        initialBalance: 100_000,
+        minimumBalance: 20_000,
+      }),
+    ])
+    transactions.seed([
+      makeTransaction({
+        id: 'income',
+        sourceId: 'carteira',
+        type: 'INCOME',
+        amount: 25_000,
+      }),
+      makeTransaction({
+        id: 'archived-expense',
+        sourceId: 'carteira',
+        type: 'EXPENSE',
+        amount: 40_000,
+        isArchived: true,
+      }),
+    ])
+
+    const [summary] = await service.list()
+
+    // The archived Saída no longer feeds the balance: 100_000 + 25_000.
+    expect(summary).toMatchObject({
+      source: { id: 'carteira' },
+      netMovement: 25_000,
+      currentBalance: 125_000,
+      distanceToMinimum: 105_000,
+    })
+  })
+
   it('rejects a duplicate name regardless of case and surrounding spaces', async () => {
     await service.create({
       name: 'Carteira',

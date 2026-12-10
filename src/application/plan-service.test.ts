@@ -284,6 +284,48 @@ describe('PlanService (Seam A)', () => {
     expect(summary.totalSpentEnvelopes).toBe(40_000)
   })
 
+  it('excludes archived Movimentações from realized and spent values', async () => {
+    incomeCategories.seed([
+      makeIncomeCategory({ id: 'salary', plannedAmount: 300_000 }),
+    ])
+    envelopes.seed([makeEnvelope({ id: 'market', plannedAmount: 100_000 })])
+    transactions.seed([
+      makeTransaction({
+        type: 'INCOME',
+        incomeCategoryId: 'salary',
+        amount: 250_000,
+        date: '2026-12-05',
+      }),
+      makeTransaction({
+        type: 'EXPENSE',
+        envelopeId: 'market',
+        amount: 40_000,
+        date: '2026-12-06',
+      }),
+      makeTransaction({
+        type: 'EXPENSE',
+        envelopeId: 'market',
+        amount: 99_000,
+        date: '2026-12-07',
+        isArchived: true,
+      }),
+    ])
+
+    const summary = await service.getPlan()
+
+    expect(summary.incomeCategories[0]).toMatchObject({
+      realized: 250_000,
+      occasions: 1,
+    })
+    expect(summary.envelopes[0]).toMatchObject({
+      spent: 40_000,
+      remaining: 60_000,
+      occasions: 1,
+    })
+    expect(summary.totalRealizedIncome).toBe(250_000)
+    expect(summary.totalSpentEnvelopes).toBe(40_000)
+  })
+
   it('sorts items by name using pt-BR collation', async () => {
     incomeCategories.seed([
       makeIncomeCategory({ id: 'z', name: 'Zebra' }),

@@ -11,3 +11,8 @@ Five canonical triage roles mapped to GitHub labels (`needs-triage`, `needs-info
 ### Domain docs
 
 Single-context: one root `GLOSSARY.md` plus `docs/adr/`. See `docs/agents/domain.md`.
+
+### Process
+
+- **Spec-check before commit**: before finishing a feature, re-read the originating issue's acceptance criteria and run a spec-axis review (`/code-review`) against the fixed point — catches missed requirements that the happy path skips.
+- **PR bodies**: open PRs with `gh pr create --body-file <md>` for rich text (tables, file trees). An inline `--body "..."` with backticks/box-drawing chars gets mangled by shell escaping.

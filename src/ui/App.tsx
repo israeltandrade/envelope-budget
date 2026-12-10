@@ -1,16 +1,24 @@
 import { useState } from 'react'
 
 import type { BalanceSourcesService } from '../application/balance-sources-service'
+import type { BackupService } from '../application/backup-service'
 import type { DashboardService } from '../application/dashboard-service'
 import type { MovementsService } from '../application/movements-service'
 import type { PlanService } from '../application/plan-service'
 import { BalanceSourcesPage } from './BalanceSourcesPage'
+import { BackupPage } from './BackupPage'
 import { DashboardPage } from './DashboardPage'
 import { ExtratoPage } from './ExtratoPage'
 import { MovementsPage } from './MovementsPage'
 import { PlanPage } from './PlanPage'
 
-type TabId = 'sources' | 'movements' | 'envelopes' | 'extrato' | 'dashboard'
+type TabId =
+  | 'sources'
+  | 'movements'
+  | 'envelopes'
+  | 'extrato'
+  | 'dashboard'
+  | 'backup'
 
 interface Tab {
   id: TabId
@@ -23,6 +31,7 @@ const TABS: readonly Tab[] = [
   { id: 'envelopes', label: 'Envelopes & Orçamento' },
   { id: 'extrato', label: 'Extrato' },
   { id: 'dashboard', label: 'Dashboard' },
+  { id: 'backup', label: 'Backup' },
 ]
 
 interface AppProps {
@@ -30,6 +39,7 @@ interface AppProps {
   movementsService: MovementsService
   planService: PlanService
   dashboardService: DashboardService
+  backupService: BackupService
 }
 
 export function App({
@@ -37,6 +47,7 @@ export function App({
   movementsService,
   planService,
   dashboardService,
+  backupService,
 }: AppProps) {
   const [activeTab, setActiveTab] = useState<TabId>('sources')
 
@@ -100,6 +111,7 @@ export function App({
         {activeTab === 'dashboard' && (
           <DashboardPage service={dashboardService} />
         )}
+        {activeTab === 'backup' && <BackupPage service={backupService} />}
       </main>
     </div>
   )

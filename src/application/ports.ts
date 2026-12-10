@@ -48,3 +48,28 @@ export interface PlannedItemRepository<T extends PlannedItem> {
 
 export type IncomeCategoryRepository = PlannedItemRepository<IncomeCategory>
 export type ExpenseEnvelopeRepository = PlannedItemRepository<ExpenseEnvelope>
+
+/** Every entity kind that composes a Backup, mirroring the Dexie tables (Q7/#10). */
+export type EntityKind =
+  | 'balanceSources'
+  | 'incomeCategories'
+  | 'expenseEnvelopes'
+  | 'transactions'
+
+/** All app records as plain arrays — the payload inside a Backup (Q2/#10: archived included). */
+export interface BackupData {
+  balanceSources: BalanceSource[]
+  incomeCategories: IncomeCategory[]
+  expenseEnvelopes: ExpenseEnvelope[]
+  transactions: FinancialTransaction[]
+}
+
+/**
+ * Backup port (Q13/#10): the whole app state as plain data. The adapter
+ * (Seam C) makes `importAll` transactional — all-or-nothing wipe+load —
+ * while the service (Seam A) owns the file schema validation.
+ */
+export interface BackupRepository {
+  exportAll(): Promise<BackupData>
+  importAll(data: BackupData): Promise<void>
+}

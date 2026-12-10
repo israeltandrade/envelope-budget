@@ -1,5 +1,7 @@
 import type {
   BalanceSourceRepository,
+  BackupData,
+  BackupRepository,
   PlannedItemRepository,
   TransactionRepository,
 } from '../application/ports'
@@ -105,5 +107,37 @@ export class InMemoryTransactionRepository implements TransactionRepository {
 
   seed(transactions: readonly FinancialTransaction[]): void {
     this.items = transactions.map((transaction) => ({ ...transaction, isArchived: transaction.isArchived ?? false }))
+  }
+}
+
+/**
+ * In-memory BackupRepository (Seam A tests). Holds a full BackupData
+ * snapshot; `importAll` replaces it wholesale (wipe+load, Q3/#10).
+ * `failOnImport` lets tests exercise the persistence-failure path.
+ */
+export class InMemoryBackupRepository implements BackupRepository {
+  private data: BackupData = {
+    balanceSources: [],
+    incomeCategories: [],
+    expenseEnvelopes: [],
+    transactions: [],
+  }
+  failOnImport = false
+  importCalls: BackupData[] = []
+
+  seed(data: BackupData): void {
+    this.data = JSON.parse(JSON.stringify(data))
+  }
+
+  async exportAll(): Promise<BackupData> {
+    return JSON.parse(JSON.stringify(this.data))
+  }
+
+  async importAll(data: BackupData): Promise<void> {
+    this.importCalls.push(JSON.parse(JSON.stringify(data)))
+    if (this.failOnImport) {
+      throw new Error('falha simulada de persistência')
+    }
+    this.data = JSON.parse(JSON.stringify(data))
   }
 }

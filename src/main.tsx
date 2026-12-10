@@ -1,13 +1,15 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
-import { BalanceSourcesService } from './application/balance-sources-service'
+import { BackupService } from './application/backup-service'
 import { DashboardService } from './application/dashboard-service'
 import { MovementsService } from './application/movements-service'
 import { PlanService } from './application/plan-service'
+import { BalanceSourcesService } from './application/balance-sources-service'
 import { EnvelopeBudgetDatabase } from './infra/database'
 import {
   DexieBalanceSourceRepository,
+  DexieBackupRepository,
   DexieExpenseEnvelopeRepository,
   DexieIncomeCategoryRepository,
   DexieTransactionRepository,
@@ -38,6 +40,10 @@ const dashboardService = new DashboardService(
   planService,
 )
 
+const backupService = new BackupService(
+  new DexieBackupRepository(database),
+)
+
 const movementsService = new MovementsService(
   transactionRepository,
   sourceRepository,
@@ -57,6 +63,7 @@ createRoot(rootElement).render(
       movementsService={movementsService}
       planService={planService}
       dashboardService={dashboardService}
+      backupService={backupService}
     />
   </StrictMode>,
 )

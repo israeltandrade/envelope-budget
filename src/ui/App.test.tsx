@@ -3,10 +3,12 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BalanceSourcesService } from '../application/balance-sources-service'
+import { BackupService } from '../application/backup-service'
 import { DashboardService } from '../application/dashboard-service'
 import { MovementsService } from '../application/movements-service'
 import { PlanService } from '../application/plan-service'
 import {
+  InMemoryBackupRepository,
   InMemoryBalanceSourceRepository,
   InMemoryPlannedItemRepository,
   InMemoryTransactionRepository,
@@ -18,6 +20,7 @@ describe('App smoke (Fontes de Saldo)', () => {
   let movementsService: MovementsService
   let planService: PlanService
   let dashboardService: DashboardService
+  let backupService: BackupService
 
   beforeEach(() => {
     let nextId = 0
@@ -25,6 +28,7 @@ describe('App smoke (Fontes de Saldo)', () => {
     const transactionRepository = new InMemoryTransactionRepository()
     const incomeRepository = new InMemoryPlannedItemRepository()
     const envelopeRepository = new InMemoryPlannedItemRepository()
+    const backupRepository = new InMemoryBackupRepository()
     const generateId = () => {
       nextId += 1
       return `id-${nextId}`
@@ -49,6 +53,7 @@ describe('App smoke (Fontes de Saldo)', () => {
       { generateId },
     )
     dashboardService = new DashboardService(service, planService)
+    backupService = new BackupService(backupRepository)
   })
 
   function renderApp() {
@@ -58,6 +63,7 @@ describe('App smoke (Fontes de Saldo)', () => {
         movementsService={movementsService}
         planService={planService}
         dashboardService={dashboardService}
+        backupService={backupService}
       />,
     )
   }

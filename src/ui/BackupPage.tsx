@@ -1,0 +1,222 @@
+import { type ChangeEvent, useRef, useState } from 'react'
+
+import type { BackupService } from '../application/backup-service'
+import type { EntityKind } from '../application/ports'
+import { isoDate } from '../domain/period'
+import { errorMessage } from './errors'
+import { useTransientWarning } from './useTransientWarning'
+
+export interface DownloadOptions {
+  filename: string
+  content: string
+  mimeType: string
+}
+
+/** Browser download at the UI edge: a Blob URL and a temporary anchor. */
+export function downloadTextFile({
+  filename,
+  content,
+  mimeType,
+}: DownloadOptions): void {
+  const blob = new Blob([content], { type: mimeType })
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = filename
+  document.body.appendChild(anchor)
+  anchor.click()
+  anchor.remove()
+  URL.revokeObjectURL(url)
+}
+
+const CSV_ENTITIES: readonly { kind: EntityKind; label: string }[] = [
+  { kind: 'balanceSources', label: 'Fontes de Saldo' },
+  { kind: 'incomeCategories', label: 'Categorias de Receita' },
+  { kind: 'expenseEnvelopes', label: 'Envelopes' },
+  { kind: 'transactions', label: 'Movimentações' },
+]
+
+const IMPORT_CONFIRM_MESSAGE =
+  'Isso substituirá TODOS os dados atuais. Continuar?'
+
+interface BackupPageProps {
+  service: BackupService
+  /** Injected for tests; the real browser download is the default. */
+  download?: (options: DownloadOptions) => void
+}
+
+export function BackupPage({
+  service,
+  download = downloadTextFile,
+}: BackupPageProps) {
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const [notice, setNotice] = useTransientWarning()
+  const [error, setError] = useState<string | null>(null)
+  const [isBusy, setIsBusy] = useState(false)
+
+  async function exportJson() {
+    setIsBusy(true)
+    setError(null)
+    try {
+      const json = await service.exportJson()
+      download({
+        filename: `envelope-budget-backup-${isoDate()}.json`,
+        content: json,
+        mimeType: 'application/json',
+      })
+      setNotice('Backup JSON exportado.')
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setIsBusy(false)
+    }
+  }
+
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    // Reset so the same file can be selected again.
+    event.target.value = ''
+    if (file === undefined) {
+      return
+    }
+    void importFile(file)
+  }
+
+  async function importFile(file: File) {
+    setError(null)
+
+    // 1) Validate before asking for confirmation (Q10).
+    let data
+    try {
+      data = service.readBackup(await file.text())
+    } catch (err) {
+      setError(errorMessage(err))
+      return
+    }
+
+    // 2) Confirm the destructive replace.
+    if (!window.confirm(IMPORT_CONFIRM_MESSAGE)) {
+      return
+    }
+
+    // 3) Persist: transactional wipe+load.
+    setIsBusy(true)
+    try {
+      await service.restoreBackup(data)
+      setNotice('Backup importado: todos os dados foram substituídos.')
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setIsBusy(false)
+    }
+  }
+
+  async function exportCsv(kind: EntityKind, label: string) {
+    setIsBusy(true)
+    setError(null)
+    try {
+      const csv = await service.exportCsv(kind)
+      download({
+        filename: `envelope-budget-${kind}-${isoDate()}.csv`,
+        // BOM so planilhas (Excel) read the UTF-8 text correctly.
+        content: `\uFEFF${csv}`,
+        mimeType: 'text/csv;charset=utf-8',
+      })
+      setNotice(`CSV de ${label} exportado.`)
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setIsBusy(false)
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+          Backup
+        </h2>
+        <p className="text-sm text-slate-500">
+          O backup completo inclui Fontes de Saldo, Categorias de Receita,
+          Envelopes e Movimentações — inclusive itens arquivados.
+        </p>
+      </div>
+
+      {error !== null && (
+        <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          {error}
+        </p>
+      )}
+      {notice !== null && (
+        <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+          {notice}
+        </p>
+      )}
+
+      <section
+        aria-labelledby="backup-json-title"
+        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+      >
+        <h3 id="backup-json-title" className="text-lg font-semibold text-slate-900">
+          Backup completo (JSON)
+        </h3>
+        <p className="text-sm text-slate-500">
+          Versão do arquivo: 1. Importar substitui todos os dados atuais; o
+          histórico anterior fica no arquivo exportado.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={() => void exportJson()}
+            disabled={isBusy}
+            className="rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:opacity-50"
+          >
+            Exportar JSON
+          </button>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isBusy}
+            className="rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:opacity-50"
+          >
+            Importar JSON
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json,application/json"
+            className="hidden"
+            aria-label="Arquivo de backup JSON"
+            onChange={handleFileChange}
+          />
+        </div>
+      </section>
+
+      <section
+        aria-labelledby="backup-csv-title"
+        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+      >
+        <h3 id="backup-csv-title" className="text-lg font-semibold text-slate-900">
+          Exportar CSV por entidade
+        </h3>
+        <p className="text-sm text-slate-500">
+          Um arquivo por entidade, compatível com planilhas (RFC 4180). CSV não
+          restaura dados — use o backup JSON para isso.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-3">
+          {CSV_ENTITIES.map(({ kind, label }) => (
+            <button
+              key={kind}
+              type="button"
+              onClick={() => void exportCsv(kind, label)}
+              disabled={isBusy}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </section>
+    </div>
+  )
+}

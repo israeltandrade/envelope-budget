@@ -16,6 +16,7 @@ export interface BalanceSourceRepository {
   add(source: BalanceSource): Promise<void>
   save(source: BalanceSource): Promise<void>
   findById(id: string): Promise<BalanceSource | undefined>
+  /** All Fontes, archived included; active views filter at the service layer. */
   listAll(): Promise<BalanceSource[]>
 }
 
@@ -32,6 +33,7 @@ export interface TransactionRepository {
    * Unarchive a previously archived transaction.
    */
   unarchive(id: string): Promise<void>
+  /** All Movimentações, archived included; active views filter at the service layer. */
   listAll(): Promise<FinancialTransaction[]>
 }
 
@@ -40,6 +42,7 @@ export interface PlannedItemRepository<T extends PlannedItem> {
   add(item: T): Promise<void>
   save(item: T): Promise<void>
   findById(id: string): Promise<T | undefined>
+  /** All items, archived included; active views filter at the service layer. */
   listAll(): Promise<T[]>
 }
 

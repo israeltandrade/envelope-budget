@@ -60,3 +60,13 @@ export interface BackupData {
   expenseEnvelopes: ExpenseEnvelope[]
   transactions: FinancialTransaction[]
 }
+
+/**
+ * Backup port (Q13/#10): the whole app state as plain data. The adapter
+ * (Seam C) makes `importAll` transactional — all-or-nothing wipe+load —
+ * while the service (Seam A) owns the file schema validation.
+ */
+export interface BackupRepository {
+  exportAll(): Promise<BackupData>
+  importAll(data: BackupData): Promise<void>
+}

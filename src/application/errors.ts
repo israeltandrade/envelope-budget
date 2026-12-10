@@ -18,3 +18,10 @@ export class NotFoundError extends Error {
     this.name = 'NotFoundError'
   }
 }
+
+export class BackupError extends Error {
+  constructor(message = 'Não foi possível concluir a operação de backup.') {
+    super(message)
+    this.name = 'BackupError'
+  }
+}

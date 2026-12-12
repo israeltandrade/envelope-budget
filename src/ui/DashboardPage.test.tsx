@@ -131,9 +131,7 @@ describe('DashboardPage (UI smoke)', () => {
       ),
     ).toBeInTheDocument()
     expect(
-      card('Envelopes (Disponível vs. Orçado)').getByText(
-        brl(50_000 - 60_000),
-      ),
+      card('Envelopes (Disponível vs. Orçado)').getByText(brl(50_000 - 60_000)),
     ).toBeInTheDocument()
     expect(
       card('Envelopes (Disponível vs. Orçado)').getByText(
@@ -153,9 +151,7 @@ describe('DashboardPage (UI smoke)', () => {
     ).toBeInTheDocument()
 
     const overage = screen.getByText('Mercado — acima do orçamento')
-    expect(
-      within(overage).getByText(brl(60_000 - 50_000)),
-    ).toBeInTheDocument()
+    expect(within(overage).getByText(brl(60_000 - 50_000))).toBeInTheDocument()
     const deficit = screen.getByText('Carteira — abaixo do mínimo')
     expect(
       within(deficit).getByText(brl(50_000 - (30_000 + 40_000 - 60_000))),
@@ -228,8 +224,6 @@ describe('DashboardPage (UI smoke)', () => {
     expect(
       screen.getByText('Nenhum alerta: tudo dentro do plano.'),
     ).toBeInTheDocument()
-    expect(
-      card('Saldo Atual Total').getByText(brl(0)),
-    ).toBeInTheDocument()
+    expect(card('Saldo Atual Total').getByText(brl(0))).toBeInTheDocument()
   })
 })

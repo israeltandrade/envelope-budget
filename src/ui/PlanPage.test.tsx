@@ -180,9 +180,7 @@ describe('PlanPage (UI smoke)', () => {
       .getByText('Balanço Planejado')
       .closest('div') as HTMLElement
 
-    expect(within(balanceCard).getByText(brl(0))).toHaveClass(
-      'text-slate-600',
-    )
+    expect(within(balanceCard).getByText(brl(0))).toHaveClass('text-slate-600')
   })
 
   it('shows a positive realized balance in green', async () => {
@@ -247,9 +245,9 @@ describe('PlanPage (UI smoke)', () => {
       .getByText('Balanço Realizado')
       .closest('div') as HTMLElement
 
-    expect(
-      within(balanceCard).getByText(brl(10_000 - 7_000)),
-    ).toHaveClass('text-emerald-600')
+    expect(within(balanceCard).getByText(brl(10_000 - 7_000))).toHaveClass(
+      'text-emerald-600',
+    )
   })
 
   it('shows an envelope with over-budget spending in red', async () => {

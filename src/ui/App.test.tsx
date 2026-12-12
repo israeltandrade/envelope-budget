@@ -323,9 +323,7 @@ describe('App smoke (Fontes de Saldo)', () => {
     await user.click(screen.getByRole('button', { name: 'Fontes de Saldo' }))
     const sourceRow = (await screen.findByText('Carteira')).closest('tr')
     expect(
-      within(sourceRow as HTMLTableRowElement).getByText(
-        brl(100_000 - 4_000),
-      ),
+      within(sourceRow as HTMLTableRowElement).getByText(brl(100_000 - 4_000)),
     ).toBeInTheDocument()
   })
 

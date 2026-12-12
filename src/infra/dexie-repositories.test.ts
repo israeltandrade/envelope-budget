@@ -15,6 +15,7 @@ import {
   DexieBalanceSourceRepository,
   DexieExpenseEnvelopeRepository,
   DexieIncomeCategoryRepository,
+  DexiePurgeRepository,
   DexieTransactionRepository,
 } from './dexie-repositories'
 
@@ -223,5 +224,40 @@ describe('Dexie planned item adapters (Seam C)', () => {
     await expect(
       envelopes.add(makeEnvelope({ id: 'envelope-two', name: 'Mercado' })),
     ).rejects.toThrow()
+  })
+
+  it('purges a source and its cascaded movements atomically', async () => {
+    const sources = new DexieBalanceSourceRepository(database)
+    const transactions = new DexieTransactionRepository(database)
+    const purge = new DexiePurgeRepository(database)
+
+    await sources.add(
+      makeSource({ id: 'wallet', name: 'Carteira', isArchived: true }),
+    )
+    await envelopes.add(
+      makeEnvelope({ id: 'market', name: 'Mercado', isArchived: true }),
+    )
+
+    const cascaded = makeTransaction({
+      id: 'cascaded',
+      type: 'EXPENSE',
+      sourceId: 'wallet',
+      envelopeId: 'market',
+      isArchived: true,
+    })
+    const kept = makeTransaction({
+      id: 'kept',
+      type: 'INCOME',
+      sourceId: 'other',
+      incomeCategoryId: 'salary',
+    })
+    await transactions.add(cascaded)
+    await transactions.add(kept)
+
+    await purge.purge({ kind: 'balanceSource', id: 'wallet' }, ['cascaded'])
+
+    await expect(sources.findById('wallet')).resolves.toBeUndefined()
+    await expect(transactions.listAll()).resolves.toEqual([kept])
+    await expect(envelopes.findById('market')).resolves.toBeDefined()
   })
 })

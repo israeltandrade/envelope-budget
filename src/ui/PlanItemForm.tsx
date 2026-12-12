@@ -89,7 +89,7 @@ export function PlanItemForm({
         >
           {title}
         </h3>
-        <p className="text-sm text-slate-500">{description}</p>
+        <p className="mt-1.5 text-sm text-slate-500">{description}</p>
       </div>
 
       <form className="grid gap-4 sm:grid-cols-3" onSubmit={handleSubmit}>

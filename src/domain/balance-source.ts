@@ -26,4 +26,5 @@ export interface FinancialTransaction {
   incomeCategoryId?: string
   envelopeId?: string
   isArchived: boolean
+  createdAt?: number
 }

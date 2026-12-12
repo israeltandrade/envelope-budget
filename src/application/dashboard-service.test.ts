@@ -95,6 +95,22 @@ describe('DashboardService (Seam A)', () => {
       totalPlannedEnvelopes: 50_000,
       // 100_000 − 50_000
       plannedBalance: 50_000,
+      envelopes: [
+        {
+          envelopeId: 'market',
+          name: 'Mercado',
+          planned: 50_000,
+          spent: 60_000,
+        },
+      ],
+      incomes: [
+        {
+          incomeId: 'salary',
+          name: 'Salário',
+          planned: 100_000,
+          realized: 40_000,
+        },
+      ],
       envelopeOverages: [
         { envelopeId: 'market', name: 'Mercado', overBudget: 10_000 },
       ],

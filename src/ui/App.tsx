@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { BalanceSourcesService } from '../application/balance-sources-service'
 import type { BackupService } from '../application/backup-service'
 import type { DashboardService } from '../application/dashboard-service'
+import type { DeletionService } from '../application/deletion-service'
 import type { MovementsService } from '../application/movements-service'
 import type { PlanService } from '../application/plan-service'
 import { BalanceSourcesPage } from './BalanceSourcesPage'
@@ -27,8 +28,8 @@ interface Tab {
 
 const TABS: readonly Tab[] = [
   { id: 'sources', label: 'Fontes de Saldo' },
+  { id: 'envelopes', label: 'Receitas e Envelopes' },
   { id: 'movements', label: 'Movimentações' },
-  { id: 'envelopes', label: 'Envelopes & Orçamento' },
   { id: 'extrato', label: 'Extrato' },
   { id: 'dashboard', label: 'Dashboard' },
   { id: 'backup', label: 'Backup' },
@@ -39,6 +40,7 @@ interface AppProps {
   movementsService: MovementsService
   planService: PlanService
   dashboardService: DashboardService
+  deletionService: DeletionService
   backupService: BackupService
 }
 
@@ -47,6 +49,7 @@ export function App({
   movementsService,
   planService,
   dashboardService,
+  deletionService,
   backupService,
 }: AppProps) {
   const [activeTab, setActiveTab] = useState<TabId>('sources')
@@ -54,8 +57,8 @@ export function App({
   return (
     <div className="min-h-screen">
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-5 sm:flex-row sm:items-end sm:justify-between">
-          <div>
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 pt-6 pb-5 sm:flex-row sm:items-end sm:justify-between">
+          <div className="space-y-1.5">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
               Envelope Budget
             </p>
@@ -91,21 +94,29 @@ export function App({
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-8">
-        {activeTab === 'sources' && <BalanceSourcesPage service={service} />}
+        {activeTab === 'sources' && (
+          <BalanceSourcesPage
+            service={service}
+            deletionService={deletionService}
+          />
+        )}
         {activeTab === 'movements' && (
           <MovementsPage
             service={movementsService}
             sourcesService={service}
             planService={planService}
-            onOpenPlan={() => setActiveTab('envelopes')}
+            onOpenExtrato={() => setActiveTab('extrato')}
           />
         )}
-        {activeTab === 'envelopes' && <PlanPage service={planService} />}
+        {activeTab === 'envelopes' && (
+          <PlanPage service={planService} deletionService={deletionService} />
+        )}
         {activeTab === 'extrato' && (
           <ExtratoPage
             service={movementsService}
             sourcesService={service}
             planService={planService}
+            deletionService={deletionService}
           />
         )}
         {activeTab === 'dashboard' && (

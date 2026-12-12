@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 
 import type {
+  DeletionImpact,
+  DeletionService,
+} from '../application/deletion-service'
+import type {
   PlanService,
   PlannedAmountInput,
 } from '../application/plan-service'
@@ -12,12 +16,15 @@ import type {
 import { formatBRL } from '../domain/money'
 import { formatPeriodLabel } from '../domain/period'
 import type { PlannedItem } from '../domain/plan'
+import { ConfirmDeleteDialog } from './ConfirmDeleteDialog'
 import { errorMessage } from './errors'
+import { InfoHint } from './InfoHint'
 import { PlanItemForm } from './PlanItemForm'
 import { PlanItemsTable, type PlanTableRow } from './PlanItemsTable'
 
 interface PlanPageProps {
   service: PlanService
+  deletionService: DeletionService
 }
 
 type ItemKind = 'income' | 'envelope'
@@ -69,12 +76,15 @@ function balanceClass(balance: number): string {
   return 'text-slate-600'
 }
 
-export function PlanPage({ service }: PlanPageProps) {
+export function PlanPage({ service, deletionService }: PlanPageProps) {
   const [summary, setSummary] = useState<BudgetPlanSummary | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [editing, setEditing] = useState<EditingItem | null>(null)
+  const [deleteImpact, setDeleteImpact] = useState<DeletionImpact | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [isDeleting, setIsDeleting] = useState(false)
   const [refreshToken, setRefreshToken] = useState(0)
 
   useEffect(() => {
@@ -185,6 +195,41 @@ export function PlanPage({ service }: PlanPageProps) {
     }
   }
 
+  async function handleRequestDelete(kind: ItemKind, item: PlannedItem) {
+    try {
+      const impact = await deletionService.preview({
+        kind: kind === 'income' ? 'incomeCategory' : 'expenseEnvelope',
+        id: item.id,
+      })
+      setDeleteError(null)
+      setDeleteImpact(impact)
+    } catch (error) {
+      setActionError(errorMessage(error))
+    }
+  }
+
+  async function handleConfirmDelete() {
+    if (deleteImpact === null) {
+      return
+    }
+
+    setIsDeleting(true)
+    setDeleteError(null)
+
+    try {
+      await deletionService.purge(deleteImpact.target)
+      setDeleteImpact(null)
+      if (editing?.id === deleteImpact.target.id) {
+        setEditing(null)
+      }
+      refresh()
+    } catch (error) {
+      setDeleteError(errorMessage(error))
+    } finally {
+      setIsDeleting(false)
+    }
+  }
+
   const activeIncome = incomeRows(
     summary?.incomeCategories.filter(({ item }) => !item.isArchived) ?? [],
   )
@@ -202,16 +247,26 @@ export function PlanPage({ service }: PlanPageProps) {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-          Envelopes & Orçamento
-        </h2>
-        <p className="text-sm text-slate-500">
-          Plano do período{' '}
-          {summary === null
-            ? 'corrente'
-            : formatPeriodLabel(summary.period)}
-          . O Valor Previsto é um teto planejado, não dinheiro custodiado.
-        </p>
+        <div className="flex items-center gap-2">
+          <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+            Receitas e Envelopes
+          </h2>
+          <InfoHint label="Sobre Receitas e Envelopes">
+            <p>
+              Plano do período{' '}
+              {summary === null
+                ? 'corrente'
+                : formatPeriodLabel(summary.period)}
+              : Receitas previstas e Envelopes com teto de gasto.
+            </p>
+            <p>
+              O Valor Previsto é um teto planejado, não dinheiro custodiado.
+            </p>
+            <p>
+              O realizado aparece conforme as Movimentações do período.
+            </p>
+          </InfoHint>
+        </div>
       </div>
 
       {isLoading && summary === null ? (
@@ -238,16 +293,16 @@ export function PlanPage({ service }: PlanPageProps) {
               >
                 Resumo do plano
               </h3>
-              <p className="text-sm text-slate-500">
+              <p className="mt-1.5 text-sm text-slate-500">
                 Período: {formatPeriodLabel(summary.period)}
               </p>
             </div>
           </div>
 
-          <dl className="grid gap-4 sm:grid-cols-3">
+          <dl className="grid gap-4 sm:grid-cols-2">
             <div className="rounded-xl bg-slate-50 p-4">
               <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Entradas previstas
+                Receitas previstas
               </dt>
               <dd className="mt-1 text-2xl font-bold tabular-nums text-slate-900">
                 {formatBRL(summary.totalPlannedIncome)}
@@ -261,29 +316,9 @@ export function PlanPage({ service }: PlanPageProps) {
                 {formatBRL(summary.totalPlannedEnvelopes)}
               </dd>
             </div>
-            <div className="rounded-xl bg-slate-50 p-4">
-              <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Balanço Planejado
-              </dt>
-              <dd
-                className={`mt-1 text-2xl font-bold tabular-nums ${balanceClass(summary.plannedBalance)}`}
-              >
-                {formatBRL(summary.plannedBalance)}
-              </dd>
-              <p className="mt-1 text-xs text-slate-500">
-                {summary.plannedBalance < 0
-                  ? 'Envelopes previstos acima das entradas previstas.'
-                  : summary.plannedBalance > 0
-                    ? 'Capacidade planejada de poupança.'
-                    : 'Entradas previstas iguais aos envelopes previstos.'}
-              </p>
-            </div>
-          </dl>
-
-          <dl className="mt-4 grid gap-4 sm:grid-cols-2">
             <div className="rounded-xl bg-emerald-50 p-4">
               <dt className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
-                Entradas realizadas
+                Receitas realizadas
               </dt>
               <dd className="mt-1 text-2xl font-bold tabular-nums text-emerald-700">
                 {formatBRL(summary.totalRealizedIncome)}
@@ -296,6 +331,40 @@ export function PlanPage({ service }: PlanPageProps) {
               <dd className="mt-1 text-2xl font-bold tabular-nums text-rose-700">
                 {formatBRL(summary.totalSpentEnvelopes)}
               </dd>
+            </div>
+            <div className="rounded-xl bg-slate-50 p-4">
+              <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Balanço Planejado
+              </dt>
+              <dd
+                className={`mt-1 text-2xl font-bold tabular-nums ${balanceClass(summary.plannedBalance)}`}
+              >
+                {formatBRL(summary.plannedBalance)}
+              </dd>
+              <p className="mt-1 text-xs text-slate-500">
+                {summary.plannedBalance < 0
+                  ? 'Envelopes previstos acima das receitas previstas.'
+                  : summary.plannedBalance > 0
+                    ? 'Capacidade planejada de poupança.'
+                    : 'Receitas previstas iguais aos envelopes previstos.'}
+              </p>
+            </div>
+            <div className="rounded-xl bg-slate-50 p-4">
+              <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Balanço Realizado
+              </dt>
+              <dd
+                className={`mt-1 text-2xl font-bold tabular-nums ${balanceClass(summary.realizedBalance)}`}
+              >
+                {formatBRL(summary.realizedBalance)}
+              </dd>
+              <p className="mt-1 text-xs text-slate-500">
+                {summary.realizedBalance < 0
+                  ? 'Gastos realizados acima das receitas realizadas.'
+                  : summary.realizedBalance > 0
+                    ? 'Sobra real no período.'
+                    : 'Receitas realizadas iguais aos gastos realizados.'}
+              </p>
             </div>
           </dl>
         </section>
@@ -313,9 +382,9 @@ export function PlanPage({ service }: PlanPageProps) {
       <div className="grid gap-6 lg:grid-cols-2">
         <PlanItemForm
           idPrefix="income-category"
-          title="Nova Categoria de Receita"
+          title="Nova Receita"
           description="Origem prevista de recursos do período."
-          submitLabel="Adicionar Categoria"
+          submitLabel="Adicionar Receita"
           onSubmit={(input) => handleCreate('income', input)}
         />
         <PlanItemForm
@@ -336,10 +405,10 @@ export function PlanPage({ service }: PlanPageProps) {
             id="income-list-title"
             className="text-lg font-semibold text-slate-900"
           >
-            Categorias de Receita
+            Receitas
           </h3>
-          <p className="text-sm text-slate-500">
-            Somas e participação sobre o total de entradas previstas.
+          <p className="mt-1.5 text-sm text-slate-500">
+            Somas e participação sobre o total de receitas previstas.
           </p>
         </div>
 
@@ -347,7 +416,7 @@ export function PlanPage({ service }: PlanPageProps) {
           rows={activeIncome}
           variant="income"
           mode="active"
-          emptyMessage="Nenhuma Categoria de Receita ativa. Adicione a primeira acima."
+          emptyMessage="Nenhuma Receita ativa. Adicione a primeira acima."
           editingId={editing?.kind === 'income' ? editing.id : null}
           onEdit={(item) => setEditing({ kind: 'income', id: item.id })}
           onSave={(id, input) => handleSave('income', id, input)}
@@ -367,7 +436,7 @@ export function PlanPage({ service }: PlanPageProps) {
           >
             Envelopes
           </h3>
-          <p className="text-sm text-slate-500">
+          <p className="mt-1.5 text-sm text-slate-500">
             Somas e participação sobre o total de envelopes previstos.
           </p>
         </div>
@@ -394,7 +463,7 @@ export function PlanPage({ service }: PlanPageProps) {
                   <h3 className="text-lg font-semibold text-slate-900">
                     Itens arquivados ({archivedTotal})
                   </h3>
-                  <p className="text-sm text-slate-500">
+                  <p className="mt-1.5 text-sm text-slate-500">
                     Fora do plano do período, com histórico preservado.
                     Desarquive para voltar a usá-los.
                   </p>
@@ -410,7 +479,7 @@ export function PlanPage({ service }: PlanPageProps) {
               {archivedIncome.length > 0 && (
                 <div>
                   <h4 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
-                    Categorias de Receita
+                    Receitas
                   </h4>
                   <PlanItemsTable
                     rows={archivedIncome}
@@ -419,6 +488,7 @@ export function PlanPage({ service }: PlanPageProps) {
                     emptyMessage=""
                     archivedLabel="Arquivada"
                     onUnarchive={(item) => void handleUnarchive('income', item)}
+                    onDelete={(item) => void handleRequestDelete('income', item)}
                   />
                 </div>
               )}
@@ -437,12 +507,25 @@ export function PlanPage({ service }: PlanPageProps) {
                     onUnarchive={(item) =>
                       void handleUnarchive('envelope', item)
                     }
+                    onDelete={(item) =>
+                      void handleRequestDelete('envelope', item)
+                    }
                   />
                 </div>
               )}
             </div>
           </details>
         </section>
+      )}
+
+      {deleteImpact !== null && (
+        <ConfirmDeleteDialog
+          impact={deleteImpact}
+          isDeleting={isDeleting}
+          error={deleteError}
+          onCancel={() => setDeleteImpact(null)}
+          onConfirm={() => void handleConfirmDelete()}
+        />
       )}
     </div>
   )

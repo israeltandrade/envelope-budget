@@ -9,8 +9,9 @@ import type {
 } from '../domain/plan'
 
 /**
- * Repository port. There is deliberately no delete operation:
- * entities with history are archived, never physically removed.
+ * Repository port. Archiving is the default removal operation; permanent
+ * deletion is a separate, archived-only operation (ADR-0008) exposed by
+ * `PurgeRepository`.
  */
 export interface BalanceSourceRepository {
   add(source: BalanceSource): Promise<void>
@@ -48,6 +49,27 @@ export interface PlannedItemRepository<T extends PlannedItem> {
 
 export type IncomeCategoryRepository = PlannedItemRepository<IncomeCategory>
 export type ExpenseEnvelopeRepository = PlannedItemRepository<ExpenseEnvelope>
+
+/** Kinds that can be permanently deleted once archived (ADR-0008). */
+export type PurgeTargetKind =
+  | 'balanceSource'
+  | 'incomeCategory'
+  | 'expenseEnvelope'
+  | 'transaction'
+
+export interface PurgeTarget {
+  kind: PurgeTargetKind
+  id: string
+}
+
+/**
+ * Permanent-deletion port. The service computes the cascade; the adapter
+ * must remove the target and every listed Movimentação atomically —
+ * all-or-nothing (ADR-0008).
+ */
+export interface PurgeRepository {
+  purge(target: PurgeTarget, transactionIds: readonly string[]): Promise<void>
+}
 
 /** Every entity kind that composes a Backup, mirroring the Dexie tables (Q7/#10). */
 export type EntityKind =

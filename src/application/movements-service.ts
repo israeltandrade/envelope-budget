@@ -11,11 +11,7 @@ import type {
   IncomeCategoryRepository,
   TransactionRepository,
 } from './ports'
-import {
-  validateIsoDate,
-  validatePositiveCents,
-  validateRequiredText,
-} from './validation'
+import { validateIsoDate, validatePositiveCents } from './validation'
 
 export interface MovementBaseInput {
   amount: Cents
@@ -55,12 +51,13 @@ interface ValidBase {
 function normalizeBase(input: MovementBaseInput): ValidBase {
   validatePositiveCents(input.amount, 'Valor')
   const date = validateIsoDate(input.date, 'Data')
-  const description = validateRequiredText(input.description, 'Descrição')
 
   return {
     amount: input.amount,
     date,
-    description,
+    // Description is optional: the type and repetition often make the
+    // movement clear on its own.
+    description: input.description.trim(),
     sourceId: input.sourceId,
   }
 }
@@ -68,7 +65,26 @@ function normalizeBase(input: MovementBaseInput): ValidBase {
 function sortNewestFirst(
   transactions: readonly FinancialTransaction[],
 ): FinancialTransaction[] {
-  return [...transactions].sort((a, b) => b.date.localeCompare(a.date))
+  return [...transactions].sort((a, b) => {
+    const dateComparison = b.date.localeCompare(a.date)
+    if (dateComparison !== 0) {
+      return dateComparison
+    }
+    return (b.createdAt ?? 0) - (a.createdAt ?? 0)
+  })
+}
+
+/** The reference key carried by the input decides the new movement type. */
+function movementTypeOf(
+  input: MovementInput,
+): FinancialTransaction['type'] {
+  if ('incomeCategoryId' in input) {
+    return 'INCOME'
+  }
+  if ('envelopeId' in input) {
+    return 'EXPENSE'
+  }
+  return 'TRANSFER'
 }
 
 /**
@@ -106,10 +122,10 @@ export class MovementsService {
       input.incomeCategoryId,
     )
     if (category === undefined) {
-      throw new NotFoundError('Categoria de Receita não encontrada.')
+      throw new NotFoundError('Receita não encontrada.')
     }
     if (category.isArchived) {
-      throw new ValidationError('A Categoria de Receita está arquivada.')
+      throw new ValidationError('A Receita está arquivada.')
     }
 
     return this.record({
@@ -178,9 +194,9 @@ export class MovementsService {
   }
 
   /**
-   * Re-validate a Movimentação when it is edited. The type is fixed by the
-   * original record; only the amount, date, description and reference can
-   * change, and must satisfy the same rules as creation.
+   * Re-validate a Movimentação when it is edited. Amount, date, description,
+   * type and reference can all change; the reference key carried by the
+   * input decides the new type.
    */
   async update(
     id: string,
@@ -192,12 +208,13 @@ export class MovementsService {
     }
 
     const base = normalizeBase(input)
-    const refs = await this.validateReferences(current.type, base, input)
+    const type = movementTypeOf(input)
+    const refs = await this.validateReferences(type, base, input)
 
     const updated: FinancialTransaction = {
       ...current,
       ...base,
-      type: current.type,
+      type,
       incomeCategoryId: undefined,
       envelopeId: undefined,
       destinationSourceId: undefined,
@@ -223,10 +240,10 @@ export class MovementsService {
         (input as IncomeMovementInput).incomeCategoryId,
       )
       if (category === undefined) {
-        throw new NotFoundError('Categoria de Receita não encontrada.')
+        throw new NotFoundError('Receita não encontrada.')
       }
       if (category.isArchived) {
-        throw new ValidationError('A Categoria de Receita está arquivada.')
+        throw new ValidationError('A Receita está arquivada.')
       }
       return { incomeCategoryId: category.id }
     }

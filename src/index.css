@@ -14,3 +14,9 @@
 body {
   @apply min-h-screen bg-slate-50 text-slate-900 antialiased;
 }
+
+/* Dropdown options keep the normal text color even while the closed select
+   shows its muted placeholder (the select itself carries the muted color). */
+select option {
+  color: var(--color-slate-900);
+}

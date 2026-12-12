@@ -5,12 +5,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { BalanceSourcesService } from '../application/balance-sources-service'
 import { BackupService } from '../application/backup-service'
 import { DashboardService } from '../application/dashboard-service'
+import { DeletionService } from '../application/deletion-service'
 import { MovementsService } from '../application/movements-service'
 import { PlanService } from '../application/plan-service'
 import {
   InMemoryBackupRepository,
   InMemoryBalanceSourceRepository,
   InMemoryPlannedItemRepository,
+  InMemoryPurgeRepository,
   InMemoryTransactionRepository,
 } from '../test/in-memory-repositories'
 import { App } from './App'
@@ -20,6 +22,7 @@ describe('App smoke (Fontes de Saldo)', () => {
   let movementsService: MovementsService
   let planService: PlanService
   let dashboardService: DashboardService
+  let deletionService: DeletionService
   let backupService: BackupService
 
   beforeEach(() => {
@@ -53,6 +56,18 @@ describe('App smoke (Fontes de Saldo)', () => {
       { generateId },
     )
     dashboardService = new DashboardService(service, planService)
+    deletionService = new DeletionService(
+      sourceRepository,
+      incomeRepository,
+      envelopeRepository,
+      transactionRepository,
+      new InMemoryPurgeRepository(
+        sourceRepository,
+        incomeRepository,
+        envelopeRepository,
+        transactionRepository,
+      ),
+    )
     backupService = new BackupService(backupRepository)
   })
 
@@ -63,6 +78,7 @@ describe('App smoke (Fontes de Saldo)', () => {
         movementsService={movementsService}
         planService={planService}
         dashboardService={dashboardService}
+        deletionService={deletionService}
         backupService={backupService}
       />,
     )
@@ -215,18 +231,18 @@ describe('App smoke (Fontes de Saldo)', () => {
     ).toBeInTheDocument()
   })
 
-  it('opens the Envelopes & Orçamento screen', async () => {
+  it('opens the Receitas e Envelopes screen', async () => {
     const user = userEvent.setup()
     renderApp()
 
     await user.click(
-      screen.getByRole('button', { name: 'Envelopes & Orçamento' }),
+      screen.getByRole('button', { name: 'Receitas e Envelopes' }),
     )
 
     expect(
       await screen.findByRole('heading', {
         level: 2,
-        name: 'Envelopes & Orçamento',
+        name: 'Receitas e Envelopes',
       }),
     ).toBeInTheDocument()
     expect(await screen.findByText(/Período:/)).toBeInTheDocument()
@@ -245,6 +261,8 @@ describe('App smoke (Fontes de Saldo)', () => {
     await user.click(screen.getByRole('button', { name: 'Movimentações' }))
     await screen.findByText('Registrar Movimentação')
 
+    await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
+    await user.selectOptions(screen.getByLabelText('Fonte de Saldo'), 'Carteira')
     await user.clear(screen.getByLabelText('Valor'))
     await user.type(screen.getByLabelText('Valor'), '40,00')
     await user.type(screen.getByLabelText('Descrição'), 'Compras da semana')
@@ -255,12 +273,20 @@ describe('App smoke (Fontes de Saldo)', () => {
       await screen.findByText('Saída registrada.'),
     ).toBeInTheDocument()
 
-    // The Movimentações screen links straight to the plan where the
-    // realized values are shown (criterion c of #5/#6).
-    await user.click(screen.getByRole('button', { name: 'Ver no Envelopes & Orçamento' }))
+    // The success card offers the natural next step: the Extrato.
+    await user.click(screen.getByRole('button', { name: 'Ver no Extrato' }))
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Extrato' }),
+    ).toBeInTheDocument()
+    expect(await screen.findByText('Compras da semana')).toBeInTheDocument()
+
+    // The data also reached the plan where realized values are shown.
+    await user.click(
+      screen.getByRole('button', { name: 'Receitas e Envelopes' }),
+    )
     await screen.findByRole('heading', {
       level: 2,
-      name: 'Envelopes & Orçamento',
+      name: 'Receitas e Envelopes',
     })
 
     const row = (await screen.findByText('Mercado')).closest('tr')
@@ -286,5 +312,55 @@ describe('App smoke (Fontes de Saldo)', () => {
     expect(
       within(sourceRow as HTMLTableRowElement).getByText('R$ 960,00'),
     ).toBeInTheDocument()
+  })
+
+  it('previews and confirms a cascade deletion of an archived source', async () => {
+    const source = await service.create({
+      name: 'Carteira',
+      initialBalance: 100_000,
+      minimumBalance: 20_000,
+    })
+    const envelope = await planService.createEnvelope({
+      name: 'Mercado',
+      plannedAmount: 100_000,
+    })
+    await movementsService.createExpense({
+      amount: 4_000,
+      date: '2026-12-05',
+      description: 'Compras',
+      sourceId: source.id,
+      envelopeId: envelope.id,
+    })
+    await service.archive(source.id)
+
+    const user = userEvent.setup()
+    renderApp()
+
+    await user.click(await screen.findByText(/Fontes arquivadas \(1\)/))
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Excluir permanentemente',
+      }),
+    )
+
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText(/Compras/)).toBeInTheDocument()
+    expect(
+      within(dialog).getByText(/Esta ação não pode ser desfeita/),
+    ).toBeInTheDocument()
+
+    await user.click(
+      within(dialog).getByRole('button', {
+        name: 'Excluir permanentemente',
+      }),
+    )
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    )
+    expect(await service.getById(source.id)).toBeUndefined()
+    expect(
+      await movementsService.list({ includeArchived: true }),
+    ).toHaveLength(0)
   })
 })

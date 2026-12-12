@@ -87,8 +87,9 @@ export function BalanceSourceForm({ onSubmit }: BalanceSourceFormProps) {
         >
           Nova Fonte de Saldo
         </h2>
-        <p className="text-sm text-slate-500">
-          Nome único, valores em reais. O saldo atual é sempre calculado.
+        <p className="mt-1.5 text-sm text-slate-500">
+          Onde o dinheiro está. O Saldo Mínimo gera um alerta no Dashboard
+          quando o saldo fica abaixo dele.
         </p>
       </div>
 

@@ -11,7 +11,7 @@ export interface PlannedItem {
   isArchived: boolean
 }
 
-/** Planned income source (GLOSSARY: Categoria de Receita). */
+/** Planned income source (GLOSSARY: Receita). */
 export type IncomeCategory = PlannedItem
 
 /** Planned spending ceiling (GLOSSARY: Envelope). */

@@ -4,22 +4,35 @@ import type {
   BalanceSourceInput,
   BalanceSourcesService,
 } from '../application/balance-sources-service'
+import type {
+  DeletionImpact,
+  DeletionService,
+} from '../application/deletion-service'
 import type { BalanceSourceSummary } from '../core/balance'
 import type { BalanceSource } from '../domain/balance-source'
 import { BalanceSourceForm } from './BalanceSourceForm'
 import { BalanceSourcesTable } from './BalanceSourcesTable'
+import { ConfirmDeleteDialog } from './ConfirmDeleteDialog'
 import { errorMessage } from './errors'
+import { InfoHint } from './InfoHint'
 
 interface BalanceSourcesPageProps {
   service: BalanceSourcesService
+  deletionService: DeletionService
 }
 
-export function BalanceSourcesPage({ service }: BalanceSourcesPageProps) {
+export function BalanceSourcesPage({
+  service,
+  deletionService,
+}: BalanceSourcesPageProps) {
   const [summaries, setSummaries] = useState<BalanceSourceSummary[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [deleteImpact, setDeleteImpact] = useState<DeletionImpact | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [isDeleting, setIsDeleting] = useState(false)
   const [refreshToken, setRefreshToken] = useState(0)
 
   useEffect(() => {
@@ -100,16 +113,53 @@ export function BalanceSourcesPage({ service }: BalanceSourcesPageProps) {
     }
   }
 
+  async function handleRequestDelete(source: BalanceSource) {
+    try {
+      const impact = await deletionService.preview({
+        kind: 'balanceSource',
+        id: source.id,
+      })
+      setDeleteError(null)
+      setDeleteImpact(impact)
+    } catch (error) {
+      setActionError(errorMessage(error))
+    }
+  }
+
+  async function handleConfirmDelete() {
+    if (deleteImpact === null) {
+      return
+    }
+
+    setIsDeleting(true)
+    setDeleteError(null)
+
+    try {
+      await deletionService.purge(deleteImpact.target)
+      setDeleteImpact(null)
+      refresh()
+    } catch (error) {
+      setDeleteError(errorMessage(error))
+    } finally {
+      setIsDeleting(false)
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-          Fontes de Saldo
-        </h2>
-        <p className="text-sm text-slate-500">
-          Onde o dinheiro está. Saldo atual = Saldo Inicial + movimentação
-          líquida.
-        </p>
+        <div className="flex items-center gap-2">
+          <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+            Fontes de Saldo
+          </h2>
+          <InfoHint label="Sobre Fontes de Saldo">
+            <p>Onde o dinheiro está: banco, carteira ou conta digital.</p>
+            <p>
+              O Saldo Mínimo dispara um alerta no Dashboard quando o saldo fica
+              abaixo dele.
+            </p>
+          </InfoHint>
+        </div>
       </div>
 
       <BalanceSourceForm onSubmit={handleCreate} />
@@ -168,7 +218,7 @@ export function BalanceSourcesPage({ service }: BalanceSourcesPageProps) {
                   <h3 className="text-lg font-semibold text-slate-900">
                     Fontes arquivadas ({archivedSources.length})
                   </h3>
-                  <p className="text-sm text-slate-500">
+                  <p className="mt-1.5 text-sm text-slate-500">
                     Desativadas, com histórico preservado. Desarquive para
                     voltar a usá-las.
                   </p>
@@ -185,10 +235,21 @@ export function BalanceSourcesPage({ service }: BalanceSourcesPageProps) {
                 summaries={archivedSources}
                 mode="archived"
                 onUnarchive={(source) => void handleUnarchive(source)}
+                onDelete={(source) => void handleRequestDelete(source)}
               />
             </div>
           </details>
         </section>
+      )}
+
+      {deleteImpact !== null && (
+        <ConfirmDeleteDialog
+          impact={deleteImpact}
+          isDeleting={isDeleting}
+          error={deleteError}
+          onCancel={() => setDeleteImpact(null)}
+          onConfirm={() => void handleConfirmDelete()}
+        />
       )}
     </div>
   )

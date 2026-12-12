@@ -49,6 +49,8 @@ export interface BudgetPlanSummary {
   plannedBalance: Cents
   totalRealizedIncome: Cents
   totalSpentEnvelopes: Cents
+  /** Realized income minus realized spending (GLOSSARY: Balanço Realizado). */
+  realizedBalance: Cents
 }
 
 interface Realized {
@@ -165,6 +167,12 @@ export function summarizeBudgetPlan(
   const incomeRealized = realizedIncome(transactions)
   const envelopeSpent = realizedExpenses(transactions)
 
+  const totalRealizedIncome = activeRealized(
+    plan.incomeCategories,
+    incomeRealized,
+  )
+  const totalSpentEnvelopes = activeRealized(plan.envelopes, envelopeSpent)
+
   return {
     period: plan.period,
     incomeCategories: plan.incomeCategories.map((item) =>
@@ -176,7 +184,8 @@ export function summarizeBudgetPlan(
     totalPlannedIncome,
     totalPlannedEnvelopes,
     plannedBalance: totalPlannedIncome - totalPlannedEnvelopes,
-    totalRealizedIncome: activeRealized(plan.incomeCategories, incomeRealized),
-    totalSpentEnvelopes: activeRealized(plan.envelopes, envelopeSpent),
+    totalRealizedIncome,
+    totalSpentEnvelopes,
+    realizedBalance: totalRealizedIncome - totalSpentEnvelopes,
   }
 }

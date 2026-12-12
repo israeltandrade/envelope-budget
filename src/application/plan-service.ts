@@ -32,8 +32,8 @@ interface ItemMessages {
 }
 
 const INCOME_MESSAGES: ItemMessages = {
-  duplicate: 'Já existe uma Categoria de Receita com esse nome.',
-  notFound: 'Categoria de Receita não encontrada.',
+  duplicate: 'Já existe uma Receita com esse nome.',
+  notFound: 'Receita não encontrada.',
 }
 
 const ENVELOPE_MESSAGES: ItemMessages = {
@@ -60,7 +60,8 @@ function sortByName<T extends { name: string }>(items: readonly T[]): T[] {
 
 /**
  * Applies the same CRUD/archive rules to both planned item kinds.
- * There is deliberately no deletion: history is preserved.
+ * Archiving is the default removal; permanent deletion of archived items
+ * lives in DeletionService (ADR-0008).
  */
 class PlannedItemCollection<T extends PlannedItem> {
   constructor(
@@ -152,7 +153,7 @@ class PlannedItemCollection<T extends PlannedItem> {
 }
 
 /**
- * Seam A: the application service behind the "Envelopes & Orçamento"
+ * Seam A: the application service behind the "Receitas e Envelopes"
  * screen. It composes the planned-item repositories with the pure
  * BudgetPlan core (Seam B) and the current Período seam (ADR-0005).
  */

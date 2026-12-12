@@ -4,6 +4,12 @@ import { formatBRL } from '../domain/money'
 import { formatPercent } from '../domain/percent'
 import type { PlannedItem } from '../domain/plan'
 import { PlanItemEditRow } from './PlanItemEditRow'
+import {
+  SortableHeader,
+  SortResetBar,
+  useTableSort,
+  type Comparators,
+} from './tableSort'
 
 export type PlanVariant = 'income' | 'envelope'
 
@@ -35,6 +41,7 @@ interface PlanItemsTableProps {
   onCancelEdit?: () => void
   onArchive?: (item: PlannedItem) => void
   onUnarchive?: (item: PlannedItem) => void
+  onDelete?: (item: PlannedItem) => void
 }
 
 function remainingClass(remaining: Cents): string {
@@ -51,6 +58,25 @@ function progressWidth(share: number | null | undefined): string {
   return `${Math.min(Math.max(share ?? 0, 0), 1) * 100}%`
 }
 
+type PlanSortKey =
+  | 'item'
+  | 'planned'
+  | 'share'
+  | 'realized'
+  | 'occasions'
+  | 'progress'
+
+const PLAN_COMPARATORS: Comparators<PlanTableRow, PlanSortKey> = {
+  item: (a, b) => a.item.name.localeCompare(b.item.name, 'pt-BR'),
+  planned: (a, b) => a.item.plannedAmount - b.item.plannedAmount,
+  share: (a, b) => a.share - b.share,
+  realized: (a, b) => a.realized - b.realized,
+  occasions: (a, b) => a.occasions - b.occasions,
+  progress: (a, b) =>
+    (a.consumedShare ?? a.realizedShare ?? 0) -
+    (b.consumedShare ?? b.realizedShare ?? 0),
+}
+
 export function PlanItemsTable({
   rows,
   variant,
@@ -63,41 +89,86 @@ export function PlanItemsTable({
   onCancelEdit,
   onArchive,
   onUnarchive,
+  onDelete,
 }: PlanItemsTableProps) {
+  const {
+    rows: sortedRows,
+    sort,
+    activeLabel,
+    toggleSort,
+    resetSort,
+  } = useTableSort(rows, PLAN_COMPARATORS, {
+    item: 'Item',
+    planned: 'Valor Previsto',
+    share: 'Participação',
+    realized: variant === 'envelope' ? 'Gasto' : 'Realizado',
+    occasions: 'Ocasiões',
+    progress: variant === 'envelope' ? 'Consumo' : '% do previsto',
+  })
+
   if (rows.length === 0) {
     return <p className="px-5 py-8 text-sm text-slate-500">{emptyMessage}</p>
   }
 
   return (
-    <div className="overflow-x-auto">
-      <table className="min-w-full divide-y divide-slate-200 text-sm">
-        <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
-          <tr>
-            <th scope="col" className="px-5 py-3 font-semibold">
-              Item
-            </th>
-            <th scope="col" className="px-5 py-3 text-right font-semibold">
-              Valor Previsto
-            </th>
-            <th scope="col" className="px-5 py-3 text-right font-semibold">
-              Participação
-            </th>
-            <th scope="col" className="px-5 py-3 text-right font-semibold">
-              {variant === 'envelope' ? 'Gasto' : 'Realizado'}
-            </th>
-            <th scope="col" className="px-5 py-3 text-right font-semibold">
-              Ocasiões
-            </th>
-            <th scope="col" className="px-5 py-3 text-right font-semibold">
-              {variant === 'envelope' ? 'Consumo' : '% do previsto'}
-            </th>
-            <th scope="col" className="px-5 py-3 text-right font-semibold">
-              Ações
-            </th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100">
-          {rows.map((row) => {
+    <>
+      <SortResetBar
+        label={activeLabel}
+        direction={sort?.direction ?? null}
+        onReset={resetSort}
+      />
+      <div className="overflow-x-auto">
+        <table className="min-w-full divide-y divide-slate-200 text-sm">
+          <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+            <tr>
+              <SortableHeader
+                label="Item"
+                sortKey="item"
+                sort={sort}
+                onToggle={toggleSort}
+              />
+              <SortableHeader
+                label="Valor Previsto"
+                sortKey="planned"
+                sort={sort}
+                onToggle={toggleSort}
+                align="right"
+              />
+              <SortableHeader
+                label="Participação"
+                sortKey="share"
+                sort={sort}
+                onToggle={toggleSort}
+                align="right"
+              />
+              <SortableHeader
+                label={variant === 'envelope' ? 'Gasto' : 'Realizado'}
+                sortKey="realized"
+                sort={sort}
+                onToggle={toggleSort}
+                align="right"
+              />
+              <SortableHeader
+                label="Ocasiões"
+                sortKey="occasions"
+                sort={sort}
+                onToggle={toggleSort}
+                align="right"
+              />
+              <SortableHeader
+                label={variant === 'envelope' ? 'Consumo' : '% do previsto'}
+                sortKey="progress"
+                sort={sort}
+                onToggle={toggleSort}
+                align="right"
+              />
+              <th scope="col" className="px-5 py-3 text-left font-semibold">
+                Ações
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {sortedRows.map((row) => {
             const { item } = row
 
             if (
@@ -177,13 +248,22 @@ export function PlanItemsTable({
                         </button>
                       </>
                     ) : (
-                      <button
-                        type="button"
-                        onClick={() => onUnarchive?.(item)}
-                        className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
-                      >
-                        Desarquivar
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => onUnarchive?.(item)}
+                          className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+                        >
+                          Desarquivar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onDelete?.(item)}
+                          className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
+                        >
+                          Excluir permanentemente
+                        </button>
+                      </>
                     )}
                   </div>
                 </td>
@@ -192,7 +272,8 @@ export function PlanItemsTable({
           })}
         </tbody>
       </table>
-    </div>
+      </div>
+    </>
   )
 }
 

@@ -2,6 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 
 import type { BalanceSourcesService } from '../application/balance-sources-service'
 import type {
+  DeletionImpact,
+  DeletionService,
+} from '../application/deletion-service'
+import type {
   MovementInput,
   MovementsService,
 } from '../application/movements-service'
@@ -10,11 +14,15 @@ import type {
   BalanceSource,
   FinancialTransaction,
 } from '../domain/balance-source'
-import { formatBRL, parseAmountToCents } from '../domain/money'
+import { formatBRL } from '../domain/money'
+import { formatDateLabel } from '../domain/period'
 import type { ExpenseEnvelope, IncomeCategory } from '../domain/plan'
-import { AmountField, type AmountFeedback } from './AmountField'
+import { ConfirmDeleteDialog } from './ConfirmDeleteDialog'
 import { errorMessage } from './errors'
-import { useTransientWarning } from './useTransientWarning'
+import { InfoHint } from './InfoHint'
+import { MovementEditRow } from './MovementEditRow'
+import { movementDescriptionText } from './movementText'
+import { SortableHeader, SortResetBar, useTableSort, type Comparators } from './tableSort'
 
 type Filter = 'all' | string
 
@@ -22,6 +30,7 @@ interface ExtratoPageProps {
   service: MovementsService
   sourcesService: BalanceSourcesService
   planService: PlanService
+  deletionService: DeletionService
 }
 
 function typeLabel(type: FinancialTransaction['type']): string {
@@ -32,6 +41,25 @@ function typeLabel(type: FinancialTransaction['type']): string {
     return 'Saída'
   }
   return 'Transferência'
+}
+
+type MovementSortKey =
+  | 'date'
+  | 'description'
+  | 'type'
+  | 'source'
+  | 'reference'
+  | 'amount'
+  | 'balance'
+
+const MOVEMENT_SORT_LABELS: Record<MovementSortKey, string> = {
+  date: 'Data',
+  description: 'Descrição',
+  type: 'Tipo',
+  source: 'Fonte',
+  reference: 'ENV/REC/FNT',
+  amount: 'Valor',
+  balance: 'Saldo Atual',
 }
 
 function periodOptions(): { value: string; label: string }[] {
@@ -50,6 +78,7 @@ export function ExtratoPage({
   service,
   sourcesService,
   planService,
+  deletionService,
 }: ExtratoPageProps) {
   const [movements, setMovements] = useState<FinancialTransaction[]>([])
   const [sources, setSources] = useState<BalanceSource[]>([])
@@ -62,16 +91,20 @@ export function ExtratoPage({
   const [categoryFilter, setCategoryFilter] = useState<Filter>('all')
   const [envelopeFilter, setEnvelopeFilter] = useState<Filter>('all')
   const [periodFilter, setPeriodFilter] = useState<Filter>('all')
-  const [includeArchived, setIncludeArchived] = useState(false)
 
   const [editingId, setEditingId] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [deleteImpact, setDeleteImpact] = useState<DeletionImpact | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [isDeleting, setIsDeleting] = useState(false)
   const [refreshToken, setRefreshToken] = useState(0)
 
   useEffect(() => {
     let cancelled = false
     Promise.all([
-      service.list({ includeArchived }),
+      // The archived ones are no longer toggled into the active table: they
+      // live in their own section below, mirroring Fontes and Envelopes.
+      service.list({ includeArchived: true }),
       sourcesService.list({ includeArchived: true }),
       planService.getPlan(),
     ])
@@ -99,21 +132,24 @@ export function ExtratoPage({
     return () => {
       cancelled = true
     }
-  }, [service, sourcesService, planService, refreshToken, includeArchived])
+  }, [service, sourcesService, planService, refreshToken])
 
   const sourceName = useMemo(
     () => Object.fromEntries(sources.map((source) => [source.id, source.name])),
     [sources],
   )
 
-  const filtered = movements.filter((movement) => {
+  function matchesFilters(movement: FinancialTransaction): boolean {
     if (typeFilter !== 'all' && movement.type !== typeFilter) {
       return false
     }
     if (sourceFilter !== 'all' && movement.sourceId !== sourceFilter) {
       return false
     }
-    if (categoryFilter !== 'all' && movement.incomeCategoryId !== categoryFilter) {
+    if (
+      categoryFilter !== 'all' &&
+      movement.incomeCategoryId !== categoryFilter
+    ) {
       return false
     }
     if (envelopeFilter !== 'all' && movement.envelopeId !== envelopeFilter) {
@@ -123,7 +159,15 @@ export function ExtratoPage({
       return false
     }
     return true
-  })
+  }
+
+  const filteredActive = movements.filter(
+    (movement) => !movement.isArchived && matchesFilters(movement),
+  )
+  const filteredArchived = movements.filter(
+    (movement) => movement.isArchived && matchesFilters(movement),
+  )
+  const archivedTotal = movements.filter((movement) => movement.isArchived).length
 
   async function handleSaveEdit(
     id: string,
@@ -137,7 +181,7 @@ export function ExtratoPage({
 
   async function handleArchive(movement: FinancialTransaction) {
     const confirmed = window.confirm(
-      `Arquivar a Movimentação "${movement.description}"? Ela sairá da lista, mas o histórico será preservado.`,
+      `Arquivar a Movimentação "${movementDescriptionText(movement.description)}"? Ela sairá da lista, mas o histórico será preservado.`,
     )
     if (!confirmed) {
       return
@@ -154,7 +198,7 @@ export function ExtratoPage({
 
   async function handleUnarchive(movement: FinancialTransaction) {
     const confirmed = window.confirm(
-      `Desarquivar a Movimentação "${movement.description}"? Ela voltará à lista ativa.`,
+      `Desarquivar a Movimentação "${movementDescriptionText(movement.description)}"? Ela voltará à lista ativa.`,
     )
     if (!confirmed) {
       return
@@ -169,32 +213,106 @@ export function ExtratoPage({
     }
   }
 
+  async function handleRequestDelete(movement: FinancialTransaction) {
+    try {
+      const impact = await deletionService.preview({
+        kind: 'transaction',
+        id: movement.id,
+      })
+      setDeleteError(null)
+      setDeleteImpact(impact)
+    } catch (error) {
+      setActionError(errorMessage(error))
+    }
+  }
+
+  async function handleConfirmDelete() {
+    if (deleteImpact === null) {
+      return
+    }
+
+    setIsDeleting(true)
+    setDeleteError(null)
+
+    try {
+      await deletionService.purge(deleteImpact.target)
+      setDeleteImpact(null)
+      setRefreshToken((token) => token + 1)
+    } catch (error) {
+      setDeleteError(errorMessage(error))
+    } finally {
+      setIsDeleting(false)
+    }
+  }
+
   function sourceLabel(movement: FinancialTransaction): string {
-    const origin = sourceName[movement.sourceId] ?? movement.sourceId
+    return sourceName[movement.sourceId] ?? movement.sourceId
+  }
+
+  function getReference(movement: FinancialTransaction): {
+    label: string
+    name: string
+  } {
+    if (movement.incomeCategoryId !== undefined) {
+      return {
+        label: 'REC',
+        name:
+          categories.find((category) => category.id === movement.incomeCategoryId)
+            ?.name ?? '',
+      }
+    }
+    if (movement.envelopeId !== undefined) {
+      return {
+        label: 'ENV',
+        name:
+          envelopes.find((envelope) => envelope.id === movement.envelopeId)
+            ?.name ?? '',
+      }
+    }
     if (movement.type === 'TRANSFER') {
       const destination =
         sourceName[movement.destinationSourceId ?? ''] ??
         movement.destinationSourceId
-      return `${origin} → ${destination}`
+      return { label: 'FNT', name: destination ?? '' }
     }
-    return origin
+    return { label: '', name: '' }
   }
 
-  function referenceName(movement: FinancialTransaction): string {
-    if (movement.incomeCategoryId !== undefined) {
-      return (
-        categories.find((category) => category.id === movement.incomeCategoryId)
-          ?.name ?? ''
-      )
-    }
-    if (movement.envelopeId !== undefined) {
-      return (
-        envelopes.find((envelope) => envelope.id === movement.envelopeId)?.name ??
-        ''
-      )
-    }
-    return ''
+  const movementComparators: Comparators<
+    FinancialTransaction,
+    MovementSortKey
+  > = {
+    date: (a, b) => {
+      const comp = a.date.localeCompare(b.date)
+      if (comp !== 0) return comp
+      return (a.createdAt ?? 0) - (b.createdAt ?? 0)
+    },
+    description: (a, b) =>
+      movementDescriptionText(a.description).localeCompare(
+        movementDescriptionText(b.description),
+        'pt-BR',
+      ),
+    type: (a, b) =>
+      typeLabel(a.type).localeCompare(typeLabel(b.type), 'pt-BR'),
+    source: (a, b) =>
+      sourceLabel(a).localeCompare(sourceLabel(b), 'pt-BR'),
+    reference: (a, b) =>
+      getReference(a).name.localeCompare(getReference(b).name, 'pt-BR'),
+    amount: (a, b) => a.amount - b.amount,
+    balance: (a, b) =>
+      (balances[a.sourceId] ?? 0) - (balances[b.sourceId] ?? 0),
   }
+
+  const activeSort = useTableSort(
+    filteredActive,
+    movementComparators,
+    MOVEMENT_SORT_LABELS,
+  )
+  const archivedSort = useTableSort(
+    filteredArchived,
+    movementComparators,
+    MOVEMENT_SORT_LABELS,
+  )
 
   function filterSelect(
     id: string,
@@ -231,13 +349,16 @@ export function ExtratoPage({
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-          Extrato
-        </h2>
-        <p className="text-sm text-slate-500">
-          Histórico de Movimentações com filtros combináveis, saldos correntes,
-          edição e remoção.
-        </p>
+        <div className="flex items-center gap-2">
+          <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+            Extrato
+          </h2>
+          <InfoHint label="Sobre o Extrato">
+            <p>Histórico completo das Movimentações, com filtros combináveis.</p>
+            <p>A coluna Saldo Atual mostra o saldo corrente da Fonte.</p>
+            <p>Arquive para tirar dos totais sem apagar o histórico.</p>
+          </InfoHint>
+        </div>
       </div>
 
       {actionError !== null && (
@@ -249,7 +370,22 @@ export function ExtratoPage({
         </p>
       )}
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section
+        aria-labelledby="extrato-filters-title"
+        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+      >
+        <div className="mb-4">
+          <h3
+            id="extrato-filters-title"
+            className="text-lg font-semibold text-slate-900"
+          >
+            Filtros
+          </h3>
+          <p className="mt-1.5 text-sm text-slate-500">
+            Combine os filtros para encontrar Movimentações específicas.
+          </p>
+        </div>
+
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {filterSelect(
             'extrato-type',
@@ -271,7 +407,7 @@ export function ExtratoPage({
           )}
           {filterSelect(
             'extrato-category',
-            'Categoria',
+            'Receita',
             categoryFilter,
             setCategoryFilter,
             categories.map((category) => ({
@@ -297,59 +433,85 @@ export function ExtratoPage({
             periodOptions(),
           )}
         </div>
-        <div className="mt-4 flex items-center gap-4">
-          <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={includeArchived}
-              onChange={(e) => setIncludeArchived(e.target.checked)}
-              className="rounded border-slate-300 text-slate-600 focus:ring-slate-500"
-            />
-            Incluir arquivadas
-          </label>
-        </div>
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        {filtered.length === 0 ? (
+      <section
+        aria-label="Movimentações ativas"
+        className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+      >
+        <SortResetBar
+          label={activeSort.activeLabel}
+          direction={activeSort.sort?.direction ?? null}
+          onReset={activeSort.resetSort}
+        />
+
+        {filteredActive.length === 0 ? (
           <p className="px-5 py-8 text-sm text-slate-500">
-            Nenhuma Movimentação para exibir. Registre uma na aba Movimentações.
+            Nenhuma Movimentação ativa para exibir. Registre uma na aba
+            Movimentações.
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-slate-200 text-sm">
               <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                 <tr>
-                  <th scope="col" className="px-5 py-3 font-semibold">
-                    Data
-                  </th>
-                  <th scope="col" className="px-5 py-3 font-semibold">
-                    Descrição
-                  </th>
-                  <th scope="col" className="px-5 py-3 font-semibold">
-                    Tipo
-                  </th>
-                  <th scope="col" className="px-5 py-3 font-semibold">
-                    Fonte
-                  </th>
-                  <th scope="col" className="px-5 py-3 text-right font-semibold">
-                    Valor
-                  </th>
-                  <th scope="col" className="px-5 py-3 text-right font-semibold">
-                    Saldo Atual
-                  </th>
-                  <th scope="col" className="px-5 py-3 text-right font-semibold">
+                  <SortableHeader
+                    label="Data"
+                    sortKey="date"
+                    sort={activeSort.sort}
+                    onToggle={activeSort.toggleSort}
+                  />
+                  <SortableHeader
+                    label="Descrição"
+                    sortKey="description"
+                    sort={activeSort.sort}
+                    onToggle={activeSort.toggleSort}
+                  />
+                  <SortableHeader
+                    label="Tipo"
+                    sortKey="type"
+                    sort={activeSort.sort}
+                    onToggle={activeSort.toggleSort}
+                  />
+                  <SortableHeader
+                    label="Fonte"
+                    sortKey="source"
+                    sort={activeSort.sort}
+                    onToggle={activeSort.toggleSort}
+                  />
+                  <SortableHeader
+                    label="ENV/REC/FNT"
+                    sortKey="reference"
+                    sort={activeSort.sort}
+                    onToggle={activeSort.toggleSort}
+                  />
+                  <SortableHeader
+                    label="Valor"
+                    sortKey="amount"
+                    sort={activeSort.sort}
+                    onToggle={activeSort.toggleSort}
+                    align="right"
+                  />
+                  <SortableHeader
+                    label="Saldo Atual"
+                    sortKey="balance"
+                    sort={activeSort.sort}
+                    onToggle={activeSort.toggleSort}
+                    align="right"
+                  />
+                  <th scope="col" className="px-5 py-3 text-left font-semibold">
                     Ações
                   </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filtered.map((movement) => {
+                {activeSort.rows.map((movement) => {
                   const sourceBalance = balances[movement.sourceId]
+                  const ref = getReference(movement)
 
                   if (editingId === movement.id) {
                     return (
-                      <ExtratoEditRow
+                      <MovementEditRow
                         key={movement.id}
                         movement={movement}
                         sources={sources}
@@ -364,21 +526,22 @@ export function ExtratoPage({
                   return (
                     <tr key={movement.id} className="hover:bg-slate-50">
                       <td className="px-5 py-4 tabular-nums text-slate-600">
-                        {movement.date}
+                        {formatDateLabel(movement.date)}
                       </td>
                       <td className="px-5 py-4 text-slate-800">
-                        {movement.description}
-                        {referenceName(movement) !== '' && (
-                          <span className="ml-2 text-xs text-slate-500">
-                            ({referenceName(movement)})
-                          </span>
-                        )}
+                        {movementDescriptionText(movement.description)}
                       </td>
                       <td className="px-5 py-4 text-slate-600">
                         {typeLabel(movement.type)}
                       </td>
                       <td className="px-5 py-4 text-slate-600">
                         {sourceLabel(movement)}
+                      </td>
+                      <td className="px-5 py-4 text-slate-600">
+                        <span className="font-semibold text-slate-400">
+                          {ref.label}
+                        </span>
+                        <span className="ml-2">{ref.name}</span>
                       </td>
                       <td className="px-5 py-4 text-right tabular-nums text-slate-600">
                         {formatBRL(movement.amount)}
@@ -389,7 +552,7 @@ export function ExtratoPage({
                           : '—'}
                       </td>
                       <td className="px-5 py-4">
-                        <div className="flex justify-end gap-2">
+                        <div className="flex justify-start gap-2">
                           <button
                             type="button"
                             onClick={() => setEditingId(movement.id)}
@@ -397,23 +560,13 @@ export function ExtratoPage({
                           >
                             Editar
                           </button>
-                          {movement.isArchived ? (
-                            <button
-                              type="button"
-                              onClick={() => void handleUnarchive(movement)}
-                              className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
-                            >
-                              Desarquivar
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => void handleArchive(movement)}
-                              className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
-                            >
-                              Arquivar
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            onClick={() => void handleArchive(movement)}
+                            className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
+                          >
+                            Arquivar
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -424,210 +577,157 @@ export function ExtratoPage({
           </div>
         )}
       </section>
+
+      {archivedTotal > 0 && (
+        <section
+          aria-label="Movimentações arquivadas"
+          className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+        >
+          <details className="group">
+            <summary className="cursor-pointer list-none px-5 py-4 transition hover:bg-slate-50">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-lg font-semibold text-slate-900">
+                    Movimentações arquivadas ({archivedTotal})
+                  </h3>
+                  <p className="mt-1.5 text-sm text-slate-500">
+                    Fora do saldo e dos totais ativos, com histórico
+                    preservado. Desarquive para voltar a usá-las.
+                  </p>
+                </div>
+                <span className="text-xs font-medium text-slate-500">
+                  <span className="group-open:hidden">Mostrar</span>
+                  <span className="hidden group-open:inline">Ocultar</span>
+                </span>
+              </div>
+            </summary>
+
+            <div className="border-t border-slate-200">
+              <SortResetBar
+                label={archivedSort.activeLabel}
+                direction={archivedSort.sort?.direction ?? null}
+                onReset={archivedSort.resetSort}
+              />
+
+              {filteredArchived.length === 0 ? (
+                <p className="px-5 py-6 text-sm text-slate-500">
+                  Nenhuma Movimentação arquivada corresponde aos filtros.
+                </p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="min-w-full divide-y divide-slate-200 text-sm">
+                    <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+                      <tr>
+                        <SortableHeader
+                          label="Data"
+                          sortKey="date"
+                          sort={archivedSort.sort}
+                          onToggle={archivedSort.toggleSort}
+                        />
+                        <SortableHeader
+                          label="Descrição"
+                          sortKey="description"
+                          sort={archivedSort.sort}
+                          onToggle={archivedSort.toggleSort}
+                        />
+                        <SortableHeader
+                          label="Tipo"
+                          sortKey="type"
+                          sort={archivedSort.sort}
+                          onToggle={archivedSort.toggleSort}
+                        />
+                        <SortableHeader
+                          label="Fonte"
+                          sortKey="source"
+                          sort={archivedSort.sort}
+                          onToggle={archivedSort.toggleSort}
+                        />
+                        <SortableHeader
+                          label="ENV/REC/FNT"
+                          sortKey="reference"
+                          sort={archivedSort.sort}
+                          onToggle={archivedSort.toggleSort}
+                        />
+                        <SortableHeader
+                          label="Valor"
+                          sortKey="amount"
+                          sort={archivedSort.sort}
+                          onToggle={archivedSort.toggleSort}
+                          align="right"
+                        />
+                        <th
+                          scope="col"
+                          className="px-5 py-3 text-left font-semibold"
+                        >
+                          Ações
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {archivedSort.rows.map((movement) => {
+                        const ref = getReference(movement)
+                        return (
+                          <tr key={movement.id} className="bg-slate-50/60">
+                            <td className="px-5 py-4 tabular-nums text-slate-600">
+                              {formatDateLabel(movement.date)}
+                            </td>
+                            <td className="px-5 py-4 text-slate-800">
+                              {movementDescriptionText(movement.description)}
+                            </td>
+                            <td className="px-5 py-4 text-slate-600">
+                              {typeLabel(movement.type)}
+                            </td>
+                            <td className="px-5 py-4 text-slate-600">
+                              {sourceLabel(movement)}
+                            </td>
+                            <td className="px-5 py-4 text-slate-600">
+                              <span className="font-semibold text-slate-400">
+                                {ref.label}
+                              </span>
+                              <span className="ml-2">{ref.name}</span>
+                            </td>
+                            <td className="px-5 py-4 text-right tabular-nums text-slate-600">
+                              {formatBRL(movement.amount)}
+                            </td>
+                            <td className="px-5 py-4">
+                              <div className="flex justify-start gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => void handleUnarchive(movement)}
+                                  className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+                                >
+                                  Desarquivar
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => void handleRequestDelete(movement)}
+                                  className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
+                                >
+                                  Excluir permanentemente
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </details>
+        </section>
+      )}
+
+      {deleteImpact !== null && (
+        <ConfirmDeleteDialog
+          impact={deleteImpact}
+          isDeleting={isDeleting}
+          error={deleteError}
+          onCancel={() => setDeleteImpact(null)}
+          onConfirm={() => void handleConfirmDelete()}
+        />
+      )}
     </div>
-  )
-}
-
-function buildInput(
-  type: FinancialTransaction['type'],
-  amount: number,
-  date: string,
-  description: string,
-  sourceId: string,
-  referenceId: string,
-): MovementInput {
-  const base = { amount, date, description, sourceId }
-  if (type === 'INCOME') {
-    return { ...base, incomeCategoryId: referenceId }
-  }
-  if (type === 'EXPENSE') {
-    return { ...base, envelopeId: referenceId }
-  }
-  return { ...base, destinationSourceId: referenceId }
-}
-
-function ExtratoEditRow({
-  movement,
-  sources,
-  envelopes,
-  categories,
-  onSave,
-  onCancel,
-}: {
-  movement: FinancialTransaction
-  sources: readonly BalanceSource[]
-  envelopes: readonly ExpenseEnvelope[]
-  categories: readonly IncomeCategory[]
-  onSave: (input: MovementInput) => Promise<void>
-  onCancel: () => void
-}) {
-  const [amount, setAmount] = useState(formatBRL(movement.amount))
-  const [date, setDate] = useState(movement.date)
-  const [description, setDescription] = useState(movement.description)
-  const [referenceId, setReferenceId] = useState(
-    movement.incomeCategoryId ??
-      movement.envelopeId ??
-      movement.destinationSourceId ??
-      '',
-  )
-  const [error, setError] = useState<string | null>(null)
-  const [warning, setWarning] = useTransientWarning()
-  const [isSubmitting, setIsSubmitting] = useState(false)
-
-  function handleAmountFeedback(feedback: AmountFeedback | null) {
-    if (feedback?.kind === 'warning') {
-      setWarning(feedback.message)
-      setError(null)
-    } else if (feedback?.kind === 'error') {
-      setWarning(null)
-      setError(feedback.message)
-    } else {
-      setWarning(null)
-      setError(null)
-    }
-  }
-
-  async function handleSubmit(event: { preventDefault: () => void }) {
-    event.preventDefault()
-
-    const cents = parseAmountToCents(amount)
-    if (cents === null || cents <= 0) {
-      setError('Informe um valor maior que zero.')
-      return
-    }
-    if (description.trim() === '') {
-      setError('Descrição é obrigatória.')
-      return
-    }
-
-    setIsSubmitting(true)
-    setError(null)
-
-    try {
-      await onSave(
-        buildInput(
-          movement.type,
-          cents,
-          date,
-          description,
-          movement.sourceId,
-          referenceId,
-        ),
-      )
-    } catch (submitError) {
-      setError(errorMessage(submitError))
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
-
-  const referenceOptions =
-    movement.type === 'EXPENSE'
-      ? envelopes.map((envelope) => ({
-          value: envelope.id,
-          label: envelope.name,
-        }))
-      : movement.type === 'INCOME'
-        ? categories.map((category) => ({ value: category.id, label: category.name }))
-        : sources.map((source) => ({ value: source.id, label: source.name }))
-
-  return (
-    <tr className="bg-amber-50/50">
-      <td colSpan={7} className="px-5 py-4">
-        <form onSubmit={handleSubmit}>
-          <div className="grid gap-3 lg:grid-cols-4 lg:items-end">
-            <div>
-              <label
-                className="mb-1 block text-sm font-medium text-slate-700"
-              >
-                Data
-              </label>
-              <input
-                type="date"
-                value={date}
-                onChange={(event) => setDate(event.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">
-                Descrição
-              </label>
-              <input
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
-              />
-            </div>
-
-            <AmountField
-              id={`extrato-amount-${movement.id}`}
-              label="Valor"
-              value={amount}
-              onChange={setAmount}
-              onFeedback={handleAmountFeedback}
-            />
-
-            <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">
-                {referenceOptions.length === sources.length &&
-                movement.type === 'TRANSFER'
-                  ? 'Fonte (destino)'
-                  : movement.type === 'EXPENSE'
-                    ? 'Envelope'
-                    : 'Categoria de Receita'}
-              </label>
-              <select
-                value={referenceId}
-                onChange={(event) => setReferenceId(event.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
-              >
-                {referenceOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex flex-wrap justify-end gap-2 lg:col-span-4">
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {isSubmitting ? 'Salvando…' : 'Salvar'}
-              </button>
-              <button
-                type="button"
-                onClick={onCancel}
-                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
-              >
-                Cancelar
-              </button>
-            </div>
-          </div>
-
-          {warning !== null && (
-            <p
-              role="status"
-              className="mt-3 rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-800"
-            >
-              {warning}
-            </p>
-          )}
-
-          {error !== null && (
-            <p
-              role="alert"
-              className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700"
-            >
-              {error}
-            </p>
-          )}
-        </form>
-      </td>
-    </tr>
   )
 }

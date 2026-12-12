@@ -20,6 +20,16 @@ export function isoDate(date: Date = new Date()): string {
   return `${date.getFullYear()}-${month}-${day}`
 }
 
+/** Renders a stored `YYYY-MM-DD` day as `DD/MM/YYYY` for the pt-BR screens. */
+export function formatDateLabel(date: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date)
+  if (match === null) {
+    return date
+  }
+
+  return `${match[3]}/${match[2]}/${match[1]}`
+}
+
 /** Renders a `YYYY-MM` period as a pt-BR label, e.g. "dezembro de 2026". */
 export function formatPeriodLabel(period: string): string {
   const match = /^(\d{4})-(\d{2})$/.exec(period)

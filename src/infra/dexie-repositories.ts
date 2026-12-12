@@ -6,6 +6,8 @@ import type {
   BalanceSourceRepository,
   ExpenseEnvelopeRepository,
   IncomeCategoryRepository,
+  PurgeRepository,
+  PurgeTarget,
   TransactionRepository,
 } from '../application/ports'
 import type {
@@ -107,6 +109,42 @@ export class DexieExpenseEnvelopeRepository
 {
   constructor(db: EnvelopeBudgetDatabase) {
     super(db.expenseEnvelopes)
+  }
+}
+
+/**
+ * Seam C: permanent deletion (ADR-0008). The service passes the exact
+ * cascade; the Dexie transaction makes target + Movimentações all-or-nothing.
+ */
+export class DexiePurgeRepository implements PurgeRepository {
+  constructor(private readonly db: EnvelopeBudgetDatabase) {}
+
+  async purge(
+    target: PurgeTarget,
+    transactionIds: readonly string[],
+  ): Promise<void> {
+    await this.db.transaction(
+      'rw',
+      [
+        this.db.balanceSources,
+        this.db.incomeCategories,
+        this.db.expenseEnvelopes,
+        this.db.transactions,
+      ],
+      async () => {
+        if (transactionIds.length > 0) {
+          await this.db.transactions.bulkDelete([...transactionIds])
+        }
+
+        if (target.kind === 'balanceSource') {
+          await this.db.balanceSources.delete(target.id)
+        } else if (target.kind === 'incomeCategory') {
+          await this.db.incomeCategories.delete(target.id)
+        } else if (target.kind === 'expenseEnvelope') {
+          await this.db.expenseEnvelopes.delete(target.id)
+        }
+      },
+    )
   }
 }
 

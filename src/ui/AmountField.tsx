@@ -16,6 +16,8 @@ interface AmountFieldProps {
   onFeedback: (feedback: AmountFeedback | null) => void
   hideLabel?: boolean
   autoFocus?: boolean
+  invalid?: boolean
+  showRequired?: boolean
   className?: string
 }
 
@@ -27,6 +29,8 @@ export function AmountField({
   onFeedback,
   hideLabel = false,
   autoFocus = false,
+  invalid = false,
+  showRequired = false,
   className,
 }: AmountFieldProps) {
   const [isFocused, setIsFocused] = useState(false)
@@ -71,7 +75,11 @@ export function AmountField({
         className={
           hideLabel
             ? 'sr-only'
-            : 'mb-1 block text-sm font-medium text-slate-700'
+            : `mb-1 block text-sm font-medium ${
+                showRequired
+                  ? "after:ml-0.5 after:text-rose-500 after:content-['*']"
+                  : ''
+              } ${invalid ? 'text-rose-600' : 'text-slate-700'}`
         }
       >
         {label}
@@ -79,6 +87,7 @@ export function AmountField({
       <input
         id={id}
         value={value}
+        aria-invalid={invalid || undefined}
         onChange={(event) => onChange(event.target.value)}
         onFocus={(event) => {
           setIsFocused(true)
@@ -88,9 +97,9 @@ export function AmountField({
         onBlur={(event) => handleBlur(event.target.value)}
         inputMode="decimal"
         autoFocus={autoFocus}
-        className={`w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 ${
-          showAsPlaceholder ? 'text-slate-400' : 'text-slate-900'
-        }`}
+        className={`w-full rounded-lg border px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 ${
+          invalid ? 'border-rose-400' : 'border-slate-300'
+        } ${showAsPlaceholder ? 'text-slate-400' : 'text-slate-900'}`}
       />
     </div>
   )

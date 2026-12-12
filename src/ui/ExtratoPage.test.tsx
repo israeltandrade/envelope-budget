@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BalanceSourcesService } from '../application/balance-sources-service'
+import { DeletionService } from '../application/deletion-service'
 import { MovementsService } from '../application/movements-service'
 import { PlanService } from '../application/plan-service'
 import {
@@ -12,6 +13,7 @@ import {
 import {
   InMemoryBalanceSourceRepository,
   InMemoryPlannedItemRepository,
+  InMemoryPurgeRepository,
   InMemoryTransactionRepository,
 } from '../test/in-memory-repositories'
 import { ExtratoPage } from './ExtratoPage'
@@ -20,6 +22,7 @@ describe('ExtratoPage (UI smoke)', () => {
   let service: MovementsService
   let sourcesService: BalanceSourcesService
   let planService: PlanService
+  let deletionService: DeletionService
 
   beforeEach(() => {
     let nextId = 0
@@ -66,6 +69,18 @@ describe('ExtratoPage (UI smoke)', () => {
       transactionRepository,
       { generateId, now: () => new Date(2026, 11, 9) },
     )
+    deletionService = new DeletionService(
+      sourceRepository,
+      incomeRepository,
+      envelopeRepository,
+      transactionRepository,
+      new InMemoryPurgeRepository(
+        sourceRepository,
+        incomeRepository,
+        envelopeRepository,
+        transactionRepository,
+      ),
+    )
   })
 
   async function seedExpenses() {
@@ -91,6 +106,7 @@ describe('ExtratoPage (UI smoke)', () => {
         service={service}
         sourcesService={sourcesService}
         planService={planService}
+        deletionService={deletionService}
       />,
     )
   }
@@ -101,9 +117,17 @@ describe('ExtratoPage (UI smoke)', () => {
 
     const rows = await screen.findAllByText('Compras')
     expect(rows.length).toBeGreaterThan(0)
+    expect(
+      screen.getByRole('heading', { name: 'Filtros' }),
+    ).toBeInTheDocument()
     // There should be a balance cell in the list.
     // Same source balance shown on both rows.
     expect(await screen.findAllByText('R$ 1.600,00')).toHaveLength(2)
+
+    // Dates are shown in the Brazilian day/month/year order.
+    expect(screen.getByText('05/12/2026')).toBeInTheDocument()
+    expect(screen.getByText('01/12/2026')).toBeInTheDocument()
+    expect(screen.queryByText('2026-12-05')).not.toBeInTheDocument()
 
     // Filter by type hides the other type.
     const user = userEvent.setup()
@@ -113,6 +137,50 @@ describe('ExtratoPage (UI smoke)', () => {
     // The income row should not be in the filtered table body.
     const tableBody = screen.getByRole('table').querySelector('tbody')
     expect(tableBody).not.toHaveTextContent('Salário')
+  })
+
+  it('sorts the active list by column and restores the default order', async () => {
+    await seedExpenses()
+    renderPage()
+    const user = userEvent.setup()
+    const activeRegion = () =>
+      screen.getByRole('region', { name: 'Movimentações ativas' })
+
+    const descriptions = () =>
+      Array.from(activeRegion().querySelectorAll('tbody tr'))
+        .map((row) => row.textContent ?? '')
+        .map((text) => (text.includes('Compras') ? 'Compras' : 'Salário'))
+
+    // Default order: newest first (05/12 before 01/12).
+    await screen.findAllByText('Compras')
+    expect(descriptions()).toEqual(['Compras', 'Salário'])
+
+    // First click: ascending by date; reset bar appears.
+    await user.click(
+      within(activeRegion()).getByRole('button', { name: 'Data' }),
+    )
+    expect(descriptions()).toEqual(['Salário', 'Compras'])
+    expect(screen.getByText('Voltar à ordem padrão')).toBeInTheDocument()
+
+    // Second click: descending.
+    await user.click(
+      within(activeRegion()).getByRole('button', { name: 'Data' }),
+    )
+    expect(descriptions()).toEqual(['Compras', 'Salário'])
+
+    // Third click: toggles back to ascending.
+    await user.click(
+      within(activeRegion()).getByRole('button', { name: 'Data' }),
+    )
+    expect(descriptions()).toEqual(['Salário', 'Compras'])
+    expect(screen.getByText('Voltar à ordem padrão')).toBeInTheDocument()
+
+    // Only the dedicated button restores the default order.
+    await user.click(screen.getByText('Voltar à ordem padrão'))
+    expect(descriptions()).toEqual(['Compras', 'Salário'])
+    expect(
+      screen.queryByText('Voltar à ordem padrão'),
+    ).not.toBeInTheDocument()
   })
 
   it('edits a movement amount and it reflects in balances', async () => {
@@ -136,10 +204,12 @@ describe('ExtratoPage (UI smoke)', () => {
     expect(screen.getAllByText('R$ 1.000,00').length).toBeGreaterThan(0)
   })
 
-  it('archives and unarchives a movement after confirmation', async () => {
+  it('archives and unarchives a movement in its own archived section', async () => {
     await seedExpenses()
     renderPage()
 
+    const activeRegion = () =>
+      screen.getByRole('region', { name: 'Movimentações ativas' })
     const user = userEvent.setup()
     const [firstPurchase] = await screen.findAllByText('Compras')
     const row = firstPurchase!.closest('tr')
@@ -152,23 +222,80 @@ describe('ExtratoPage (UI smoke)', () => {
     )
     expect(confirmSpy).toHaveBeenCalled()
 
-    // Wait for the row to disappear (refresh triggered)
-    await waitFor(() => expect(screen.queryByText('Compras')).not.toBeInTheDocument())
+    // The active table no longer shows it.
+    await waitFor(() =>
+      expect(within(activeRegion()).queryByText('Compras')).not.toBeInTheDocument(),
+    )
 
-    // Enable "include archived" to see it again
-    await user.click(screen.getByLabelText('Incluir arquivadas'))
-    await waitFor(() => expect(screen.getByText('Compras')).toBeInTheDocument())
+    // Open the archived section to see it again.
+    await user.click(await screen.findByText(/Movimentações arquivadas \(1\)/))
+    const archivedRegion = screen.getByRole('region', {
+      name: 'Movimentações arquivadas',
+    })
+    await waitFor(() =>
+      expect(within(archivedRegion).getByText('Compras')).toBeInTheDocument(),
+    )
 
     // Unarchive
-    const archivedRow = (await screen.findByText('Compras')).closest('tr')
+    const archivedRow = within(archivedRegion).getByText('Compras').closest('tr')
     expect(archivedRow).not.toBeNull()
     await user.click(
       within(archivedRow as HTMLTableRowElement).getByRole('button', { name: 'Desarquivar' }),
     )
 
-    // Should reappear in active list
-    await user.click(screen.getByLabelText('Incluir arquivadas')) // uncheck
-    await waitFor(() => expect(screen.getByText('Compras')).toBeInTheDocument())
+    // It comes back to the active table and the archived section disappears.
+    await waitFor(() =>
+      expect(within(activeRegion()).getByText('Compras')).toBeInTheDocument(),
+    )
+    await waitFor(() =>
+      expect(
+        screen.queryByText(/Movimentações arquivadas/),
+      ).not.toBeInTheDocument(),
+    )
+
+    confirmSpy.mockRestore()
+  })
+
+  it('permanently deletes an archived movement after showing the cascade preview', async () => {
+    await seedExpenses()
+    renderPage()
+
+    const user = userEvent.setup()
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const [firstPurchase] = await screen.findAllByText('Compras')
+    const row = firstPurchase!.closest('tr') as HTMLTableRowElement
+
+    await user.click(within(row).getByRole('button', { name: 'Arquivar' }))
+    await user.click(await screen.findByText(/Movimentações arquivadas \(1\)/))
+
+    const archivedRegion = screen.getByRole('region', {
+      name: 'Movimentações arquivadas',
+    })
+    await user.click(
+      within(archivedRegion).getByRole('button', {
+        name: 'Excluir permanentemente',
+      }),
+    )
+
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getAllByText(/Compras/).length).toBeGreaterThan(0)
+    expect(
+      within(dialog).getByText(/Esta ação não pode ser desfeita/),
+    ).toBeInTheDocument()
+
+    await user.click(
+      within(dialog).getByRole('button', {
+        name: 'Excluir permanentemente',
+      }),
+    )
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    )
+    const remaining = await service.list({ includeArchived: true })
+    expect(remaining.map((movement) => movement.description)).not.toContain(
+      'Compras',
+    )
 
     confirmSpy.mockRestore()
   })

@@ -1,15 +1,9 @@
-import {
-  summarizeSource,
-  type BalanceSourceSummary,
-} from '../core/balance'
+import { summarizeSource, type BalanceSourceSummary } from '../core/balance'
 import type { BalanceSource } from '../domain/balance-source'
 import type { Cents } from '../domain/money'
 import { DuplicateNameError, NotFoundError, ValidationError } from './errors'
 import { generateDefaultId } from './ids'
-import type {
-  BalanceSourceRepository,
-  TransactionRepository,
-} from './ports'
+import type { BalanceSourceRepository, TransactionRepository } from './ports'
 import { normalizeName, sameName, validateCents } from './validation'
 
 export interface BalanceSourceInput {
@@ -74,7 +68,9 @@ export class BalanceSourcesService {
     )
 
     return sources
-      .filter((source) => options.includeArchived === true || !source.isArchived)
+      .filter(
+        (source) => options.includeArchived === true || !source.isArchived,
+      )
       .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
       .map((source) => summarizeSource(source, activeTransactions))
   }

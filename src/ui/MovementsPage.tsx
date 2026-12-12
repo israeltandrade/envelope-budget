@@ -16,16 +16,9 @@ import { errorMessage } from './errors'
 import { InfoHint } from './InfoHint'
 import { MovementEditRow } from './MovementEditRow'
 import { movementDescriptionText } from './movementText'
-import {
-  QuickCreateDialog,
-  type QuickCreatePayload,
-} from './QuickCreateDialog'
+import { QuickCreateDialog, type QuickCreatePayload } from './QuickCreateDialog'
 import { useTransientWarning } from './useTransientWarning'
-import {
-  SortableHeader,
-  SortResetBar,
-  useTableSort,
-} from './tableSort'
+import { SortableHeader, SortResetBar, useTableSort } from './tableSort'
 
 const EMPTY_AMOUNT = '0,00'
 
@@ -49,7 +42,10 @@ type QuickCreateTarget = 'source' | 'destination' | 'envelope' | 'income'
 const SELECT_CLASS =
   'w-full rounded-lg border px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200'
 
-function selectClass(options: { isPlaceholder: boolean; invalid: boolean }): string {
+function selectClass(options: {
+  isPlaceholder: boolean
+  invalid: boolean
+}): string {
   const color = options.isPlaceholder ? 'text-slate-400' : 'text-slate-900'
   const border = options.invalid ? 'border-rose-400' : 'border-slate-300'
   return `${SELECT_CLASS} ${color} ${border}`
@@ -82,12 +78,7 @@ function typeColor(type: FinancialTransaction['type']): string {
 }
 
 type RecentSortKey =
-  | 'date'
-  | 'description'
-  | 'type'
-  | 'source'
-  | 'reference'
-  | 'amount'
+  'date' | 'description' | 'type' | 'source' | 'reference' | 'amount'
 
 const RECENT_SORT_LABELS: Record<RecentSortKey, string> = {
   date: 'Data',
@@ -129,6 +120,7 @@ export function MovementsPage({
   const [refreshToken, setRefreshToken] = useState(0)
   const [quickCreate, setQuickCreate] = useState<QuickCreateTarget | null>(null)
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: refreshToken is a manual refetch trigger, not read by the effect
   useEffect(() => {
     let cancelled = false
     setIsLoading(true)
@@ -163,10 +155,14 @@ export function MovementsPage({
         // valid active option; anything archived or deleted becomes empty and
         // the placeholder returns.
         setSourceId((previous) =>
-          activeSources.some((source) => source.id === previous) ? previous : '',
+          activeSources.some((source) => source.id === previous)
+            ? previous
+            : '',
         )
         setDestinationSourceId((previous) =>
-          activeSources.some((source) => source.id === previous) ? previous : '',
+          activeSources.some((source) => source.id === previous)
+            ? previous
+            : '',
         )
         setEnvelopeId((previous) =>
           activeEnvelopes.some((envelope) => envelope.id === previous)
@@ -582,7 +578,6 @@ export function MovementsPage({
                 type="date"
                 value={date}
                 aria-invalid={isInvalid('date') || undefined}
-                aria-required="true"
                 onChange={(event) => {
                   setDate(event.target.value)
                   clearInvalid('date')
@@ -936,7 +931,9 @@ export function MovementsPage({
                         {movementDescriptionText(movement.description)}
                       </td>
                       <td className="px-5 py-3">
-                        <span className={`font-medium ${typeColor(movement.type)}`}>
+                        <span
+                          className={`font-medium ${typeColor(movement.type)}`}
+                        >
                           {typeLabel(movement.type)}
                         </span>
                       </td>

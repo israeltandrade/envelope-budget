@@ -22,7 +22,12 @@ import { errorMessage } from './errors'
 import { InfoHint } from './InfoHint'
 import { MovementEditRow } from './MovementEditRow'
 import { movementDescriptionText } from './movementText'
-import { SortableHeader, SortResetBar, useTableSort, type Comparators } from './tableSort'
+import {
+  SortableHeader,
+  SortResetBar,
+  useTableSort,
+  type Comparators,
+} from './tableSort'
 
 type Filter = 'all' | string
 
@@ -68,7 +73,10 @@ function periodOptions(): { value: string; label: string }[] {
   for (let i = 0; i < 12; i++) {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
     const value = d.toISOString().slice(0, 7) // YYYY-MM
-    const label = d.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
+    const label = d.toLocaleDateString('pt-BR', {
+      month: 'long',
+      year: 'numeric',
+    })
     opts.push({ value, label })
   }
   return opts
@@ -99,6 +107,7 @@ export function ExtratoPage({
   const [isDeleting, setIsDeleting] = useState(false)
   const [refreshToken, setRefreshToken] = useState(0)
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: refreshToken is a manual refetch trigger, not read by the effect
   useEffect(() => {
     let cancelled = false
     Promise.all([
@@ -167,7 +176,9 @@ export function ExtratoPage({
   const filteredArchived = movements.filter(
     (movement) => movement.isArchived && matchesFilters(movement),
   )
-  const archivedTotal = movements.filter((movement) => movement.isArchived).length
+  const archivedTotal = movements.filter(
+    (movement) => movement.isArchived,
+  ).length
 
   async function handleSaveEdit(
     id: string,
@@ -257,8 +268,9 @@ export function ExtratoPage({
       return {
         label: 'REC',
         name:
-          categories.find((category) => category.id === movement.incomeCategoryId)
-            ?.name ?? '',
+          categories.find(
+            (category) => category.id === movement.incomeCategoryId,
+          )?.name ?? '',
       }
     }
     if (movement.envelopeId !== undefined) {
@@ -292,10 +304,8 @@ export function ExtratoPage({
         movementDescriptionText(b.description),
         'pt-BR',
       ),
-    type: (a, b) =>
-      typeLabel(a.type).localeCompare(typeLabel(b.type), 'pt-BR'),
-    source: (a, b) =>
-      sourceLabel(a).localeCompare(sourceLabel(b), 'pt-BR'),
+    type: (a, b) => typeLabel(a.type).localeCompare(typeLabel(b.type), 'pt-BR'),
+    source: (a, b) => sourceLabel(a).localeCompare(sourceLabel(b), 'pt-BR'),
     reference: (a, b) =>
       getReference(a).name.localeCompare(getReference(b).name, 'pt-BR'),
     amount: (a, b) => a.amount - b.amount,
@@ -354,7 +364,9 @@ export function ExtratoPage({
             Extrato
           </h2>
           <InfoHint label="Sobre o Extrato">
-            <p>Histórico completo das Movimentações, com filtros combináveis.</p>
+            <p>
+              Histórico completo das Movimentações, com filtros combináveis.
+            </p>
             <p>A coluna Saldo Atual mostra o saldo corrente da Fonte.</p>
             <p>Arquive para tirar dos totais sem apagar o histórico.</p>
           </InfoHint>
@@ -387,17 +399,11 @@ export function ExtratoPage({
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {filterSelect(
-            'extrato-type',
-            'Tipo',
-            typeFilter,
-            setTypeFilter,
-            [
-              { value: 'INCOME', label: 'Entrada' },
-              { value: 'EXPENSE', label: 'Saída' },
-              { value: 'TRANSFER', label: 'Transferência' },
-            ],
-          )}
+          {filterSelect('extrato-type', 'Tipo', typeFilter, setTypeFilter, [
+            { value: 'INCOME', label: 'Entrada' },
+            { value: 'EXPENSE', label: 'Saída' },
+            { value: 'TRANSFER', label: 'Transferência' },
+          ])}
           {filterSelect(
             'extrato-source',
             'Fonte',
@@ -591,8 +597,8 @@ export function ExtratoPage({
                     Movimentações arquivadas ({archivedTotal})
                   </h3>
                   <p className="mt-1.5 text-sm text-slate-500">
-                    Fora do saldo e dos totais ativos, com histórico
-                    preservado. Desarquive para voltar a usá-las.
+                    Fora do saldo e dos totais ativos, com histórico preservado.
+                    Desarquive para voltar a usá-las.
                   </p>
                 </div>
                 <span className="text-xs font-medium text-slate-500">
@@ -700,7 +706,9 @@ export function ExtratoPage({
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => void handleRequestDelete(movement)}
+                                  onClick={() =>
+                                    void handleRequestDelete(movement)
+                                  }
                                   className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
                                 >
                                   Excluir permanentemente

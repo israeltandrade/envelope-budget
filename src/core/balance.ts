@@ -46,9 +46,7 @@ export function currentBalance(
   source: BalanceSource,
   transactions: readonly FinancialTransaction[],
 ): Cents {
-  return (
-    source.initialBalance + netMovementForSource(source.id, transactions)
-  )
+  return source.initialBalance + netMovementForSource(source.id, transactions)
 }
 
 export function distanceToMinimum(

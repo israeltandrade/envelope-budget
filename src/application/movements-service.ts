@@ -33,9 +33,7 @@ export interface TransferMovementInput extends MovementBaseInput {
 }
 
 export type MovementInput =
-  | IncomeMovementInput
-  | ExpenseMovementInput
-  | TransferMovementInput
+  IncomeMovementInput | ExpenseMovementInput | TransferMovementInput
 
 export interface MovementsServiceDependencies {
   generateId?: () => string
@@ -75,9 +73,7 @@ function sortNewestFirst(
 }
 
 /** The reference key carried by the input decides the new movement type. */
-function movementTypeOf(
-  input: MovementInput,
-): FinancialTransaction['type'] {
+function movementTypeOf(input: MovementInput): FinancialTransaction['type'] {
   if ('incomeCategoryId' in input) {
     return 'INCOME'
   }
@@ -105,7 +101,9 @@ export class MovementsService {
     this.generateId = dependencies.generateId ?? generateDefaultId
   }
 
-  async list(options?: { includeArchived?: boolean }): Promise<FinancialTransaction[]> {
+  async list(options?: {
+    includeArchived?: boolean
+  }): Promise<FinancialTransaction[]> {
     const all = await this.transactions.listAll()
     return sortNewestFirst(
       all.filter((t) => options?.includeArchived === true || !t.isArchived),
@@ -225,7 +223,9 @@ export class MovementsService {
     return updated
   }
 
-  private async findById(id: string): Promise<FinancialTransaction | undefined> {
+  private async findById(
+    id: string,
+  ): Promise<FinancialTransaction | undefined> {
     const all = await this.transactions.listAll()
     return all.find((transaction) => transaction.id === id)
   }

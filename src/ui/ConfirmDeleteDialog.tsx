@@ -118,8 +118,8 @@ export function ConfirmDeleteDialog({
                   (transaction) => transaction.type === 'TRANSFER',
                 ) && (
                   <p className="mt-2 text-sm text-rose-800">
-                    As Transferências para outras Fontes também serão
-                    excluídas, alterando o saldo delas.
+                    As Transferências para outras Fontes também serão excluídas,
+                    alterando o saldo delas.
                   </p>
                 )}
 

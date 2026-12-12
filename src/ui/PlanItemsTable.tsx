@@ -59,12 +59,7 @@ function progressWidth(share: number | null | undefined): string {
 }
 
 type PlanSortKey =
-  | 'item'
-  | 'planned'
-  | 'share'
-  | 'realized'
-  | 'occasions'
-  | 'progress'
+  'item' | 'planned' | 'share' | 'realized' | 'occasions' | 'progress'
 
 const PLAN_COMPARATORS: Comparators<PlanTableRow, PlanSortKey> = {
   item: (a, b) => a.item.name.localeCompare(b.item.name, 'pt-BR'),
@@ -169,109 +164,109 @@ export function PlanItemsTable({
           </thead>
           <tbody className="divide-y divide-slate-100">
             {sortedRows.map((row) => {
-            const { item } = row
+              const { item } = row
 
-            if (
-              mode === 'active' &&
-              editingId === item.id &&
-              onSave !== undefined &&
-              onCancelEdit !== undefined
-            ) {
+              if (
+                mode === 'active' &&
+                editingId === item.id &&
+                onSave !== undefined &&
+                onCancelEdit !== undefined
+              ) {
+                return (
+                  <PlanItemEditRow
+                    key={item.id}
+                    item={item}
+                    onSave={(input) => onSave(item.id, input)}
+                    onCancel={onCancelEdit}
+                  />
+                )
+              }
+
               return (
-                <PlanItemEditRow
+                <tr
                   key={item.id}
-                  item={item}
-                  onSave={(input) => onSave(item.id, input)}
-                  onCancel={onCancelEdit}
-                />
-              )
-            }
-
-            return (
-              <tr
-                key={item.id}
-                className={mode === 'archived' ? 'bg-slate-50/60' : undefined}
-              >
-                <td className="px-5 py-4">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium text-slate-900">
-                      {item.name}
-                    </span>
-                    {mode === 'archived' && (
-                      <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-600">
-                        {archivedLabel}
+                  className={mode === 'archived' ? 'bg-slate-50/60' : undefined}
+                >
+                  <td className="px-5 py-4">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium text-slate-900">
+                        {item.name}
+                      </span>
+                      {mode === 'archived' && (
+                        <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-600">
+                          {archivedLabel}
+                        </span>
+                      )}
+                    </div>
+                  </td>
+                  <td className="px-5 py-4 text-right tabular-nums text-slate-600">
+                    {formatBRL(item.plannedAmount)}
+                  </td>
+                  <td className="px-5 py-4 text-right tabular-nums text-slate-600">
+                    {mode === 'archived' ? '—' : formatPercent(row.share)}
+                  </td>
+                  <td className="px-5 py-4 text-right tabular-nums text-slate-600">
+                    {formatBRL(row.realized)}
+                  </td>
+                  <td className="px-5 py-4 text-right tabular-nums text-slate-600">
+                    {row.occasions}
+                  </td>
+                  <td className="px-5 py-4 text-right tabular-nums">
+                    {variant === 'envelope' ? (
+                      <EnvelopeConsumption row={row} />
+                    ) : (
+                      <span className="text-slate-600">
+                        {row.realizedShare === null ||
+                        row.realizedShare === undefined
+                          ? '—'
+                          : formatPercent(row.realizedShare)}
                       </span>
                     )}
-                  </div>
-                </td>
-                <td className="px-5 py-4 text-right tabular-nums text-slate-600">
-                  {formatBRL(item.plannedAmount)}
-                </td>
-                <td className="px-5 py-4 text-right tabular-nums text-slate-600">
-                  {mode === 'archived' ? '—' : formatPercent(row.share)}
-                </td>
-                <td className="px-5 py-4 text-right tabular-nums text-slate-600">
-                  {formatBRL(row.realized)}
-                </td>
-                <td className="px-5 py-4 text-right tabular-nums text-slate-600">
-                  {row.occasions}
-                </td>
-                <td className="px-5 py-4 text-right tabular-nums">
-                  {variant === 'envelope' ? (
-                    <EnvelopeConsumption row={row} />
-                  ) : (
-                    <span className="text-slate-600">
-                      {row.realizedShare === null ||
-                      row.realizedShare === undefined
-                        ? '—'
-                        : formatPercent(row.realizedShare)}
-                    </span>
-                  )}
-                </td>
-                <td className="px-5 py-4">
-                  <div className="flex justify-end gap-2">
-                    {mode === 'active' ? (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => onEdit?.(item)}
-                          className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
-                        >
-                          Editar
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onArchive?.(item)}
-                          className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
-                        >
-                          Arquivar
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => onUnarchive?.(item)}
-                          className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
-                        >
-                          Desarquivar
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onDelete?.(item)}
-                          className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
-                        >
-                          Excluir permanentemente
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
+                  </td>
+                  <td className="px-5 py-4">
+                    <div className="flex justify-end gap-2">
+                      {mode === 'active' ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => onEdit?.(item)}
+                            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+                          >
+                            Editar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onArchive?.(item)}
+                            className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
+                          >
+                            Arquivar
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => onUnarchive?.(item)}
+                            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+                          >
+                            Desarquivar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onDelete?.(item)}
+                            className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
+                          >
+                            Excluir permanentemente
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
       </div>
     </>
   )

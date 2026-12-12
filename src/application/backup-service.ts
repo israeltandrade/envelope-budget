@@ -1,8 +1,5 @@
 import { toEntityCsv } from './backup-csv'
-import {
-  BACKUP_SCHEMA_VERSION,
-  parseBackupJson,
-} from './backup-schema'
+import { BACKUP_SCHEMA_VERSION, parseBackupJson } from './backup-schema'
 import { BackupError } from './errors'
 import type { BackupData, BackupRepository, EntityKind } from './ports'
 

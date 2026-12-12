@@ -62,11 +62,7 @@ function invalid(message: string): never {
 }
 
 function expectObject(value: unknown, label: string): Record<string, unknown> {
-  if (
-    typeof value !== 'object' ||
-    value === null ||
-    Array.isArray(value)
-  ) {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     invalid(`${label} deve ser um objeto.`)
   }
   return value as Record<string, unknown>
@@ -90,33 +86,21 @@ function checkExactKeys(
   }
 }
 
-function expectText(
-  value: unknown,
-  label: string,
-  key: string,
-): string {
+function expectText(value: unknown, label: string, key: string): string {
   if (typeof value !== 'string' || value.trim() === '') {
     invalid(`${label}: '${key}' deve ser texto não vazio.`)
   }
   return value
 }
 
-function expectBoolean(
-  value: unknown,
-  label: string,
-  key: string,
-): boolean {
+function expectBoolean(value: unknown, label: string, key: string): boolean {
   if (typeof value !== 'boolean') {
     invalid(`${label}: '${key}' deve ser booleano.`)
   }
   return value
 }
 
-function expectCents(
-  value: unknown,
-  label: string,
-  key: string,
-): number {
+function expectCents(value: unknown, label: string, key: string): number {
   if (typeof value !== 'number' || !Number.isSafeInteger(value)) {
     invalid(`${label}: '${key}' deve ser um valor inteiro em centavos.`)
   }
@@ -151,10 +135,7 @@ function expectEnum<T extends string>(
   return value as T
 }
 
-function parseBalanceSource(
-  raw: unknown,
-  index: number,
-): BalanceSource {
+function parseBalanceSource(raw: unknown, index: number): BalanceSource {
   const label = `BalanceSource na posição ${index}`
   const item = expectObject(raw, label)
   checkExactKeys(item, BALANCE_SOURCE_KEYS, BALANCE_SOURCE_KEYS, label)
@@ -168,10 +149,14 @@ function parseBalanceSource(
   }
 }
 
-function parsePlannedItem<T extends { id: string; name: string; plannedAmount: number; isArchived: boolean }>(
-  raw: unknown,
-  label: string,
-): T {
+function parsePlannedItem<
+  T extends {
+    id: string
+    name: string
+    plannedAmount: number
+    isArchived: boolean
+  },
+>(raw: unknown, label: string): T {
   const item = expectObject(raw, label)
   checkExactKeys(item, CATEGORY_KEYS, CATEGORY_KEYS, label)
 
@@ -183,10 +168,7 @@ function parsePlannedItem<T extends { id: string; name: string; plannedAmount: n
   } as T
 }
 
-function parseTransaction(
-  raw: unknown,
-  index: number,
-): FinancialTransaction {
+function parseTransaction(raw: unknown, index: number): FinancialTransaction {
   const label = `Movimentação na posição ${index}`
   const item = expectObject(raw, label)
   // The reference fields are allowed everywhere but required only for
@@ -276,10 +258,7 @@ function expectOptionalReference(
   return expectText(value, label, key)
 }
 
-function parseArray(
-  value: unknown,
-  label: string,
-): readonly unknown[] {
+function parseArray(value: unknown, label: string): readonly unknown[] {
   if (!Array.isArray(value)) {
     invalid(`'${label}' deve ser um array.`)
   }
@@ -342,19 +321,13 @@ export function parseBackupJson(text: string): BackupData {
     root.incomeCategories,
     'incomeCategories',
   ).map((raw, index) =>
-    parsePlannedItem<IncomeCategory>(
-      raw,
-      `Receita na posição ${index}`,
-    ),
+    parsePlannedItem<IncomeCategory>(raw, `Receita na posição ${index}`),
   )
   const expenseEnvelopes = parseArray(
     root.expenseEnvelopes,
     'expenseEnvelopes',
   ).map((raw, index) =>
-    parsePlannedItem<ExpenseEnvelope>(
-      raw,
-      `Envelope na posição ${index}`,
-    ),
+    parsePlannedItem<ExpenseEnvelope>(raw, `Envelope na posição ${index}`),
   )
   const transactions = parseArray(root.transactions, 'transactions').map(
     (raw, index) => parseTransaction(raw, index),
@@ -372,9 +345,7 @@ export function parseBackupJson(text: string): BackupData {
   transactions.forEach((transaction, index) => {
     const label = `Movimentação na posição ${index}`
     if (!sourceIds.has(transaction.sourceId)) {
-      invalid(
-        `${label}: 'sourceId' referencia uma Fonte de Saldo inexistente.`,
-      )
+      invalid(`${label}: 'sourceId' referencia uma Fonte de Saldo inexistente.`)
     }
     if (
       transaction.destinationSourceId !== undefined &&

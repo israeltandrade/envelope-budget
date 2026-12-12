@@ -35,6 +35,7 @@ export function BalanceSourcesPage({
   const [isDeleting, setIsDeleting] = useState(false)
   const [refreshToken, setRefreshToken] = useState(0)
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: refreshToken is a manual refetch trigger, not read by the effect
   useEffect(() => {
     let cancelled = false
     setIsLoading(true)

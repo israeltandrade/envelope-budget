@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { ValidationError } from './errors'
-import {
-  BACKUP_SCHEMA_VERSION,
-  parseBackupJson,
-} from './backup-schema'
+import { BACKUP_SCHEMA_VERSION, parseBackupJson } from './backup-schema'
 
 function validBackup(): Record<string, unknown> {
   return {
@@ -170,20 +167,21 @@ describe('backup schema (Seam A)', () => {
     const backup = validBackup()
     const source = (backup.balanceSources as Record<string, unknown>[])[0]!
 
-    expect(
-      () =>
-        parseBackupJson(
-          JSON.stringify({ ...backup, balanceSources: [{ ...source, initialBalance: -1 }] }),
-        ),
+    expect(() =>
+      parseBackupJson(
+        JSON.stringify({
+          ...backup,
+          balanceSources: [{ ...source, initialBalance: -1 }],
+        }),
+      ),
     ).toThrow(/não pode ser negativo/)
-    expect(
-      () =>
-        parseBackupJson(
-          JSON.stringify({
-            ...backup,
-            balanceSources: [{ ...source, initialBalance: 10.5 }],
-          }),
-        ),
+    expect(() =>
+      parseBackupJson(
+        JSON.stringify({
+          ...backup,
+          balanceSources: [{ ...source, initialBalance: 10.5 }],
+        }),
+      ),
     ).toThrow(/inteiro em centavos/)
   })
 
@@ -191,11 +189,13 @@ describe('backup schema (Seam A)', () => {
     const backup = validBackup()
     const transaction = (backup.transactions as Record<string, unknown>[])[0]!
 
-    expect(
-      () =>
-        parseBackupJson(
-          JSON.stringify({ ...backup, transactions: [{ ...transaction, amount: 0 }] }),
-        ),
+    expect(() =>
+      parseBackupJson(
+        JSON.stringify({
+          ...backup,
+          transactions: [{ ...transaction, amount: 0 }],
+        }),
+      ),
     ).toThrow(/maior que zero/)
   })
 
@@ -203,11 +203,13 @@ describe('backup schema (Seam A)', () => {
     const backup = validBackup()
     const transaction = (backup.transactions as Record<string, unknown>[])[0]!
 
-    expect(
-      () =>
-        parseBackupJson(
-          JSON.stringify({ ...backup, transactions: [{ ...transaction, type: 'GIFT' }] }),
-        ),
+    expect(() =>
+      parseBackupJson(
+        JSON.stringify({
+          ...backup,
+          transactions: [{ ...transaction, type: 'GIFT' }],
+        }),
+      ),
     ).toThrow(/'type' deve ser INCOME, EXPENSE ou TRANSFER/)
   })
 
@@ -215,24 +217,22 @@ describe('backup schema (Seam A)', () => {
     const backup = validBackup()
     const transaction = (backup.transactions as Record<string, unknown>[])[0]!
 
-    expect(
-      () =>
-        parseBackupJson(
-          JSON.stringify({
-            ...backup,
-            transactions: [{ ...transaction, date: '09/12/2026' }],
-          }),
-        ),
+    expect(() =>
+      parseBackupJson(
+        JSON.stringify({
+          ...backup,
+          transactions: [{ ...transaction, date: '09/12/2026' }],
+        }),
+      ),
     ).toThrow(/AAAA-MM-DD/)
 
-    expect(
-      () =>
-        parseBackupJson(
-          JSON.stringify({
-            ...backup,
-            transactions: [{ ...transaction, date: '2026-13-45' }],
-          }),
-        ),
+    expect(() =>
+      parseBackupJson(
+        JSON.stringify({
+          ...backup,
+          transactions: [{ ...transaction, date: '2026-13-45' }],
+        }),
+      ),
     ).toThrow(/Data inválida/)
   })
 
@@ -241,25 +241,23 @@ describe('backup schema (Seam A)', () => {
     const transaction = (backup.transactions as Record<string, unknown>[])[0]!
 
     // envelopeId belongs to EXPENSE only
-    expect(
-      () =>
-        parseBackupJson(
-          JSON.stringify({
-            ...backup,
-            transactions: [{ ...transaction, type: 'INCOME' }],
-          }),
-        ),
+    expect(() =>
+      parseBackupJson(
+        JSON.stringify({
+          ...backup,
+          transactions: [{ ...transaction, type: 'INCOME' }],
+        }),
+      ),
     ).toThrow(/'envelopeId' só é válido em Movimentações do tipo EXPENSE/)
 
     // TRANSFER requires destinationSourceId
-    expect(
-      () =>
-        parseBackupJson(
-          JSON.stringify({
-            ...backup,
-            transactions: [{ ...transaction, type: 'TRANSFER' }],
-          }),
-        ),
+    expect(() =>
+      parseBackupJson(
+        JSON.stringify({
+          ...backup,
+          transactions: [{ ...transaction, type: 'TRANSFER' }],
+        }),
+      ),
     ).toThrow(/'destinationSourceId' é obrigatório em Transferências/)
   })
 
@@ -267,20 +265,19 @@ describe('backup schema (Seam A)', () => {
     const backup = validBackup()
     const transaction = (backup.transactions as Record<string, unknown>[])[0]!
 
-    expect(
-      () =>
-        parseBackupJson(
-          JSON.stringify({
-            ...backup,
-            transactions: [
-              {
-                ...transaction,
-                type: 'TRANSFER',
-                destinationSourceId: 'src-1',
-              },
-            ],
-          }),
-        ),
+    expect(() =>
+      parseBackupJson(
+        JSON.stringify({
+          ...backup,
+          transactions: [
+            {
+              ...transaction,
+              type: 'TRANSFER',
+              destinationSourceId: 'src-1',
+            },
+          ],
+        }),
+      ),
     ).toThrow(/diferente da fonte de origem/)
   })
 
@@ -288,24 +285,22 @@ describe('backup schema (Seam A)', () => {
     const backup = validBackup()
     const transaction = (backup.transactions as Record<string, unknown>[])[0]!
 
-    expect(
-      () =>
-        parseBackupJson(
-          JSON.stringify({
-            ...backup,
-            transactions: [{ ...transaction, sourceId: 'src-desconhecida' }],
-          }),
-        ),
+    expect(() =>
+      parseBackupJson(
+        JSON.stringify({
+          ...backup,
+          transactions: [{ ...transaction, sourceId: 'src-desconhecida' }],
+        }),
+      ),
     ).toThrow(/referencia uma Fonte de Saldo inexistente/)
 
-    expect(
-      () =>
-        parseBackupJson(
-          JSON.stringify({
-            ...backup,
-            transactions: [{ ...transaction, envelopeId: 'env-desconhecido' }],
-          }),
-        ),
+    expect(() =>
+      parseBackupJson(
+        JSON.stringify({
+          ...backup,
+          transactions: [{ ...transaction, envelopeId: 'env-desconhecido' }],
+        }),
+      ),
     ).toThrow(/referencia um Envelope inexistente/)
   })
 
@@ -313,11 +308,10 @@ describe('backup schema (Seam A)', () => {
     const backup = validBackup()
     const source = (backup.balanceSources as Record<string, unknown>[])[0]!
 
-    expect(
-      () =>
-        parseBackupJson(
-          JSON.stringify({ ...backup, balanceSources: [source, { ...source }] }),
-        ),
+    expect(() =>
+      parseBackupJson(
+        JSON.stringify({ ...backup, balanceSources: [source, { ...source }] }),
+      ),
     ).toThrow(/id duplicado 'src-1'/)
   })
 

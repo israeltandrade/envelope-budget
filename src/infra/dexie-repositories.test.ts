@@ -105,9 +105,7 @@ describe('Dexie adapters (Seam C)', () => {
       reopenedDatabase,
     )
 
-    await expect(reopenedTransactions.listAll()).resolves.toEqual([
-      transaction,
-    ])
+    await expect(reopenedTransactions.listAll()).resolves.toEqual([transaction])
 
     await reopenedDatabase.delete()
   })

@@ -18,6 +18,14 @@ import {
   InMemoryTransactionRepository,
 } from '../test/in-memory-repositories'
 import { DashboardPage } from './DashboardPage'
+import { formatBRL } from '../domain/money'
+
+/**
+ * formatBRL uses a non-breaking space after "R$"; getByText compares
+ * against the whitespace-normalized DOM text, so derive the matcher in
+ * the normalized form. Keeps the cents value as the single source.
+ */
+const brl = (cents: number) => formatBRL(cents).replace(/\u00a0/g, ' ')
 
 describe('DashboardPage (UI smoke)', () => {
   let service: DashboardService
@@ -103,43 +111,55 @@ describe('DashboardPage (UI smoke)', () => {
     ).toBeInTheDocument()
 
     // The long explanation lives behind the info trigger, not on the page.
-    await user.click(
-      screen.getByRole('button', { name: 'Sobre o Dashboard' }),
-    )
+    await user.click(screen.getByRole('button', { name: 'Sobre o Dashboard' }))
     expect(await screen.findByText(/dezembro de 2026/)).toBeInTheDocument()
 
-    expect(card('Saldo Atual Total').getByText('R$ 100,00')).toBeInTheDocument()
     expect(
-      card('Folga vs. Saldo Mínimo').getByText('-R$ 400,00'),
+      card('Saldo Atual Total').getByText(brl(30_000 + 40_000 - 60_000)),
     ).toBeInTheDocument()
     expect(
-      card('Entradas (Realizado vs. Previsto)').getByText('R$ 400,00'),
-    ).toBeInTheDocument()
-    expect(
-      card('Entradas (Realizado vs. Previsto)').getByText(
-        'Previsto: R$ 1.000,00',
+      card('Folga vs. Saldo Mínimo').getByText(
+        brl(30_000 + 40_000 - 60_000 - 50_000),
       ),
     ).toBeInTheDocument()
     expect(
-      card('Envelopes (Disponível vs. Orçado)').getByText('-R$ 100,00'),
+      card('Entradas (Realizado vs. Previsto)').getByText(brl(40_000)),
     ).toBeInTheDocument()
     expect(
-      card('Envelopes (Disponível vs. Orçado)').getByText('Orçado: R$ 500,00'),
+      card('Entradas (Realizado vs. Previsto)').getByText(
+        `Previsto: ${brl(100_000)}`,
+      ),
     ).toBeInTheDocument()
     expect(
-      card('Balanço Planejado').getByText('R$ 500,00'),
+      card('Envelopes (Disponível vs. Orçado)').getByText(
+        brl(50_000 - 60_000),
+      ),
+    ).toBeInTheDocument()
+    expect(
+      card('Envelopes (Disponível vs. Orçado)').getByText(
+        `Orçado: ${brl(50_000)}`,
+      ),
+    ).toBeInTheDocument()
+    expect(
+      card('Balanço Planejado').getByText(brl(100_000 - 50_000)),
     ).toBeInTheDocument()
 
     // Chart section.
     expect(
       screen.getByRole('heading', { name: 'Previsto × Realizado' }),
     ).toBeInTheDocument()
-    expect(screen.getByText('R$ 600,00 de R$ 500,00')).toBeInTheDocument()
+    expect(
+      screen.getByText(`${brl(60_000)} de ${brl(50_000)}`),
+    ).toBeInTheDocument()
 
     const overage = screen.getByText('Mercado — acima do orçamento')
-    expect(within(overage).getByText('R$ 100,00')).toBeInTheDocument()
+    expect(
+      within(overage).getByText(brl(60_000 - 50_000)),
+    ).toBeInTheDocument()
     const deficit = screen.getByText('Carteira — abaixo do mínimo')
-    expect(within(deficit).getByText('R$ 400,00')).toBeInTheDocument()
+    expect(
+      within(deficit).getByText(brl(50_000 - (30_000 + 40_000 - 60_000))),
+    ).toBeInTheDocument()
   })
 
   it('shows the envelope allocation donut and toggles previsto/gasto', async () => {
@@ -156,21 +176,23 @@ describe('DashboardPage (UI smoke)', () => {
     expect(
       section.getByRole('img', { name: 'Alocação prevista por Envelope' }),
     ).toBeInTheDocument()
-    expect(section.getAllByText('R$ 500,00')).toHaveLength(2)
+    expect(section.getAllByText(brl(50_000))).toHaveLength(2)
 
     await user.click(section.getByRole('button', { name: 'Gasto' }))
 
     expect(
       section.getByRole('img', { name: 'Alocação gasta por Envelope' }),
     ).toBeInTheDocument()
-    expect(section.getAllByText('R$ 600,00')).toHaveLength(2)
+    expect(section.getAllByText(brl(60_000))).toHaveLength(2)
   })
 
   it('discriminates Receitas in the Previsto × Realizado chart', async () => {
     seed()
     render(<DashboardPage service={service} />)
 
-    expect(await screen.findByText('R$ 400,00 de R$ 1.000,00')).toBeInTheDocument()
+    expect(
+      await screen.findByText(`${brl(40_000)} de ${brl(100_000)}`),
+    ).toBeInTheDocument()
     expect(screen.getAllByText('Salário').length).toBeGreaterThan(0)
   })
 
@@ -188,14 +210,14 @@ describe('DashboardPage (UI smoke)', () => {
     expect(
       section.getByRole('img', { name: 'Alocação prevista por Receita' }),
     ).toBeInTheDocument()
-    expect(section.getAllByText('R$ 1.000,00')).toHaveLength(2)
+    expect(section.getAllByText(brl(100_000))).toHaveLength(2)
 
     await user.click(section.getByRole('button', { name: 'Realizado' }))
 
     expect(
       section.getByRole('img', { name: 'Alocação realizada por Receita' }),
     ).toBeInTheDocument()
-    expect(section.getAllByText('R$ 400,00')).toHaveLength(2)
+    expect(section.getAllByText(brl(40_000))).toHaveLength(2)
   })
 
   it('shows a neutral empty state when there is no data yet', async () => {
@@ -207,7 +229,7 @@ describe('DashboardPage (UI smoke)', () => {
       screen.getByText('Nenhum alerta: tudo dentro do plano.'),
     ).toBeInTheDocument()
     expect(
-      card('Saldo Atual Total').getByText('R$ 0,00'),
+      card('Saldo Atual Total').getByText(brl(0)),
     ).toBeInTheDocument()
   })
 })

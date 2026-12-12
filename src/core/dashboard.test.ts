@@ -144,7 +144,12 @@ describe('dashboard core (Seam B)', () => {
     expect(dashboard.plannedBalance).toBe(200_000)
     expect(dashboard.period).toBe('2026-12')
     expect(dashboard.envelopes).toEqual([
-      { envelopeId: 'market', name: 'Mercado', planned: 300_000, spent: 100_000 },
+      {
+        envelopeId: 'market',
+        name: 'Mercado',
+        planned: 300_000,
+        spent: 100_000,
+      },
     ])
     expect(dashboard.incomes).toEqual([
       {

@@ -16,6 +16,14 @@ import {
   InMemoryTransactionRepository,
 } from '../test/in-memory-repositories'
 import { App } from './App'
+import { formatBRL } from '../domain/money'
+
+/**
+ * formatBRL uses a non-breaking space after "R$"; getByText compares
+ * against the whitespace-normalized DOM text, so derive the matcher in
+ * the normalized form. Keeps the cents value as the single source.
+ */
+const brl = (cents: number) => formatBRL(cents).replace(/\u00a0/g, ' ')
 
 describe('App smoke (Fontes de Saldo)', () => {
   let service: BalanceSourcesService
@@ -103,15 +111,20 @@ describe('App smoke (Fontes de Saldo)', () => {
     // Re-query the row fresh just before interacting with it: the create
     // triggers a refresh that replaces the <tr> DOM node, so a reference
     // captured earlier can go stale between renders.
-    const sourceRow = () => screen.getByText('Carteira').closest('tr') as HTMLTableRowElement
+    const sourceRow = () =>
+      screen.getByText('Carteira').closest('tr') as HTMLTableRowElement
 
     await screen.findByText('Carteira')
     expect(sourceRow()).not.toBeNull()
-    expect(within(sourceRow()).getAllByText('R$ 1.234,56')).toHaveLength(2)
-    expect(within(sourceRow()).getByText('R$ 734,56')).toBeInTheDocument()
+    expect(within(sourceRow()).getAllByText(brl(123_456))).toHaveLength(2)
+    expect(
+      within(sourceRow()).getByText(brl(123_456 - 50_000)),
+    ).toBeInTheDocument()
 
     await screen.findByRole('button', { name: 'Editar' })
-    await user.click(within(sourceRow()).getByRole('button', { name: 'Editar' }))
+    await user.click(
+      within(sourceRow()).getByRole('button', { name: 'Editar' }),
+    )
 
     const editRow = screen
       .getByRole('button', { name: 'Salvar' })
@@ -142,9 +155,7 @@ describe('App smoke (Fontes de Saldo)', () => {
     // Re-query each action button fresh: archiving/unarchiving refresh the
     // table and replace the <tr> nodes, so a captured row reference can go
     // stale between the click and the re-render.
-    expect(
-      await screen.findByText('Arquivada'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('Arquivada')).toBeInTheDocument()
 
     await user.click(await screen.findByRole('button', { name: 'Desarquivar' }))
 
@@ -255,23 +266,27 @@ describe('App smoke (Fontes de Saldo)', () => {
       initialBalance: 100_000,
       minimumBalance: 20_000,
     })
-    await planService.createEnvelope({ name: 'Mercado', plannedAmount: 100_000 })
+    await planService.createEnvelope({
+      name: 'Mercado',
+      plannedAmount: 100_000,
+    })
     renderApp()
 
     await user.click(screen.getByRole('button', { name: 'Movimentações' }))
     await screen.findByText('Registrar Movimentação')
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
-    await user.selectOptions(screen.getByLabelText('Fonte de Saldo'), 'Carteira')
+    await user.selectOptions(
+      screen.getByLabelText('Fonte de Saldo'),
+      'Carteira',
+    )
     await user.clear(screen.getByLabelText('Valor'))
     await user.type(screen.getByLabelText('Valor'), '40,00')
     await user.type(screen.getByLabelText('Descrição'), 'Compras da semana')
     await user.selectOptions(screen.getByLabelText('Envelope'), 'Mercado')
     await user.click(screen.getByRole('button', { name: 'Registrar Saída' }))
 
-    expect(
-      await screen.findByText('Saída registrada.'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('Saída registrada.')).toBeInTheDocument()
 
     // The success card offers the natural next step: the Extrato.
     await user.click(screen.getByRole('button', { name: 'Ver no Extrato' }))
@@ -292,10 +307,10 @@ describe('App smoke (Fontes de Saldo)', () => {
     const row = (await screen.findByText('Mercado')).closest('tr')
     expect(row).not.toBeNull()
     expect(
-      within(row as HTMLTableRowElement).getByText('R$ 40,00'),
+      within(row as HTMLTableRowElement).getByText(brl(4_000)),
     ).toBeInTheDocument()
     expect(
-      within(row as HTMLTableRowElement).getByText('R$ 960,00'),
+      within(row as HTMLTableRowElement).getByText(brl(100_000 - 4_000)),
     ).toBeInTheDocument()
     expect(
       within(row as HTMLTableRowElement).getByText(/consumido/i),
@@ -305,12 +320,12 @@ describe('App smoke (Fontes de Saldo)', () => {
     ).toBeInTheDocument()
 
     // The source balance updated in place.
-    await user.click(
-      screen.getByRole('button', { name: 'Fontes de Saldo' }),
-    )
+    await user.click(screen.getByRole('button', { name: 'Fontes de Saldo' }))
     const sourceRow = (await screen.findByText('Carteira')).closest('tr')
     expect(
-      within(sourceRow as HTMLTableRowElement).getByText('R$ 960,00'),
+      within(sourceRow as HTMLTableRowElement).getByText(
+        brl(100_000 - 4_000),
+      ),
     ).toBeInTheDocument()
   })
 
@@ -359,8 +374,8 @@ describe('App smoke (Fontes de Saldo)', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     )
     expect(await service.getById(source.id)).toBeUndefined()
-    expect(
-      await movementsService.list({ includeArchived: true }),
-    ).toHaveLength(0)
+    expect(await movementsService.list({ includeArchived: true })).toHaveLength(
+      0,
+    )
   })
 })

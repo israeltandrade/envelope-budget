@@ -97,7 +97,10 @@ describe('DeletionService', () => {
   })
 
   it('previews and deletes a source with every movement that touches it', async () => {
-    const impact = await service.preview({ kind: 'balanceSource', id: 'wallet' })
+    const impact = await service.preview({
+      kind: 'balanceSource',
+      id: 'wallet',
+    })
 
     expect(impact.name).toBe('Carteira')
     expect(impact.transactions.map((transaction) => transaction.id)).toEqual([

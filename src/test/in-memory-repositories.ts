@@ -133,7 +133,10 @@ export class InMemoryTransactionRepository implements TransactionRepository {
   }
 
   seed(transactions: readonly FinancialTransaction[]): void {
-    this.items = transactions.map((transaction) => ({ ...transaction, isArchived: transaction.isArchived ?? false }))
+    this.items = transactions.map((transaction) => ({
+      ...transaction,
+      isArchived: transaction.isArchived ?? false,
+    }))
   }
 }
 

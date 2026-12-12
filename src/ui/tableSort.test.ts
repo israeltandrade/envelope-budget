@@ -5,11 +5,21 @@ import { nextSortState, sortRows } from './tableSort'
 type Key = 'name' | 'value'
 
 const comparators = {
-  name: (a: { name: string; value: number }, b: { name: string; value: number }) =>
-    a.name.localeCompare(b.name, 'pt-BR'),
-  value: (a: { name: string; value: number }, b: { name: string; value: number }) =>
-    a.value - b.value,
-} satisfies Record<Key, (a: { name: string; value: number }, b: { name: string; value: number }) => number>
+  name: (
+    a: { name: string; value: number },
+    b: { name: string; value: number },
+  ) => a.name.localeCompare(b.name, 'pt-BR'),
+  value: (
+    a: { name: string; value: number },
+    b: { name: string; value: number },
+  ) => a.value - b.value,
+} satisfies Record<
+  Key,
+  (
+    a: { name: string; value: number },
+    b: { name: string; value: number },
+  ) => number
+>
 
 const rows = [
   { name: 'Mercado', value: 30 },
@@ -30,9 +40,10 @@ describe('tableSort', () => {
   })
 
   it('restarts at ascending when another column is clicked', () => {
-    expect(
-      nextSortState({ key: 'name', direction: 'desc' }, 'value'),
-    ).toEqual({ key: 'value', direction: 'asc' })
+    expect(nextSortState({ key: 'name', direction: 'desc' }, 'value')).toEqual({
+      key: 'value',
+      direction: 'asc',
+    })
   })
 
   it('sorts text alphabetically and numbers numerically', () => {

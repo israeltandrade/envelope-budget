@@ -35,7 +35,7 @@ Representa qualquer local onde o dinheiro é guardado (conta corrente, carteira 
 | `minimum_balance` | `Decimal(14,2)` | Sim | `>= 0.00`, padrão `0.00` | Reserva mínima desejada (piso de segurança) |
 | `is_archived` | `Boolean` | Sim | padrão `false` | Permite desativar fontes antigas sem perder histórico |
 
-### 2.2. `IncomeCategory` (Categoria de Receita / Ativo)
+### 2.2. `IncomeCategory` (Receita / Ativo)
 Representa as origens previstas de entrada de recursos.
 
 | Campo | Tipo | Obrigatório | Regra / Padrão | Descrição |
@@ -62,7 +62,7 @@ Entidade central de movimentações. Todo valor armazenado em `amount` é **estr
 | :--- | :--- | :--- | :--- | :--- |
 | `id` | `UUID` | Sim | Chave Primária | Identificador único |
 | `date` | `Date` | Sim | ISO-8601 | Data efetiva da movimentação |
-| `description` | `String` | Sim | Não vazio | Histórico/descrição do lançamento |
+| `description` | `String` | Não | Vazio permitido; exibido como "Sem descrição" | Histórico/descrição do lançamento |
 | `type` | `Enum` | Sim | `INCOME`, `EXPENSE` ou `TRANSFER` | Natureza semântica da transação |
 | `amount` | `Decimal(14,2)` | Sim | `> 0.00` | Valor monetário positivo da operação |
 | `source_id` | `UUID` | Sim | FK `BalanceSource` | Fonte creditada (`INCOME`) ou debitada (`EXPENSE`, `TRANSFER`) |
@@ -111,7 +111,7 @@ Para cada fonte cadastrada:
 - **`diferenca_minimo_geral`:** `saldo_atual_geral - saldo_minimo_geral`.
 
 ### 3.2. Cálculo de Receitas (`IncomeCategory`)
-Para cada categoria de receita cadastrada:
+Para cada Receita cadastrada:
 
 - **`valor_realizado`:** soma de `Transaction.amount` de todas as transações onde `type = INCOME` e `income_category_id = categoria.id`.
 - **`ocasioes`:** contagem de transações onde `type = INCOME` e `income_category_id = categoria.id`.
@@ -190,26 +190,35 @@ Para cada classe do catálogo `AssetClass`, filtrando os ativos com o mesmo `ass
 ## 4. Experiência do Utilizador e Fluxos de Tela
 
 ### 4.1. Fluxo Inteligente de Novo Lançamento
-O formulário de lançamento adapta-se automaticamente ao **Tipo de Operação** escolhido no topo (via seletor segmentado):
+O formulário de lançamento exige a escolha explícita do **Tipo de Operação** (sem valor pré-selecionado) e adapta-se ao tipo escolhido no topo. Fonte, Envelope, Receita e Fonte de destino também começam vazios, com placeholder orientador que não pode ser selecionado como valor. Antes da escolha do Tipo, os campos consequentes (Envelope, Receita, Fonte de destino) nem aparecem. Campos obrigatórios são marcados com `*` e o rótulo fica vermelho quando a tentativa de registro falha; após registrar, o formulário volta ao estado inicial.
 
-1. **Aba `Saída` (Padrão):**
-   * Campos: `Valor` (numérico positivo), `Envelope` (obrigatório), `Fonte de Saldo` (obrigatório), `Data` (padrão: hoje), `Descrição`.
+Se a Fonte, Receita ou Envelope necessário ainda não existir, o próprio formulário oferece criá-lo num modal. O que já foi digitado é preservado e o novo item volta já selecionado no registro. Textos explicativos longos das telas ficam num ícone `i` ao lado do título, com o balão dividido frase a frase; o balão abre após uma breve pausa com o ponteiro sobre o ícone e também por clique. As opções de Tipo aparecem na ordem `Entrada`, `Saída`, `Transferência`.
+
+Após registrar, a confirmação oferece um botão **Ver no Extrato**, onde o histórico completo está. Toda Movimentação pode ser editada no Extrato ou na lista de Movimentações recentes; a edição permite trocar o Tipo, limpando a referência anterior (Envelope, Receita ou Fonte de destino) e pedindo a nova referência correspondente.
+
+1. **Tipo `Saída`:**
+   * Campos: `Valor` (numérico positivo), `Envelope` (obrigatório), `Fonte de Saldo` (obrigatório), `Data` (padrão: hoje), `Descrição` (opcional).
    * Ao salvar: subtrai `Valor` da `Fonte de Saldo` e soma `Valor` ao total gasto do `Envelope`.
-2. **Aba `Entrada`:**
-   * Campos: `Valor` (numérico positivo), `Categoria de Receita` (obrigatório), `Fonte de Saldo` (obrigatório), `Data` (padrão: hoje), `Descrição`.
-   * Ao salvar: soma `Valor` na `Fonte de Saldo` e soma `Valor` ao total realizado da `Categoria de Receita`.
-3. **Aba `Transferência`:**
-   * Campos: `Valor` (numérico positivo), `Fonte de Origem` (obrigatório), `Fonte de Destino` (obrigatório, ocultando a fonte já escolhida na origem), `Data` (padrão: hoje), `Descrição` (sugestão automática: *"Transferência: [Origem] -> [Destino]"*).
+2. **Tipo `Entrada`:**
+   * Campos: `Valor` (numérico positivo), `Receita` (obrigatório), `Fonte de Saldo` (obrigatório), `Data` (padrão: hoje), `Descrição` (opcional).
+   * Ao salvar: soma `Valor` na `Fonte de Saldo` e soma `Valor` ao total realizado da `Receita`.
+3. **Tipo `Transferência`:**
+   * Campos: `Valor` (numérico positivo), `Fonte de Origem` (obrigatório), `Fonte de Destino` (obrigatório, ocultando a fonte já escolhida na origem), `Data` (padrão: hoje), `Descrição` (opcional; sugestão automática: *"Transferência: [Origem] -> [Destino]"*).
    * Ao salvar: cria uma única transação do tipo `TRANSFER` que subtrai `Valor` da `Origem` e soma `Valor` no `Destino` simultaneamente, sem afetar receitas nem envelopes.
 
 ### 4.2. Telas Principais da Aplicação
 
+Datas são exibidas no padrão brasileiro `dd/mm/aaaa`, embora continuem armazenadas em `aaaa-mm-dd`. Em todas as listas, os títulos das colunas são clicáveis para ordenar: o primeiro clique ordena em ordem crescente (texto alfabético, data cronológica, valores numéricos), o segundo inverte e o terceiro volta à ordem original da tela. Enquanto uma ordenação personalizada estiver ativa, uma barra indica a coluna e o sentido escolhidos e oferece **Voltar à ordem padrão**; sem ordenação personalizada, essa barra não aparece.
+
 1. **Dashboard Executivo:**
    * Cartões de topo: *Saldo Atual Total*, *Folga vs. Saldo Mínimo*, *Entradas (Realizado vs. Previsto)*, *Envelopes (Disponível vs. Orçado)* e *Balanço Planejado*.
+   * Gráfico **Previsto × Realizado** com uma linha de barras por Receita (Previsto × Realizado) e por Envelope (Previsto × Gasto), discriminando cada item ativo em vez de um bloco único, com destaque de estouro.
+   * Gráficos de **Alocação** em rosca — um para Envelopes, alternável entre *Previsto* e *Gasto*, e outro para Receitas, alternável entre *Previsto* e *Realizado* —, cada um com legenda em coluna única de valor e percentual por item.
    * Alertas prioritários: lista rápida de envelopes estourados (`saldo_restante < 0`) e fontes abaixo do mínimo (`diferenca_saldo_minimo < 0`).
-2. **Envelopes & Orçamento:**
+2. **Receitas e Envelopes:**
+   * Resumo em três linhas: (1) Receitas previstas × Envelopes previstos; (2) Receitas realizadas × Gastos realizados; (3) Balanço Planejado × Balanço Realizado. Os balanços usam verde para positivo, neutro para zero e vermelho para negativo.
    * Lista de envelopes com barra de progresso (`valor_gasto / planned_amount`), contador de ocasiões, valor previsto, valor gasto e saldo restante destacado em verde ou vermelho.
-   * Edição rápida do `planned_amount` de cada envelope e categoria de receita.
+   * Edição rápida do `planned_amount` de cada envelope e Receita.
 3. **Fontes de Saldo & Extrato:**
    * Cartões por fonte exibindo saldo inicial, movimentação líquida, saldo atual e distância para o saldo mínimo.
    * Histórico de lançamentos filtrável por período, fonte, tipo (`Entrada`, `Saída`, `Transferência`), categoria ou envelope.
@@ -224,5 +233,6 @@ O formulário de lançamento adapta-se automaticamente ao **Tipo de Operação**
 
 1. `Transaction.amount` deve ser estritamente maior que `0`.
 2. Em transações `TRANSFER`, `source_id` e `destination_source_id` são obrigatórios e devem ser diferentes entre si (`source_id != destination_source_id`).
-3. Não permitir exclusão física de `BalanceSource`, `IncomeCategory` ou `ExpenseEnvelope` que possuam transações vinculadas; oferecer **arquivamento** (`is_archived = true`).
+3. O **arquivamento** (`is_archived = true`) é a remoção padrão de `BalanceSource`, `IncomeCategory`, `ExpenseEnvelope` e `Transaction`; ele preserva as transações vinculadas e mantém o histórico.
+3.1. A **exclusão permanente** só é permitida para itens já arquivados. Antes de confirmar, exibir a prévia dos efeitos em cascata: `BalanceSource` exclui todas as transações em que é origem ou destino (incluindo transferências para outras fontes); `ExpenseEnvelope` exclui as saídas vinculadas; `IncomeCategory` exclui as entradas vinculadas; `Transaction` exclui apenas a si mesma. A operação deve ser atômica e irreversível (ADR-0008).
 4. Na tela de investimentos, exibir aviso não-bloqueante sempre que a soma de `target_pct` de todos os ativos for diferente de `100%`, informando a diferença percentual restante para fechar a alocação alvo.

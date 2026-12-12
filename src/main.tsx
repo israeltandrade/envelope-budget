@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 
 import { BackupService } from './application/backup-service'
 import { DashboardService } from './application/dashboard-service'
+import { DeletionService } from './application/deletion-service'
 import { MovementsService } from './application/movements-service'
 import { PlanService } from './application/plan-service'
 import { BalanceSourcesService } from './application/balance-sources-service'
@@ -12,6 +13,7 @@ import {
   DexieBackupRepository,
   DexieExpenseEnvelopeRepository,
   DexieIncomeCategoryRepository,
+  DexiePurgeRepository,
   DexieTransactionRepository,
 } from './infra/dexie-repositories'
 import './index.css'
@@ -51,6 +53,14 @@ const movementsService = new MovementsService(
   expenseEnvelopeRepository,
 )
 
+const deletionService = new DeletionService(
+  sourceRepository,
+  incomeCategoryRepository,
+  expenseEnvelopeRepository,
+  transactionRepository,
+  new DexiePurgeRepository(database),
+)
+
 const rootElement = document.getElementById('root')
 if (rootElement === null) {
   throw new Error('Elemento #root não encontrado.')
@@ -63,6 +73,7 @@ createRoot(rootElement).render(
       movementsService={movementsService}
       planService={planService}
       dashboardService={dashboardService}
+      deletionService={deletionService}
       backupService={backupService}
     />
   </StrictMode>,

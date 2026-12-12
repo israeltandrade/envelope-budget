@@ -2,26 +2,36 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { DeletionService } from '../application/deletion-service'
 import { PlanService } from '../application/plan-service'
 import {
   makeEnvelope,
+  makeIncomeCategory,
   makeTransaction,
 } from '../test/factories'
 import {
+  InMemoryBalanceSourceRepository,
   InMemoryPlannedItemRepository,
+  InMemoryPurgeRepository,
   InMemoryTransactionRepository,
 } from '../test/in-memory-repositories'
 import { PlanPage } from './PlanPage'
 
 describe('PlanPage (UI smoke)', () => {
   let service: PlanService
+  let deletionService: DeletionService
 
   beforeEach(() => {
     let nextId = 0
+    const sourceRepository = new InMemoryBalanceSourceRepository()
+    const incomeRepository = new InMemoryPlannedItemRepository()
+    const envelopeRepository = new InMemoryPlannedItemRepository()
+    const transactionRepository = new InMemoryTransactionRepository()
+
     service = new PlanService(
-      new InMemoryPlannedItemRepository(),
-      new InMemoryPlannedItemRepository(),
-      new InMemoryTransactionRepository(),
+      incomeRepository,
+      envelopeRepository,
+      transactionRepository,
       {
         generateId: () => {
           nextId += 1
@@ -30,10 +40,22 @@ describe('PlanPage (UI smoke)', () => {
         now: () => new Date(2026, 11, 9),
       },
     )
+    deletionService = new DeletionService(
+      sourceRepository,
+      incomeRepository,
+      envelopeRepository,
+      transactionRepository,
+      new InMemoryPurgeRepository(
+        sourceRepository,
+        incomeRepository,
+        envelopeRepository,
+        transactionRepository,
+      ),
+    )
   })
 
   function renderPage() {
-    render(<PlanPage service={service} />)
+    render(<PlanPage service={service} deletionService={deletionService} />)
   }
 
   function formFor(heading: string): HTMLElement {
@@ -71,8 +93,8 @@ describe('PlanPage (UI smoke)', () => {
 
     await screen.findAllByText(/dezembro de 2026/)
 
-    await addItem('Nova Categoria de Receita', 'Adicionar Categoria', 'Salário', '4.000,00')
-    await addItem('Nova Categoria de Receita', 'Adicionar Categoria', 'Vendas', '1.000,00')
+    await addItem('Nova Receita', 'Adicionar Receita', 'Salário', '4.000,00')
+    await addItem('Nova Receita', 'Adicionar Receita', 'Vendas', '1.000,00')
     await addItem('Novo Envelope', 'Adicionar Envelope', 'Mercado', '1.500,00')
 
     await screen.findByText('R$ 3.500,00')
@@ -146,6 +168,73 @@ describe('PlanPage (UI smoke)', () => {
     )
   })
 
+  it('shows a positive realized balance in green', async () => {
+    const income = new InMemoryPlannedItemRepository()
+    const envelopes = new InMemoryPlannedItemRepository()
+    const transactions = new InMemoryTransactionRepository()
+
+    income.seed([
+      makeIncomeCategory({
+        id: 'salary',
+        name: 'Salário',
+        plannedAmount: 0,
+      }),
+    ])
+    envelopes.seed([
+      makeEnvelope({ id: 'market', name: 'Mercado', plannedAmount: 0 }),
+    ])
+    transactions.seed([
+      makeTransaction({
+        type: 'INCOME',
+        incomeCategoryId: 'salary',
+        amount: 10_000,
+        date: '2026-12-05',
+      }),
+      makeTransaction({
+        type: 'EXPENSE',
+        envelopeId: 'market',
+        amount: 7_000,
+        date: '2026-12-06',
+      }),
+    ])
+
+    const spendingService = new PlanService(income, envelopes, transactions, {
+      generateId: () => 'unused',
+      now: () => new Date(2026, 11, 9),
+    })
+    const sourceRepository = new InMemoryBalanceSourceRepository()
+    const spendingDeletionService = new DeletionService(
+      sourceRepository,
+      income,
+      envelopes,
+      transactions,
+      new InMemoryPurgeRepository(
+        sourceRepository,
+        income,
+        envelopes,
+        transactions,
+      ),
+    )
+
+    render(
+      <PlanPage
+        service={spendingService}
+        deletionService={spendingDeletionService}
+      />,
+    )
+
+    const summary = await screen.findByRole('region', {
+      name: 'Resumo do plano',
+    })
+    const balanceCard = within(summary)
+      .getByText('Balanço Realizado')
+      .closest('div') as HTMLElement
+
+    expect(within(balanceCard).getByText('R$ 30,00')).toHaveClass(
+      'text-emerald-600',
+    )
+  })
+
   it('shows an envelope with over-budget spending in red', async () => {
     const income = new InMemoryPlannedItemRepository()
     const envelopes = new InMemoryPlannedItemRepository()
@@ -173,7 +262,26 @@ describe('PlanPage (UI smoke)', () => {
       },
     )
 
-    render(<PlanPage service={spendingService} />)
+    const sourceRepository = new InMemoryBalanceSourceRepository()
+    const spendingDeletionService = new DeletionService(
+      sourceRepository,
+      income,
+      envelopes,
+      transactions,
+      new InMemoryPurgeRepository(
+        sourceRepository,
+        income,
+        envelopes,
+        transactions,
+      ),
+    )
+
+    render(
+      <PlanPage
+        service={spendingService}
+        deletionService={spendingDeletionService}
+      />,
+    )
 
     const row = await screen.findByText('Mercado')
     const rowScope = within(row.closest('tr') as HTMLTableRowElement)

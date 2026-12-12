@@ -24,7 +24,7 @@ Registro datado de uma operação que afeta uma **Fonte de Saldo**. É sempre de
 _Avoid_: transação, lançamento.
 
 **Entrada**:
-**Movimentação** que credita uma **Fonte de Saldo** e realiza uma **Categoria de Receita**.
+**Movimentação** que credita uma **Fonte de Saldo** e realiza uma **Receita**.
 
 **Saída**:
 **Movimentação** que debita uma **Fonte de Saldo** e consome o orçamento de um **Envelope**.
@@ -34,16 +34,16 @@ _Avoid_: transação, lançamento.
 
 ## Planejamento
 
-**Categoria de Receita**:
+**Receita**:
 Origem prevista de entrada de recursos (ex.: salário, vendas, ajuda financeira). Tem um **Valor Previsto** e um **Realizado**.
-_Avoid_: entrada, receita.
+_Avoid_: categoria de receita, entrada.
 
 **Envelope**:
 Teto de gasto planejado para uma categoria (ex.: mercado, saúde, transporte). É **plano**, não custódia: o dinheiro não mora no envelope — ele confronta **Valor Previsto** com **Gasto**. A diferença entre plano e realidade é o que sugere adaptações.
 _Avoid_: categoria de despesa, pote, conta.
 
 **Valor Previsto**:
-Orçamento/limite planejado do **Período** para uma **Categoria de Receita** ou um **Envelope**.
+Orçamento/limite planejado do **Período** para uma **Receita** ou um **Envelope**.
 
 **Período**:
 Janela de planejamento — hoje, o mês corrente.
@@ -55,13 +55,13 @@ Conjunto planejado de um **Período**: os **Valores Previstos** de receitas e en
 ## Realizado e indicadores
 
 **Realizado**:
-Soma do que de fato aconteceu: entradas efetivadas numa **Categoria de Receita** ou **Gasto** num **Envelope**.
+Soma do que de fato aconteceu: entradas efetivadas numa **Receita** ou **Gasto** num **Envelope**.
 
 **Gasto**:
 Total consumido de um **Envelope** pelas **Saídas**; comparado ao **Valor Previsto** revela **Estouro** ou folga.
 
 **Ocasiões**:
-Contagem de **Movimentações** enquadradas numa **Categoria de Receita** ou **Envelope**.
+Contagem de **Movimentações** enquadradas numa **Receita** ou **Envelope**.
 
 **Estouro**:
 Situação em que o **Gasto** de um **Envelope** ultrapassa o **Valor Previsto**.
@@ -69,9 +69,16 @@ Situação em que o **Gasto** de um **Envelope** ultrapassa o **Valor Previsto**
 **Balanço Planejado**:
 Total de receitas previstas menos total de envelopes previstos — a capacidade de poupança planejada do **Período**.
 
+**Balanço Realizado**:
+Total de receitas realizadas menos total de gastos realizados; positivo é sobra real, negativo é gasto acima da receita, zero é equilíbrio.
+
 **Arquivamento**:
-Desativação lógica de uma **Fonte de Saldo**, **Categoria de Receita** ou **Envelope** que já tenha histórico, preservando as **Movimentações** vinculadas.
+Desativação lógica de uma **Fonte de Saldo**, **Receita** ou **Envelope** que já tenha histórico, preservando as **Movimentações** vinculadas. É a remoção padrão.
 _Avoid_: exclusão.
+
+**Exclusão permanente**:
+Remoção física e irreversível de um item **já arquivado** e, em cascata, das **Movimentações** que dependem dele. A confirmação sempre mostra a prévia dos registros afetados.
+_Avoid_: delete, purge.
 
 ## Investimentos
 

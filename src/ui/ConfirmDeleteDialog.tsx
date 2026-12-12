@@ -1,0 +1,167 @@
+import { useEffect, useRef } from 'react'
+
+import {
+  PURGE_TARGET_LABELS,
+  type DeletionImpact,
+} from '../application/deletion-service'
+import type { FinancialTransaction } from '../domain/balance-source'
+import { formatBRL } from '../domain/money'
+import { formatDateLabel } from '../domain/period'
+import { movementDescriptionText } from './movementText'
+
+const PREVIEW_LIMIT = 20
+
+interface ConfirmDeleteDialogProps {
+  impact: DeletionImpact
+  isDeleting: boolean
+  error: string | null
+  onCancel: () => void
+  onConfirm: () => void
+}
+
+function typeLabel(type: FinancialTransaction['type']): string {
+  if (type === 'INCOME') return 'Entrada'
+  if (type === 'EXPENSE') return 'Saída'
+  return 'Transferência'
+}
+
+/**
+ * Confirmation gate for permanent deletion (ADR-0008). It must explain the
+ * whole cascade before the destructive action becomes available.
+ */
+export function ConfirmDeleteDialog({
+  impact,
+  isDeleting,
+  error,
+  onCancel,
+  onConfirm,
+}: ConfirmDeleteDialogProps) {
+  const cancelRef = useRef<HTMLButtonElement>(null)
+  const visible = impact.transactions.slice(0, PREVIEW_LIMIT)
+  const hidden = Math.max(impact.transactions.length - visible.length, 0)
+  const targetLabel = PURGE_TARGET_LABELS[impact.target.kind]
+
+  useEffect(() => {
+    cancelRef.current?.focus()
+  }, [])
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !isDeleting) {
+        onCancel()
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [isDeleting, onCancel])
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="delete-dialog-title"
+        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
+      >
+        <h2
+          id="delete-dialog-title"
+          className="text-xl font-bold tracking-tight text-slate-900"
+        >
+          Excluir permanentemente {targetLabel.toLowerCase()}?
+        </h2>
+
+        <p className="mt-3 text-sm text-slate-600">
+          Você está prestes a excluir{' '}
+          <strong className="text-slate-900">{impact.name}</strong>. Esta ação
+          não pode ser desfeita.
+        </p>
+
+        <section className="mt-5 rounded-xl border border-rose-200 bg-rose-50 p-4">
+          <h3 className="text-sm font-semibold text-rose-800">
+            Registros que serão excluídos ({impact.transactions.length})
+          </h3>
+
+          {impact.transactions.length === 0 ? (
+            <p className="mt-2 text-sm text-rose-700">
+              Nenhuma Movimentação vinculada será excluída.
+            </p>
+          ) : (
+            <>
+              <ul className="mt-2 space-y-1">
+                {visible.map((transaction) => (
+                  <li
+                    key={transaction.id}
+                    className="flex flex-wrap items-baseline justify-between gap-2 text-sm text-rose-800"
+                  >
+                    <span>
+                      {formatDateLabel(transaction.date)} ·{' '}
+                      {movementDescriptionText(transaction.description)} ·{' '}
+                      {typeLabel(transaction.type)}
+                    </span>
+                    <span className="font-mono tabular-nums">
+                      {formatBRL(transaction.amount)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+
+              {hidden > 0 && (
+                <p className="mt-2 text-sm font-medium text-rose-800">
+                  e mais {hidden}{' '}
+                  {hidden === 1 ? 'Movimentação' : 'Movimentações'}…
+                </p>
+              )}
+
+              {impact.target.kind === 'balanceSource' &&
+                impact.transactions.some(
+                  (transaction) => transaction.type === 'TRANSFER',
+                ) && (
+                  <p className="mt-2 text-sm text-rose-800">
+                    As Transferências para outras Fontes também serão
+                    excluídas, alterando o saldo delas.
+                  </p>
+                )}
+
+              <p className="mt-3 border-t border-rose-200 pt-2 text-sm font-semibold text-rose-800">
+                Total das Movimentações afetadas:{' '}
+                <span className="font-mono tabular-nums">
+                  {formatBRL(impact.totalAmount)}
+                </span>
+              </p>
+            </>
+          )}
+        </section>
+
+        {error !== null && (
+          <p
+            role="alert"
+            className="mt-4 rounded-lg bg-rose-100 px-3 py-2 text-sm text-rose-800"
+          >
+            {error}
+          </p>
+        )}
+
+        <div className="mt-6 flex flex-wrap justify-end gap-3">
+          <button
+            ref={cancelRef}
+            type="button"
+            onClick={onCancel}
+            disabled={isDeleting}
+            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={isDeleting}
+            className="rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isDeleting ? 'Excluindo…' : 'Excluir permanentemente'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}

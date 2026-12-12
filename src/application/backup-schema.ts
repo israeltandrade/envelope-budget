@@ -44,6 +44,7 @@ const TRANSACTION_KEYS = [
   'incomeCategoryId',
   'envelopeId',
   'isArchived',
+  'createdAt',
 ] as const
 
 const TRANSACTION_REQUIRED_KEYS = [
@@ -248,6 +249,10 @@ function parseTransaction(
     incomeCategoryId,
     envelopeId,
     isArchived: expectBoolean(item.isArchived, label, 'isArchived'),
+    createdAt:
+      typeof item.createdAt === 'number' && Number.isFinite(item.createdAt)
+        ? item.createdAt
+        : undefined,
   }
 }
 
@@ -339,7 +344,7 @@ export function parseBackupJson(text: string): BackupData {
   ).map((raw, index) =>
     parsePlannedItem<IncomeCategory>(
       raw,
-      `Categoria de Receita na posição ${index}`,
+      `Receita na posição ${index}`,
     ),
   )
   const expenseEnvelopes = parseArray(
@@ -384,7 +389,7 @@ export function parseBackupJson(text: string): BackupData {
       !categoryIds.has(transaction.incomeCategoryId)
     ) {
       invalid(
-        `${label}: 'incomeCategoryId' referencia uma Categoria de Receita inexistente.`,
+        `${label}: 'incomeCategoryId' referencia uma Receita inexistente.`,
       )
     }
     if (

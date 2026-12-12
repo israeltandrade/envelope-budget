@@ -134,7 +134,6 @@ describe('MovementsService (Seam A)', () => {
     ['zero amount', { amount: 0 }],
     ['negative amount', { amount: -1 }],
     ['fractional cents', { amount: 10.5 }],
-    ['empty description', { description: '   ' }],
     ['invalid date', { date: '2026-13-40' }],
     ['malformed date', { date: '05/12/2026' }],
   ])('rejects an expense with %s', async (_label, overrides) => {
@@ -148,6 +147,18 @@ describe('MovementsService (Seam A)', () => {
         ...overrides,
       }),
     ).rejects.toBeInstanceOf(ValidationError)
+  })
+
+  it('accepts an empty description', async () => {
+    const movement = await service.createExpense({
+      amount: 1_000,
+      date: '2026-12-05',
+      description: '   ',
+      sourceId: 'wallet',
+      envelopeId: 'market',
+    })
+
+    expect(movement.description).toBe('')
   })
 
   it('rejects unknown or archived references', async () => {
@@ -224,6 +235,40 @@ describe('MovementsService (Seam A)', () => {
         envelopeId: 'market',
       })
       expect(await transactions.listAll()).toHaveLength(1)
+    })
+
+    it('changes the movement type and swaps the reference', async () => {
+      const created = await service.createExpense({
+        amount: 10_000,
+        date: '2026-12-05',
+        description: 'Antes',
+        sourceId: 'wallet',
+        envelopeId: 'market',
+      })
+
+      const updated = await service.update(created.id, {
+        amount: 20_000,
+        date: '2026-12-06',
+        description: 'Agora é uma entrada',
+        sourceId: 'wallet',
+        incomeCategoryId: 'salary',
+      })
+
+      expect(updated).toMatchObject({
+        id: created.id,
+        type: 'INCOME',
+        amount: 20_000,
+        incomeCategoryId: 'salary',
+      })
+      expect(updated.envelopeId).toBeUndefined()
+      expect(updated.destinationSourceId).toBeUndefined()
+
+      const [stored] = await transactions.listAll()
+      expect(stored).toMatchObject({
+        type: 'INCOME',
+        incomeCategoryId: 'salary',
+      })
+      expect(stored?.envelopeId).toBeUndefined()
     })
 
     it('rejects an update that breaks a reference', async () => {

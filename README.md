@@ -7,23 +7,26 @@ Aplicativo web **local-first** de finanças pessoais por envelopes, em portuguê
 Walking skeleton do app com o primeiro fluxo vertical:
 
 - **Fontes de Saldo**: criar, listar, editar na própria linha e arquivar.
-- **Envelopes & Orçamento**: criar, listar, editar na própria linha e arquivar
-  **Envelopes** e **Categorias de Receita**, com **Valor Previsto** (≥ 0) e
-  nome único por tipo.
-- **Balanço Planejado** = total de entradas previsto − total de envelopes
-  previsto, com somas e participação (%) recalculadas a cada edição.
-- **Arquivadas**: seção separada, com ação de desarquivar e histórico preservado.
-- **Movimentações**: registrar **Saída** (debita a Fonte e consome o Envelope)
-  e **Entrada** (credita a Fonte e realiza a Categoria de Receita). O tipo define
-  o sinal contábil; nunca se digita valor negativo.
+- **Receitas e Envelopes**: criar, listar, editar na própria linha e arquivar
+  **Receitas** e **Envelopes**, com **Valor Previsto** (≥ 0) e nome único por
+  tipo.
+- **Balanço Planejado** = receitas previstas − envelopes previstos, e
+  **Balanço Realizado** = receitas realizadas − gastos realizados, ambos com
+  cor por sinal, somas e participação (%) recalculadas a cada edição.
+- **Arquivados**: seção separada em Fontes, Receitas/Envelopes e Extrato,
+  com ações de desarquivar, excluir permanentemente e histórico preservado.
+- **Movimentações**: registrar **Saída** (debita a Fonte e consome o Envelope),
+  **Entrada** (credita a Fonte e realiza uma Receita) e **Transferência**. O
+  tipo define o sinal contábil; nunca se digita valor negativo. Editar e
+  arquivar também ficam disponíveis na lista recente.
 - O plano confronta o **previsto** com o **realizado**: Envelopes mostram Gasto,
-  Ocasiões, Restante e **Estouro** (vermelho quando acima do teto); Categorias de
-  Receita mostram Realizado, Ocasiões e % do previsto. Saldos das Fontes atualizam
-  na hora.
+  Ocasiões, Restante e **Estouro** (vermelho quando acima do teto); Receitas
+  mostram Realizado, Ocasiões e % do previsto. Saldos das Fontes atualizam na
+  hora.
 - Nome único, **Saldo Inicial** e **Saldo Mínimo** (valores ≥ 0).
 - **Saldo atual** calculado como Saldo Inicial + movimentação líquida.
 - **Distância ao Saldo Mínimo** em verde (folga) ou vermelho (abaixo do piso).
-- Arquivamento lógico: **Fontes de Saldo, Categorias de Receita e Envelopes** não têm exclusão física; Movimentações podem ser arquivadas (remoção lógica com histórico preservado).
+- Arquivamento lógico como remoção padrão. **Exclusão permanente** é o segundo passo, apenas para itens já arquivados: mostra a prévia da cascata (Movimentações afetadas e total) e exige confirmação irreversível (ADR-0008).
 
 Transferências, Extrato (edição/remoção de Movimentação), Dashboard e backup
 estão implementados nas fatias atuais (issues #5–#8).

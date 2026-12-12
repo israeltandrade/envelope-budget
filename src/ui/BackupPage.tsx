@@ -4,6 +4,7 @@ import type { BackupService } from '../application/backup-service'
 import type { EntityKind } from '../application/ports'
 import { isoDate } from '../domain/period'
 import { errorMessage } from './errors'
+import { InfoHint } from './InfoHint'
 import { useTransientWarning } from './useTransientWarning'
 
 export interface DownloadOptions {
@@ -31,7 +32,7 @@ export function downloadTextFile({
 
 const CSV_ENTITIES: readonly { kind: EntityKind; label: string }[] = [
   { kind: 'balanceSources', label: 'Fontes de Saldo' },
-  { kind: 'incomeCategories', label: 'Categorias de Receita' },
+  { kind: 'incomeCategories', label: 'Receitas' },
   { kind: 'expenseEnvelopes', label: 'Envelopes' },
   { kind: 'transactions', label: 'Movimentações' },
 ]
@@ -133,13 +134,19 @@ export function BackupPage({
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-          Backup
-        </h2>
-        <p className="text-sm text-slate-500">
-          O backup completo inclui Fontes de Saldo, Categorias de Receita,
-          Envelopes e Movimentações — inclusive itens arquivados.
-        </p>
+        <div className="flex items-center gap-2">
+          <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+            Backup
+          </h2>
+          <InfoHint label="Sobre o Backup">
+            <p>
+              O backup JSON inclui Fontes de Saldo, Receitas, Envelopes e
+              Movimentações, inclusive os itens arquivados.
+            </p>
+            <p>Importar substitui todos os dados atuais.</p>
+            <p>A exportação CSV também é completa: um arquivo por grupo.</p>
+          </InfoHint>
+        </div>
       </div>
 
       {error !== null && (
@@ -160,7 +167,7 @@ export function BackupPage({
         <h3 id="backup-json-title" className="text-lg font-semibold text-slate-900">
           Backup completo (JSON)
         </h3>
-        <p className="text-sm text-slate-500">
+        <p className="mt-1.5 text-sm text-slate-500">
           Versão do arquivo: 1. Importar substitui todos os dados atuais; o
           histórico anterior fica no arquivo exportado.
         </p>
@@ -197,11 +204,12 @@ export function BackupPage({
         className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
       >
         <h3 id="backup-csv-title" className="text-lg font-semibold text-slate-900">
-          Exportar CSV por entidade
+          Exportar CSV
         </h3>
-        <p className="text-sm text-slate-500">
-          Um arquivo por entidade, compatível com planilhas (RFC 4180). CSV não
-          restaura dados — use o backup JSON para isso.
+        <p className="mt-1.5 text-sm text-slate-500">
+          Um arquivo por grupo, com todos os itens — inclusive arquivados —
+          compatível com planilhas (RFC 4180). CSV não restaura dados — use o
+          backup JSON para isso.
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
           {CSV_ENTITIES.map(({ kind, label }) => (

@@ -18,6 +18,26 @@ export interface SourceDeficitAlert {
   deficit: Cents
 }
 
+/** Line of the "Previsto × Realizado" chart: one active Envelope. */
+export interface EnvelopeProgress {
+  envelopeId: string
+  name: string
+  /** **Valor Previsto** (teto). */
+  planned: Cents
+  /** **Gasto** realizado no período. */
+  spent: Cents
+}
+
+/** Line of the "Previsto × Realizado" chart: one active Receita. */
+export interface IncomeProgress {
+  incomeId: string
+  name: string
+  /** **Valor Previsto** do período. */
+  planned: Cents
+  /** **Realizado** do período. */
+  realized: Cents
+}
+
 export interface DashboardSummary {
   /** **Período** corrente que enquadra os cartões de plano (ADR-0005). */
   period: string
@@ -35,6 +55,10 @@ export interface DashboardSummary {
   totalPlannedEnvelopes: Cents
   /** **Balanço Planejado** do **Período** corrente. */
   plannedBalance: Cents
+  /** Active Envelopes for the "Previsto × Realizado" chart. */
+  envelopes: EnvelopeProgress[]
+  /** Active Receitas for the "Previsto × Realizado" chart. */
+  incomes: IncomeProgress[]
   /** **Envelopes** ativos em **Estouro**, do mais grave ao menos grave. */
   envelopeOverages: EnvelopeOverageAlert[]
   /** **Fontes de Saldo** ativas abaixo do **Saldo Mínimo**, da mais grave à menos grave. */
@@ -98,6 +122,22 @@ export function summarizeDashboard(
     totalAvailableEnvelopes: plan.totalPlannedEnvelopes - plan.totalSpentEnvelopes,
     totalPlannedEnvelopes: plan.totalPlannedEnvelopes,
     plannedBalance: plan.plannedBalance,
+    envelopes: plan.envelopes
+      .filter((line) => !line.item.isArchived)
+      .map((line) => ({
+        envelopeId: line.item.id,
+        name: line.item.name,
+        planned: line.item.plannedAmount,
+        spent: line.spent,
+      })),
+    incomes: plan.incomeCategories
+      .filter((line) => !line.item.isArchived)
+      .map((line) => ({
+        incomeId: line.item.id,
+        name: line.item.name,
+        planned: line.item.plannedAmount,
+        realized: line.realized,
+      })),
     envelopeOverages,
     sourceDeficits,
   }

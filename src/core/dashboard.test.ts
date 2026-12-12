@@ -86,6 +86,8 @@ describe('dashboard core (Seam B)', () => {
       totalAvailableEnvelopes: 0,
       totalPlannedEnvelopes: 0,
       plannedBalance: 0,
+      envelopes: [],
+      incomes: [],
       envelopeOverages: [],
       sourceDeficits: [],
     })
@@ -141,6 +143,17 @@ describe('dashboard core (Seam B)', () => {
     expect(dashboard.totalPlannedEnvelopes).toBe(300_000)
     expect(dashboard.plannedBalance).toBe(200_000)
     expect(dashboard.period).toBe('2026-12')
+    expect(dashboard.envelopes).toEqual([
+      { envelopeId: 'market', name: 'Mercado', planned: 300_000, spent: 100_000 },
+    ])
+    expect(dashboard.incomes).toEqual([
+      {
+        incomeId: 'salary',
+        name: 'Salário',
+        planned: 500_000,
+        realized: 200_000,
+      },
+    ])
     expect(dashboard.envelopeOverages).toEqual([])
     expect(dashboard.sourceDeficits).toEqual([])
   })
@@ -175,6 +188,59 @@ describe('dashboard core (Seam B)', () => {
     expect(dashboard.totalCurrentBalance).toBe(100_000)
     expect(dashboard.totalFolga).toBe(80_000)
     expect(dashboard.sourceDeficits).toEqual([])
+  })
+
+  it('lists only active incomes for the chart, with planned and realized', () => {
+    const planSummary = summarizeBudgetPlan(
+      plan({
+        incomeCategories: [
+          incomeCategory({
+            id: 'salary',
+            name: 'Salário',
+            plannedAmount: 500_000,
+          }),
+          incomeCategory({
+            id: 'help',
+            name: 'Ajuda',
+            plannedAmount: 100_000,
+          }),
+          incomeCategory({
+            id: 'old',
+            name: 'Antiga',
+            plannedAmount: 50_000,
+            isArchived: true,
+          }),
+        ],
+      }),
+      [
+        movement({ incomeCategoryId: 'salary', amount: 200_000 }),
+        movement({
+          id: 'movement-2',
+          incomeCategoryId: 'help',
+          amount: 120_000,
+        }),
+        movement({
+          id: 'movement-3',
+          incomeCategoryId: 'old',
+          amount: 50_000,
+        }),
+      ],
+    )
+
+    expect(summarizeDashboard([], planSummary).incomes).toEqual([
+      {
+        incomeId: 'salary',
+        name: 'Salário',
+        planned: 500_000,
+        realized: 200_000,
+      },
+      {
+        incomeId: 'help',
+        name: 'Ajuda',
+        planned: 100_000,
+        realized: 120_000,
+      },
+    ])
   })
 
   it('alerts on active envelopes that are over their planned ceiling', () => {

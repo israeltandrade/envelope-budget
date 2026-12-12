@@ -50,6 +50,7 @@ describe('plan core (Seam B)', () => {
       plannedBalance: 0,
       totalRealizedIncome: 0,
       totalSpentEnvelopes: 0,
+      realizedBalance: 0,
     })
   })
 
@@ -309,8 +310,32 @@ describe('plan core (Seam B)', () => {
 
     expect(summary.totalRealizedIncome).toBe(250_000)
     expect(summary.totalSpentEnvelopes).toBe(40_000)
+    expect(summary.realizedBalance).toBe(210_000)
     expect(summary.incomeCategories[0]).toMatchObject({ realized: 250_000 })
     expect(summary.envelopes[0]).toMatchObject({ spent: 40_000 })
+  })
+
+  it('reports a negative realized balance when spending exceeds income', () => {
+    const summary = summarizeBudgetPlan(
+      plan({
+        incomeCategories: [incomeCategory({ id: 'salary' })],
+        envelopes: [envelope({ id: 'market' })],
+      }),
+      [
+        makeTransaction({
+          type: 'INCOME',
+          incomeCategoryId: 'salary',
+          amount: 100_000,
+        }),
+        makeTransaction({
+          type: 'EXPENSE',
+          envelopeId: 'market',
+          amount: 140_000,
+        }),
+      ],
+    )
+
+    expect(summary.realizedBalance).toBe(-40_000)
   })
 
   it('keeps archived items out of the totals and gives them no share', () => {

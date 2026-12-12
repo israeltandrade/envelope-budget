@@ -1,0 +1,170 @@
+import { useState } from 'react'
+
+export type SortDirection = 'asc' | 'desc'
+
+export interface SortState<K extends string> {
+  key: K
+  direction: SortDirection
+}
+
+export type Comparators<T, K extends string> = Record<
+  K,
+  (a: T, b: T) => number
+>
+
+/**
+ * Toggle between asc and desc for the active column. Switching columns starts
+ * at asc. The "Voltar à ordem padrão" reset bar is the only way to clear
+ * the custom sort.
+ */
+export function nextSortState<K extends string>(
+  current: SortState<K> | null,
+  key: K,
+): SortState<K> {
+  if (current === null || current.key !== key) {
+    return { key, direction: 'asc' }
+  }
+  return {
+    key,
+    direction: current.direction === 'asc' ? 'desc' : 'asc',
+  }
+}
+
+export function sortRows<T, K extends string>(
+  rows: readonly T[],
+  sort: SortState<K> | null,
+  comparators: Comparators<T, K>,
+): readonly T[] {
+  if (sort === null) {
+    return rows
+  }
+
+  const factor = sort.direction === 'asc' ? 1 : -1
+  const compare = comparators[sort.key]
+  return [...rows].sort((a, b) => factor * compare(a, b))
+}
+
+/** Sorting state for one table, including the label shown in the reset bar. */
+export function useTableSort<T, K extends string>(
+  rows: readonly T[],
+  comparators: Comparators<T, K>,
+  labels: Record<K, string>,
+) {
+  const [sort, setSort] = useState<SortState<K> | null>(null)
+
+  return {
+    rows: sortRows(rows, sort, comparators),
+    sort,
+    activeLabel: sort === null ? null : labels[sort.key],
+    toggleSort: (key: K) => {
+      setSort((current) => nextSortState(current, key))
+    },
+    resetSort: () => {
+      setSort(null)
+    },
+  }
+}
+
+interface SortableHeaderProps<K extends string> {
+  label: string
+  sortKey: K
+  sort: SortState<K> | null
+  onToggle: (key: K) => void
+  align?: 'left' | 'right'
+}
+
+function SortIcon({ direction }: { direction: SortDirection | null }) {
+  return (
+    <svg
+      viewBox="0 0 10 14"
+      aria-hidden="true"
+      className={`h-2.5 w-2.5 shrink-0 ${
+        direction === null ? 'text-slate-400' : 'text-slate-700'
+      }`}
+    >
+      <path
+        d="M5 1 8 5H2l3-4Z"
+        fill="currentColor"
+        opacity={direction === 'desc' ? 0.25 : 1}
+      />
+      <path
+        d="M5 13 2 9h6l-3 4Z"
+        fill="currentColor"
+        opacity={direction === 'asc' ? 0.25 : 1}
+      />
+    </svg>
+  )
+}
+
+/** Clickable column header: click cycles asc → desc → default. */
+export function SortableHeader<K extends string>({
+  label,
+  sortKey,
+  sort,
+  onToggle,
+  align = 'left',
+}: SortableHeaderProps<K>) {
+  const direction = sort?.key === sortKey ? sort.direction : null
+  const ariaSort =
+    direction === null
+      ? 'none'
+      : direction === 'asc'
+        ? 'ascending'
+        : 'descending'
+
+  return (
+    <th
+      scope="col"
+      aria-sort={ariaSort}
+      className={`px-5 py-3 font-semibold ${
+        align === 'right' ? 'text-right' : 'text-left'
+      }`}
+    >
+      <button
+        type="button"
+        onClick={() => onToggle(sortKey)}
+        title={`Ordenar por ${label}`}
+        className={`inline-flex items-center gap-1 uppercase tracking-wide transition hover:text-slate-900 ${
+          direction === null ? 'text-slate-500' : 'text-slate-900'
+        } ${align === 'right' ? 'flex-row-reverse' : ''}`}
+      >
+        {label}
+        <SortIcon direction={direction} />
+      </button>
+    </th>
+  )
+}
+
+interface SortResetBarProps {
+  label: string | null
+  direction: SortDirection | null
+  onReset: () => void
+}
+
+/** Appears only while a custom sort is active, offering the default order. */
+export function SortResetBar({
+  label,
+  direction,
+  onReset,
+}: SortResetBarProps) {
+  if (label === null) {
+    return null
+  }
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/70 px-5 py-2 text-xs text-slate-600">
+      <span>
+        Ordenado por{' '}
+        <strong className="font-semibold text-slate-800">{label}</strong> (
+        {direction === 'asc' ? 'crescente' : 'decrescente'})
+      </span>
+      <button
+        type="button"
+        onClick={onReset}
+        className="font-medium text-slate-700 underline underline-offset-2 transition hover:text-slate-900"
+      >
+        Voltar à ordem padrão
+      </button>
+    </div>
+  )
+}

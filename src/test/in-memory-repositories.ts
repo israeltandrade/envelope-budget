@@ -3,13 +3,19 @@ import type {
   BackupData,
   BackupRepository,
   PlannedItemRepository,
+  PurgeRepository,
+  PurgeTarget,
   TransactionRepository,
 } from '../application/ports'
 import type {
   BalanceSource,
   FinancialTransaction,
 } from '../domain/balance-source'
-import type { PlannedItem } from '../domain/plan'
+import type {
+  ExpenseEnvelope,
+  IncomeCategory,
+  PlannedItem,
+} from '../domain/plan'
 
 export class InMemoryBalanceSourceRepository
   implements BalanceSourceRepository
@@ -33,10 +39,18 @@ export class InMemoryBalanceSourceRepository
     return [...this.items.values()].map((source) => ({ ...source }))
   }
 
+  async remove(id: string): Promise<void> {
+    this.items.delete(id)
+  }
+
   seed(sources: readonly BalanceSource[]): void {
     for (const source of sources) {
       this.items.set(source.id, { ...source })
     }
+  }
+
+  clear(): void {
+    this.items.clear()
   }
 }
 
@@ -62,10 +76,18 @@ export class InMemoryPlannedItemRepository<T extends PlannedItem>
     return [...this.items.values()].map((item) => ({ ...item }))
   }
 
+  async remove(id: string): Promise<void> {
+    this.items.delete(id)
+  }
+
   seed(items: readonly T[]): void {
     for (const item of items) {
       this.items.set(item.id, { ...item })
     }
+  }
+
+  clear(): void {
+    this.items.clear()
   }
 }
 
@@ -105,8 +127,42 @@ export class InMemoryTransactionRepository implements TransactionRepository {
     return this.items.map((transaction) => ({ ...transaction }))
   }
 
+  async removeMany(ids: readonly string[]): Promise<void> {
+    const doomed = new Set(ids)
+    this.items = this.items.filter((transaction) => !doomed.has(transaction.id))
+  }
+
   seed(transactions: readonly FinancialTransaction[]): void {
     this.items = transactions.map((transaction) => ({ ...transaction, isArchived: transaction.isArchived ?? false }))
+  }
+}
+
+/**
+ * In-memory PurgeRepository (ADR-0008). Mirrors the Dexie adapter: remove
+ * the target and every cascaded Movimentação together. The service owns
+ * the cascade calculation; the adapter only executes it.
+ */
+export class InMemoryPurgeRepository implements PurgeRepository {
+  constructor(
+    private readonly sources: InMemoryBalanceSourceRepository,
+    private readonly incomeCategories: InMemoryPlannedItemRepository<IncomeCategory>,
+    private readonly envelopes: InMemoryPlannedItemRepository<ExpenseEnvelope>,
+    private readonly transactions: InMemoryTransactionRepository,
+  ) {}
+
+  async purge(
+    target: PurgeTarget,
+    transactionIds: readonly string[],
+  ): Promise<void> {
+    await this.transactions.removeMany(transactionIds)
+
+    if (target.kind === 'balanceSource') {
+      await this.sources.remove(target.id)
+    } else if (target.kind === 'incomeCategory') {
+      await this.incomeCategories.remove(target.id)
+    } else if (target.kind === 'expenseEnvelope') {
+      await this.envelopes.remove(target.id)
+    }
   }
 }
 

@@ -16,6 +16,10 @@ Single-context: one root `GLOSSARY.md` plus `docs/adr/`. See `docs/agents/domain
 
 `CODING_STANDARDS.md` at the repo root: judgement rules for the Standards axis of `/code-review` (mechanical rules live in checks, not there). Read it during a standards review, or when answering a coding question no check settles.
 
+### Spec
+
+`especificacao-app.md` at the repo root is the product & engineering spec (data model, calculation rules, screen flows) features implement against; `especificacao-planilha.md` is the spreadsheet spec it derives from. Read the section you are implementing before coding, and amend the app spec in the same PR when behavior changes.
+
 ### Process
 
 - **Spec-check before commit**: before finishing a feature, re-read the originating issue's acceptance criteria and run a spec-axis review (`/code-review`) against the fixed point — catches missed requirements that the happy path skips.

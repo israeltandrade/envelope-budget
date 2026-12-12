@@ -96,6 +96,7 @@ export function AmountField({
         }}
         onBlur={(event) => handleBlur(event.target.value)}
         inputMode="decimal"
+        // biome-ignore lint/a11y/noAutofocus: focusing the amount when the inline editor opens is deliberate UX
         autoFocus={autoFocus}
         className={`w-full rounded-lg border px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 ${
           invalid ? 'border-rose-400' : 'border-slate-300'

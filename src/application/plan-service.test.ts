@@ -10,11 +10,7 @@ import {
   InMemoryPlannedItemRepository,
   InMemoryTransactionRepository,
 } from '../test/in-memory-repositories'
-import {
-  DuplicateNameError,
-  NotFoundError,
-  ValidationError,
-} from './errors'
+import { DuplicateNameError, NotFoundError, ValidationError } from './errors'
 import { PlanService } from './plan-service'
 
 describe('PlanService (Seam A)', () => {
@@ -50,7 +46,9 @@ describe('PlanService (Seam A)', () => {
       plannedAmount: 500_000,
       isArchived: false,
     })
-    await expect(incomeCategories.findById(created.id)).resolves.toEqual(created)
+    await expect(incomeCategories.findById(created.id)).resolves.toEqual(
+      created,
+    )
   })
 
   it('creates an Expense Envelope with normalized name and planned amount', async () => {
@@ -192,9 +190,9 @@ describe('PlanService (Seam A)', () => {
     await expect(service.archiveEnvelope('missing')).rejects.toBeInstanceOf(
       NotFoundError,
     )
-    await expect(service.unarchiveIncomeCategory('missing')).rejects.toBeInstanceOf(
-      NotFoundError,
-    )
+    await expect(
+      service.unarchiveIncomeCategory('missing'),
+    ).rejects.toBeInstanceOf(NotFoundError)
   })
 
   it('builds the current-period plan with totals, shares and archived items', async () => {

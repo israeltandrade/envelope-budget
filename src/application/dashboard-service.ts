@@ -1,7 +1,4 @@
-import {
-  summarizeDashboard,
-  type DashboardSummary,
-} from '../core/dashboard'
+import { summarizeDashboard, type DashboardSummary } from '../core/dashboard'
 import type { BalanceSourcesService } from './balance-sources-service'
 import type { PlanService } from './plan-service'
 

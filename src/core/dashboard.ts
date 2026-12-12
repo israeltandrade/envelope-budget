@@ -119,7 +119,8 @@ export function summarizeDashboard(
     totalFolga: totalCurrentBalance - totalMinimumBalance,
     totalRealizedIncome: plan.totalRealizedIncome,
     totalPlannedIncome: plan.totalPlannedIncome,
-    totalAvailableEnvelopes: plan.totalPlannedEnvelopes - plan.totalSpentEnvelopes,
+    totalAvailableEnvelopes:
+      plan.totalPlannedEnvelopes - plan.totalSpentEnvelopes,
     totalPlannedEnvelopes: plan.totalPlannedEnvelopes,
     plannedBalance: plan.plannedBalance,
     envelopes: plan.envelopes

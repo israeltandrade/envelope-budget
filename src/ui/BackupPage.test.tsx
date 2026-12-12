@@ -21,10 +21,20 @@ function sampleData(): BackupData {
       },
     ],
     incomeCategories: [
-      { id: 'cat-1', name: 'Salário', plannedAmount: 300_000, isArchived: false },
+      {
+        id: 'cat-1',
+        name: 'Salário',
+        plannedAmount: 300_000,
+        isArchived: false,
+      },
     ],
     expenseEnvelopes: [
-      { id: 'env-1', name: 'Mercado', plannedAmount: 150_000, isArchived: false },
+      {
+        id: 'env-1',
+        name: 'Mercado',
+        plannedAmount: 150_000,
+        isArchived: false,
+      },
     ],
     transactions: [
       {
@@ -85,7 +95,9 @@ describe('BackupPage (UI smoke)', () => {
     expect(file.schemaVersion).toBe(BACKUP_SCHEMA_VERSION)
     expect(file.balanceSources).toHaveLength(1)
     expect(file.transactions).toHaveLength(1)
-    expect(await screen.findByText('Backup JSON exportado.')).toBeInTheDocument()
+    expect(
+      await screen.findByText('Backup JSON exportado.'),
+    ).toBeInTheDocument()
   })
 
   it('imports a valid backup after confirmation and replaces all data', async () => {
@@ -136,9 +148,9 @@ describe('BackupPage (UI smoke)', () => {
     })
     await user.upload(fileInput(view.container), bad)
 
-    expect(
-      await screen.findByRole('alert'),
-    ).toHaveTextContent(/Backup inválido/)
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /Backup inválido/,
+    )
     expect(confirmSpy).not.toHaveBeenCalled()
     expect(await repository.exportAll()).toEqual(sampleData())
   })
@@ -159,6 +171,8 @@ describe('BackupPage (UI smoke)', () => {
     expect(download!.content).toContain(
       '\uFEFFid,name,initialBalance,minimumBalance,isArchived',
     )
-    expect(await screen.findByText(/CSV de Fontes de Saldo exportado/)).toBeInTheDocument()
+    expect(
+      await screen.findByText(/CSV de Fontes de Saldo exportado/),
+    ).toBeInTheDocument()
   })
 })

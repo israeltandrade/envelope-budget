@@ -8,11 +8,7 @@ import type {
   PlanService,
   PlannedAmountInput,
 } from '../application/plan-service'
-import type {
-  BudgetPlanSummary,
-  EnvelopeLine,
-  IncomeLine,
-} from '../core/plan'
+import type { BudgetPlanSummary, EnvelopeLine, IncomeLine } from '../core/plan'
 import { formatBRL } from '../domain/money'
 import { formatPeriodLabel } from '../domain/period'
 import type { PlannedItem } from '../domain/plan'
@@ -87,6 +83,7 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
   const [isDeleting, setIsDeleting] = useState(false)
   const [refreshToken, setRefreshToken] = useState(0)
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: refreshToken is a manual refetch trigger, not read by the effect
   useEffect(() => {
     let cancelled = false
     setIsLoading(true)
@@ -135,10 +132,11 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
     envelope: (id, input) => service.updateEnvelope(id, input),
   }
 
-  const archiveByKind: Record<ItemKind, (id: string) => Promise<PlannedItem>> = {
-    income: (id) => service.archiveIncomeCategory(id),
-    envelope: (id) => service.archiveEnvelope(id),
-  }
+  const archiveByKind: Record<ItemKind, (id: string) => Promise<PlannedItem>> =
+    {
+      income: (id) => service.archiveIncomeCategory(id),
+      envelope: (id) => service.archiveEnvelope(id),
+    }
 
   const unarchiveByKind: Record<
     ItemKind,
@@ -262,9 +260,7 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
             <p>
               O Valor Previsto é um teto planejado, não dinheiro custodiado.
             </p>
-            <p>
-              O realizado aparece conforme as Movimentações do período.
-            </p>
+            <p>O realizado aparece conforme as Movimentações do período.</p>
           </InfoHint>
         </div>
       </div>
@@ -488,7 +484,9 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
                     emptyMessage=""
                     archivedLabel="Arquivada"
                     onUnarchive={(item) => void handleUnarchive('income', item)}
-                    onDelete={(item) => void handleRequestDelete('income', item)}
+                    onDelete={(item) =>
+                      void handleRequestDelete('income', item)
+                    }
                   />
                 </div>
               )}

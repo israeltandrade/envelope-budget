@@ -16,6 +16,14 @@ import {
   InMemoryTransactionRepository,
 } from '../test/in-memory-repositories'
 import { PlanPage } from './PlanPage'
+import { formatBRL } from '../domain/money'
+
+/**
+ * formatBRL uses a non-breaking space after "R$"; getByText compares
+ * against the whitespace-normalized DOM text, so derive the matcher in
+ * the normalized form. Keeps the cents value as the single source.
+ */
+const brl = (cents: number) => formatBRL(cents).replace(/\u00a0/g, ' ')
 
 describe('PlanPage (UI smoke)', () => {
   let service: PlanService
@@ -59,9 +67,9 @@ describe('PlanPage (UI smoke)', () => {
   }
 
   function formFor(heading: string): HTMLElement {
-    return screen.getByRole('heading', { name: heading }).closest(
-      'section',
-    ) as HTMLElement
+    return screen
+      .getByRole('heading', { name: heading })
+      .closest('section') as HTMLElement
   }
 
   async function addItem(
@@ -97,17 +105,21 @@ describe('PlanPage (UI smoke)', () => {
     await addItem('Nova Receita', 'Adicionar Receita', 'Vendas', '1.000,00')
     await addItem('Novo Envelope', 'Adicionar Envelope', 'Mercado', '1.500,00')
 
-    await screen.findByText('R$ 3.500,00')
+    await screen.findByText(brl(400_000 + 100_000 - 150_000))
 
     const summary = summaryRegion()
-    expect(within(summary).getByText('R$ 5.000,00')).toBeInTheDocument()
-    expect(within(summary).getByText('R$ 1.500,00')).toBeInTheDocument()
-    expect(within(summary).getByText('R$ 3.500,00')).toBeInTheDocument()
+    expect(
+      within(summary).getByText(brl(400_000 + 100_000)),
+    ).toBeInTheDocument()
+    expect(within(summary).getByText(brl(150_000))).toBeInTheDocument()
+    expect(
+      within(summary).getByText(brl(400_000 + 100_000 - 150_000)),
+    ).toBeInTheDocument()
 
     const salaryRow = within(rowFor('Salário'))
-    expect(salaryRow.getByText('R$ 4.000,00')).toBeInTheDocument()
+    expect(salaryRow.getByText(brl(400_000))).toBeInTheDocument()
     expect(salaryRow.getByText('80%')).toBeInTheDocument()
-    expect(salaryRow.getByText('R$ 0,00')).toBeInTheDocument()
+    expect(salaryRow.getByText(brl(0))).toBeInTheDocument()
 
     const salesRow = within(rowFor('Vendas'))
     expect(salesRow.getByText('20%')).toBeInTheDocument()
@@ -115,15 +127,20 @@ describe('PlanPage (UI smoke)', () => {
     const marketRow = within(rowFor('Mercado'))
     expect(marketRow.getByText('100%')).toBeInTheDocument()
 
-    await user.click(within(rowFor('Salário')).getByRole('button', { name: 'Editar' }))
+    await user.click(
+      within(rowFor('Salário')).getByRole('button', { name: 'Editar' }),
+    )
     const editRow = screen
       .getByRole('button', { name: 'Salvar' })
       .closest('tr') as HTMLTableRowElement
     await user.clear(within(editRow).getByLabelText('Valor Previsto'))
-    await user.type(within(editRow).getByLabelText('Valor Previsto'), '3.000,00')
+    await user.type(
+      within(editRow).getByLabelText('Valor Previsto'),
+      '3.000,00',
+    )
     await user.click(within(editRow).getByRole('button', { name: 'Salvar' }))
 
-    await screen.findByText('R$ 2.500,00')
+    await screen.findByText(brl(300_000 + 100_000 - 150_000))
     expect(within(rowFor('Salário')).getByText('75%')).toBeInTheDocument()
     expect(within(rowFor('Vendas')).getByText('25%')).toBeInTheDocument()
 
@@ -163,9 +180,7 @@ describe('PlanPage (UI smoke)', () => {
       .getByText('Balanço Planejado')
       .closest('div') as HTMLElement
 
-    expect(within(balanceCard).getByText('R$ 0,00')).toHaveClass(
-      'text-slate-600',
-    )
+    expect(within(balanceCard).getByText(brl(0))).toHaveClass('text-slate-600')
   })
 
   it('shows a positive realized balance in green', async () => {
@@ -230,7 +245,7 @@ describe('PlanPage (UI smoke)', () => {
       .getByText('Balanço Realizado')
       .closest('div') as HTMLElement
 
-    expect(within(balanceCard).getByText('R$ 30,00')).toHaveClass(
+    expect(within(balanceCard).getByText(brl(10_000 - 7_000))).toHaveClass(
       'text-emerald-600',
     )
   })
@@ -252,15 +267,10 @@ describe('PlanPage (UI smoke)', () => {
       }),
     ])
 
-    const spendingService = new PlanService(
-      income,
-      envelopes,
-      transactions,
-      {
-        generateId: () => 'unused',
-        now: () => new Date(2026, 11, 9),
-      },
-    )
+    const spendingService = new PlanService(income, envelopes, transactions, {
+      generateId: () => 'unused',
+      now: () => new Date(2026, 11, 9),
+    })
 
     const sourceRepository = new InMemoryBalanceSourceRepository()
     const spendingDeletionService = new DeletionService(
@@ -286,8 +296,8 @@ describe('PlanPage (UI smoke)', () => {
     const row = await screen.findByText('Mercado')
     const rowScope = within(row.closest('tr') as HTMLTableRowElement)
 
-    expect(rowScope.getByText('R$ 70,00')).toBeInTheDocument()
-    expect(rowScope.getByText('-R$ 20,00')).toBeInTheDocument()
+    expect(rowScope.getByText(brl(7_000))).toBeInTheDocument()
+    expect(rowScope.getByText(brl(5_000 - 7_000))).toBeInTheDocument()
     expect(rowScope.getByText(/Estouro de R\$/)).toHaveClass('text-rose-600')
   })
 

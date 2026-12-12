@@ -153,7 +153,9 @@ function activeRealized(
 ): Cents {
   return items.reduce(
     (total, item) =>
-      item.isArchived ? total : total + (realized.get(item.id) ?? NO_REALIZED).total,
+      item.isArchived
+        ? total
+        : total + (realized.get(item.id) ?? NO_REALIZED).total,
     0,
   )
 }
@@ -176,10 +178,18 @@ export function summarizeBudgetPlan(
   return {
     period: plan.period,
     incomeCategories: plan.incomeCategories.map((item) =>
-      incomeLine(item, totalPlannedIncome, incomeRealized.get(item.id) ?? NO_REALIZED),
+      incomeLine(
+        item,
+        totalPlannedIncome,
+        incomeRealized.get(item.id) ?? NO_REALIZED,
+      ),
     ),
     envelopes: plan.envelopes.map((item) =>
-      envelopeLine(item, totalPlannedEnvelopes, envelopeSpent.get(item.id) ?? NO_REALIZED),
+      envelopeLine(
+        item,
+        totalPlannedEnvelopes,
+        envelopeSpent.get(item.id) ?? NO_REALIZED,
+      ),
     ),
     totalPlannedIncome,
     totalPlannedEnvelopes,

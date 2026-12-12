@@ -7,10 +7,7 @@ export interface SortState<K extends string> {
   direction: SortDirection
 }
 
-export type Comparators<T, K extends string> = Record<
-  K,
-  (a: T, b: T) => number
->
+export type Comparators<T, K extends string> = Record<K, (a: T, b: T) => number>
 
 /**
  * Toggle between asc and desc for the active column. Switching columns starts
@@ -142,11 +139,7 @@ interface SortResetBarProps {
 }
 
 /** Appears only while a custom sort is active, offering the default order. */
-export function SortResetBar({
-  label,
-  direction,
-  onReset,
-}: SortResetBarProps) {
+export function SortResetBar({ label, direction, onReset }: SortResetBarProps) {
   if (label === null) {
     return null
   }

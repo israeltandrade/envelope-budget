@@ -22,8 +22,8 @@ interface AllocationChartProps {
   plural: string
   /** e.g. "gasta" or "realizada", used in the donut label when realized. */
   realizedAriaNoun: string
-  /** IDs of items where realized exceeds planned. */overItems: Set<string>
-  /** Label shown for items that exceed planned, e.g. "Estourou". */overLabel: string
+  /** IDs of items where realized exceeds planned. */ overItems: Set<string>
+  /** Label shown for items that exceed planned, e.g. "Estourou". */ overLabel: string
 }
 
 const ALLOCATION_COLORS = [
@@ -107,6 +107,7 @@ export function AllocationChart({
           <p className="mt-1.5 text-sm text-slate-500">{description}</p>
         </div>
 
+        {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would alter the segmented-control styling; role="group" already conveys the grouping */}
         <div
           role="group"
           aria-label={`Base da alocação ${plural}`}
@@ -170,10 +171,7 @@ export function AllocationChart({
               const displayValue =
                 mode === 'planned' ? item.planned : item.realized
               return (
-                <li
-                  key={slice.id}
-                  className="flex items-center gap-2 text-sm"
-                >
+                <li key={slice.id} className="flex items-center gap-2 text-sm">
                   <span
                     aria-hidden="true"
                     className="h-2.5 w-2.5 shrink-0 rounded-full"
@@ -182,7 +180,9 @@ export function AllocationChart({
                   <span className="min-w-0 flex-1 truncate text-slate-700">
                     {slice.name}
                   </span>
-                  <span className={`tabular-nums ${isOver ? 'text-rose-600 font-bold' : 'text-slate-600'}`}>
+                  <span
+                    className={`tabular-nums ${isOver ? 'text-rose-600 font-bold' : 'text-slate-600'}`}
+                  >
                     {formatBRL(displayValue)}
                   </span>
                   <span className="w-10 text-right tabular-nums text-slate-500">

@@ -174,9 +174,7 @@ export class DexieBackupRepository implements BackupRepository {
         this.db.transactions,
       ],
       async () => {
-        await Promise.all(
-          TABLES.map((table) => this.db.table(table).clear()),
-        )
+        await Promise.all(TABLES.map((table) => this.db.table(table).clear()))
         await Promise.all([
           this.db.balanceSources.bulkPut(data.balanceSources),
           this.db.incomeCategories.bulkPut(data.incomeCategories),

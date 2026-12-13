@@ -1,11 +1,17 @@
 import { useState } from 'react'
 
+import {
+  draftAmountCents,
+  transactionTypeToKind,
+  validateMovementDraft,
+  type MovementDraft,
+} from '../application/movement-draft'
 import type { MovementInput } from '../application/movements-service'
 import type {
   BalanceSource,
   FinancialTransaction,
 } from '../domain/balance-source'
-import { formatBRL, parseAmountToCents } from '../domain/money'
+import { formatBRL } from '../domain/money'
 import type { ExpenseEnvelope, IncomeCategory } from '../domain/plan'
 import { AmountField, type AmountFeedback } from './AmountField'
 import { errorMessage } from './errors'
@@ -17,7 +23,7 @@ interface MovementEditRowProps {
   envelopes: readonly ExpenseEnvelope[]
   categories: readonly IncomeCategory[]
   /** Number of table columns, so the editor spans the whole row. */
-  columnCount?: number
+  columnCount: number
   onSave: (input: MovementInput) => Promise<void>
   onCancel: () => void
 }
@@ -62,7 +68,7 @@ export function MovementEditRow({
   sources,
   envelopes,
   categories,
-  columnCount = 7,
+  columnCount,
   onSave,
   onCancel,
 }: MovementEditRowProps) {
@@ -103,13 +109,27 @@ export function MovementEditRow({
   async function handleSubmit(event: { preventDefault: () => void }) {
     event.preventDefault()
 
-    const cents = parseAmountToCents(amount)
-    if (cents === null || cents <= 0) {
-      setError('Informe um valor maior que zero.')
+    // The inline editor edits a Rascunho de Movimentação like the intake
+    // form: same invariants, same messages, one interface. The source is
+    // fixed to the recorded movement; the reference rides the right slot.
+    const draft: MovementDraft = {
+      kind: transactionTypeToKind(type),
+      amount,
+      date,
+      description,
+      sourceId: movement.sourceId,
+      envelopeId: type === 'EXPENSE' ? referenceId : '',
+      incomeCategoryId: type === 'INCOME' ? referenceId : '',
+      destinationSourceId: type === 'TRANSFER' ? referenceId : '',
+    }
+    const [firstFailure] = validateMovementDraft(draft)
+    if (firstFailure !== undefined) {
+      setError(firstFailure.message)
       return
     }
-    if (referenceId === '') {
-      setError(`${REFERENCE_PLACEHOLDERS[type]}.`)
+
+    const cents = draftAmountCents(draft)
+    if (cents === null || cents <= 0) {
       return
     }
     setIsSubmitting(true)

@@ -517,6 +517,7 @@ export function ExtratoPage({
                         sources={sources}
                         envelopes={envelopes}
                         categories={categories}
+                        columnCount={8}
                         onSave={(input) => handleSaveEdit(movement.id, input)}
                         onCancel={() => setEditingId(null)}
                       />

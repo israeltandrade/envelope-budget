@@ -1,6 +1,13 @@
 import { type FormEvent, useEffect, useState } from 'react'
 
 import type { BalanceSourcesService } from '../application/balance-sources-service'
+import {
+  draftAmountCents,
+  validateMovementDraft,
+  type MovementDraft,
+  type MovementDraftField,
+  type MovementKindSelection,
+} from '../application/movement-draft'
 import type {
   MovementInput,
   MovementsService,
@@ -28,20 +35,6 @@ import {
 } from './tableSort'
 
 const EMPTY_AMOUNT = '0,00'
-
-type MovementKind = 'expense' | 'income' | 'transfer'
-
-/** Empty is the deliberate "nothing selected yet" state for the Tipo field. */
-type KindSelection = MovementKind | ''
-
-type FieldKey =
-  | 'kind'
-  | 'amount'
-  | 'date'
-  | 'source'
-  | 'envelope'
-  | 'category'
-  | 'destination'
 
 /** Which missing reference the in-context creation dialog is filling. */
 type QuickCreateTarget = 'source' | 'destination' | 'envelope' | 'income'
@@ -104,7 +97,7 @@ export function MovementsPage({
   planService,
   onOpenExtrato,
 }: MovementsPageProps) {
-  const [kind, setKind] = useState<KindSelection>('')
+  const [kind, setKind] = useState<MovementKindSelection>('')
   const [amount, setAmount] = useState(EMPTY_AMOUNT)
   const [date, setDate] = useState(isoDate())
   const [description, setDescription] = useState('')
@@ -123,7 +116,7 @@ export function MovementsPage({
   const [success, setSuccess] = useState<string | null>(null)
   const [warning, setWarning] = useTransientWarning()
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [invalidFields, setInvalidFields] = useState<FieldKey[]>([])
+  const [invalidFields, setInvalidFields] = useState<MovementDraftField[]>([])
   const [editingId, setEditingId] = useState<string | null>(null)
   const [rowError, setRowError] = useState<string | null>(null)
   const [refreshToken, setRefreshToken] = useState(0)
@@ -209,17 +202,17 @@ export function MovementsPage({
     }
   }
 
-  function isInvalid(field: FieldKey): boolean {
+  function isInvalid(field: MovementDraftField): boolean {
     return invalidFields.includes(field)
   }
 
-  function clearInvalid(...fields: FieldKey[]) {
+  function clearInvalid(...fields: MovementDraftField[]) {
     setInvalidFields((current) =>
       current.filter((field) => !fields.includes(field)),
     )
   }
 
-  function handleKindChange(next: KindSelection) {
+  function handleKindChange(next: MovementKindSelection) {
     setKind(next)
     // The reference fields belong to one kind; switching clears them so a
     // stale Envelope or Receita never rides along into another Tipo.
@@ -255,52 +248,17 @@ export function MovementsPage({
     setWarning(null)
     setSuccess(null)
 
-    const cents = parseAmountToCents(amount)
-    const failures: Array<{ field: FieldKey; message: string }> = []
-
-    if (kind === '') {
-      failures.push({
-        field: 'kind',
-        message: 'Selecione o tipo: Entrada, Saída ou Transferência.',
-      })
+    const draft: MovementDraft = {
+      kind,
+      amount,
+      date,
+      description,
+      sourceId,
+      envelopeId,
+      incomeCategoryId,
+      destinationSourceId,
     }
-    if (cents === null || cents <= 0) {
-      failures.push({
-        field: 'amount',
-        message: 'Informe um valor maior que zero (ex.: 1.234,56).',
-      })
-    }
-    if (date === '') {
-      failures.push({ field: 'date', message: 'Informe a data.' })
-    }
-    if (sourceId === '') {
-      failures.push({
-        field: 'source',
-        message: 'Selecione uma Fonte de Saldo.',
-      })
-    }
-    if (kind === 'expense' && envelopeId === '') {
-      failures.push({ field: 'envelope', message: 'Selecione um Envelope.' })
-    }
-    if (kind === 'income' && incomeCategoryId === '') {
-      failures.push({ field: 'category', message: 'Selecione uma Receita.' })
-    }
-    if (kind === 'transfer' && destinationSourceId === '') {
-      failures.push({
-        field: 'destination',
-        message: 'Selecione uma Fonte de destino.',
-      })
-    }
-    if (
-      kind === 'transfer' &&
-      sourceId !== '' &&
-      sourceId === destinationSourceId
-    ) {
-      failures.push({
-        field: 'destination',
-        message: 'A origem e o destino devem ser Fontes diferentes.',
-      })
-    }
+    const failures = validateMovementDraft(draft)
 
     setInvalidFields(failures.map((failure) => failure.field))
 
@@ -308,7 +266,8 @@ export function MovementsPage({
       setErrors(failures.map((failure) => failure.message))
       return
     }
-    // The failures above already guarantee a positive, parsed amount.
+    // The draft check above already guarantees a positive, parsed amount.
+    const cents = draftAmountCents(draft)
     if (cents === null || cents <= 0) {
       return
     }
@@ -541,7 +500,7 @@ export function MovementsPage({
                 aria-invalid={isInvalid('kind') || undefined}
                 aria-required="true"
                 onChange={(event) =>
-                  handleKindChange(event.target.value as KindSelection)
+                  handleKindChange(event.target.value as MovementKindSelection)
                 }
                 className={selectClass({
                   isPlaceholder: kind === '',

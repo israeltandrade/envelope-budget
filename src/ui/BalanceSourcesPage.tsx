@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import type {
   BalanceSourceInput,
@@ -8,13 +8,13 @@ import type {
   DeletionImpact,
   DeletionService,
 } from '../application/deletion-service'
-import type { BalanceSourceSummary } from '../core/balance'
 import type { BalanceSource } from '../domain/balance-source'
 import { BalanceSourceForm } from './BalanceSourceForm'
 import { BalanceSourcesTable } from './BalanceSourcesTable'
 import { ConfirmDeleteDialog } from './ConfirmDeleteDialog'
 import { errorMessage } from './errors'
 import { InfoHint } from './InfoHint'
+import { useEntityList } from './useEntityList'
 
 interface BalanceSourcesPageProps {
   service: BalanceSourcesService
@@ -25,62 +25,32 @@ export function BalanceSourcesPage({
   service,
   deletionService,
 }: BalanceSourcesPageProps) {
-  const [summaries, setSummaries] = useState<BalanceSourceSummary[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [loadError, setLoadError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [deleteImpact, setDeleteImpact] = useState<DeletionImpact | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
-  const [refreshToken, setRefreshToken] = useState(0)
 
-  useEffect(() => {
-    let cancelled = false
-    setIsLoading(true)
-
-    service
-      .list({ includeArchived: true })
-      .then((rows) => {
-        if (!cancelled) {
-          setSummaries(rows)
-          setLoadError(null)
-        }
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) {
-          setLoadError(errorMessage(error))
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setIsLoading(false)
-        }
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [service, refreshToken])
+  const { data, isLoading, loadError, refetch } = useEntityList(
+    () => service.list({ includeArchived: true }),
+    [service],
+  )
+  const summaries = data ?? []
 
   const activeSources = summaries.filter(({ source }) => !source.isArchived)
   const archivedSources = summaries.filter(({ source }) => source.isArchived)
 
-  function refresh() {
-    setRefreshToken((token) => token + 1)
-  }
-
   async function handleCreate(input: BalanceSourceInput) {
     await service.create(input)
     setActionError(null)
-    refresh()
+    refetch()
   }
 
   async function handleSave(sourceId: string, input: BalanceSourceInput) {
     await service.update(sourceId, input)
     setEditingId(null)
     setActionError(null)
-    refresh()
+    refetch()
   }
 
   async function handleArchive(source: BalanceSource) {
@@ -97,7 +67,7 @@ export function BalanceSourcesPage({
       if (editingId === source.id) {
         setEditingId(null)
       }
-      refresh()
+      refetch()
     } catch (error) {
       setActionError(errorMessage(error))
     }
@@ -107,7 +77,7 @@ export function BalanceSourcesPage({
     try {
       await service.unarchive(source.id)
       setActionError(null)
-      refresh()
+      refetch()
     } catch (error) {
       setActionError(errorMessage(error))
     }
@@ -137,7 +107,7 @@ export function BalanceSourcesPage({
     try {
       await deletionService.purge(deleteImpact.target)
       setDeleteImpact(null)
-      refresh()
+      refetch()
     } catch (error) {
       setDeleteError(errorMessage(error))
     } finally {

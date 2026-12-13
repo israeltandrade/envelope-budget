@@ -17,6 +17,7 @@ import type { ExpenseEnvelope, IncomeCategory } from '../domain/plan'
 import { AmountField, type AmountFeedback } from './AmountField'
 import { errorMessage } from './errors'
 import { QuickCreateDialog, type QuickCreatePayload } from './QuickCreateDialog'
+import { useEntityList } from './useEntityList'
 import { useTransientWarning } from './useTransientWarning'
 
 const EMPTY_AMOUNT = '0,00'
@@ -79,78 +80,66 @@ export function MovementIntake({
   const [activeSources, setActiveSources] = useState<BalanceSource[]>([])
   const [activeEnvelopes, setActiveEnvelopes] = useState<ExpenseEnvelope[]>([])
   const [activeCategories, setActiveCategories] = useState<IncomeCategory[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [loadError, setLoadError] = useState<string | null>(null)
   const [errors, setErrors] = useState<string[]>([])
   const [success, setSuccess] = useState<string | null>(null)
   const [warning, setWarning] = useTransientWarning()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [invalidFields, setInvalidFields] = useState<MovementDraftField[]>([])
-  const [refreshToken, setRefreshToken] = useState(0)
   const [quickCreate, setQuickCreate] = useState<QuickCreateTarget | null>(null)
 
+  const { data, isLoading, loadError, refetch } = useEntityList(
+    async () => {
+      const [sourceSummaries, plan] = await Promise.all([
+        sourcesService.list({ includeArchived: true }),
+        planService.getPlan(),
+      ])
+      return {
+        activeSources: sourceSummaries
+          .map((summary) => summary.source)
+          .filter((source) => !source.isArchived),
+        activeEnvelopes: plan.envelopes
+          .map((line) => line.item)
+          .filter((item) => !item.isArchived),
+        activeCategories: plan.incomeCategories
+          .map((line) => line.item)
+          .filter((item) => !item.isArchived),
+      }
+    },
+    [sourcesService, planService],
+  )
+
   useEffect(() => {
-    let cancelled = false
-    setIsLoading(true)
-
-    Promise.all([
-      sourcesService.list({ includeArchived: true }),
-      planService.getPlan(),
-    ])
-      .then(([sourceSummaries, plan]) => {
-        if (cancelled) {
-          return
-        }
-
-        const allSources = sourceSummaries.map((summary) => summary.source)
-        const allEnvelopes = plan.envelopes.map((line) => line.item)
-        const allCategories = plan.incomeCategories.map((line) => line.item)
-
-        const nextActiveSources = allSources.filter((source) => !source.isArchived)
-        const nextActiveEnvelopes = allEnvelopes.filter((item) => !item.isArchived)
-        const nextActiveCategories = allCategories.filter(
-          (item) => !item.isArchived,
-        )
-
-        setActiveSources(nextActiveSources)
-        setActiveEnvelopes(nextActiveEnvelopes)
-        setActiveCategories(nextActiveCategories)
-        // Nothing is auto-selected. Keep a choice only while it is still a
-        // valid active option; anything archived or deleted becomes empty and
-        // the placeholder returns.
-        setSourceId((previous) =>
-          nextActiveSources.some((source) => source.id === previous) ? previous : '',
-        )
-        setDestinationSourceId((previous) =>
-          nextActiveSources.some((source) => source.id === previous) ? previous : '',
-        )
-        setEnvelopeId((previous) =>
-          nextActiveEnvelopes.some((envelope) => envelope.id === previous)
-            ? previous
-            : '',
-        )
-        setIncomeCategoryId((previous) =>
-          nextActiveCategories.some((category) => category.id === previous)
-            ? previous
-            : '',
-        )
-        setLoadError(null)
-      })
-      .catch((loadFailure: unknown) => {
-        if (!cancelled) {
-          setLoadError(errorMessage(loadFailure))
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setIsLoading(false)
-        }
-      })
-
-    return () => {
-      cancelled = true
+    if (data === null) {
+      return
     }
-  }, [sourcesService, planService, refreshToken])
+
+    setActiveSources(data.activeSources)
+    setActiveEnvelopes(data.activeEnvelopes)
+    setActiveCategories(data.activeCategories)
+    // Nothing is auto-selected. Keep a choice only while it is still a
+    // valid active option; anything archived or deleted becomes empty and
+    // the placeholder returns.
+    setSourceId((previous) =>
+      data.activeSources.some((source) => source.id === previous)
+        ? previous
+        : '',
+    )
+    setDestinationSourceId((previous) =>
+      data.activeSources.some((source) => source.id === previous)
+        ? previous
+        : '',
+    )
+    setEnvelopeId((previous) =>
+      data.activeEnvelopes.some((envelope) => envelope.id === previous)
+        ? previous
+        : '',
+    )
+    setIncomeCategoryId((previous) =>
+      data.activeCategories.some((category) => category.id === previous)
+        ? previous
+        : '',
+    )
+  }, [data])
 
   function handleAmountFeedback(feedback: AmountFeedback | null) {
     if (feedback?.kind === 'warning') {
@@ -316,7 +305,7 @@ export function MovementIntake({
     setErrors([])
     // Reload the active options so the new item shows up in its select,
     // and let the page refresh whatever its tables need.
-    setRefreshToken((token) => token + 1)
+    refetch()
     onCreated()
   }
 

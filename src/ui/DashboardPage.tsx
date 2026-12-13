@@ -1,12 +1,9 @@
-import { useEffect, useState } from 'react'
-
 import type { DashboardService } from '../application/dashboard-service'
-import type { DashboardSummary } from '../core/dashboard'
 import { formatBRL, type Cents } from '../domain/money'
 import { formatPeriodLabel } from '../domain/period'
 import { AllocationChart } from './AllocationChart'
-import { errorMessage } from './errors'
 import { InfoHint } from './InfoHint'
+import { useEntityList } from './useEntityList'
 
 interface DashboardPageProps {
   service: DashboardService
@@ -71,36 +68,10 @@ function realizedClass(realized: Cents, planned: Cents): string {
 
 
 export function DashboardPage({ service }: DashboardPageProps) {
-  const [summary, setSummary] = useState<DashboardSummary | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
-  const [loadError, setLoadError] = useState<string | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-
-    service
-      .getDashboard()
-      .then((dashboard) => {
-        if (!cancelled) {
-          setSummary(dashboard)
-          setLoadError(null)
-        }
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) {
-          setLoadError(errorMessage(error))
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setIsLoading(false)
-        }
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [service])
+  const { data: summary, isLoading, loadError } = useEntityList(
+    () => service.getDashboard(),
+    [service],
+  )
 
   if (isLoading && summary === null) {
     return (

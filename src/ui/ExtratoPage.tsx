@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useState } from 'react'
 
 import type { BalanceSourcesService } from '../application/balance-sources-service'
 import type {
@@ -10,13 +10,9 @@ import type {
   MovementsService,
 } from '../application/movements-service'
 import type { PlanService } from '../application/plan-service'
-import type {
-  BalanceSource,
-  FinancialTransaction,
-} from '../domain/balance-source'
+import type { FinancialTransaction } from '../domain/balance-source'
 import { formatBRL } from '../domain/money'
 import { formatDateLabel } from '../domain/period'
-import type { ExpenseEnvelope, IncomeCategory } from '../domain/plan'
 import { ConfirmDeleteDialog } from './ConfirmDeleteDialog'
 import { errorMessage } from './errors'
 import { InfoHint } from './InfoHint'
@@ -32,6 +28,7 @@ import {
   referenceResolver,
 } from './movementLabel'
 import { SortableHeader, SortResetBar, useTableSort, type Comparators } from './tableSort'
+import { useEntityList } from './useEntityList'
 
 type Filter = 'all' | string
 
@@ -79,12 +76,6 @@ export function ExtratoPage({
   planService,
   deletionService,
 }: ExtratoPageProps) {
-  const [movements, setMovements] = useState<FinancialTransaction[]>([])
-  const [sources, setSources] = useState<BalanceSource[]>([])
-  const [balances, setBalances] = useState<Record<string, number>>({})
-  const [envelopes, setEnvelopes] = useState<ExpenseEnvelope[]>([])
-  const [categories, setCategories] = useState<IncomeCategory[]>([])
-
   const [typeFilter, setTypeFilter] = useState<Filter>('all')
   const [sourceFilter, setSourceFilter] = useState<Filter>('all')
   const [categoryFilter, setCategoryFilter] = useState<Filter>('all')
@@ -96,46 +87,36 @@ export function ExtratoPage({
   const [deleteImpact, setDeleteImpact] = useState<DeletionImpact | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
-  const [refreshToken, setRefreshToken] = useState(0)
 
-  useEffect(() => {
-    let cancelled = false
-    Promise.all([
-      // The archived ones are no longer toggled into the active table: they
-      // live in their own section below, mirroring Fontes and Envelopes.
-      service.list({ includeArchived: true }),
-      sourcesService.list({ includeArchived: true }),
-      planService.getPlan(),
-    ])
-      .then(([rows, sourceSummaries, plan]) => {
-        if (cancelled) {
-          return
-        }
-        setMovements(rows)
-        setSources(sourceSummaries.map((summary) => summary.source))
-        setBalances(
-          Object.fromEntries(
-            sourceSummaries.map((summary) => [
-              summary.source.id,
-              summary.currentBalance,
-            ]),
-          ),
-        )
-        setEnvelopes(plan.envelopes.map((line) => line.item))
-        setCategories(plan.incomeCategories.map((line) => line.item))
-      })
-      .catch(() => {
-        /* load errors are surfaced as an empty extrato */
-      })
+  const { data, loadError, refetch } = useEntityList(
+    async () => {
+      const [rows, sourceSummaries, plan] = await Promise.all([
+        // The archived ones are no longer toggled into the active table: they
+        // live in their own section below, mirroring Fontes and Envelopes.
+        service.list({ includeArchived: true }),
+        sourcesService.list({ includeArchived: true }),
+        planService.getPlan(),
+      ])
+      return {
+        movements: rows,
+        sources: sourceSummaries.map((summary) => summary.source),
+        balances: Object.fromEntries(
+          sourceSummaries.map((summary) => [
+            summary.source.id,
+            summary.currentBalance,
+          ]),
+        ),
+        envelopes: plan.envelopes.map((line) => line.item),
+        categories: plan.incomeCategories.map((line) => line.item),
+      }
+    },
+    [service, sourcesService, planService],
+  )
+  const { movements = [], sources = [], balances = {}, envelopes = [], categories = [] } =
+    data ?? {}
 
-    return () => {
-      cancelled = true
-    }
-  }, [service, sourcesService, planService, refreshToken])
-
-  const sourceName = useMemo(
-    () => Object.fromEntries(sources.map((source) => [source.id, source.name])),
-    [sources],
+  const sourceName = Object.fromEntries(
+    sources.map((source) => [source.id, source.name]),
   )
 
   function matchesFilters(movement: FinancialTransaction): boolean {
@@ -175,7 +156,7 @@ export function ExtratoPage({
     await service.update(id, input)
     setEditingId(null)
     setActionError(null)
-    setRefreshToken((token) => token + 1)
+    refetch()
   }
 
   async function handleArchive(movement: FinancialTransaction) {
@@ -189,7 +170,7 @@ export function ExtratoPage({
     try {
       await service.archive(movement.id)
       setActionError(null)
-      setRefreshToken((token) => token + 1)
+      refetch()
     } catch (archiveError) {
       setActionError(errorMessage(archiveError))
     }
@@ -206,7 +187,7 @@ export function ExtratoPage({
     try {
       await service.unarchive(movement.id)
       setActionError(null)
-      setRefreshToken((token) => token + 1)
+      refetch()
     } catch (unarchiveError) {
       setActionError(errorMessage(unarchiveError))
     }
@@ -236,7 +217,7 @@ export function ExtratoPage({
     try {
       await deletionService.purge(deleteImpact.target)
       setDeleteImpact(null)
-      setRefreshToken((token) => token + 1)
+      refetch()
     } catch (error) {
       setDeleteError(errorMessage(error))
     } finally {
@@ -324,6 +305,15 @@ export function ExtratoPage({
           </InfoHint>
         </div>
       </div>
+
+      {loadError !== null && (
+        <p
+          role="alert"
+          className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700"
+        >
+          {loadError}
+        </p>
+      )}
 
       {actionError !== null && (
         <p

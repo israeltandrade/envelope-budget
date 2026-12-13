@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import type {
   DeletionImpact,
@@ -9,7 +9,6 @@ import type {
   PlannedAmountInput,
 } from '../application/plan-service'
 import type {
-  BudgetPlanSummary,
   EnvelopeLine,
   IncomeLine,
 } from '../core/plan'
@@ -21,6 +20,7 @@ import { errorMessage } from './errors'
 import { InfoHint } from './InfoHint'
 import { PlanItemForm } from './PlanItemForm'
 import { PlanItemsTable, type PlanTableRow } from './PlanItemsTable'
+import { useEntityList } from './useEntityList'
 
 interface PlanPageProps {
   service: PlanService
@@ -77,47 +77,16 @@ function balanceClass(balance: number): string {
 }
 
 export function PlanPage({ service, deletionService }: PlanPageProps) {
-  const [summary, setSummary] = useState<BudgetPlanSummary | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
-  const [loadError, setLoadError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [editing, setEditing] = useState<EditingItem | null>(null)
   const [deleteImpact, setDeleteImpact] = useState<DeletionImpact | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
-  const [refreshToken, setRefreshToken] = useState(0)
 
-  useEffect(() => {
-    let cancelled = false
-    setIsLoading(true)
-
-    service
-      .getPlan()
-      .then((plan) => {
-        if (!cancelled) {
-          setSummary(plan)
-          setLoadError(null)
-        }
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) {
-          setLoadError(errorMessage(error))
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setIsLoading(false)
-        }
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [service, refreshToken])
-
-  function refresh() {
-    setRefreshToken((token) => token + 1)
-  }
+  const { data: summary, isLoading, loadError, refetch } = useEntityList(
+    () => service.getPlan(),
+    [service],
+  )
 
   const createByKind: Record<
     ItemKind,
@@ -151,7 +120,7 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
   async function handleCreate(kind: ItemKind, input: PlannedAmountInput) {
     await createByKind[kind](input)
     setActionError(null)
-    refresh()
+    refetch()
   }
 
   async function handleSave(
@@ -162,7 +131,7 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
     await updateByKind[kind](id, input)
     setEditing(null)
     setActionError(null)
-    refresh()
+    refetch()
   }
 
   async function handleArchive(kind: ItemKind, item: PlannedItem) {
@@ -179,7 +148,7 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
       if (editing?.id === item.id) {
         setEditing(null)
       }
-      refresh()
+      refetch()
     } catch (error) {
       setActionError(errorMessage(error))
     }
@@ -189,7 +158,7 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
     try {
       await unarchiveByKind[kind](item.id)
       setActionError(null)
-      refresh()
+      refetch()
     } catch (error) {
       setActionError(errorMessage(error))
     }
@@ -222,7 +191,7 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
       if (editing?.id === deleteImpact.target.id) {
         setEditing(null)
       }
-      refresh()
+      refetch()
     } catch (error) {
       setDeleteError(errorMessage(error))
     } finally {

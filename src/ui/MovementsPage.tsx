@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import type { BalanceSourcesService } from '../application/balance-sources-service'
 import type {
@@ -6,13 +6,9 @@ import type {
   MovementsService,
 } from '../application/movements-service'
 import type { PlanService } from '../application/plan-service'
-import type {
-  BalanceSource,
-  FinancialTransaction,
-} from '../domain/balance-source'
+import type { FinancialTransaction } from '../domain/balance-source'
 import { formatBRL } from '../domain/money'
 import { formatDateLabel } from '../domain/period'
-import type { ExpenseEnvelope, IncomeCategory } from '../domain/plan'
 import { errorMessage } from './errors'
 import { InfoHint } from './InfoHint'
 import { MovementEditRow } from './MovementEditRow'
@@ -32,6 +28,7 @@ import {
   SortResetBar,
   useTableSort,
 } from './tableSort'
+import { useEntityList } from './useEntityList'
 
 function typeColor(type: FinancialTransaction['type']): string {
   if (type === 'EXPENSE') return 'text-rose-600'
@@ -70,52 +67,35 @@ export function MovementsPage({
   planService,
   onOpenExtrato,
 }: MovementsPageProps) {
-  const [sources, setSources] = useState<BalanceSource[]>([])
-  const [envelopes, setEnvelopes] = useState<ExpenseEnvelope[]>([])
-  const [categories, setCategories] = useState<IncomeCategory[]>([])
-  const [movements, setMovements] = useState<FinancialTransaction[]>([])
-  const [loadError, setLoadError] = useState<string | null>(null)
   const [rowError, setRowError] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
-  const [refreshToken, setRefreshToken] = useState(0)
 
-  useEffect(() => {
-    let cancelled = false
-
-    Promise.all([
-      // Full lists: the recent list and the inline editor must still show
-      // a reference that was archived after the movement was recorded.
-      sourcesService.list({ includeArchived: true }),
-      planService.getPlan(),
-      service.list(),
-    ])
-      .then(([sourceSummaries, plan, movementList]) => {
-        if (cancelled) {
-          return
-        }
-
-        setSources(sourceSummaries.map((summary) => summary.source))
-        setEnvelopes(plan.envelopes.map((line) => line.item))
-        setCategories(plan.incomeCategories.map((line) => line.item))
-        setMovements(movementList.slice(0, 10))
-        setLoadError(null)
-      })
-      .catch((loadFailure: unknown) => {
-        if (!cancelled) {
-          setLoadError(errorMessage(loadFailure))
-        }
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [sourcesService, planService, service, refreshToken])
+  const { data, loadError, refetch } = useEntityList(
+    async () => {
+      const [sourceSummaries, plan, movementList] = await Promise.all([
+        // Full lists: the recent list and the inline editor must still show
+        // a reference that was archived after the movement was recorded.
+        sourcesService.list({ includeArchived: true }),
+        planService.getPlan(),
+        service.list(),
+      ])
+      return {
+        sources: sourceSummaries.map((summary) => summary.source),
+        envelopes: plan.envelopes.map((line) => line.item),
+        categories: plan.incomeCategories.map((line) => line.item),
+        movements: movementList.slice(0, 10),
+      }
+    },
+    [sourcesService, planService, service],
+  )
+  const { sources = [], envelopes = [], categories = [], movements = [] } =
+    data ?? {}
 
   async function handleSaveEdit(id: string, input: MovementInput) {
     await service.update(id, input)
     setEditingId(null)
     setRowError(null)
-    setRefreshToken((token) => token + 1)
+    refetch()
   }
 
   async function handleArchive(movement: FinancialTransaction) {
@@ -132,7 +112,7 @@ export function MovementsPage({
       if (editingId === movement.id) {
         setEditingId(null)
       }
-      setRefreshToken((token) => token + 1)
+      refetch()
     } catch (archiveError) {
       setRowError(errorMessage(archiveError))
     }
@@ -192,7 +172,7 @@ export function MovementsPage({
         sourcesService={sourcesService}
         planService={planService}
         onOpenExtrato={onOpenExtrato}
-        onCreated={() => setRefreshToken((token) => token + 1)}
+        onCreated={refetch}
       />
 
       {movements.length > 0 && (

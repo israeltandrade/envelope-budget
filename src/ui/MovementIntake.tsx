@@ -47,11 +47,9 @@ interface MovementIntakeProps {
   movementsService: MovementsService
   sourcesService: BalanceSourcesService
   planService: PlanService
-  /** Jumps to the Extrato screen, where the recorded history lives. */
-  onOpenExtrato?: () => void
   /**
-   * A recorded or quick-created item can change the page's data (recent
-   * list, balances); the page decides what to reload.
+   * A recorded or quick-created item can change the page's data (the
+   * Extrato below, balances); the page decides what to reload.
    */
   onCreated: () => void
 }
@@ -68,7 +66,6 @@ export function MovementIntake({
   movementsService: service,
   sourcesService,
   planService,
-  onOpenExtrato,
   onCreated,
 }: MovementIntakeProps) {
   const [kind, setKind] = useState<MovementKindSelection>('')
@@ -609,15 +606,6 @@ export function MovementIntake({
           {success !== null && (
             <div className="sm:col-span-2 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
               <p role="status">{success}</p>
-              {onOpenExtrato !== undefined && (
-                <button
-                  type="button"
-                  onClick={onOpenExtrato}
-                  className="mt-4 rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-xs font-medium text-emerald-800 transition hover:bg-emerald-100"
-                >
-                  Ver no Extrato
-                </button>
-              )}
             </div>
           )}
 

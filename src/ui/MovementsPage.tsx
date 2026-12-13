@@ -1,138 +1,33 @@
 import { useState } from 'react'
 
 import type { BalanceSourcesService } from '../application/balance-sources-service'
-import type {
-  MovementInput,
-  MovementsService,
-} from '../application/movements-service'
+import type { DeletionService } from '../application/deletion-service'
+import type { MovementsService } from '../application/movements-service'
 import type { PlanService } from '../application/plan-service'
-import type { FinancialTransaction } from '../domain/balance-source'
-import { formatBRL } from '../domain/money'
-import { formatDateLabel } from '../domain/period'
-import { errorMessage } from './errors'
 import { InfoHint } from './InfoHint'
-import { MovementEditRow } from './MovementEditRow'
+import { MovementHistory } from './MovementHistory'
 import { MovementIntake } from './MovementIntake'
-import { movementDescriptionText } from './movementText'
-import {
-  movementAmountComparator,
-  movementDateComparator,
-  movementDescriptionComparator,
-  movementReferenceComparator,
-  movementTypeComparator,
-  movementTypeLabel,
-  referenceResolver,
-} from './movementLabel'
-import { SortableHeader, SortResetBar, useTableSort } from './tableSort'
-import { useEntityList } from './useEntityList'
-
-function typeColor(type: FinancialTransaction['type']): string {
-  if (type === 'EXPENSE') return 'text-rose-600'
-  if (type === 'INCOME') return 'text-emerald-600'
-  return 'text-slate-600'
-}
-
-type RecentSortKey =
-  'date' | 'description' | 'type' | 'source' | 'reference' | 'amount'
-
-const RECENT_SORT_LABELS: Record<RecentSortKey, string> = {
-  date: 'Data',
-  description: 'Descrição',
-  type: 'Tipo',
-  source: 'Fonte',
-  reference: 'ENV/REC/FNT',
-  amount: 'Valor',
-}
 
 interface MovementsPageProps {
   service: MovementsService
   sourcesService: BalanceSourcesService
   planService: PlanService
-  /** Jumps to the Extrato screen, where the recorded history lives. */
-  onOpenExtrato?: () => void
+  deletionService: DeletionService
 }
 
+/**
+ * Registration and consultation of Movimentações on one screen: the intake
+ * on top, the Extrato (filterable, paginated history) below. The page owns
+ * just the reload handshake between the two.
+ */
 export function MovementsPage({
   service,
   sourcesService,
   planService,
-  onOpenExtrato,
+  deletionService,
 }: MovementsPageProps) {
-  const [rowError, setRowError] = useState<string | null>(null)
-  const [editingId, setEditingId] = useState<string | null>(null)
-
-  const { data, loadError, refetch } = useEntityList(async () => {
-    const [sourceSummaries, plan, movementList] = await Promise.all([
-      // Full lists: the recent list and the inline editor must still show
-      // a reference that was archived after the movement was recorded.
-      sourcesService.list({ includeArchived: true }),
-      planService.getPlan(),
-      service.list(),
-    ])
-    return {
-      sources: sourceSummaries.map((summary) => summary.source),
-      envelopes: plan.envelopes.map((line) => line.item),
-      categories: plan.incomeCategories.map((line) => line.item),
-      movements: movementList.slice(0, 10),
-    }
-  }, [sourcesService, planService, service])
-  const {
-    sources = [],
-    envelopes = [],
-    categories = [],
-    movements = [],
-  } = data ?? {}
-
-  async function handleSaveEdit(id: string, input: MovementInput) {
-    await service.update(id, input)
-    setEditingId(null)
-    setRowError(null)
-    refetch()
-  }
-
-  async function handleArchive(movement: FinancialTransaction) {
-    const confirmed = window.confirm(
-      `Arquivar a Movimentação "${movementDescriptionText(movement.description)}"? Ela sairá da lista, mas o histórico será preservado.`,
-    )
-    if (!confirmed) {
-      return
-    }
-
-    try {
-      await service.archive(movement.id)
-      setRowError(null)
-      if (editingId === movement.id) {
-        setEditingId(null)
-      }
-      refetch()
-    } catch (archiveError) {
-      setRowError(errorMessage(archiveError))
-    }
-  }
-
-  const sourceNameById = new Map(
-    sources.map((source) => [source.id, source.name]),
-  )
-  // Full lists, archived included: a reference archived after the fact
-  // still names the Movimentação, in every table.
-  const reference = referenceResolver({ sources, envelopes, categories })
-
-  const recentSort = useTableSort(
-    movements,
-    {
-      date: movementDateComparator,
-      description: movementDescriptionComparator,
-      type: movementTypeComparator,
-      source: (a, b) =>
-        (sourceNameById.get(a.sourceId) ?? a.sourceId).localeCompare(
-          sourceNameById.get(b.sourceId) ?? b.sourceId,
-          'pt-BR',
-        ),
-      reference: movementReferenceComparator(reference),
-      amount: movementAmountComparator,
-    },
-    RECENT_SORT_LABELS,
-  )
+  // The intake never reads the history; it only says "something changed".
+  const [historyVersion, setHistoryVersion] = useState(0)
 
   return (
     <div className="space-y-6">
@@ -142,179 +37,33 @@ export function MovementsPage({
             Movimentações
           </h2>
           <InfoHint label="Sobre Movimentações">
-            <p>Entrada credita uma Fonte.</p>
-            <p>Saída debita.</p>
-            <p>Transferência apenas move dinheiro entre Fontes.</p>
+            <p>
+              Entrada credita uma Fonte. Saída debita. Transferência apenas move
+              dinheiro entre Fontes.
+            </p>
             <p>Não é preciso digitar sinal negativo.</p>
+            <p>
+              O Extrato abaixo reúne o histórico completo, com filtros,
+              paginação e arquivadas.
+            </p>
           </InfoHint>
         </div>
       </div>
-
-      {loadError !== null && (
-        <p
-          role="alert"
-          className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700"
-        >
-          {loadError}
-        </p>
-      )}
 
       <MovementIntake
         movementsService={service}
         sourcesService={sourcesService}
         planService={planService}
-        onOpenExtrato={onOpenExtrato}
-        onCreated={refetch}
+        onCreated={() => setHistoryVersion((version) => version + 1)}
       />
 
-      {movements.length > 0 && (
-        <section
-          aria-labelledby="recent-movements-title"
-          className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
-        >
-          <h3
-            id="recent-movements-title"
-            className="mb-4 text-lg font-semibold text-slate-900"
-          >
-            Movimentações recentes
-          </h3>
-
-          {rowError !== null && (
-            <p
-              role="alert"
-              className="mb-4 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700"
-            >
-              {rowError}
-            </p>
-          )}
-
-          <SortResetBar
-            label={recentSort.activeLabel}
-            direction={recentSort.sort?.direction ?? null}
-            onReset={recentSort.resetSort}
-          />
-
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
-                <tr>
-                  <SortableHeader
-                    label="Data"
-                    sortKey="date"
-                    sort={recentSort.sort}
-                    onToggle={recentSort.toggleSort}
-                  />
-                  <SortableHeader
-                    label="Descrição"
-                    sortKey="description"
-                    sort={recentSort.sort}
-                    onToggle={recentSort.toggleSort}
-                  />
-                  <SortableHeader
-                    label="Tipo"
-                    sortKey="type"
-                    sort={recentSort.sort}
-                    onToggle={recentSort.toggleSort}
-                  />
-                  <SortableHeader
-                    label="Fonte"
-                    sortKey="source"
-                    sort={recentSort.sort}
-                    onToggle={recentSort.toggleSort}
-                  />
-                  <SortableHeader
-                    label="ENV/REC/FNT"
-                    sortKey="reference"
-                    sort={recentSort.sort}
-                    onToggle={recentSort.toggleSort}
-                  />
-                  <SortableHeader
-                    label="Valor"
-                    sortKey="amount"
-                    sort={recentSort.sort}
-                    onToggle={recentSort.toggleSort}
-                    align="right"
-                  />
-                  <th scope="col" className="px-5 py-3 text-left font-semibold">
-                    Ações
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {recentSort.rows.map((movement) => {
-                  const source = sources.find((s) => s.id === movement.sourceId)
-                  const sourceName = source?.name ?? movement.sourceId
-                  const ref = reference(movement)
-
-                  if (editingId === movement.id) {
-                    return (
-                      <MovementEditRow
-                        key={movement.id}
-                        movement={movement}
-                        sources={sources}
-                        envelopes={envelopes}
-                        categories={categories}
-                        columnCount={7}
-                        onSave={(input) => handleSaveEdit(movement.id, input)}
-                        onCancel={() => setEditingId(null)}
-                      />
-                    )
-                  }
-
-                  return (
-                    <tr key={movement.id}>
-                      <td className="px-5 py-3 whitespace-nowrap">
-                        {formatDateLabel(movement.date)}
-                      </td>
-                      <td className="px-5 py-3">
-                        {movementDescriptionText(movement.description)}
-                      </td>
-                      <td className="px-5 py-3">
-                        <span
-                          className={`font-medium ${typeColor(movement.type)}`}
-                        >
-                          {movementTypeLabel(movement.type)}
-                        </span>
-                      </td>
-                      <td className="px-5 py-3">{sourceName}</td>
-                      <td className="px-5 py-3 text-slate-600">
-                        <span className="font-semibold text-slate-400">
-                          {ref.label}
-                        </span>
-                        <span className="ml-2">{ref.name}</span>
-                      </td>
-                      <td className="px-5 py-3 text-right font-mono tabular-nums">
-                        {formatBRL(movement.amount)}
-                      </td>
-                      <td className="px-5 py-3">
-                        <div className="flex justify-start gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setEditingId(movement.id)}
-                            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
-                          >
-                            Editar
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void handleArchive(movement)}
-                            className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
-                          >
-                            Arquivar
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-          <p className="mt-3 text-xs text-slate-500">
-            Mostrando as 10 mais recentes. Histórico completo na aba Extrato.
-          </p>
-        </section>
-      )}
+      <MovementHistory
+        service={service}
+        sourcesService={sourcesService}
+        planService={planService}
+        deletionService={deletionService}
+        reloadKey={historyVersion}
+      />
     </div>
   )
 }

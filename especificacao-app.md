@@ -194,7 +194,7 @@ O formulário de lançamento exige a escolha explícita do **Tipo de Operação*
 
 Se a Fonte, Receita ou Envelope necessário ainda não existir, o próprio formulário oferece criá-lo num modal. O que já foi digitado é preservado e o novo item volta já selecionado no registro. Textos explicativos longos das telas ficam num ícone `i` ao lado do título, com o balão dividido frase a frase; o balão abre após uma breve pausa com o ponteiro sobre o ícone e também por clique. As opções de Tipo aparecem na ordem `Entrada`, `Saída`, `Transferência`.
 
-Após registrar, a confirmação oferece um botão **Ver no Extrato**, onde o histórico completo está. Toda Movimentação pode ser editada no Extrato ou na lista de Movimentações recentes; a edição permite trocar o Tipo, limpando a referência anterior (Envelope, Receita ou Fonte de destino) e pedindo a nova referência correspondente.
+Após registrar, a Movimentação já aparece no **Extrato**, logo abaixo do formulário. Toda Movimentação pode ser editada no Extrato; a edição permite trocar o Tipo, limpando a referência anterior (Envelope, Receita ou Fonte de destino) e pedindo a nova referência correspondente.
 
 1. **Tipo `Saída`:**
    * Campos: `Valor` (numérico positivo), `Envelope` (obrigatório), `Fonte de Saldo` (obrigatório), `Data` (padrão: hoje), `Descrição` (opcional).
@@ -208,7 +208,7 @@ Após registrar, a confirmação oferece um botão **Ver no Extrato**, onde o hi
 
 ### 4.2. Telas Principais da Aplicação
 
-Datas são exibidas no padrão brasileiro `dd/mm/aaaa`, embora continuem armazenadas em `aaaa-mm-dd`. Em todas as listas, os títulos das colunas são clicáveis para ordenar: o primeiro clique ordena em ordem crescente (texto alfabético, data cronológica, valores numéricos), o segundo inverte e o terceiro volta à ordem original da tela. Enquanto uma ordenação personalizada estiver ativa, uma barra indica a coluna e o sentido escolhidos e oferece **Voltar à ordem padrão**; sem ordenação personalizada, essa barra não aparece. As listas de Fontes de Saldo, Receitas e Envelopes rolam verticalmente dentro do próprio cartão, com os títulos das colunas fixos.
+Datas são exibidas no padrão brasileiro `dd/mm/aaaa`, embora continuem armazenadas em `aaaa-mm-dd`. Em todas as listas, os títulos das colunas são clicáveis para ordenar: o primeiro clique ordena em ordem crescente (texto alfabético, data cronológica, valores numéricos), o segundo inverte e o terceiro volta à ordem original da tela. Enquanto uma ordenação personalizada estiver ativa, uma barra indica a coluna e o sentido escolhidos e oferece **Voltar à ordem padrão**; sem ordenação personalizada, essa barra não aparece. As listas de Fontes de Saldo, Receitas, Envelopes e do Extrato rolam verticalmente dentro do próprio cartão, com os títulos das colunas fixos.
 
 1. **Dashboard Executivo:**
    * Cartões de topo: *Saldo Atual Total*, *Folga vs. Saldo Mínimo*, *Entradas (Realizado vs. Previsto)*, *Envelopes (Disponível vs. Orçado)* e *Balanço Planejado*.
@@ -223,8 +223,11 @@ Datas são exibidas no padrão brasileiro `dd/mm/aaaa`, embora continuem armazen
     * Lista de Envelopes: mantém barra de progresso, contador de ocasiões, valor previsto, valor gasto e saldo restante; **Estouro** em vermelho (rosa).
     * Edição do `planned_amount` via modal.
     * Um único bloco "Itens arquivados" com subgrupos Fontes de Saldo, Receitas e Envelopes.
-3. **Extrato:**
-   * Histórico de lançamentos filtrável por período, fonte, tipo (`Entrada`, `Saída`, `Transferência`), categoria ou envelope.
+3. **Movimentações:**
+   * Seção dedicada de registro no topo (não é modal): Tipo, Valor, Data, Descrição e as referências do tipo; a Movimentação registrada aparece imediatamente no Extrato abaixo.
+   * **Extrato** logo abaixo, com filtros combináveis por período, fonte, tipo (`Entrada`, `Saída`, `Transferência`), categoria ou envelope, incorporados ao cartão da lista — não são mais uma seção separada. A coluna **Saldo Atual** mostra o saldo corrente da Fonte.
+   * A lista é paginada no cliente: seletor de 10/20/50/100 registros por página (padrão 10, preferência persistida localmente), contagem "Mostrando X–Y de N" e navegação "Página X de Y" com primeira/anterior/próxima/última. Trocar filtro, ordenação ou tamanho de página volta à página 1; a rolagem interna volta ao topo. A página atual é sempre limitada à última válida.
+   * Seção recolhível de **Movimentações arquivadas**, com desarquivar e exclusão permanente em cascata, sem paginação própria e sujeita aos mesmos filtros.
 4. **Carteira de Investimentos:**
    * Cabeçalho consolidado: patrimônio aplicado, patrimônio atual, rentabilidade (`R$` e `%`) e tempo total investido (`X anos, Y meses, Z dias`).
    * Visão por **Classe de Ativo** (tabela/gráfico comparando `% Atual` vs. `% Objetivo` e apontando quanto falta aportar ou quanto excede em cada classe).

@@ -12,13 +12,18 @@ Walking skeleton do app com o primeiro fluxo vertical:
 - **Balanço Planejado** = receitas previstas − envelopes previstos, e
   **Balanço Realizado** = receitas realizadas − gastos realizados, ambos com
   cor por sinal, somas e participação (%) recalculadas a cada edição.
-- **Arquivados**: bloco único em Fontes e Planejamento e seção separada no
+- **Arquivados**: bloco único em Fontes e Planejamento e seção recolhível no
   Extrato, com ações de desarquivar, excluir permanentemente e histórico
   preservado.
 - **Movimentações**: registrar **Saída** (debita a Fonte e consome o Envelope),
   **Entrada** (credita a Fonte e realiza uma Receita) e **Transferência**. O
-  tipo define o sinal contábil; nunca se digita valor negativo. Editar e
-  arquivar também ficam disponíveis na lista recente.
+  tipo define o sinal contábil; nunca se digita valor negativo.
+- **Extrato** na mesma tela de Movimentações: histórico completo das
+  Movimentações ativas e arquivadas, com filtros combináveis (tipo, fonte,
+  receita, envelope e período), coluna de **Saldo Atual**, edição inline,
+  arquivamento e exclusão permanente. A lista rola dentro do cartão e é
+  paginada em 10/20/50/100 registros por página (preferência persistida no
+  navegador), com contagem e navegação de páginas.
 - O plano confronta o **previsto** com o **realizado**: Envelopes mostram Gasto,
   Ocasiões, Restante e **Estouro** (vermelho quando acima do teto); Receitas
   mostram Realizado, Ocasiões e % do previsto. Saldos das Fontes atualizam na
@@ -29,7 +34,8 @@ Walking skeleton do app com o primeiro fluxo vertical:
 - Arquivamento lógico como remoção padrão. **Exclusão permanente** é o segundo passo, apenas para itens já arquivados: mostra a prévia da cascata (Movimentações afetadas e total) e exige confirmação irreversível (ADR-0008).
 
 Transferências, Extrato (edição/remoção de Movimentação), Dashboard e backup
-estão implementados nas fatias atuais (issues #5–#8).
+estão implementados nas fatias atuais (issues #5–#8); o Extrato foi fundido na
+aba Movimentações na issue #23.
 
 ## Como rodar
 

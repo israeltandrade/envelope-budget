@@ -275,25 +275,33 @@ describe('App smoke (Fontes e Planejamento)', () => {
     await user.click(screen.getByRole('button', { name: 'Movimentações' }))
     await screen.findByText('Registrar Movimentação')
 
-    await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
+    const intake = () =>
+      screen.getByRole('region', { name: 'Registrar Movimentação' })
+    await user.selectOptions(within(intake()).getByLabelText('Tipo'), 'Saída')
     await user.selectOptions(
-      screen.getByLabelText('Fonte de Saldo'),
+      within(intake()).getByLabelText('Fonte de Saldo'),
       'Carteira',
     )
-    await user.clear(screen.getByLabelText('Valor'))
-    await user.type(screen.getByLabelText('Valor'), '40,00')
-    await user.type(screen.getByLabelText('Descrição'), 'Compras da semana')
-    await user.selectOptions(screen.getByLabelText('Envelope'), 'Mercado')
+    await user.clear(within(intake()).getByLabelText('Valor'))
+    await user.type(within(intake()).getByLabelText('Valor'), '40,00')
+    await user.type(
+      within(intake()).getByLabelText('Descrição'),
+      'Compras da semana',
+    )
+    await user.selectOptions(
+      within(intake()).getByLabelText('Envelope'),
+      'Mercado',
+    )
     await user.click(screen.getByRole('button', { name: 'Registrar Saída' }))
 
     expect(await screen.findByText('Saída registrada.')).toBeInTheDocument()
 
-    // The success card offers the natural next step: the Extrato.
-    await user.click(screen.getByRole('button', { name: 'Ver no Extrato' }))
-    expect(
-      await screen.findByRole('heading', { level: 2, name: 'Extrato' }),
-    ).toBeInTheDocument()
+    // The recorded Movimentação lands in the Extrato on the same screen,
+    // and the old Extrato tab is gone from the navigation.
     expect(await screen.findByText('Compras da semana')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Extrato' }),
+    ).not.toBeInTheDocument()
 
     // The data also reached the plan where realized values are shown.
     await user.click(

@@ -1,4 +1,4 @@
-import { render, screen, within, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -13,7 +13,7 @@ import {
   InMemoryPurgeRepository,
   InMemoryTransactionRepository,
 } from '../test/in-memory-repositories'
-import { ExtratoPage } from './ExtratoPage'
+import { MovementHistory } from './MovementHistory'
 import { formatBRL } from '../domain/money'
 
 /**
@@ -23,13 +23,15 @@ import { formatBRL } from '../domain/money'
  */
 const brl = (cents: number) => formatBRL(cents).replace(/\u00a0/g, ' ')
 
-describe('ExtratoPage (UI smoke)', () => {
+describe('MovementHistory (Extrato)', () => {
   let service: MovementsService
   let sourcesService: BalanceSourcesService
   let planService: PlanService
   let deletionService: DeletionService
 
   beforeEach(() => {
+    window.localStorage.clear()
+
     let nextId = 0
     const sourceRepository = new InMemoryBalanceSourceRepository()
     const transactionRepository = new InMemoryTransactionRepository()
@@ -103,9 +105,22 @@ describe('ExtratoPage (UI smoke)', () => {
     })
   }
 
-  function renderPage() {
-    render(
-      <ExtratoPage
+  /** Enough records to need three pages of ten. */
+  async function seedManyExpenses(count: number) {
+    for (let day = 1; day <= count; day += 1) {
+      await service.createExpense({
+        amount: day * 100,
+        date: `2026-11-${String(day).padStart(2, '0')}`,
+        description: `Compra ${day}`,
+        sourceId: 'carteira',
+        envelopeId: 'market',
+      })
+    }
+  }
+
+  function renderHistory() {
+    return render(
+      <MovementHistory
         service={service}
         sourcesService={sourcesService}
         planService={planService}
@@ -114,14 +129,18 @@ describe('ExtratoPage (UI smoke)', () => {
     )
   }
 
+  const activeRegion = () =>
+    screen.getByRole('region', { name: 'Movimentações ativas' })
+
+  const activeRows = () => within(activeRegion()).getAllByRole('row').slice(1)
+
   it('lists movements with filters and current source balance', async () => {
     await seedExpenses()
-    renderPage()
+    renderHistory()
 
     const rows = await screen.findAllByText('Compras')
     expect(rows.length).toBeGreaterThan(0)
     expect(screen.getByRole('heading', { name: 'Filtros' })).toBeInTheDocument()
-    // There should be a balance cell in the list.
     // Same source balance shown on both rows.
     expect(
       await screen.findAllByText(brl(100_000 + 100_000 - 40_000)),
@@ -137,22 +156,19 @@ describe('ExtratoPage (UI smoke)', () => {
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
     expect(await screen.findAllByText('Compras')).toHaveLength(1)
     expect(await screen.findByText(brl(40_000))).toBeInTheDocument()
-    // The income row should not be in the filtered table body.
     const tableBody = screen.getByRole('table').querySelector('tbody')
     expect(tableBody).not.toHaveTextContent('Salário')
   })
 
   it('sorts the active list by column and restores the default order', async () => {
     await seedExpenses()
-    renderPage()
+    renderHistory()
     const user = userEvent.setup()
-    const activeRegion = () =>
-      screen.getByRole('region', { name: 'Movimentações ativas' })
 
     const descriptions = () =>
-      Array.from(activeRegion().querySelectorAll('tbody tr'))
-        .map((row) => row.textContent ?? '')
-        .map((text) => (text.includes('Compras') ? 'Compras' : 'Salário'))
+      activeRows().map((row) =>
+        (row.textContent ?? '').includes('Compras') ? 'Compras' : 'Salário',
+      )
 
     // Default order: newest first (05/12 before 01/12).
     await screen.findAllByText('Compras')
@@ -184,9 +200,102 @@ describe('ExtratoPage (UI smoke)', () => {
     expect(screen.queryByText('Voltar à ordem padrão')).not.toBeInTheDocument()
   })
 
+  it('pages the list and resets to the first page on filter changes', async () => {
+    await seedManyExpenses(25)
+    renderHistory()
+    const user = userEvent.setup()
+
+    await screen.findByText(/Mostrando 1–10 de 25/)
+    expect(activeRows()).toHaveLength(10)
+    expect(screen.getByText('Página 1 de 3')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Próxima página' }))
+    expect(await screen.findByText(/Mostrando 11–20 de 25/)).toBeInTheDocument()
+    expect(screen.getByText('Página 2 de 3')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Última página' }))
+    expect(await screen.findByText(/Mostrando 21–25 de 25/)).toBeInTheDocument()
+    expect(activeRows()).toHaveLength(5)
+
+    // Changing the filter starts over at page 1.
+    await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
+    expect(await screen.findByText('Página 1 de 3')).toBeInTheDocument()
+    expect(await screen.findByText(/Mostrando 1–10 de 25/)).toBeInTheDocument()
+  })
+
+  it('changes the page size and remembers it for the next visit', async () => {
+    await seedManyExpenses(25)
+    const first = renderHistory()
+    const user = userEvent.setup()
+
+    await screen.findByText(/Mostrando 1–10 de 25/)
+    await user.click(screen.getByRole('button', { name: 'Próxima página' }))
+    await screen.findByText('Página 2 de 3')
+
+    await user.selectOptions(screen.getByLabelText('Por página'), '50')
+
+    // The new size starts at page 1 and simply fits everything.
+    expect(await screen.findByText(/Mostrando 1–25 de 25/)).toBeInTheDocument()
+    expect(activeRows()).toHaveLength(25)
+    expect(screen.queryByText(/Página \d+ de \d+/)).not.toBeInTheDocument()
+
+    // A fresh visit keeps the chosen size from localStorage.
+    first.unmount()
+    renderHistory()
+    expect(await screen.findByLabelText('Por página')).toHaveValue('50')
+  })
+
+  it('clamps an orphaned page after archiving its last row', async () => {
+    await seedManyExpenses(11)
+    renderHistory()
+    const user = userEvent.setup()
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+
+    await screen.findByText(/Mostrando 1–10 de 11/)
+    await user.click(screen.getByRole('button', { name: 'Próxima página' }))
+    expect(await screen.findByText(/Mostrando 11–11 de 11/)).toBeInTheDocument()
+
+    const [lastRow] = activeRows()
+    await user.click(
+      within(lastRow as HTMLTableRowElement).getByRole('button', {
+        name: 'Arquivar',
+      }),
+    )
+
+    // Page 2 no longer exists: the list falls back to the last valid page.
+    await waitFor(() =>
+      expect(screen.getByText(/Mostrando 1–10 de 10/)).toBeInTheDocument(),
+    )
+    expect(screen.queryByText(/Página \d+ de \d+/)).not.toBeInTheDocument()
+    expect(activeRows()).toHaveLength(10)
+
+    confirmSpy.mockRestore()
+  })
+
+  it('shows a distinct empty state with and without filters', async () => {
+    const first = renderHistory()
+    expect(
+      await screen.findByText('Nenhuma Movimentação registrada ainda.'),
+    ).toBeInTheDocument()
+
+    first.unmount()
+    await seedExpenses()
+    renderHistory()
+    const user = userEvent.setup()
+
+    await user.selectOptions(screen.getByLabelText('Tipo'), 'Entrada')
+    // "Salário" names both the description and the Receita reference.
+    expect((await screen.findAllByText('Salário')).length).toBeGreaterThan(0)
+
+    await user.selectOptions(screen.getByLabelText('Envelope'), 'Mercado')
+    expect(
+      await screen.findByText('Nenhuma Movimentação corresponde aos filtros.'),
+    ).toBeInTheDocument()
+  })
+
   it('edits a movement amount and it reflects in balances', async () => {
     await seedExpenses()
-    renderPage()
+    renderHistory()
 
     const user = userEvent.setup()
     const [firstPurchase] = await screen.findAllByText('Compras')
@@ -219,10 +328,8 @@ describe('ExtratoPage (UI smoke)', () => {
 
   it('archives and unarchives a movement in its own archived section', async () => {
     await seedExpenses()
-    renderPage()
+    renderHistory()
 
-    const activeRegion = () =>
-      screen.getByRole('region', { name: 'Movimentações ativas' })
     const user = userEvent.setup()
     const [firstPurchase] = await screen.findAllByText('Compras')
     const row = firstPurchase!.closest('tr')
@@ -279,7 +386,7 @@ describe('ExtratoPage (UI smoke)', () => {
 
   it('permanently deletes an archived movement after showing the cascade preview', async () => {
     await seedExpenses()
-    renderPage()
+    renderHistory()
 
     const user = userEvent.setup()
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BalanceSourcesService } from '../application/balance-sources-service'
+import { DeletionService } from '../application/deletion-service'
 import { MovementsService } from '../application/movements-service'
 import { PlanService } from '../application/plan-service'
 import { makeEnvelope, makeIncomeCategory } from '../test/factories'
@@ -11,6 +12,7 @@ import { formatBRL } from '../domain/money'
 import {
   InMemoryBalanceSourceRepository,
   InMemoryPlannedItemRepository,
+  InMemoryPurgeRepository,
   InMemoryTransactionRepository,
 } from '../test/in-memory-repositories'
 import { MovementsPage } from './MovementsPage'
@@ -24,15 +26,19 @@ const brl = (cents: number) => formatBRL(cents).replace(/\u00a0/g, ' ')
 
 /**
  * The page is composition: the intake of Movimentações has its own suite
- * (MovementIntake.test.tsx). What remains here is what the page owns —
- * the recent list, the inline editor and archiving.
+ * (MovementIntake.test.tsx) and the Extrato has its own (MovementHistory
+ * .test.tsx). What remains here is what the page owns — putting the two
+ * on one screen and reloading the history after a registration.
  */
 describe('MovementsPage', () => {
   let service: MovementsService
   let sourcesService: BalanceSourcesService
   let planService: PlanService
+  let deletionService: DeletionService
 
   beforeEach(() => {
+    window.localStorage.clear()
+
     let nextId = 0
     const sourceRepository = new InMemoryBalanceSourceRepository()
     const transactionRepository = new InMemoryTransactionRepository()
@@ -85,6 +91,18 @@ describe('MovementsPage', () => {
         now: () => new Date(2026, 11, 9),
       },
     )
+    deletionService = new DeletionService(
+      sourceRepository,
+      incomeRepository,
+      envelopeRepository,
+      transactionRepository,
+      new InMemoryPurgeRepository(
+        sourceRepository,
+        incomeRepository,
+        envelopeRepository,
+        transactionRepository,
+      ),
+    )
   })
 
   function renderPage() {
@@ -93,11 +111,69 @@ describe('MovementsPage', () => {
         service={service}
         sourcesService={sourcesService}
         planService={planService}
+        deletionService={deletionService}
       />,
     )
   }
 
-  it('edits and archives a movement directly from the recent list', async () => {
+  it('puts the intake and the Extrato on the same screen', async () => {
+    await service.createExpense({
+      amount: 4_000,
+      date: '2026-12-05',
+      description: 'Compras',
+      sourceId: 'carteira',
+      envelopeId: 'market',
+    })
+    renderPage()
+
+    expect(
+      await screen.findByText('Registrar Movimentação'),
+    ).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'Extrato' }),
+    ).toBeInTheDocument()
+    expect(await screen.findByText('Compras')).toBeInTheDocument()
+    expect(await screen.findByText(brl(4_000))).toBeInTheDocument()
+    // The old truncated section is gone.
+    expect(screen.queryByText('Movimentações recentes')).not.toBeInTheDocument()
+  })
+
+  it('reloads the Extrato after a registration', async () => {
+    renderPage()
+    const user = userEvent.setup()
+
+    expect(
+      await screen.findByText('Nenhuma Movimentação registrada ainda.'),
+    ).toBeInTheDocument()
+
+    const intake = () =>
+      screen.getByRole('region', { name: 'Registrar Movimentação' })
+
+    await user.selectOptions(within(intake()).getByLabelText('Tipo'), 'Saída')
+    await user.selectOptions(
+      within(intake()).getByLabelText('Fonte de Saldo'),
+      'Carteira',
+    )
+    await user.clear(within(intake()).getByLabelText('Valor'))
+    await user.type(within(intake()).getByLabelText('Valor'), '40,00')
+    await user.type(
+      within(intake()).getByLabelText('Descrição'),
+      'Compras da semana',
+    )
+    await user.selectOptions(
+      within(intake()).getByLabelText('Envelope'),
+      'Mercado',
+    )
+    await user.click(screen.getByRole('button', { name: 'Registrar Saída' }))
+
+    expect(await screen.findByText('Saída registrada.')).toBeInTheDocument()
+    expect(await screen.findByText('Compras da semana')).toBeInTheDocument()
+    expect(
+      screen.queryByText('Nenhuma Movimentação registrada ainda.'),
+    ).not.toBeInTheDocument()
+  })
+
+  it('edits and archives a movement from the Extrato', async () => {
     await service.createExpense({
       amount: 4_000,
       date: '2026-12-05',
@@ -108,7 +184,7 @@ describe('MovementsPage', () => {
     renderPage()
     const user = userEvent.setup()
 
-    // The recent list also renders the date in the Brazilian order.
+    // The Extrato also renders the date in the Brazilian order.
     expect(await screen.findByText('05/12/2026')).toBeInTheDocument()
     expect(screen.queryByText('2026-12-05')).not.toBeInTheDocument()
 
@@ -134,6 +210,8 @@ describe('MovementsPage', () => {
     expect(await screen.findByText(brl(5_000))).toBeInTheDocument()
 
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const activeRegion = () =>
+      screen.getByRole('region', { name: 'Movimentações ativas' })
     const updatedRow = screen.getByText('Compras').closest('tr')
     await user.click(
       within(updatedRow as HTMLTableRowElement).getByRole('button', {
@@ -142,13 +220,15 @@ describe('MovementsPage', () => {
     )
 
     await waitFor(() =>
-      expect(screen.queryByText('Compras')).not.toBeInTheDocument(),
+      expect(
+        within(activeRegion()).queryByText('Compras'),
+      ).not.toBeInTheDocument(),
     )
     expect(await service.list()).toHaveLength(0)
     confirmSpy.mockRestore()
   })
 
-  it('changes the movement type from the recent list editor', async () => {
+  it('changes the movement type from the Extrato editor', async () => {
     await service.createExpense({
       amount: 4_000,
       date: '2026-12-05',
@@ -189,24 +269,5 @@ describe('MovementsPage', () => {
       })
       expect(movement?.envelopeId).toBeUndefined()
     })
-  })
-
-  it('renders the intake and the recent list from its services', async () => {
-    await service.createExpense({
-      amount: 4_000,
-      date: '2026-12-05',
-      description: 'Compras',
-      sourceId: 'carteira',
-      envelopeId: 'market',
-    })
-    renderPage()
-
-    expect(
-      await screen.findByText('Registrar Movimentação'),
-    ).toBeInTheDocument()
-    expect(
-      await screen.findByText('Movimentações recentes'),
-    ).toBeInTheDocument()
-    expect(await screen.findByText(brl(4_000))).toBeInTheDocument()
   })
 })

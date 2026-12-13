@@ -208,19 +208,18 @@ export function PlanPage({
           </h2>
           <InfoHint label="Sobre Fontes e Planejamento">
             <p>
-              Plano do período{' '}
-              {summary === null
-                ? 'corrente'
-                : formatPeriodLabel(summary.period)}
-              : Receitas previstas e Envelopes com teto de gasto. O Valor
-              Previsto é um teto planejado, não dinheiro custodiado.
+              Receitas: origens previstas de dinheiro (ex.: salário). Envelopes:
+              teto de gasto planejado por categoria. O Valor Previsto é um
+              plano, não custódia.
             </p>
             <p>
-              Fontes de Saldo: onde o dinheiro está — banco, carteira ou conta
-              digital. O Saldo Mínimo dispara um alerta no Dashboard quando o
-              saldo fica abaixo dele.
+              Fontes de Saldo: onde o dinheiro está (banco, carteira). O Saldo
+              Mínimo alerta no Dashboard se o saldo cair abaixo dele.
             </p>
-            <p>O realizado aparece conforme as Movimentações do período.</p>
+            <p>
+              O Realizado (entradas e gastos) atualiza conforme as Movimentações
+              do período.
+            </p>
           </InfoHint>
         </div>
       </div>

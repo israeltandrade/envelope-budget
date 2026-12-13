@@ -95,21 +95,16 @@ export function Dialog({
     }
   }
 
-  function handleBackdropKeyDown(event: React.KeyboardEvent) {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault()
-      if (!isSubmitting) {
-        onClose()
-      }
-    }
-  }
-
   return (
-    <button
+    // biome-ignore lint/a11y/noStaticElementInteractions: backdrop click handler for modal dismissal
+    <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
       onClick={handleBackdropClick}
-      onKeyDown={handleBackdropKeyDown}
-      type="button"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && !isSubmitting) {
+          onClose()
+        }
+      }}
     >
       <div
         ref={panelRef}
@@ -129,6 +124,6 @@ export function Dialog({
         )}
         {children}
       </div>
-    </button>
+    </div>
   )
 }

@@ -25,7 +25,7 @@ import { formatBRL } from '../domain/money'
  */
 const brl = (cents: number) => formatBRL(cents).replace(/\u00a0/g, ' ')
 
-describe('App smoke (Fontes de Saldo)', () => {
+describe('App smoke (Fontes e Planejamento)', () => {
   let service: BalanceSourcesService
   let movementsService: MovementsService
   let planService: PlanService
@@ -97,7 +97,10 @@ describe('App smoke (Fontes de Saldo)', () => {
     renderApp()
 
     expect(
-      screen.getByRole('heading', { name: 'Fontes de Saldo' }),
+      screen.getByRole('heading', { level: 2, name: 'Fontes e Planejamento' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'Fontes de Saldo' }),
     ).toBeInTheDocument()
     await screen.findByText(/Nenhuma Fonte de Saldo ativa/)
 
@@ -111,14 +114,20 @@ describe('App smoke (Fontes de Saldo)', () => {
     await user.type(within(modal).getByLabelText('Saldo Inicial'), '1.234,56')
     await user.clear(within(modal).getByLabelText('Saldo Mínimo'))
     await user.type(within(modal).getByLabelText('Saldo Mínimo'), '500,00')
-    await user.click(within(modal).getByRole('button', { name: 'Adicionar Fonte' }))
+    await user.click(
+      within(modal).getByRole('button', { name: 'Adicionar Fonte' }),
+    )
 
     // Wait for the first modal to close and the table to update
     await screen.findByText('Carteira')
 
-    const sourceRow = screen.getByText('Carteira').closest('tr') as HTMLTableRowElement
+    const sourceRow = screen
+      .getByText('Carteira')
+      .closest('tr') as HTMLTableRowElement
     expect(within(sourceRow).getAllByText(brl(123_456))).toHaveLength(2)
-    expect(within(sourceRow).getByText(brl(123_456 - 50_000))).toBeInTheDocument()
+    expect(
+      within(sourceRow).getByText(brl(123_456 - 50_000)),
+    ).toBeInTheDocument()
 
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
     await user.click(await screen.findByRole('button', { name: 'Arquivar' }))
@@ -126,7 +135,7 @@ describe('App smoke (Fontes de Saldo)', () => {
     expect(confirmSpy).toHaveBeenCalled()
     await screen.findByText(/Nenhuma Fonte de Saldo ativa/)
 
-    await user.click(await screen.findByText(/Fontes arquivadas \(1\)/))
+    await user.click(await screen.findByText(/Itens arquivados \(1\)/))
 
     expect(await screen.findByText('Arquivada')).toBeInTheDocument()
 
@@ -134,7 +143,7 @@ describe('App smoke (Fontes de Saldo)', () => {
 
     await screen.findByRole('button', { name: 'Editar' })
     expect(screen.getByRole('button', { name: 'Editar' })).toBeInTheDocument()
-    expect(screen.queryByText(/Fontes arquivadas/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Itens arquivados/)).not.toBeInTheDocument()
 
     confirmSpy.mockRestore()
   })
@@ -224,25 +233,27 @@ describe('App smoke (Fontes de Saldo)', () => {
 
     const modal = await screen.findByRole('dialog', { name: 'Nova Fonte' })
     await user.type(within(modal).getByLabelText('Nome'), 'carteira')
-    await user.click(within(modal).getByRole('button', { name: 'Adicionar Fonte' }))
+    await user.click(
+      within(modal).getByRole('button', { name: 'Adicionar Fonte' }),
+    )
 
     expect(
       await screen.findByText('Já existe uma Fonte de Saldo com esse nome.'),
     ).toBeInTheDocument()
   })
 
-  it('opens the Receitas e Envelopes screen', async () => {
+  it('opens the Fontes e Planejamento screen', async () => {
     const user = userEvent.setup()
     renderApp()
 
     await user.click(
-      screen.getByRole('button', { name: 'Receitas e Envelopes' }),
+      screen.getByRole('button', { name: 'Fontes e Planejamento' }),
     )
 
     expect(
       await screen.findByRole('heading', {
         level: 2,
-        name: 'Receitas e Envelopes',
+        name: 'Fontes e Planejamento',
       }),
     ).toBeInTheDocument()
     expect(await screen.findByText(/Período:/)).toBeInTheDocument()
@@ -286,11 +297,11 @@ describe('App smoke (Fontes de Saldo)', () => {
 
     // The data also reached the plan where realized values are shown.
     await user.click(
-      screen.getByRole('button', { name: 'Receitas e Envelopes' }),
+      screen.getByRole('button', { name: 'Fontes e Planejamento' }),
     )
     await screen.findByRole('heading', {
       level: 2,
-      name: 'Receitas e Envelopes',
+      name: 'Fontes e Planejamento',
     })
 
     const row = (await screen.findByText('Mercado')).closest('tr')
@@ -308,8 +319,7 @@ describe('App smoke (Fontes de Saldo)', () => {
       within(row as HTMLTableRowElement).getByText(/4% consumido/),
     ).toBeInTheDocument()
 
-    // The source balance updated in place.
-    await user.click(screen.getByRole('button', { name: 'Fontes de Saldo' }))
+    // The source balance updated in place on the same screen.
     const sourceRow = (await screen.findByText('Carteira')).closest('tr')
     expect(
       within(sourceRow as HTMLTableRowElement).getByText(brl(100_000 - 4_000)),
@@ -338,7 +348,7 @@ describe('App smoke (Fontes de Saldo)', () => {
     const user = userEvent.setup()
     renderApp()
 
-    await user.click(await screen.findByText(/Fontes arquivadas \(1\)/))
+    await user.click(await screen.findByText(/Itens arquivados \(1\)/))
     await user.click(
       await screen.findByRole('button', {
         name: 'Excluir permanentemente',

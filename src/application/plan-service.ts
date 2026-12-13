@@ -151,8 +151,8 @@ class PlannedItemCollection<T extends PlannedItem> {
 }
 
 /**
- * Seam A: the application service behind the "Receitas e Envelopes"
- * screen. It composes the planned-item repositories with the pure
+ * Seam A: the application service behind the plan half of the
+ * "Fontes e Planejamento" screen. It composes the planned-item repositories with the pure
  * BudgetPlan core (Seam B) and the current Período seam (ADR-0005).
  */
 export class PlanService {

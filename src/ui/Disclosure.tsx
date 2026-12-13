@@ -34,12 +34,11 @@ export function Disclosure({
   const summaryId = id ? `${id}-summary` : undefined
   const contentId = id ? `${id}-content` : undefined
 
-  // defaultOpen is a valid DOM property but missing from React's DetailsHTMLAttributes
-  const detailsProps: DetailsHTMLAttributes<HTMLDetailsElement> & {
-    defaultOpen?: boolean
-  } = {
+  // `open` seeds the native state: React only rewrites the attribute when
+  // the prop changes, so toggling the <details> by hand still works.
+  const detailsProps: DetailsHTMLAttributes<HTMLDetailsElement> = {
     className: 'group',
-    defaultOpen,
+    open: defaultOpen,
   }
 
   return (

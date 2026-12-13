@@ -3,8 +3,8 @@ import { type FormEvent, useState } from 'react'
 import type { BalanceSourceInput } from '../application/balance-sources-service'
 import type { BalanceSource } from '../domain/balance-source'
 import { formatCentsForInput, parseAmountToCents } from '../domain/money'
-import { AmountField, type AmountFeedback } from './AmountField'
-import { useTransientWarning } from './useTransientWarning'
+import { AmountField } from './AmountField'
+import { useAmountFeedback } from './useAmountFeedback'
 
 interface BalanceSourceEditRowProps {
   source: BalanceSource
@@ -24,22 +24,8 @@ export function BalanceSourceEditRow({
   const [minimumBalance, setMinimumBalance] = useState(
     formatCentsForInput(source.minimumBalance),
   )
-  const [error, setError] = useState<string | null>(null)
-  const [warning, setWarning] = useTransientWarning()
+  const { warning, error, handleAmountFeedback, setError, setWarning } = useAmountFeedback()
   const [isSubmitting, setIsSubmitting] = useState(false)
-
-  function handleAmountFeedback(feedback: AmountFeedback | null) {
-    if (feedback?.kind === 'warning') {
-      setWarning(feedback.message)
-      setError(null)
-    } else if (feedback?.kind === 'error') {
-      setWarning(null)
-      setError(feedback.message)
-    } else {
-      setWarning(null)
-      setError(null)
-    }
-  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

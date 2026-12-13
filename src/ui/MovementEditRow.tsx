@@ -13,13 +13,13 @@ import type {
 } from '../domain/balance-source'
 import { formatBRL } from '../domain/money'
 import type { ExpenseEnvelope, IncomeCategory } from '../domain/plan'
-import { AmountField, type AmountFeedback } from './AmountField'
+import { AmountField } from './AmountField'
 import { errorMessage } from './errors'
 import {
   REFERENCE_FIELD_LABELS,
   REFERENCE_FIELD_PLACEHOLDERS,
 } from './movementLabel'
-import { useTransientWarning } from './useTransientWarning'
+import { useAmountFeedback } from './useAmountFeedback'
 
 interface MovementEditRowProps {
   movement: FinancialTransaction
@@ -74,22 +74,8 @@ export function MovementEditRow({
       movement.destinationSourceId ??
       '',
   )
-  const [error, setError] = useState<string | null>(null)
-  const [warning, setWarning] = useTransientWarning()
+  const { warning, error, handleAmountFeedback, setError } = useAmountFeedback()
   const [isSubmitting, setIsSubmitting] = useState(false)
-
-  function handleAmountFeedback(feedback: AmountFeedback | null) {
-    if (feedback?.kind === 'warning') {
-      setWarning(feedback.message)
-      setError(null)
-    } else if (feedback?.kind === 'error') {
-      setWarning(null)
-      setError(feedback.message)
-    } else {
-      setWarning(null)
-      setError(null)
-    }
-  }
 
   function handleTypeChange(next: FinancialTransaction['type']) {
     setType(next)

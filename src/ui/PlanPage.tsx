@@ -11,9 +11,10 @@ import { formatPeriodLabel } from '../domain/period'
 import type { PlannedItem } from '../domain/plan'
 import { errorMessage } from './errors'
 import { InfoHint } from './InfoHint'
-import { PlanItemForm } from './PlanItemForm'
 import { PlanItemsTable, type PlanTableRow } from './PlanItemsTable'
 import { ArchivedSection } from './ArchivedSection'
+import { Disclosure } from './Disclosure'
+import { PlanItemDialog } from './PlanItemDialog'
 import { useCascadeDelete } from './useCascadeDelete'
 import { useEntityList } from './useEntityList'
 import { signToneClass } from './signTone'
@@ -29,6 +30,13 @@ type EditingItem = {
   kind: ItemKind
   id: string
 }
+
+type DialogState =
+  | { kind: 'income'; mode: 'create' }
+  | { kind: 'income'; mode: 'edit'; item: PlannedItem }
+  | { kind: 'envelope'; mode: 'create' }
+  | { kind: 'envelope'; mode: 'edit'; item: PlannedItem }
+  | null
 
 function incomeRows(lines: readonly IncomeLine[]): PlanTableRow[] {
   return lines.map(({ item, share, realized, occasions, realizedShare }) => ({
@@ -65,6 +73,7 @@ function envelopeRows(lines: readonly EnvelopeLine[]): PlanTableRow[] {
 export function PlanPage({ service, deletionService }: PlanPageProps) {
   const [actionError, setActionError] = useState<string | null>(null)
   const [editing, setEditing] = useState<EditingItem | null>(null)
+  const [dialog, setDialog] = useState<DialogState>(null)
 
   const {
     data: summary,
@@ -113,6 +122,7 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
   async function handleCreate(kind: ItemKind, input: PlannedAmountInput) {
     await createByKind[kind](input)
     setActionError(null)
+    setDialog(null)
     refetch()
   }
 
@@ -124,6 +134,7 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
     await updateByKind[kind](id, input)
     setEditing(null)
     setActionError(null)
+    setDialog(null)
     refetch()
   }
 
@@ -140,6 +151,9 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
       setActionError(null)
       if (editing?.id === item.id) {
         setEditing(null)
+      }
+      if (dialog?.mode === 'edit' && dialog.item.id === item.id) {
+        setDialog(null)
       }
       refetch()
     } catch (error) {
@@ -217,25 +231,13 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
           {loadError}
         </p>
       ) : summary !== null ? (
-        <section
-          aria-labelledby="plan-summary-title"
-          className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+        <Disclosure
+          id="plan-summary"
+          title="Resumo do plano"
+          hint={`Período: ${formatPeriodLabel(summary.period)}`}
+          defaultOpen={true}
         >
-          <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <h3
-                id="plan-summary-title"
-                className="text-lg font-semibold text-slate-900"
-              >
-                Resumo do plano
-              </h3>
-              <p className="mt-1.5 text-sm text-slate-500">
-                Período: {formatPeriodLabel(summary.period)}
-              </p>
-            </div>
-          </div>
-
-          <dl className="grid gap-4 sm:grid-cols-2">
+          <dl className="grid gap-4 sm:grid-cols-2 p-5">
             <div className="rounded-xl bg-slate-50 p-4">
               <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                 Receitas previstas
@@ -303,7 +305,7 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
               </p>
             </div>
           </dl>
-        </section>
+        </Disclosure>
       ) : null}
 
       {actionError !== null && (
@@ -315,37 +317,29 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
         </p>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <PlanItemForm
-          idPrefix="income-category"
-          title="Nova Receita"
-          description="Origem prevista de recursos do período."
-          submitLabel="Adicionar Receita"
-          onSubmit={(input) => handleCreate('income', input)}
-        />
-        <PlanItemForm
-          idPrefix="envelope"
-          title="Novo Envelope"
-          description="Teto de gasto planejado para o período."
-          submitLabel="Adicionar Envelope"
-          onSubmit={(input) => handleCreate('envelope', input)}
-        />
-      </div>
-
       <section
         aria-labelledby="income-list-title"
         className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
       >
-        <div className="border-b border-slate-200 px-5 py-4">
-          <h3
-            id="income-list-title"
-            className="text-lg font-semibold text-slate-900"
+        <div className="border-b border-slate-200 px-5 py-4 flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h3
+              id="income-list-title"
+              className="text-lg font-semibold text-slate-900"
+            >
+              Receitas
+            </h3>
+            <p className="mt-1.5 text-sm text-slate-500">
+              Somas e participação sobre o total de receitas previstas.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setDialog({ kind: 'income', mode: 'create' })}
+            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 shrink-0 min-w-[140px]"
           >
-            Receitas
-          </h3>
-          <p className="mt-1.5 text-sm text-slate-500">
-            Somas e participação sobre o total de receitas previstas.
-          </p>
+            Nova Receita
+          </button>
         </div>
 
         <PlanItemsTable
@@ -353,10 +347,7 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
           variant="income"
           mode="active"
           emptyMessage="Nenhuma Receita ativa. Adicione a primeira acima."
-          editingId={editing?.kind === 'income' ? editing.id : null}
-          onEdit={(item) => setEditing({ kind: 'income', id: item.id })}
-          onSave={(id, input) => handleSave('income', id, input)}
-          onCancelEdit={() => setEditing(null)}
+          onEdit={(item) => setDialog({ kind: 'income', mode: 'edit', item })}
           onArchive={(item) => void handleArchive('income', item)}
         />
       </section>
@@ -365,16 +356,25 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
         aria-labelledby="envelope-list-title"
         className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
       >
-        <div className="border-b border-slate-200 px-5 py-4">
-          <h3
-            id="envelope-list-title"
-            className="text-lg font-semibold text-slate-900"
+        <div className="border-b border-slate-200 px-5 py-4 flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h3
+              id="envelope-list-title"
+              className="text-lg font-semibold text-slate-900"
+            >
+              Envelopes
+            </h3>
+            <p className="mt-1.5 text-sm text-slate-500">
+              Somas e participação sobre o total de envelopes previstos.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setDialog({ kind: 'envelope', mode: 'create' })}
+            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 shrink-0 min-w-[140px]"
           >
-            Envelopes
-          </h3>
-          <p className="mt-1.5 text-sm text-slate-500">
-            Somas e participação sobre o total de envelopes previstos.
-          </p>
+            Novo Envelope
+          </button>
         </div>
 
         <PlanItemsTable
@@ -382,10 +382,7 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
           variant="envelope"
           mode="active"
           emptyMessage="Nenhum Envelope ativo. Adicione o primeiro acima."
-          editingId={editing?.kind === 'envelope' ? editing.id : null}
-          onEdit={(item) => setEditing({ kind: 'envelope', id: item.id })}
-          onSave={(id, input) => handleSave('envelope', id, input)}
-          onCancelEdit={() => setEditing(null)}
+          onEdit={(item) => setDialog({ kind: 'envelope', mode: 'edit', item })}
           onArchive={(item) => void handleArchive('envelope', item)}
         />
       </section>
@@ -434,6 +431,21 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
             )}
           </div>
         </ArchivedSection>
+      )}
+
+      {dialog !== null && (
+        <PlanItemDialog
+          kind={dialog.kind}
+          item={dialog.mode === 'edit' ? dialog.item : undefined}
+          onCancel={() => setDialog(null)}
+          onSubmit={async (input) => {
+            if (dialog.mode === 'create') {
+              await handleCreate(dialog.kind, input)
+            } else {
+              await handleSave(dialog.kind, dialog.item.id, input)
+            }
+          }}
+        />
       )}
 
       {deletion.dialog}

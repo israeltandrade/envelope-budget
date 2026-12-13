@@ -1,9 +1,8 @@
-import type { PlannedAmountInput } from '../application/plan-service'
 import type { Cents } from '../domain/money'
 import { formatBRL } from '../domain/money'
 import { formatPercent } from '../domain/percent'
+import { isExcedente } from '../core/plan'
 import type { PlannedItem } from '../domain/plan'
-import { PlanItemEditRow } from './PlanItemEditRow'
 import {
   SortableHeader,
   SortResetBar,
@@ -36,10 +35,7 @@ interface PlanItemsTableProps {
   mode: 'active' | 'archived'
   emptyMessage: string
   archivedLabel?: string
-  editingId?: string | null
   onEdit?: (item: PlannedItem) => void
-  onSave?: (itemId: string, input: PlannedAmountInput) => Promise<void>
-  onCancelEdit?: () => void
   onArchive?: (item: PlannedItem) => void
   onUnarchive?: (item: PlannedItem) => void
   onDelete?: (item: PlannedItem) => void
@@ -69,10 +65,7 @@ export function PlanItemsTable({
   mode,
   emptyMessage,
   archivedLabel = 'Arquivado',
-  editingId = null,
   onEdit,
-  onSave,
-  onCancelEdit,
   onArchive,
   onUnarchive,
   onDelete,
@@ -157,22 +150,6 @@ export function PlanItemsTable({
             {sortedRows.map((row) => {
               const { item } = row
 
-              if (
-                mode === 'active' &&
-                editingId === item.id &&
-                onSave !== undefined &&
-                onCancelEdit !== undefined
-              ) {
-                return (
-                  <PlanItemEditRow
-                    key={item.id}
-                    item={item}
-                    onSave={(input) => onSave(item.id, input)}
-                    onCancel={onCancelEdit}
-                  />
-                )
-              }
-
               return (
                 <tr
                   key={item.id}
@@ -206,12 +183,7 @@ export function PlanItemsTable({
                     {variant === 'envelope' ? (
                       <EnvelopeConsumption row={row} />
                     ) : (
-                      <span className="text-slate-600">
-                        {row.realizedShare === null ||
-                        row.realizedShare === undefined
-                          ? '—'
-                          : formatPercent(row.realizedShare)}
-                      </span>
+                      <IncomeRealizedShare row={row} />
                     )}
                   </td>
                   <td className="px-5 py-4">
@@ -267,12 +239,20 @@ function EnvelopeConsumption({ row }: { row: PlanTableRow }) {
   const remaining = row.remaining ?? 0
   const overBudget = row.overBudget ?? 0
   const isUntouched = overBudget === 0 && row.realized === 0 && remaining === 0
+  const isEstouro = overBudget > 0
 
   return (
     <div className="space-y-1">
-      <span className={`font-medium ${signToneClass(remaining)}`}>
-        {formatBRL(remaining)}
-      </span>
+      <div className="flex items-center gap-2">
+        <span className={`font-medium ${signToneClass(remaining)}`}>
+          {formatBRL(remaining)}
+        </span>
+        {isEstouro && (
+          <span className="inline-flex items-center rounded bg-rose-100 px-1.5 py-0.5 text-xs font-semibold text-rose-700">
+            Estouro
+          </span>
+        )}
+      </div>
       <div
         className="ml-auto h-1.5 w-24 overflow-hidden rounded-full bg-slate-200"
         aria-hidden="true"
@@ -299,5 +279,35 @@ function EnvelopeConsumption({ row }: { row: PlanTableRow }) {
         {overBudget > 0 ? ` · Estouro de ${formatBRL(overBudget)}` : ''}
       </p>
     </div>
+  )
+}
+
+function IncomeRealizedShare({ row }: { row: PlanTableRow }) {
+  const realizedShare = row.realizedShare
+
+  if (realizedShare === null || realizedShare === undefined) {
+    return <span className="text-slate-500">—</span>
+  }
+
+  const centsRealized = row.realized
+  const centsPlanned = row.item.plannedAmount
+  const isExcedenteRow = isExcedente(centsPlanned, centsRealized)
+  const abaixoThreshold =
+    realizedShare !== null && realizedShare !== undefined && realizedShare < 1
+
+  return (
+    <span
+      className={`font-medium ${
+        isExcedenteRow
+          ? 'text-emerald-600'
+          : abaixoThreshold
+            ? 'text-rose-600'
+            : 'text-slate-600'
+      }`}
+    >
+      {formatPercent(realizedShare)}
+      {isExcedenteRow && <span className="ml-1 text-xs">(Excedente)</span>}
+      {abaixoThreshold && <span className="ml-1 text-xs">(Abaixo)</span>}
+    </span>
   )
 }

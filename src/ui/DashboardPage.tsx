@@ -1,10 +1,11 @@
 import type { DashboardService } from '../application/dashboard-service'
 import { formatBRL, type Cents } from '../domain/money'
 import { formatPeriodLabel } from '../domain/period'
+import { isExcedente } from '../core/plan'
 import { AllocationChart } from './AllocationChart'
 import { InfoHint } from './InfoHint'
 import { useEntityList } from './useEntityList'
-import { deficitToneClass, overThresholdClass, signToneClass } from './signTone'
+import { deficitToneClass, signToneClass } from './signTone'
 
 interface BarProps {
   label: string
@@ -149,7 +150,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
             Entradas (Realizado vs. Previsto)
           </dt>
           <dd
-            className={`mt-1 text-2xl font-bold tabular-nums ${overThresholdClass(dashboard.totalRealizedIncome, dashboard.totalPlannedIncome)}`}
+            className={`mt-1 text-2xl font-bold tabular-nums ${isExcedente(dashboard.totalPlannedIncome, dashboard.totalRealizedIncome) ? 'text-emerald-600' : 'text-slate-600'}`}
           >
             {formatBRL(dashboard.totalRealizedIncome)}
           </dd>

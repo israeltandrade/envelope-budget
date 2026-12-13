@@ -215,10 +215,12 @@ Datas são exibidas no padrão brasileiro `dd/mm/aaaa`, embora continuem armazen
    * Gráfico **Previsto × Realizado** com uma linha de barras por Receita (Previsto × Realizado) e por Envelope (Previsto × Gasto), discriminando cada item ativo em vez de um bloco único, com destaque de estouro.
    * Gráficos de **Alocação** em rosca — um para Envelopes, alternável entre *Previsto* e *Gasto*, e outro para Receitas, alternável entre *Previsto* e *Realizado* —, cada um com legenda em coluna única de valor e percentual por item.
    * Alertas prioritários: lista rápida de envelopes estourados (`saldo_restante < 0`) e fontes abaixo do mínimo (`diferenca_saldo_minimo < 0`).
-2. **Receitas e Envelopes:**
-   * Resumo em três linhas: (1) Receitas previstas × Envelopes previstos; (2) Receitas realizadas × Gastos realizados; (3) Balanço Planejado × Balanço Realizado. Os balanços usam verde para positivo, neutro para zero e vermelho para negativo.
-   * Lista de envelopes com barra de progresso (`valor_gasto / planned_amount`), contador de ocasiões, valor previsto, valor gasto e saldo restante destacado em verde ou vermelho.
-   * Edição rápida do `planned_amount` de cada envelope e Receita.
+ 2. **Receitas e Envelopes:**
+    * Resumo do plano colapsável (gaveta) com 6 cartões: Receitas previstas, Envelopes previstos, Receitas realizadas, Gastos realizados, Balanço Planejado, Balanço Realizado. Inicia expandido; toggle textual "Mostrar"/"Ocultar".
+    * Botões "Nova Receita" e "Novo Envelope" abrem modais dedicados (criação); "Editar" na linha abre o mesmo modal em modo edição. Formulários inline removidos.
+    * Lista de Receitas: coluna "% do previsto" sinaliza **Excedente** em verde (esmeralda) quando Realizado ≥ Previsto e Previsto > 0; neutro "—" quando Previsto = 0.
+    * Lista de Envelopes: mantém barra de progresso, contador de ocasiões, valor previsto, valor gasto e saldo restante; **Estouro** em vermelho (rosa).
+    * Edição do `planned_amount` via modal.
 3. **Fontes de Saldo & Extrato:**
    * Cartões por fonte exibindo saldo inicial, movimentação líquida, saldo atual e distância para o saldo mínimo.
    * Histórico de lançamentos filtrável por período, fonte, tipo (`Entrada`, `Saída`, `Transferência`), categoria ou envelope.

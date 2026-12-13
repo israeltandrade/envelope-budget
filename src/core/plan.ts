@@ -65,6 +65,15 @@ export function plannedShare(amount: Cents, total: Cents): number {
   return total === 0 ? 0 : amount / total
 }
 
+/**
+ * Checks if a Receita has **Excedente** (realized >= planned with planned > 0).
+ * Mirrors the "Estouro" concept for Envelopes but positive.
+ * Pure domain predicate — no React, no formatting.
+ */
+export function isExcedente(planned: Cents, realized: Cents): boolean {
+  return planned > 0 && realized >= planned
+}
+
 function activeTotal(items: readonly PlannedItem[]): Cents {
   return items.reduce(
     (total, item) => (item.isArchived ? total : total + item.plannedAmount),

@@ -70,6 +70,10 @@ Contagem de **Movimentações** enquadradas numa **Receita** ou **Envelope**.
 **Estouro**:
 Situação em que o **Gasto** de um **Envelope** ultrapassa o **Valor Previsto**.
 
+**Excedente**:
+Situação em que o **Realizado** de uma **Receita** atinge ou ultrapassa o **Valor Previsto** (com previsto > 0). É o espelho positivo do **Estouro**: indica meta de receita cumprida ou superada.
+_Avoid_: superávit, excesso.
+
 **Balanço Planejado**:
 Total de receitas previstas menos total de envelopes previstos — a capacidade de poupança planejada do **Período**.
 

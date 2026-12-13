@@ -6,56 +6,23 @@ import type { ExpenseEnvelope, IncomeCategory } from '../domain/plan'
 import { ValidationError } from './errors'
 import type { BackupData } from './ports'
 import { validateIsoDate } from './validation'
+import {
+  BACKUP_SCHEMA_VERSION,
+  ENTITY_FIELDS,
+  ROOT_KEYS,
+  jsonAllowedFields,
+} from './backup-file'
 
-/**
- * The backup file format (Q7/#10). Versioned: an unknown version is
- * rejected on import instead of silently misread (Q1/#10).
- */
-export const BACKUP_SCHEMA_VERSION = 1
+// Re-exported so existing importers keep a stable path.
+export { BACKUP_SCHEMA_VERSION }
 
-const ROOT_KEYS = [
-  'schemaVersion',
-  'exportedAt',
-  'balanceSources',
-  'incomeCategories',
-  'expenseEnvelopes',
-  'transactions',
-] as const
-
-const BALANCE_SOURCE_KEYS = [
-  'id',
-  'name',
-  'initialBalance',
-  'minimumBalance',
-  'isArchived',
-] as const
-
-const CATEGORY_KEYS = ['id', 'name', 'plannedAmount', 'isArchived'] as const
-
-/** Fields allowed on a Movimentação; the conditional ones are enforced per type below. */
-const TRANSACTION_KEYS = [
-  'id',
-  'date',
-  'description',
-  'type',
-  'amount',
-  'sourceId',
-  'destinationSourceId',
-  'incomeCategoryId',
-  'envelopeId',
-  'isArchived',
-  'createdAt',
-] as const
-
-const TRANSACTION_REQUIRED_KEYS = [
-  'id',
-  'date',
-  'description',
-  'type',
-  'amount',
-  'sourceId',
-  'isArchived',
-] as const
+// The field set has a single source of truth (backup-file); the parser
+// only aliases the relevant views of it. Income and Envelope planned
+// items share the same fields.
+const BALANCE_SOURCE_KEYS = ENTITY_FIELDS.balanceSources.fields
+const CATEGORY_KEYS = ENTITY_FIELDS.incomeCategories.fields
+const TRANSACTION_KEYS = jsonAllowedFields('transactions')
+const TRANSACTION_REQUIRED_KEYS = ENTITY_FIELDS.transactions.required
 
 function invalid(message: string): never {
   throw new ValidationError(`Backup inválido: ${message}`)

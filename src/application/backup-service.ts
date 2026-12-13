@@ -1,8 +1,6 @@
 import { toEntityCsv } from './backup-csv'
-import {
-  BACKUP_SCHEMA_VERSION,
-  parseBackupJson,
-} from './backup-schema'
+import { serializeBackup } from './backup-file'
+import { parseBackupJson } from './backup-schema'
 import { BackupError } from './errors'
 import type { BackupData, BackupRepository, EntityKind } from './ports'
 
@@ -30,17 +28,7 @@ export class BackupService {
   /** The complete Backup (Q2): every entity, archived included. */
   async exportJson(): Promise<string> {
     const data = await this.backupRepository.exportAll()
-
-    const file = {
-      schemaVersion: BACKUP_SCHEMA_VERSION,
-      exportedAt: this.now().toISOString(),
-      balanceSources: data.balanceSources,
-      incomeCategories: data.incomeCategories,
-      expenseEnvelopes: data.expenseEnvelopes,
-      transactions: data.transactions,
-    }
-
-    return JSON.stringify(file, null, 2)
+    return serializeBackup(data, this.now().toISOString())
   }
 
   /**

@@ -11,7 +11,7 @@ import type {
 import type { PlanService } from '../application/plan-service'
 import type { FinancialTransaction } from '../domain/balance-source'
 import { formatBRL } from '../domain/money'
-import { formatDateLabel } from '../domain/period'
+import { formatDateLabel, lastPeriods } from '../domain/period'
 import { errorMessage } from './errors'
 import { InfoHint } from './InfoHint'
 import { ArchivedSection } from './ArchivedSection'
@@ -56,18 +56,6 @@ const MOVEMENT_SORT_LABELS: Record<MovementSortKey, string> = {
   reference: 'ENV/REC/FNT',
   amount: 'Valor',
   balance: 'Saldo Atual',
-}
-
-function periodOptions(): { value: string; label: string }[] {
-  const now = new Date()
-  const opts: { value: string; label: string }[] = []
-  for (let i = 0; i < 12; i++) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
-    const value = d.toISOString().slice(0, 7) // YYYY-MM
-    const label = d.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
-    opts.push({ value, label })
-  }
-  return opts
 }
 
 export function ExtratoPage({
@@ -359,7 +347,7 @@ export function ExtratoPage({
             'Período',
             periodFilter,
             setPeriodFilter,
-            periodOptions(),
+            lastPeriods(12),
           )}
         </div>
       </section>

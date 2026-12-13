@@ -6,7 +6,7 @@ import type {
 } from '../application/balance-sources-service'
 import type { DeletionService } from '../application/deletion-service'
 import type { BalanceSource } from '../domain/balance-source'
-import { BalanceSourceForm } from './BalanceSourceForm'
+import { BalanceSourceDialog } from './BalanceSourceDialog'
 import { BalanceSourcesTable } from './BalanceSourcesTable'
 import { ArchivedSection } from './ArchivedSection'
 import { errorMessage } from './errors'
@@ -19,12 +19,17 @@ interface BalanceSourcesPageProps {
   deletionService: DeletionService
 }
 
+type DialogState =
+  | { mode: 'create' }
+  | { mode: 'edit'; source: BalanceSource }
+  | null
+
 export function BalanceSourcesPage({
   service,
   deletionService,
 }: BalanceSourcesPageProps) {
   const [actionError, setActionError] = useState<string | null>(null)
-  const [editingId, setEditingId] = useState<string | null>(null)
+  const [dialog, setDialog] = useState<DialogState>(null)
 
   const { data, isLoading, loadError, refetch } = useEntityList(
     () => service.list({ includeArchived: true }),
@@ -39,13 +44,14 @@ export function BalanceSourcesPage({
   async function handleCreate(input: BalanceSourceInput) {
     await service.create(input)
     setActionError(null)
+    setDialog(null)
     refetch()
   }
 
   async function handleSave(sourceId: string, input: BalanceSourceInput) {
     await service.update(sourceId, input)
-    setEditingId(null)
     setActionError(null)
+    setDialog(null)
     refetch()
   }
 
@@ -60,8 +66,8 @@ export function BalanceSourcesPage({
     try {
       await service.archive(source.id)
       setActionError(null)
-      if (editingId === source.id) {
-        setEditingId(null)
+      if (dialog?.mode === 'edit' && dialog.source.id === source.id) {
+        setDialog(null)
       }
       refetch()
     } catch (error) {
@@ -104,8 +110,6 @@ export function BalanceSourcesPage({
         </div>
       </div>
 
-      <BalanceSourceForm onSubmit={handleCreate} />
-
       {actionError !== null && (
         <p
           role="alert"
@@ -119,13 +123,22 @@ export function BalanceSourcesPage({
         aria-labelledby="balance-sources-list-title"
         className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
       >
-        <div className="border-b border-slate-200 px-5 py-4">
-          <h3
-            id="balance-sources-list-title"
-            className="text-lg font-semibold text-slate-900"
+        <div className="border-b border-slate-200 px-5 py-4 flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h3
+              id="balance-sources-list-title"
+              className="text-lg font-semibold text-slate-900"
+            >
+              Suas Fontes
+            </h3>
+          </div>
+          <button
+            type="button"
+            onClick={() => setDialog({ mode: 'create' })}
+            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 shrink-0 min-w-[140px]"
           >
-            Suas Fontes
-          </h3>
+            Nova Fonte
+          </button>
         </div>
 
         {isLoading ? (
@@ -136,16 +149,13 @@ export function BalanceSourcesPage({
           </p>
         ) : activeSources.length === 0 ? (
           <p className="px-5 py-8 text-sm text-slate-500">
-            Nenhuma Fonte de Saldo ativa. Adicione a primeira acima.
+            Nenhuma Fonte de Saldo ativa. Use <strong>Nova Fonte</strong> para adicionar a primeira.
           </p>
         ) : (
           <BalanceSourcesTable
             summaries={activeSources}
             mode="active"
-            editingId={editingId}
-            onEdit={(source) => setEditingId(source.id)}
-            onSave={handleSave}
-            onCancelEdit={() => setEditingId(null)}
+            onEdit={(source) => setDialog({ mode: 'edit', source })}
             onArchive={(source) => void handleArchive(source)}
           />
         )}
@@ -164,6 +174,20 @@ export function BalanceSourcesPage({
             onDelete={(source) => void handleRequestDelete(source)}
           />
         </ArchivedSection>
+      )}
+
+      {dialog !== null && (
+        <BalanceSourceDialog
+          source={dialog.mode === 'edit' ? dialog.source : undefined}
+          onCancel={() => setDialog(null)}
+          onSubmit={async (input) => {
+            if (dialog.mode === 'create') {
+              await handleCreate(input)
+            } else {
+              await handleSave(dialog.source.id, input)
+            }
+          }}
+        />
       )}
 
       {deletion.dialog}

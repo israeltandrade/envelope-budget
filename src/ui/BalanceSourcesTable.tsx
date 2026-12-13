@@ -9,6 +9,7 @@ import {
   useTableSort,
   type Comparators,
 } from './tableSort'
+import { signToneClass } from './signTone'
 
 interface BalanceSourcesTableProps {
   summaries: BalanceSourceSummary[]
@@ -20,16 +21,6 @@ interface BalanceSourcesTableProps {
   onArchive?: (source: BalanceSource) => void
   onUnarchive?: (source: BalanceSource) => void
   onDelete?: (source: BalanceSource) => void
-}
-
-function distanceClass(distance: number): string {
-  if (distance < 0) {
-    return 'text-rose-600'
-  }
-  if (distance > 0) {
-    return 'text-emerald-600'
-  }
-  return 'text-slate-500'
 }
 
 type SourceSortKey = 'name' | 'initial' | 'minimum' | 'current' | 'distance'
@@ -165,7 +156,7 @@ export function BalanceSourcesTable({
                   {formatBRL(currentBalance)}
                 </td>
                 <td
-                  className={`px-5 py-4 text-right font-semibold tabular-nums ${distanceClass(distanceToMinimum)}`}
+                  className={`px-5 py-4 text-right font-semibold tabular-nums ${signToneClass(distanceToMinimum)}`}
                 >
                   {formatBRL(distanceToMinimum)}
                   {distanceToMinimum < 0 && (

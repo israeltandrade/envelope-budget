@@ -144,7 +144,13 @@ describe('dashboard core (Seam B)', () => {
     expect(dashboard.plannedBalance).toBe(200_000)
     expect(dashboard.period).toBe('2026-12')
     expect(dashboard.envelopes).toEqual([
-      { envelopeId: 'market', name: 'Mercado', planned: 300_000, spent: 100_000 },
+      {
+        envelopeId: 'market',
+        name: 'Mercado',
+        planned: 300_000,
+        spent: 100_000,
+        overBudget: false,
+      },
     ])
     expect(dashboard.incomes).toEqual([
       {
@@ -152,6 +158,7 @@ describe('dashboard core (Seam B)', () => {
         name: 'Salário',
         planned: 500_000,
         realized: 200_000,
+        overPlanned: false,
       },
     ])
     expect(dashboard.envelopeOverages).toEqual([])
@@ -233,12 +240,14 @@ describe('dashboard core (Seam B)', () => {
         name: 'Salário',
         planned: 500_000,
         realized: 200_000,
+        overPlanned: false,
       },
       {
         incomeId: 'help',
         name: 'Ajuda',
         planned: 100_000,
         realized: 120_000,
+        overPlanned: true,
       },
     ])
   })

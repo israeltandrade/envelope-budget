@@ -10,6 +10,7 @@ import {
   useTableSort,
   type Comparators,
 } from './tableSort'
+import { signToneClass } from './signTone'
 
 export type PlanVariant = 'income' | 'envelope'
 
@@ -42,16 +43,6 @@ interface PlanItemsTableProps {
   onArchive?: (item: PlannedItem) => void
   onUnarchive?: (item: PlannedItem) => void
   onDelete?: (item: PlannedItem) => void
-}
-
-function remainingClass(remaining: Cents): string {
-  if (remaining < 0) {
-    return 'text-rose-600'
-  }
-  if (remaining > 0) {
-    return 'text-emerald-600'
-  }
-  return 'text-slate-600'
 }
 
 function progressWidth(share: number | null | undefined): string {
@@ -284,7 +275,7 @@ function EnvelopeConsumption({ row }: { row: PlanTableRow }) {
 
   return (
     <div className="space-y-1">
-      <span className={`font-medium ${remainingClass(remaining)}`}>
+      <span className={`font-medium ${signToneClass(remaining)}`}>
         {formatBRL(remaining)}
       </span>
       <div

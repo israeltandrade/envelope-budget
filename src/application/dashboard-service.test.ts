@@ -101,6 +101,7 @@ describe('DashboardService (Seam A)', () => {
           name: 'Mercado',
           planned: 50_000,
           spent: 60_000,
+          overBudget: true,
         },
       ],
       incomes: [
@@ -109,6 +110,7 @@ describe('DashboardService (Seam A)', () => {
           name: 'Salário',
           planned: 100_000,
           realized: 40_000,
+          overPlanned: false,
         },
       ],
       envelopeOverages: [

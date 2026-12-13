@@ -26,6 +26,8 @@ export interface EnvelopeProgress {
   planned: Cents
   /** **Gasto** realizado no período. */
   spent: Cents
+  /** **Estouro**: o **Gasto** ultrapassou o **Valor Previsto**. */
+  overBudget: boolean
 }
 
 /** Line of the "Previsto × Realizado" chart: one active Receita. */
@@ -36,6 +38,8 @@ export interface IncomeProgress {
   planned: Cents
   /** **Realizado** do período. */
   realized: Cents
+  /** O **Realizado** ultrapassou o **Valor Previsto**. */
+  overPlanned: boolean
 }
 
 export interface DashboardSummary {
@@ -129,6 +133,9 @@ export function summarizeDashboard(
         name: line.item.name,
         planned: line.item.plannedAmount,
         spent: line.spent,
+        // The Estouro fact is computed once, in the core (ADR-0002):
+        // a line is over its ceiling when the plan line is already over.
+        overBudget: line.overBudget > 0,
       })),
     incomes: plan.incomeCategories
       .filter((line) => !line.item.isArchived)
@@ -137,6 +144,7 @@ export function summarizeDashboard(
         name: line.item.name,
         planned: line.item.plannedAmount,
         realized: line.realized,
+        overPlanned: line.realized > line.item.plannedAmount,
       })),
     envelopeOverages,
     sourceDeficits,

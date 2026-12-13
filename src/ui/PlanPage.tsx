@@ -21,6 +21,7 @@ import { PlanItemsTable, type PlanTableRow } from './PlanItemsTable'
 import { ArchivedSection } from './ArchivedSection'
 import { useCascadeDelete } from './useCascadeDelete'
 import { useEntityList } from './useEntityList'
+import { signToneClass } from './signTone'
 
 interface PlanPageProps {
   service: PlanService
@@ -64,16 +65,6 @@ function envelopeRows(lines: readonly EnvelopeLine[]): PlanTableRow[] {
       overBudget,
     }),
   )
-}
-
-function balanceClass(balance: number): string {
-  if (balance < 0) {
-    return 'text-rose-600'
-  }
-  if (balance > 0) {
-    return 'text-emerald-600'
-  }
-  return 'text-slate-600'
 }
 
 export function PlanPage({ service, deletionService }: PlanPageProps) {
@@ -286,7 +277,7 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
                 Balanço Planejado
               </dt>
               <dd
-                className={`mt-1 text-2xl font-bold tabular-nums ${balanceClass(summary.plannedBalance)}`}
+                className={`mt-1 text-2xl font-bold tabular-nums ${signToneClass(summary.plannedBalance)}`}
               >
                 {formatBRL(summary.plannedBalance)}
               </dd>
@@ -303,7 +294,7 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
                 Balanço Realizado
               </dt>
               <dd
-                className={`mt-1 text-2xl font-bold tabular-nums ${balanceClass(summary.realizedBalance)}`}
+                className={`mt-1 text-2xl font-bold tabular-nums ${signToneClass(summary.realizedBalance)}`}
               >
                 {formatBRL(summary.realizedBalance)}
               </dd>

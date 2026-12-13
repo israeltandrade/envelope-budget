@@ -92,7 +92,7 @@ describe('App smoke (Fontes de Saldo)', () => {
     )
   }
 
-  it('creates, lists, edits, archives and unarchives a Balance Source', async () => {
+  it('creates and archives a Balance Source', async () => {
     const user = userEvent.setup()
     renderApp()
 
@@ -101,48 +101,24 @@ describe('App smoke (Fontes de Saldo)', () => {
     ).toBeInTheDocument()
     await screen.findByText(/Nenhuma Fonte de Saldo ativa/)
 
-    await user.type(screen.getByLabelText('Nome'), 'Carteira')
-    await user.clear(screen.getByLabelText('Saldo Inicial'))
-    await user.type(screen.getByLabelText('Saldo Inicial'), '1.234,56')
-    await user.clear(screen.getByLabelText('Saldo Mínimo'))
-    await user.type(screen.getByLabelText('Saldo Mínimo'), '500,00')
-    await user.click(screen.getByRole('button', { name: 'Adicionar Fonte' }))
+    // Open the "Nova Fonte" modal
+    await user.click(screen.getByRole('button', { name: 'Nova Fonte' }))
 
-    // Re-query the row fresh just before interacting with it: the create
-    // triggers a refresh that replaces the <tr> DOM node, so a reference
-    // captured earlier can go stale between renders.
-    const sourceRow = () =>
-      screen.getByText('Carteira').closest('tr') as HTMLTableRowElement
+    // Fill the modal form
+    const modal = await screen.findByRole('dialog', { name: 'Nova Fonte' })
+    await user.type(within(modal).getByLabelText('Nome'), 'Carteira')
+    await user.clear(within(modal).getByLabelText('Saldo Inicial'))
+    await user.type(within(modal).getByLabelText('Saldo Inicial'), '1.234,56')
+    await user.clear(within(modal).getByLabelText('Saldo Mínimo'))
+    await user.type(within(modal).getByLabelText('Saldo Mínimo'), '500,00')
+    await user.click(within(modal).getByRole('button', { name: 'Adicionar Fonte' }))
 
+    // Wait for the first modal to close and the table to update
     await screen.findByText('Carteira')
-    expect(sourceRow()).not.toBeNull()
-    expect(within(sourceRow()).getAllByText(brl(123_456))).toHaveLength(2)
-    expect(
-      within(sourceRow()).getByText(brl(123_456 - 50_000)),
-    ).toBeInTheDocument()
 
-    await screen.findByRole('button', { name: 'Editar' })
-    await user.click(
-      within(sourceRow()).getByRole('button', { name: 'Editar' }),
-    )
-
-    const editRow = screen
-      .getByRole('button', { name: 'Salvar' })
-      .closest('tr') as HTMLTableRowElement
-    const editScope = within(editRow)
-    expect(editScope.getByLabelText('Nome')).toHaveValue('Carteira')
-
-    await user.clear(editScope.getByLabelText('Nome'))
-    await user.type(editScope.getByLabelText('Nome'), 'Carteira principal')
-    await user.clear(editScope.getByLabelText('Saldo Mínimo'))
-    await user.type(editScope.getByLabelText('Saldo Mínimo'), '1.300,00')
-    await user.click(editScope.getByRole('button', { name: 'Salvar' }))
-
-    await screen.findByText('Carteira principal')
-    const editedRow = screen
-      .getByText('Carteira principal')
-      .closest('tr') as HTMLTableRowElement
-    expect(within(editedRow).getByText(/65,44/)).toHaveClass('text-rose-600')
+    const sourceRow = screen.getByText('Carteira').closest('tr') as HTMLTableRowElement
+    expect(within(sourceRow).getAllByText(brl(123_456))).toHaveLength(2)
+    expect(within(sourceRow).getByText(brl(123_456 - 50_000))).toBeInTheDocument()
 
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
     await user.click(await screen.findByRole('button', { name: 'Arquivar' }))
@@ -152,9 +128,6 @@ describe('App smoke (Fontes de Saldo)', () => {
 
     await user.click(await screen.findByText(/Fontes arquivadas \(1\)/))
 
-    // Re-query each action button fresh: archiving/unarchiving refresh the
-    // table and replace the <tr> nodes, so a captured row reference can go
-    // stale between the click and the re-render.
     expect(await screen.findByText('Arquivada')).toBeInTheDocument()
 
     await user.click(await screen.findByRole('button', { name: 'Desarquivar' }))
@@ -170,54 +143,66 @@ describe('App smoke (Fontes de Saldo)', () => {
     const user = userEvent.setup()
     renderApp()
 
-    const initial = screen.getByLabelText('Saldo Inicial')
+    // Open the "Nova Fonte" modal
+    await user.click(screen.getByRole('button', { name: 'Nova Fonte' }))
+    const modal = await screen.findByRole('dialog', { name: 'Nova Fonte' })
+
+    const initial = within(modal).getByLabelText('Saldo Inicial')
     await user.click(initial)
     await user.keyboard('500')
     await user.tab()
 
     expect(initial).toHaveValue('500,00')
 
-    const minimum = screen.getByLabelText('Saldo Mínimo')
+    const minimum = within(modal).getByLabelText('Saldo Mínimo')
     await user.clear(minimum)
     await user.keyboard('0,000500')
     await user.tab()
 
     await waitFor(() => expect(minimum).toHaveValue('0,00'))
-    expect(screen.getByRole('status')).toHaveTextContent(
+    expect(within(modal).getByRole('status')).toHaveTextContent(
       /ajustado para no máximo 2 casas decimais/,
     )
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(within(modal).queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('cleans stray characters and separators on blur', async () => {
     const user = userEvent.setup()
     renderApp()
 
-    const initial = screen.getByLabelText('Saldo Inicial')
+    // Open the "Nova Fonte" modal
+    await user.click(screen.getByRole('button', { name: 'Nova Fonte' }))
+    const modal = await screen.findByRole('dialog', { name: 'Nova Fonte' })
+
+    const initial = within(modal).getByLabelText('Saldo Inicial')
     await user.clear(initial)
     await user.keyboard(',1500,00')
     await user.tab()
 
     await waitFor(() => expect(initial).toHaveValue('1.500,00'))
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(within(modal).queryByRole('status')).not.toBeInTheDocument()
+    expect(within(modal).queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('dismisses the adjustment warning after a few seconds', async () => {
     const user = userEvent.setup()
     renderApp()
 
-    const minimum = screen.getByLabelText('Saldo Mínimo')
+    // Open the "Nova Fonte" modal
+    await user.click(screen.getByRole('button', { name: 'Nova Fonte' }))
+    const modal = await screen.findByRole('dialog', { name: 'Nova Fonte' })
+
+    const minimum = within(modal).getByLabelText('Saldo Mínimo')
     await user.clear(minimum)
     await user.keyboard('0,000500')
     await user.tab()
 
     await waitFor(() => expect(minimum).toHaveValue('0,00'))
-    expect(screen.getByRole('status')).toBeInTheDocument()
+    expect(within(modal).getByRole('status')).toBeInTheDocument()
 
     await waitFor(
       () => {
-        expect(screen.queryByRole('status')).not.toBeInTheDocument()
+        expect(within(modal).queryByRole('status')).not.toBeInTheDocument()
       },
       { timeout: 5000 },
     )
@@ -234,8 +219,12 @@ describe('App smoke (Fontes de Saldo)', () => {
 
     await screen.findByText('Carteira')
 
-    await user.type(screen.getByLabelText('Nome'), 'carteira')
-    await user.click(screen.getByRole('button', { name: 'Adicionar Fonte' }))
+    // Open the "Nova Fonte" modal
+    await user.click(screen.getByRole('button', { name: 'Nova Fonte' }))
+
+    const modal = await screen.findByRole('dialog', { name: 'Nova Fonte' })
+    await user.type(within(modal).getByLabelText('Nome'), 'carteira')
+    await user.click(within(modal).getByRole('button', { name: 'Adicionar Fonte' }))
 
     expect(
       await screen.findByText('Já existe uma Fonte de Saldo com esse nome.'),

@@ -5,10 +5,10 @@ import type { AmountFeedback } from './AmountField'
 
 /**
  * Owns the transient warning/error mapping for an AmountField.
- * The 5 single-error forms (PlanItemForm, BalanceSourceForm,
- * BalanceSourceEditRow, PlanItemEditRow, MovementEditRow) share
- * exactly this mapping. QuickCreateDialog (no warning) and
- * MovementIntake (errors list) have legitimate shape differences.
+ * The 4 single-error forms (PlanItemForm, BalanceSourceDialog,
+ * PlanItemEditRow, MovementEditRow) share exactly this mapping.
+ * QuickCreateDialog (no warning) and MovementIntake (errors list)
+ * have legitimate shape differences.
  */
 export function useAmountFeedback() {
   const [warning, setWarning] = useTransientWarning()

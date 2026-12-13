@@ -222,6 +222,7 @@ Datas são exibidas no padrão brasileiro `dd/mm/aaaa`, embora continuem armazen
     * Lista de Envelopes: mantém barra de progresso, contador de ocasiões, valor previsto, valor gasto e saldo restante; **Estouro** em vermelho (rosa).
     * Edição do `planned_amount` via modal.
 3. **Fontes de Saldo & Extrato:**
+   * Botão **Nova Fonte** no cabeçalho da lista "Suas Fontes" abre modal dedicado (criação); "Editar" na linha abre o mesmo modal em modo edição. Formulário inline removido.
    * Cartões por fonte exibindo saldo inicial, movimentação líquida, saldo atual e distância para o saldo mínimo.
    * Histórico de lançamentos filtrável por período, fonte, tipo (`Entrada`, `Saída`, `Transferência`), categoria ou envelope.
 4. **Carteira de Investimentos:**

@@ -6,7 +6,7 @@ Aplicativo web **local-first** de finanças pessoais por envelopes, em portuguê
 
 Walking skeleton do app com o primeiro fluxo vertical:
 
-- **Fontes de Saldo**: criar, listar, editar na própria linha e arquivar.
+- **Fontes de Saldo**: criar via modal, listar, editar via modal, arquivar.
 - **Receitas e Envelopes**: criar, listar, editar na própria linha e arquivar
   **Receitas** e **Envelopes**, com **Valor Previsto** (≥ 0) e nome único por
   tipo.

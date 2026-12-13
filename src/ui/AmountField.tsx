@@ -75,7 +75,7 @@ export function AmountField({
         className={
           hideLabel
             ? 'sr-only'
-            : `mb-1 block text-sm font-medium ${
+            : `mb-1 block text-left text-sm font-medium ${
                 showRequired
                   ? "after:ml-0.5 after:text-rose-500 after:content-['*']"
                   : ''

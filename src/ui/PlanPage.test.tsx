@@ -66,48 +66,81 @@ describe('PlanPage (UI smoke)', () => {
     render(<PlanPage service={service} deletionService={deletionService} />)
   }
 
-  function formFor(heading: string): HTMLElement {
-    return screen
-      .getByRole('heading', { name: heading })
-      .closest('section') as HTMLElement
+  async function openCreateDialog(buttonName: string) {
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: buttonName }))
+    // Wait for dialog to appear
+    await screen.findByRole('dialog')
+    return user
+  }
+
+  async function addItemViaDialog(
+    user: ReturnType<typeof userEvent.setup>,
+    dialogTitle: string,
+    name: string,
+    amount: string,
+    submitLabel: string,
+  ) {
+    const dialog = screen.getByRole('dialog', { name: dialogTitle })
+    await user.type(within(dialog).getByLabelText('Nome'), name)
+    await user.clear(within(dialog).getByLabelText('Valor Previsto'))
+    await user.type(within(dialog).getByLabelText('Valor Previsto'), amount)
+    await user.click(within(dialog).getByRole('button', { name: submitLabel }))
+    // Wait for dialog to close
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
   }
 
   async function addItem(
-    heading: string,
+    buttonName: string,
+    dialogTitle: string,
     submitLabel: string,
     name: string,
     amount: string,
   ) {
-    const user = userEvent.setup()
-    const form = formFor(heading)
-
-    await user.type(within(form).getByLabelText('Nome'), name)
-    await user.clear(within(form).getByLabelText('Valor Previsto'))
-    await user.type(within(form).getByLabelText('Valor Previsto'), amount)
-    await user.click(within(form).getByRole('button', { name: submitLabel }))
+    const user = await openCreateDialog(buttonName)
+    await addItemViaDialog(user, dialogTitle, name, amount, submitLabel)
   }
 
   function rowFor(name: string): HTMLTableRowElement {
     return screen.getByText(name).closest('tr') as HTMLTableRowElement
   }
 
-  function summaryRegion(): HTMLElement {
-    return screen.getByRole('region', { name: 'Resumo do plano' })
+  async function summaryRegion(): Promise<HTMLElement> {
+    // The disclosure content region has this accessible name
+    return screen.findByRole('region', { name: /Resumo do plano/ })
   }
 
   it('creates categories and envelopes, showing totals, shares and the planned balance', async () => {
-    const user = userEvent.setup()
     renderPage()
-
     await screen.findAllByText(/dezembro de 2026/)
 
-    await addItem('Nova Receita', 'Adicionar Receita', 'Salário', '4.000,00')
-    await addItem('Nova Receita', 'Adicionar Receita', 'Vendas', '1.000,00')
-    await addItem('Novo Envelope', 'Adicionar Envelope', 'Mercado', '1.500,00')
+    await addItem(
+      'Nova Receita',
+      'Nova Receita',
+      'Adicionar Receita',
+      'Salário',
+      '4.000,00',
+    )
+    await addItem(
+      'Nova Receita',
+      'Nova Receita',
+      'Adicionar Receita',
+      'Vendas',
+      '1.000,00',
+    )
+    await addItem(
+      'Novo Envelope',
+      'Novo Envelope',
+      'Adicionar Envelope',
+      'Mercado',
+      '1.500,00',
+    )
 
     await screen.findByText(brl(400_000 + 100_000 - 150_000))
 
-    const summary = summaryRegion()
+    const summary = await summaryRegion()
     expect(
       within(summary).getByText(brl(400_000 + 100_000)),
     ).toBeInTheDocument()
@@ -127,18 +160,25 @@ describe('PlanPage (UI smoke)', () => {
     const marketRow = within(rowFor('Mercado'))
     expect(marketRow.getByText('100%')).toBeInTheDocument()
 
+    // Edit via dialog
+    const user = userEvent.setup()
     await user.click(
       within(rowFor('Salário')).getByRole('button', { name: 'Editar' }),
     )
-    const editRow = screen
-      .getByRole('button', { name: 'Salvar' })
-      .closest('tr') as HTMLTableRowElement
-    await user.clear(within(editRow).getByLabelText('Valor Previsto'))
+    const editDialog = await screen.findByRole('dialog', {
+      name: 'Editar Receita',
+    })
+    await user.clear(within(editDialog).getByLabelText('Valor Previsto'))
     await user.type(
-      within(editRow).getByLabelText('Valor Previsto'),
+      within(editDialog).getByLabelText('Valor Previsto'),
       '3.000,00',
     )
-    await user.click(within(editRow).getByRole('button', { name: 'Salvar' }))
+    await user.click(
+      within(editDialog).getByRole('button', { name: 'Salvar alterações' }),
+    )
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
 
     await screen.findByText(brl(300_000 + 100_000 - 150_000))
     expect(within(rowFor('Salário')).getByText('75%')).toBeInTheDocument()
@@ -173,9 +213,7 @@ describe('PlanPage (UI smoke)', () => {
   it('shows a zero planned balance with neutral, not positive, styling', async () => {
     renderPage()
 
-    const summary = await screen.findByRole('region', {
-      name: 'Resumo do plano',
-    })
+    const summary = await summaryRegion()
     const balanceCard = within(summary)
       .getByText('Balanço Planejado')
       .closest('div') as HTMLElement
@@ -238,9 +276,7 @@ describe('PlanPage (UI smoke)', () => {
       />,
     )
 
-    const summary = await screen.findByRole('region', {
-      name: 'Resumo do plano',
-    })
+    const summary = await summaryRegion()
     const balanceCard = within(summary)
       .getByText('Balanço Realizado')
       .closest('div') as HTMLElement
@@ -306,10 +342,11 @@ describe('PlanPage (UI smoke)', () => {
     await service.createEnvelope({ name: 'Mercado', plannedAmount: 0 })
     renderPage()
 
-    const form = formFor('Novo Envelope')
-    await user.type(within(form).getByLabelText('Nome'), 'mercado')
+    await user.click(screen.getByRole('button', { name: 'Novo Envelope' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Novo Envelope' })
+    await user.type(within(dialog).getByLabelText('Nome'), 'mercado')
     await user.click(
-      within(form).getByRole('button', { name: 'Adicionar Envelope' }),
+      within(dialog).getByRole('button', { name: 'Adicionar Envelope' }),
     )
 
     expect(

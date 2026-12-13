@@ -4,10 +4,10 @@ import {
   PURGE_TARGET_LABELS,
   type DeletionImpact,
 } from '../application/deletion-service'
-import type { FinancialTransaction } from '../domain/balance-source'
 import { formatBRL } from '../domain/money'
 import { formatDateLabel } from '../domain/period'
 import { movementDescriptionText } from './movementText'
+import { movementTypeLabel } from './movementLabel'
 
 const PREVIEW_LIMIT = 20
 
@@ -17,12 +17,6 @@ interface ConfirmDeleteDialogProps {
   error: string | null
   onCancel: () => void
   onConfirm: () => void
-}
-
-function typeLabel(type: FinancialTransaction['type']): string {
-  if (type === 'INCOME') return 'Entrada'
-  if (type === 'EXPENSE') return 'Saída'
-  return 'Transferência'
 }
 
 /**
@@ -97,7 +91,7 @@ export function ConfirmDeleteDialog({
                     <span>
                       {formatDateLabel(transaction.date)} ·{' '}
                       {movementDescriptionText(transaction.description)} ·{' '}
-                      {typeLabel(transaction.type)}
+                      {movementTypeLabel(transaction.type)}
                     </span>
                     <span className="font-mono tabular-nums">
                       {formatBRL(transaction.amount)}

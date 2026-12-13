@@ -19,16 +19,19 @@ import { MovementEditRow } from './MovementEditRow'
 import { MovementIntake } from './MovementIntake'
 import { movementDescriptionText } from './movementText'
 import {
+  movementAmountComparator,
+  movementDateComparator,
+  movementDescriptionComparator,
+  movementReferenceComparator,
+  movementTypeComparator,
+  movementTypeLabel,
+  referenceResolver,
+} from './movementLabel'
+import {
   SortableHeader,
   SortResetBar,
   useTableSort,
 } from './tableSort'
-
-function typeLabel(type: FinancialTransaction['type']): string {
-  if (type === 'EXPENSE') return 'Saída'
-  if (type === 'INCOME') return 'Entrada'
-  return 'Transferência'
-}
 
 function typeColor(type: FinancialTransaction['type']): string {
   if (type === 'EXPENSE') return 'text-rose-600'
@@ -135,63 +138,26 @@ export function MovementsPage({
     }
   }
 
-  const activeEnvelopes = envelopes.filter((envelope) => !envelope.isArchived)
-  const activeCategories = categories.filter((category) => !category.isArchived)
-
   const sourceNameById = new Map(
     sources.map((source) => [source.id, source.name]),
   )
-  function getReference(movement: FinancialTransaction) {
-    if (movement.incomeCategoryId !== undefined) {
-      return {
-        label: 'REC',
-        name:
-          activeCategories.find(
-            (category) => category.id === movement.incomeCategoryId,
-          )?.name ?? '',
-      }
-    }
-    if (movement.envelopeId !== undefined) {
-      return {
-        label: 'ENV',
-        name:
-          activeEnvelopes.find(
-            (envelope) => envelope.id === movement.envelopeId,
-          )?.name ?? '',
-      }
-    }
-    if (movement.type === 'TRANSFER') {
-      const destination =
-        sourceNameById.get(movement.destinationSourceId ?? '') ??
-        movement.destinationSourceId
-      return { label: 'FNT', name: destination ?? '' }
-    }
-    return { label: '', name: '' }
-  }
+  // Full lists, archived included: a reference archived after the fact
+  // still names the Movimentação, in every table.
+  const reference = referenceResolver({ sources, envelopes, categories })
 
   const recentSort = useTableSort(
     movements,
     {
-      date: (a, b) => {
-        const comp = a.date.localeCompare(b.date)
-        if (comp !== 0) return comp
-        return (a.createdAt ?? 0) - (b.createdAt ?? 0)
-      },
-      description: (a, b) =>
-        movementDescriptionText(a.description).localeCompare(
-          movementDescriptionText(b.description),
-          'pt-BR',
-        ),
-      type: (a, b) =>
-        typeLabel(a.type).localeCompare(typeLabel(b.type), 'pt-BR'),
+      date: movementDateComparator,
+      description: movementDescriptionComparator,
+      type: movementTypeComparator,
       source: (a, b) =>
         (sourceNameById.get(a.sourceId) ?? a.sourceId).localeCompare(
           sourceNameById.get(b.sourceId) ?? b.sourceId,
           'pt-BR',
         ),
-      reference: (a, b) =>
-        getReference(a).name.localeCompare(getReference(b).name, 'pt-BR'),
-      amount: (a, b) => a.amount - b.amount,
+      reference: movementReferenceComparator(reference),
+      amount: movementAmountComparator,
     },
     RECENT_SORT_LABELS,
   )
@@ -306,7 +272,7 @@ export function MovementsPage({
                 {recentSort.rows.map((movement) => {
                   const source = sources.find((s) => s.id === movement.sourceId)
                   const sourceName = source?.name ?? movement.sourceId
-                  const ref = getReference(movement)
+                  const ref = reference(movement)
 
                   if (editingId === movement.id) {
                     return (
@@ -333,7 +299,7 @@ export function MovementsPage({
                       </td>
                       <td className="px-5 py-3">
                         <span className={`font-medium ${typeColor(movement.type)}`}>
-                          {typeLabel(movement.type)}
+                          {movementTypeLabel(movement.type)}
                         </span>
                       </td>
                       <td className="px-5 py-3">{sourceName}</td>

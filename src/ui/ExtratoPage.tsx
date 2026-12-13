@@ -22,6 +22,15 @@ import { errorMessage } from './errors'
 import { InfoHint } from './InfoHint'
 import { MovementEditRow } from './MovementEditRow'
 import { movementDescriptionText } from './movementText'
+import {
+  movementAmountComparator,
+  movementDateComparator,
+  movementDescriptionComparator,
+  movementReferenceComparator,
+  movementTypeComparator,
+  movementTypeLabel,
+  referenceResolver,
+} from './movementLabel'
 import { SortableHeader, SortResetBar, useTableSort, type Comparators } from './tableSort'
 
 type Filter = 'all' | string
@@ -31,16 +40,6 @@ interface ExtratoPageProps {
   sourcesService: BalanceSourcesService
   planService: PlanService
   deletionService: DeletionService
-}
-
-function typeLabel(type: FinancialTransaction['type']): string {
-  if (type === 'INCOME') {
-    return 'Entrada'
-  }
-  if (type === 'EXPENSE') {
-    return 'Saída'
-  }
-  return 'Transferência'
 }
 
 type MovementSortKey =
@@ -249,56 +248,21 @@ export function ExtratoPage({
     return sourceName[movement.sourceId] ?? movement.sourceId
   }
 
-  function getReference(movement: FinancialTransaction): {
-    label: string
-    name: string
-  } {
-    if (movement.incomeCategoryId !== undefined) {
-      return {
-        label: 'REC',
-        name:
-          categories.find((category) => category.id === movement.incomeCategoryId)
-            ?.name ?? '',
-      }
-    }
-    if (movement.envelopeId !== undefined) {
-      return {
-        label: 'ENV',
-        name:
-          envelopes.find((envelope) => envelope.id === movement.envelopeId)
-            ?.name ?? '',
-      }
-    }
-    if (movement.type === 'TRANSFER') {
-      const destination =
-        sourceName[movement.destinationSourceId ?? ''] ??
-        movement.destinationSourceId
-      return { label: 'FNT', name: destination ?? '' }
-    }
-    return { label: '', name: '' }
-  }
+  // Full lists, archived included: a reference archived after the fact
+  // still names the Movimentação, in every table.
+  const reference = referenceResolver({ sources, envelopes, categories })
 
   const movementComparators: Comparators<
     FinancialTransaction,
     MovementSortKey
   > = {
-    date: (a, b) => {
-      const comp = a.date.localeCompare(b.date)
-      if (comp !== 0) return comp
-      return (a.createdAt ?? 0) - (b.createdAt ?? 0)
-    },
-    description: (a, b) =>
-      movementDescriptionText(a.description).localeCompare(
-        movementDescriptionText(b.description),
-        'pt-BR',
-      ),
-    type: (a, b) =>
-      typeLabel(a.type).localeCompare(typeLabel(b.type), 'pt-BR'),
+    date: movementDateComparator,
+    description: movementDescriptionComparator,
+    type: movementTypeComparator,
     source: (a, b) =>
       sourceLabel(a).localeCompare(sourceLabel(b), 'pt-BR'),
-    reference: (a, b) =>
-      getReference(a).name.localeCompare(getReference(b).name, 'pt-BR'),
-    amount: (a, b) => a.amount - b.amount,
+    reference: movementReferenceComparator(reference),
+    amount: movementAmountComparator,
     balance: (a, b) =>
       (balances[a.sourceId] ?? 0) - (balances[b.sourceId] ?? 0),
   }
@@ -507,7 +471,7 @@ export function ExtratoPage({
               <tbody className="divide-y divide-slate-100">
                 {activeSort.rows.map((movement) => {
                   const sourceBalance = balances[movement.sourceId]
-                  const ref = getReference(movement)
+                  const ref = reference(movement)
 
                   if (editingId === movement.id) {
                     return (
@@ -533,7 +497,7 @@ export function ExtratoPage({
                         {movementDescriptionText(movement.description)}
                       </td>
                       <td className="px-5 py-4 text-slate-600">
-                        {typeLabel(movement.type)}
+                        {movementTypeLabel(movement.type)}
                       </td>
                       <td className="px-5 py-4 text-slate-600">
                         {sourceLabel(movement)}
@@ -666,7 +630,7 @@ export function ExtratoPage({
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {archivedSort.rows.map((movement) => {
-                        const ref = getReference(movement)
+                        const ref = reference(movement)
                         return (
                           <tr key={movement.id} className="bg-slate-50/60">
                             <td className="px-5 py-4 tabular-nums text-slate-600">
@@ -676,7 +640,7 @@ export function ExtratoPage({
                               {movementDescriptionText(movement.description)}
                             </td>
                             <td className="px-5 py-4 text-slate-600">
-                              {typeLabel(movement.type)}
+                              {movementTypeLabel(movement.type)}
                             </td>
                             <td className="px-5 py-4 text-slate-600">
                               {sourceLabel(movement)}

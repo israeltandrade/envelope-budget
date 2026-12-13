@@ -15,6 +15,10 @@ import { formatBRL } from '../domain/money'
 import type { ExpenseEnvelope, IncomeCategory } from '../domain/plan'
 import { AmountField, type AmountFeedback } from './AmountField'
 import { errorMessage } from './errors'
+import {
+  REFERENCE_FIELD_LABELS,
+  REFERENCE_FIELD_PLACEHOLDERS,
+} from './movementLabel'
 import { useTransientWarning } from './useTransientWarning'
 
 interface MovementEditRowProps {
@@ -26,18 +30,6 @@ interface MovementEditRowProps {
   columnCount: number
   onSave: (input: MovementInput) => Promise<void>
   onCancel: () => void
-}
-
-const REFERENCE_LABELS: Record<FinancialTransaction['type'], string> = {
-  INCOME: 'Receita',
-  EXPENSE: 'Envelope',
-  TRANSFER: 'Fonte (destino)',
-}
-
-const REFERENCE_PLACEHOLDERS: Record<FinancialTransaction['type'], string> = {
-  INCOME: 'Selecione a Receita',
-  EXPENSE: 'Selecione o Envelope',
-  TRANSFER: 'Selecione a Fonte de destino',
 }
 
 export function buildMovementInput(
@@ -244,7 +236,7 @@ export function MovementEditRow({
                 htmlFor={`movement-reference-${movement.id}`}
                 className="mb-1 block text-sm font-medium text-slate-700"
               >
-                {REFERENCE_LABELS[type]}
+                {REFERENCE_FIELD_LABELS[type]}
               </label>
               <select
                 id={`movement-reference-${movement.id}`}
@@ -253,7 +245,7 @@ export function MovementEditRow({
                 className={inputClass}
               >
                 <option value="" disabled hidden>
-                  {REFERENCE_PLACEHOLDERS[type]}
+                  {REFERENCE_FIELD_PLACEHOLDERS[type]}
                 </option>
                 {referenceOptions.map((option) => (
                   <option key={option.value} value={option.value}>

@@ -21,9 +21,10 @@ Walking skeleton do app com o primeiro fluxo vertical:
 - **Extrato** na mesma tela de Movimentações: histórico completo das
   Movimentações ativas e arquivadas, com filtros combináveis (tipo, fonte,
   receita, envelope e período), coluna de **Saldo Atual**, edição inline,
-  arquivamento e exclusão permanente. A lista rola dentro do cartão e é
-  paginada em 10/20/50/100 registros por página (preferência persistida no
-  navegador), com contagem e navegação de páginas.
+  arquivamento e exclusão permanente. O cartão é recolhível (inicia expandido)
+  e a lista tem altura fixa para 10 registros, rolando dentro do cartão em
+  20/50/100; é paginada em 10/20/50/100 registros por página (preferência
+  persistida no navegador), com contagem e navegação de páginas.
 - O plano confronta o **previsto** com o **realizado**: Envelopes mostram Gasto,
   Ocasiões, Restante e **Estouro** (vermelho quando acima do teto); Receitas
   mostram Realizado, Ocasiões e % do previsto. Saldos das Fontes atualizam na

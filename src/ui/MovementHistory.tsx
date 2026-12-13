@@ -11,6 +11,7 @@ import type { FinancialTransaction } from '../domain/balance-source'
 import { formatBRL } from '../domain/money'
 import { formatDateLabel, lastPeriods } from '../domain/period'
 import { ArchivedSection } from './ArchivedSection'
+import { Disclosure } from './Disclosure'
 import { errorMessage } from './errors'
 import { MovementEditRow } from './MovementEditRow'
 import { movementDescriptionText } from './movementText'
@@ -347,14 +348,13 @@ export function MovementHistory({
     : 'Nenhuma Movimentação registrada ainda.'
 
   return (
-    <section
-      aria-label="Extrato"
-      className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+    <Disclosure
+      title="Extrato"
+      hint="Histórico completo das Movimentações, com filtros combináveis."
+      id="extrato"
     >
       <div className="border-b border-slate-200 px-5 pt-4 pb-3">
-        <h3 className="text-lg font-semibold text-slate-900">Extrato</h3>
-
-        <div className="mt-3">
+        <div>
           <h4
             id="extrato-filters-title"
             className="text-xs font-semibold uppercase tracking-wide text-slate-500"
@@ -445,7 +445,7 @@ export function MovementHistory({
           <>
             <div
               ref={scrollerRef}
-              className="max-h-[24rem] overflow-y-auto overflow-x-auto"
+              className="h-[42.75rem] overflow-y-auto overflow-x-clip"
             >
               <table className="min-w-full divide-y divide-slate-200 text-sm">
                 <thead className="sticky top-0 z-10 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
@@ -781,6 +781,6 @@ export function MovementHistory({
       )}
 
       {deletion.dialog}
-    </section>
+    </Disclosure>
   )
 }

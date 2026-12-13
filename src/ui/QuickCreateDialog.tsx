@@ -2,7 +2,11 @@ import { type FormEvent, useEffect, useRef, useState } from 'react'
 
 import type { BalanceSourceInput } from '../application/balance-sources-service'
 import type { PlannedAmountInput } from '../application/plan-service'
-import { formatCentsForInput, parseAmountToCents, type Cents } from '../domain/money'
+import {
+  formatCentsForInput,
+  parseAmountToCents,
+  type Cents,
+} from '../domain/money'
 import { AmountField, type AmountFeedback } from './AmountField'
 import { errorMessage } from './errors'
 

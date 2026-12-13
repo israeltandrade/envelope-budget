@@ -39,6 +39,8 @@ npm run dev       # http://localhost:5173
 npm test          # Vitest: seams A, B, C + smoke de UI
 npm run build     # typecheck + build de produção
 npm run typecheck
+npm run lint      # Biome (formatter + linter)
+npm run check:brl # bane literais "R$ ..." em expectativas de teste
 ```
 
 Os dados ficam no IndexedDB do navegador (Dexie) e sobrevivem a reload.

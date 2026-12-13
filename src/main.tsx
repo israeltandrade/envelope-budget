@@ -37,14 +37,9 @@ const planService = new PlanService(
   transactionRepository,
 )
 
-const dashboardService = new DashboardService(
-  service,
-  planService,
-)
+const dashboardService = new DashboardService(service, planService)
 
-const backupService = new BackupService(
-  new DexieBackupRepository(database),
-)
+const backupService = new BackupService(new DexieBackupRepository(database))
 
 const movementsService = new MovementsService(
   transactionRepository,

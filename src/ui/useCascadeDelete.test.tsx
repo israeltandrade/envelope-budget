@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { DeletionService } from '../application/deletion-service'
 import type { PurgeTarget } from '../application/ports'
+import { formatBRL } from '../domain/money'
 import { makeTransaction } from '../test/factories'
 import {
   InMemoryBalanceSourceRepository,
@@ -14,6 +15,8 @@ import {
 } from '../test/in-memory-repositories'
 import { errorMessage } from './errors'
 import { useCascadeDelete } from './useCascadeDelete'
+
+const brl = (cents: number) => formatBRL(cents).replace(/\u00a0/g, ' ')
 
 function buildDeletionService() {
   const sources = new InMemoryBalanceSourceRepository()
@@ -55,9 +58,7 @@ function TestConsumer({
       >
         Solicitar exclusão
       </button>
-      {banner !== null && (
-        <p role="alert">{banner}</p>
-      )}
+      {banner !== null && <p role="alert">{banner}</p>}
       {deletion.dialog}
     </div>
   )
@@ -90,7 +91,7 @@ describe('useCascadeDelete', () => {
 
     // The cascade preview is explained before the destructive action.
     expect(screen.getByText('Almoço de negócio')).toBeInTheDocument()
-    expect(screen.getAllByText('R$ 40,00')).toHaveLength(2)
+    expect(screen.getAllByText(brl(4_000))).toHaveLength(2)
     expect(screen.getByRole('button', { name: 'Cancelar' })).toBeInTheDocument()
   })
 
@@ -114,9 +115,9 @@ describe('useCascadeDelete', () => {
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'Solicitar exclusão' }))
 
-    expect(
-      await screen.findByRole('alert'),
-    ).toHaveTextContent('Arquive a Movimentação antes de excluí-la permanentemente.')
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Arquive a Movimentação antes de excluí-la permanentemente.',
+    )
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
@@ -179,7 +180,9 @@ describe('useCascadeDelete', () => {
     // The item disappears between preview and confirm (a race): the purge
     // re-validates the preview and fails, keeping the dialog open.
     transactions.seed([])
-    await user.click(screen.getByRole('button', { name: 'Excluir permanentemente' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Excluir permanentemente' }),
+    )
 
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(

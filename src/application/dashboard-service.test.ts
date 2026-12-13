@@ -56,7 +56,11 @@ describe('DashboardService (Seam A)', () => {
       }),
     ])
     incomeCategories.seed([
-      makeIncomeCategory({ id: 'salary', name: 'Salário', plannedAmount: 100_000 }),
+      makeIncomeCategory({
+        id: 'salary',
+        name: 'Salário',
+        plannedAmount: 100_000,
+      }),
     ])
     envelopes.seed([
       makeEnvelope({ id: 'market', name: 'Mercado', plannedAmount: 50_000 }),
@@ -227,7 +231,11 @@ describe('DashboardService (Seam A)', () => {
       }),
     ])
     incomeCategories.seed([
-      makeIncomeCategory({ id: 'salary', name: 'Salário', plannedAmount: 100_000 }),
+      makeIncomeCategory({
+        id: 'salary',
+        name: 'Salário',
+        plannedAmount: 100_000,
+      }),
     ])
     transactions.seed([
       makeTransaction({

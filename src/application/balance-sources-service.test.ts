@@ -232,9 +232,9 @@ describe('BalanceSourcesService (Seam A)', () => {
       isArchived: true,
     })
     await expect(service.list()).resolves.toEqual([])
-    await expect(service.list({ includeArchived: true })).resolves.toMatchObject([
-      { source: { id: created.id, isArchived: true } },
-    ])
+    await expect(
+      service.list({ includeArchived: true }),
+    ).resolves.toMatchObject([{ source: { id: created.id, isArchived: true } }])
   })
 
   it('exposes no physical deletion operation', () => {
@@ -280,7 +280,9 @@ describe('BalanceSourcesService (Seam A)', () => {
       }),
     ).rejects.toBeInstanceOf(NotFoundError)
 
-    await expect(service.archive('missing')).rejects.toBeInstanceOf(NotFoundError)
+    await expect(service.archive('missing')).rejects.toBeInstanceOf(
+      NotFoundError,
+    )
     await expect(service.unarchive('missing')).rejects.toBeInstanceOf(
       NotFoundError,
     )
@@ -300,9 +302,17 @@ describe('BalanceSourcesService (Seam A)', () => {
   })
 
   it('sorts sources by name using pt-BR collation', async () => {
-    await service.create({ name: 'Zebra', initialBalance: 0, minimumBalance: 0 })
+    await service.create({
+      name: 'Zebra',
+      initialBalance: 0,
+      minimumBalance: 0,
+    })
     await service.create({ name: 'Água', initialBalance: 0, minimumBalance: 0 })
-    await service.create({ name: 'Banco', initialBalance: 0, minimumBalance: 0 })
+    await service.create({
+      name: 'Banco',
+      initialBalance: 0,
+      minimumBalance: 0,
+    })
 
     const names = (await service.list()).map(({ source }) => source.name)
 

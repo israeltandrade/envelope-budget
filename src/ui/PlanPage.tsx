@@ -1,16 +1,11 @@
 import { useState } from 'react'
 
-import type {
-  DeletionService,
-} from '../application/deletion-service'
+import type { DeletionService } from '../application/deletion-service'
 import type {
   PlanService,
   PlannedAmountInput,
 } from '../application/plan-service'
-import type {
-  EnvelopeLine,
-  IncomeLine,
-} from '../core/plan'
+import type { EnvelopeLine, IncomeLine } from '../core/plan'
 import { formatBRL } from '../domain/money'
 import { formatPeriodLabel } from '../domain/period'
 import type { PlannedItem } from '../domain/plan'
@@ -71,10 +66,12 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
   const [actionError, setActionError] = useState<string | null>(null)
   const [editing, setEditing] = useState<EditingItem | null>(null)
 
-  const { data: summary, isLoading, loadError, refetch } = useEntityList(
-    () => service.getPlan(),
-    [service],
-  )
+  const {
+    data: summary,
+    isLoading,
+    loadError,
+    refetch,
+  } = useEntityList(() => service.getPlan(), [service])
   const deletion = useCascadeDelete(deletionService, (target) => {
     // An archived item being edited can vanish under the editor's feet.
     if (editing?.id === target.id) {
@@ -99,10 +96,11 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
     envelope: (id, input) => service.updateEnvelope(id, input),
   }
 
-  const archiveByKind: Record<ItemKind, (id: string) => Promise<PlannedItem>> = {
-    income: (id) => service.archiveIncomeCategory(id),
-    envelope: (id) => service.archiveEnvelope(id),
-  }
+  const archiveByKind: Record<ItemKind, (id: string) => Promise<PlannedItem>> =
+    {
+      income: (id) => service.archiveIncomeCategory(id),
+      envelope: (id) => service.archiveEnvelope(id),
+    }
 
   const unarchiveByKind: Record<
     ItemKind,
@@ -202,9 +200,7 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
             <p>
               O Valor Previsto é um teto planejado, não dinheiro custodiado.
             </p>
-            <p>
-              O realizado aparece conforme as Movimentações do período.
-            </p>
+            <p>O realizado aparece conforme as Movimentações do período.</p>
           </InfoHint>
         </div>
       </div>
@@ -429,9 +425,7 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
                   mode="archived"
                   emptyMessage=""
                   archivedLabel="Arquivado"
-                  onUnarchive={(item) =>
-                    void handleUnarchive('envelope', item)
-                  }
+                  onUnarchive={(item) => void handleUnarchive('envelope', item)}
                   onDelete={(item) =>
                     void handleRequestDelete('envelope', item)
                   }

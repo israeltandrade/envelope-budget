@@ -37,6 +37,7 @@ export function useEntityList<T>(
   const loadRef = useRef(load)
   loadRef.current = load
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: refreshToken is a manual refetch trigger, not read by the effect
   useEffect(() => {
     let cancelled = false
     setIsLoading(true)
@@ -64,7 +65,6 @@ export function useEntityList<T>(
       cancelled = true
     }
     // The caller declares the reload dependencies, as with useEffect.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, refreshToken])
 
   return {

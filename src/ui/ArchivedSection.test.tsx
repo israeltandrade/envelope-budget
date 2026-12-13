@@ -16,16 +16,12 @@ describe('ArchivedSection', () => {
       </ArchivedSection>,
     )
 
-    expect(
-      screen.getByText('Movimentações arquivadas (3)'),
-    ).toBeInTheDocument()
+    expect(screen.getByText('Movimentações arquivadas (3)')).toBeInTheDocument()
     expect(
       screen.getByText('Fora do saldo, com histórico preservado.'),
     ).toBeInTheDocument()
     expect(screen.getByText('Mostrar')).toBeInTheDocument()
-    expect(container.querySelector('details')?.hasAttribute('open')).toBe(
-      false,
-    )
+    expect(container.querySelector('details')?.hasAttribute('open')).toBe(false)
   })
 
   it('exposes an aria-label on the section when given', () => {
@@ -40,9 +36,9 @@ describe('ArchivedSection', () => {
       </ArchivedSection>,
     )
 
-    expect(
-      container.querySelector('section')?.getAttribute('aria-label'),
-    ).toBe('Movimentações arquivadas')
+    expect(container.querySelector('section')?.getAttribute('aria-label')).toBe(
+      'Movimentações arquivadas',
+    )
   })
 
   it('toggles the section via the summary and flips Mostrar/Ocultar', async () => {

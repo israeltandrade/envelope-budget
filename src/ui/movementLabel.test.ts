@@ -23,7 +23,12 @@ function referenceOptions(
       makeSource({ id: 'banco', name: 'Banco' }),
     ],
     envelopes: [
-      { id: 'mercado', name: 'Mercado', plannedAmount: 100_000, isArchived: false },
+      {
+        id: 'mercado',
+        name: 'Mercado',
+        plannedAmount: 100_000,
+        isArchived: false,
+      },
       {
         id: 'feira',
         name: 'Feira',
@@ -64,9 +69,7 @@ describe('referenceResolver', () => {
     const resolve = referenceResolver(referenceOptions())
 
     expect(
-      resolve(
-        makeTransaction({ type: 'INCOME', incomeCategoryId: 'salario' }),
-      ),
+      resolve(makeTransaction({ type: 'INCOME', incomeCategoryId: 'salario' })),
     ).toEqual({ label: 'REC', name: 'Salário' })
   })
 
@@ -143,12 +146,8 @@ describe('movement comparators', () => {
     const described = movement({ description: 'Compras' })
     const blank = movement({ description: '   ' })
 
-    expect(
-      movementDescriptionComparator(blank, described),
-    ).toBeGreaterThan(0)
-    expect(
-      movementDescriptionComparator(described, described),
-    ).toBe(0)
+    expect(movementDescriptionComparator(blank, described)).toBeGreaterThan(0)
+    expect(movementDescriptionComparator(described, described)).toBe(0)
   })
 
   it('orders by type label', () => {

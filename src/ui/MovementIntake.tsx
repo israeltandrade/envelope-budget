@@ -28,7 +28,10 @@ type QuickCreateTarget = 'source' | 'destination' | 'envelope' | 'income'
 const SELECT_CLASS =
   'w-full rounded-lg border px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200'
 
-function selectClass(options: { isPlaceholder: boolean; invalid: boolean }): string {
+function selectClass(options: {
+  isPlaceholder: boolean
+  invalid: boolean
+}): string {
   const color = options.isPlaceholder ? 'text-slate-400' : 'text-slate-900'
   const border = options.invalid ? 'border-rose-400' : 'border-slate-300'
   return `${SELECT_CLASS} ${color} ${border}`
@@ -87,26 +90,23 @@ export function MovementIntake({
   const [invalidFields, setInvalidFields] = useState<MovementDraftField[]>([])
   const [quickCreate, setQuickCreate] = useState<QuickCreateTarget | null>(null)
 
-  const { data, isLoading, loadError, refetch } = useEntityList(
-    async () => {
-      const [sourceSummaries, plan] = await Promise.all([
-        sourcesService.list({ includeArchived: true }),
-        planService.getPlan(),
-      ])
-      return {
-        activeSources: sourceSummaries
-          .map((summary) => summary.source)
-          .filter((source) => !source.isArchived),
-        activeEnvelopes: plan.envelopes
-          .map((line) => line.item)
-          .filter((item) => !item.isArchived),
-        activeCategories: plan.incomeCategories
-          .map((line) => line.item)
-          .filter((item) => !item.isArchived),
-      }
-    },
-    [sourcesService, planService],
-  )
+  const { data, isLoading, loadError, refetch } = useEntityList(async () => {
+    const [sourceSummaries, plan] = await Promise.all([
+      sourcesService.list({ includeArchived: true }),
+      planService.getPlan(),
+    ])
+    return {
+      activeSources: sourceSummaries
+        .map((summary) => summary.source)
+        .filter((source) => !source.isArchived),
+      activeEnvelopes: plan.envelopes
+        .map((line) => line.item)
+        .filter((item) => !item.isArchived),
+      activeCategories: plan.incomeCategories
+        .map((line) => line.item)
+        .filter((item) => !item.isArchived),
+    }
+  }, [sourcesService, planService])
 
   useEffect(() => {
     if (data === null) {
@@ -392,7 +392,6 @@ export function MovementIntake({
               type="date"
               value={date}
               aria-invalid={isInvalid('date') || undefined}
-              aria-required="true"
               onChange={(event) => {
                 setDate(event.target.value)
                 clearInvalid('date')

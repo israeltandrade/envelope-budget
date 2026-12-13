@@ -47,15 +47,11 @@ describe('DexieBackupRepository (Seam C)', () => {
     const expenseEnvelopes = new DexieExpenseEnvelopeRepository(database)
     const transactions = new DexieTransactionRepository(database)
 
-    await sources.add(
-      makeSource({ id: 'src-1', name: 'Carteira' }),
-    )
+    await sources.add(makeSource({ id: 'src-1', name: 'Carteira' }))
     await incomeCategories.add(
       makeIncomeCategory({ id: 'cat-1', name: 'Salário' }),
     )
-    await expenseEnvelopes.add(
-      makeEnvelope({ id: 'env-1', name: 'Mercado' }),
-    )
+    await expenseEnvelopes.add(makeEnvelope({ id: 'env-1', name: 'Mercado' }))
     await transactions.add(
       makeTransaction({
         id: 'tx-1',

@@ -6,10 +6,7 @@ import { BalanceSourcesService } from '../application/balance-sources-service'
 import { DeletionService } from '../application/deletion-service'
 import { MovementsService } from '../application/movements-service'
 import { PlanService } from '../application/plan-service'
-import {
-  makeEnvelope,
-  makeIncomeCategory,
-} from '../test/factories'
+import { makeEnvelope, makeIncomeCategory } from '../test/factories'
 import {
   InMemoryBalanceSourceRepository,
   InMemoryPlannedItemRepository,
@@ -17,6 +14,14 @@ import {
   InMemoryTransactionRepository,
 } from '../test/in-memory-repositories'
 import { ExtratoPage } from './ExtratoPage'
+import { formatBRL } from '../domain/money'
+
+/**
+ * formatBRL uses a non-breaking space after "R$"; getByText compares
+ * against the whitespace-normalized DOM text, so derive the matcher in
+ * the normalized form. Keeps the cents value as the single source.
+ */
+const brl = (cents: number) => formatBRL(cents).replace(/\u00a0/g, ' ')
 
 describe('ExtratoPage (UI smoke)', () => {
   let service: MovementsService
@@ -47,9 +52,7 @@ describe('ExtratoPage (UI smoke)', () => {
     incomeRepository.seed([
       makeIncomeCategory({ id: 'salary', name: 'Salário' }),
     ])
-    envelopeRepository.seed([
-      makeEnvelope({ id: 'market', name: 'Mercado' }),
-    ])
+    envelopeRepository.seed([makeEnvelope({ id: 'market', name: 'Mercado' })])
 
     service = new MovementsService(
       transactionRepository,
@@ -117,12 +120,12 @@ describe('ExtratoPage (UI smoke)', () => {
 
     const rows = await screen.findAllByText('Compras')
     expect(rows.length).toBeGreaterThan(0)
-    expect(
-      screen.getByRole('heading', { name: 'Filtros' }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Filtros' })).toBeInTheDocument()
     // There should be a balance cell in the list.
     // Same source balance shown on both rows.
-    expect(await screen.findAllByText('R$ 1.600,00')).toHaveLength(2)
+    expect(
+      await screen.findAllByText(brl(100_000 + 100_000 - 40_000)),
+    ).toHaveLength(2)
 
     // Dates are shown in the Brazilian day/month/year order.
     expect(screen.getByText('05/12/2026')).toBeInTheDocument()
@@ -133,7 +136,7 @@ describe('ExtratoPage (UI smoke)', () => {
     const user = userEvent.setup()
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
     expect(await screen.findAllByText('Compras')).toHaveLength(1)
-    expect(await screen.findByText('R$ 400,00')).toBeInTheDocument()
+    expect(await screen.findByText(brl(40_000))).toBeInTheDocument()
     // The income row should not be in the filtered table body.
     const tableBody = screen.getByRole('table').querySelector('tbody')
     expect(tableBody).not.toHaveTextContent('Salário')
@@ -178,9 +181,7 @@ describe('ExtratoPage (UI smoke)', () => {
     // Only the dedicated button restores the default order.
     await user.click(screen.getByText('Voltar à ordem padrão'))
     expect(descriptions()).toEqual(['Compras', 'Salário'])
-    expect(
-      screen.queryByText('Voltar à ordem padrão'),
-    ).not.toBeInTheDocument()
+    expect(screen.queryByText('Voltar à ordem padrão')).not.toBeInTheDocument()
   })
 
   it('edits a movement amount and it reflects in balances', async () => {
@@ -192,16 +193,28 @@ describe('ExtratoPage (UI smoke)', () => {
     expect(firstPurchase).toBeDefined()
     const row = firstPurchase!.closest('tr')
     expect(row).not.toBeNull()
-    await user.click(within(row as HTMLTableRowElement).getByRole('button', { name: 'Editar' }))
+    await user.click(
+      within(row as HTMLTableRowElement).getByRole('button', {
+        name: 'Editar',
+      }),
+    )
 
     const editRow = screen.getByRole('button', { name: 'Salvar' }).closest('tr')
     await user.clear(within(editRow as HTMLElement).getByLabelText('Valor'))
-    await user.type(within(editRow as HTMLElement).getByLabelText('Valor'), '1.000,00')
-    await user.click(within(editRow as HTMLElement).getByRole('button', { name: 'Salvar' }))
+    await user.type(
+      within(editRow as HTMLElement).getByLabelText('Valor'),
+      '1.000,00',
+    )
+    await user.click(
+      within(editRow as HTMLElement).getByRole('button', { name: 'Salvar' }),
+    )
 
-    // The old value (R$ 40,00) is gone; the new amount (R$ 1.000,00) is shown.
-    expect(screen.queryByText('R$ 40,00')).not.toBeInTheDocument()
-    expect(screen.getAllByText('R$ 1.000,00').length).toBeGreaterThan(0)
+    // The old expense amount is gone; the edited amount is shown. The save
+    // settles asynchronously, so wait for the table to reflect it.
+    await waitFor(() => {
+      expect(screen.queryByText(brl(40_000))).not.toBeInTheDocument()
+      expect(screen.getAllByText(brl(100_000)).length).toBeGreaterThan(0)
+    })
   })
 
   it('archives and unarchives a movement in its own archived section', async () => {
@@ -218,13 +231,17 @@ describe('ExtratoPage (UI smoke)', () => {
 
     // Archive
     await user.click(
-      within(row as HTMLTableRowElement).getByRole('button', { name: 'Arquivar' }),
+      within(row as HTMLTableRowElement).getByRole('button', {
+        name: 'Arquivar',
+      }),
     )
     expect(confirmSpy).toHaveBeenCalled()
 
     // The active table no longer shows it.
     await waitFor(() =>
-      expect(within(activeRegion()).queryByText('Compras')).not.toBeInTheDocument(),
+      expect(
+        within(activeRegion()).queryByText('Compras'),
+      ).not.toBeInTheDocument(),
     )
 
     // Open the archived section to see it again.
@@ -237,10 +254,14 @@ describe('ExtratoPage (UI smoke)', () => {
     )
 
     // Unarchive
-    const archivedRow = within(archivedRegion).getByText('Compras').closest('tr')
+    const archivedRow = within(archivedRegion)
+      .getByText('Compras')
+      .closest('tr')
     expect(archivedRow).not.toBeNull()
     await user.click(
-      within(archivedRow as HTMLTableRowElement).getByRole('button', { name: 'Desarquivar' }),
+      within(archivedRow as HTMLTableRowElement).getByRole('button', {
+        name: 'Desarquivar',
+      }),
     )
 
     // It comes back to the active table and the archived section disappears.

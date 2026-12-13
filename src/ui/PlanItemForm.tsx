@@ -24,11 +24,11 @@ export function PlanItemForm({
 }: PlanItemFormProps) {
   const [name, setName] = useState('')
   const [plannedAmount, setPlannedAmount] = useState(EMPTY_AMOUNT)
-  const { warning, error, handleAmountFeedback, setError, setWarning } = useAmountFeedback()
+  const { warning, error, handleAmountFeedback, setError, setWarning } =
+    useAmountFeedback()
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   async function handleSubmit(_event: FormEvent<HTMLFormElement>) {
-
     if (name.trim() === '') {
       setError('Nome é obrigatório.')
       return

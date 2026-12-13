@@ -1,6 +1,7 @@
 import { type ChangeEvent, useRef, useState } from 'react'
 
 import type { BackupService } from '../application/backup-service'
+import type { BackupData } from '../application/ports'
 import type { EntityKind } from '../application/ports'
 import { isoDate } from '../domain/period'
 import { errorMessage } from './errors'
@@ -87,7 +88,7 @@ export function BackupPage({
     setError(null)
 
     // 1) Validate before asking for confirmation (Q10).
-    let data
+    let data: BackupData
     try {
       data = service.readBackup(await file.text())
     } catch (err) {
@@ -150,12 +151,18 @@ export function BackupPage({
       </div>
 
       {error !== null && (
-        <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <p
+          role="alert"
+          className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700"
+        >
           {error}
         </p>
       )}
       {notice !== null && (
-        <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+        <p
+          role="status"
+          className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700"
+        >
           {notice}
         </p>
       )}
@@ -164,7 +171,10 @@ export function BackupPage({
         aria-labelledby="backup-json-title"
         className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
       >
-        <h3 id="backup-json-title" className="text-lg font-semibold text-slate-900">
+        <h3
+          id="backup-json-title"
+          className="text-lg font-semibold text-slate-900"
+        >
           Backup completo (JSON)
         </h3>
         <p className="mt-1.5 text-sm text-slate-500">
@@ -203,7 +213,10 @@ export function BackupPage({
         aria-labelledby="backup-csv-title"
         className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
       >
-        <h3 id="backup-csv-title" className="text-lg font-semibold text-slate-900">
+        <h3
+          id="backup-csv-title"
+          className="text-lg font-semibold text-slate-900"
+        >
           Exportar CSV
         </h3>
         <p className="mt-1.5 text-sm text-slate-500">

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { currentPeriod, formatDateLabel, formatPeriodLabel, isoDate, lastPeriods } from './period'
+import {
+  currentPeriod,
+  formatDateLabel,
+  formatPeriodLabel,
+  isoDate,
+  lastPeriods,
+} from './period'
 
 describe('period (current month)', () => {
   it('formats a date as a year-month period', () => {

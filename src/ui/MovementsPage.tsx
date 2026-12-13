@@ -23,11 +23,7 @@ import {
   movementTypeLabel,
   referenceResolver,
 } from './movementLabel'
-import {
-  SortableHeader,
-  SortResetBar,
-  useTableSort,
-} from './tableSort'
+import { SortableHeader, SortResetBar, useTableSort } from './tableSort'
 import { useEntityList } from './useEntityList'
 
 function typeColor(type: FinancialTransaction['type']): string {
@@ -37,12 +33,7 @@ function typeColor(type: FinancialTransaction['type']): string {
 }
 
 type RecentSortKey =
-  | 'date'
-  | 'description'
-  | 'type'
-  | 'source'
-  | 'reference'
-  | 'amount'
+  'date' | 'description' | 'type' | 'source' | 'reference' | 'amount'
 
 const RECENT_SORT_LABELS: Record<RecentSortKey, string> = {
   date: 'Data',
@@ -70,26 +61,27 @@ export function MovementsPage({
   const [rowError, setRowError] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
 
-  const { data, loadError, refetch } = useEntityList(
-    async () => {
-      const [sourceSummaries, plan, movementList] = await Promise.all([
-        // Full lists: the recent list and the inline editor must still show
-        // a reference that was archived after the movement was recorded.
-        sourcesService.list({ includeArchived: true }),
-        planService.getPlan(),
-        service.list(),
-      ])
-      return {
-        sources: sourceSummaries.map((summary) => summary.source),
-        envelopes: plan.envelopes.map((line) => line.item),
-        categories: plan.incomeCategories.map((line) => line.item),
-        movements: movementList.slice(0, 10),
-      }
-    },
-    [sourcesService, planService, service],
-  )
-  const { sources = [], envelopes = [], categories = [], movements = [] } =
-    data ?? {}
+  const { data, loadError, refetch } = useEntityList(async () => {
+    const [sourceSummaries, plan, movementList] = await Promise.all([
+      // Full lists: the recent list and the inline editor must still show
+      // a reference that was archived after the movement was recorded.
+      sourcesService.list({ includeArchived: true }),
+      planService.getPlan(),
+      service.list(),
+    ])
+    return {
+      sources: sourceSummaries.map((summary) => summary.source),
+      envelopes: plan.envelopes.map((line) => line.item),
+      categories: plan.incomeCategories.map((line) => line.item),
+      movements: movementList.slice(0, 10),
+    }
+  }, [sourcesService, planService, service])
+  const {
+    sources = [],
+    envelopes = [],
+    categories = [],
+    movements = [],
+  } = data ?? {}
 
   async function handleSaveEdit(id: string, input: MovementInput) {
     await service.update(id, input)
@@ -278,7 +270,9 @@ export function MovementsPage({
                         {movementDescriptionText(movement.description)}
                       </td>
                       <td className="px-5 py-3">
-                        <span className={`font-medium ${typeColor(movement.type)}`}>
+                        <span
+                          className={`font-medium ${typeColor(movement.type)}`}
+                        >
                           {movementTypeLabel(movement.type)}
                         </span>
                       </td>

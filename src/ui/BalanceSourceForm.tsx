@@ -15,7 +15,8 @@ export function BalanceSourceForm({ onSubmit }: BalanceSourceFormProps) {
   const [name, setName] = useState('')
   const [initialBalance, setInitialBalance] = useState(EMPTY_AMOUNT)
   const [minimumBalance, setMinimumBalance] = useState(EMPTY_AMOUNT)
-  const { warning, error, handleAmountFeedback, setError, setWarning } = useAmountFeedback()
+  const { warning, error, handleAmountFeedback, setError, setWarning } =
+    useAmountFeedback()
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {

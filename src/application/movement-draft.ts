@@ -45,9 +45,7 @@ export interface MovementDraftFieldError {
   message: string
 }
 
-export function transactionTypeToKind(
-  type: TransactionType,
-): MovementKind {
+export function transactionTypeToKind(type: TransactionType): MovementKind {
   if (type === 'INCOME') {
     return 'income'
   }

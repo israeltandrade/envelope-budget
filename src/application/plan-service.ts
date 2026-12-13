@@ -99,9 +99,7 @@ class PlannedItemCollection<T extends PlannedItem> {
 
     const existing = await this.repository.listAll()
     if (
-      existing.some(
-        (item) => item.id !== id && sameName(item.name, valid.name),
-      )
+      existing.some((item) => item.id !== id && sameName(item.name, valid.name))
     ) {
       throw new DuplicateNameError(this.messages.duplicate)
     }

@@ -176,9 +176,7 @@ describe('validateMovementDraft', () => {
 
 describe('draftAmountCents', () => {
   it('parses the pt-BR amount text', () => {
-    expect(
-      draftAmountCents(emptyDraft({ amount: '1.234,56' })),
-    ).toBe(123_456)
+    expect(draftAmountCents(emptyDraft({ amount: '1.234,56' }))).toBe(123_456)
   })
 
   it('returns null for empty or invalid text', () => {

@@ -24,7 +24,8 @@ export function BalanceSourceEditRow({
   const [minimumBalance, setMinimumBalance] = useState(
     formatCentsForInput(source.minimumBalance),
   )
-  const { warning, error, handleAmountFeedback, setError, setWarning } = useAmountFeedback()
+  const { warning, error, handleAmountFeedback, setError, setWarning } =
+    useAmountFeedback()
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -82,6 +83,7 @@ export function BalanceSourceEditRow({
                 id={`edit-source-name-${source.id}`}
                 value={name}
                 onChange={(event) => setName(event.target.value)}
+                // biome-ignore lint/a11y/noAutofocus: focusing the name when the inline editor opens is deliberate UX
                 autoFocus
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
               />

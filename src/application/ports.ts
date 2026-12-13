@@ -52,10 +52,7 @@ export type ExpenseEnvelopeRepository = PlannedItemRepository<ExpenseEnvelope>
 
 /** Kinds that can be permanently deleted once archived (ADR-0008). */
 export type PurgeTargetKind =
-  | 'balanceSource'
-  | 'incomeCategory'
-  | 'expenseEnvelope'
-  | 'transaction'
+  'balanceSource' | 'incomeCategory' | 'expenseEnvelope' | 'transaction'
 
 export interface PurgeTarget {
   kind: PurgeTargetKind
@@ -73,10 +70,7 @@ export interface PurgeRepository {
 
 /** Every entity kind that composes a Backup, mirroring the Dexie tables (Q7/#10). */
 export type EntityKind =
-  | 'balanceSources'
-  | 'incomeCategories'
-  | 'expenseEnvelopes'
-  | 'transactions'
+  'balanceSources' | 'incomeCategories' | 'expenseEnvelopes' | 'transactions'
 
 /** All app records as plain arrays — the payload inside a Backup (Q2/#10: archived included). */
 export interface BackupData {

@@ -3,11 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { FinancialTransaction } from '../domain/balance-source'
 import type { ExpenseEnvelope, IncomeCategory } from '../domain/plan'
 import { netMovementForSource } from '../core/balance'
-import {
-  makeEnvelope,
-  makeIncomeCategory,
-  makeSource,
-} from '../test/factories'
+import { makeEnvelope, makeIncomeCategory, makeSource } from '../test/factories'
 import {
   InMemoryBalanceSourceRepository,
   InMemoryPlannedItemRepository,
@@ -125,9 +121,9 @@ describe('MovementsService (Seam A)', () => {
 
     const listed = await service.list()
 
-    expect(listed.map((entry: FinancialTransaction) => entry.description)).toEqual(
-      ['Segunda', 'Primeira'],
-    )
+    expect(
+      listed.map((entry: FinancialTransaction) => entry.description),
+    ).toEqual(['Segunda', 'Primeira'])
   })
 
   it.each([
@@ -176,10 +172,18 @@ describe('MovementsService (Seam A)', () => {
     }
 
     await expect(
-      service.createExpense({ ...base, sourceId: 'missing', envelopeId: 'market' }),
+      service.createExpense({
+        ...base,
+        sourceId: 'missing',
+        envelopeId: 'market',
+      }),
     ).rejects.toBeInstanceOf(NotFoundError)
     await expect(
-      service.createExpense({ ...base, sourceId: 'old-source', envelopeId: 'market' }),
+      service.createExpense({
+        ...base,
+        sourceId: 'old-source',
+        envelopeId: 'market',
+      }),
     ).rejects.toBeInstanceOf(ValidationError)
     await expect(
       service.createExpense({ ...base, envelopeId: 'missing' }),

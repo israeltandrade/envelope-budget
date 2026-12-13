@@ -1,9 +1,7 @@
 import { useState } from 'react'
 
 import type { BalanceSourcesService } from '../application/balance-sources-service'
-import type {
-  DeletionService,
-} from '../application/deletion-service'
+import type { DeletionService } from '../application/deletion-service'
 import type {
   MovementInput,
   MovementsService,
@@ -26,7 +24,12 @@ import {
   movementTypeLabel,
   referenceResolver,
 } from './movementLabel'
-import { SortableHeader, SortResetBar, useTableSort, type Comparators } from './tableSort'
+import {
+  SortableHeader,
+  SortResetBar,
+  useTableSort,
+  type Comparators,
+} from './tableSort'
 import { useCascadeDelete } from './useCascadeDelete'
 import { useEntityList } from './useEntityList'
 
@@ -73,32 +76,34 @@ export function ExtratoPage({
   const [editingId, setEditingId] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
 
-  const { data, loadError, refetch } = useEntityList(
-    async () => {
-      const [rows, sourceSummaries, plan] = await Promise.all([
-        // The archived ones are no longer toggled into the active table: they
-        // live in their own section below, mirroring Fontes and Envelopes.
-        service.list({ includeArchived: true }),
-        sourcesService.list({ includeArchived: true }),
-        planService.getPlan(),
-      ])
-      return {
-        movements: rows,
-        sources: sourceSummaries.map((summary) => summary.source),
-        balances: Object.fromEntries(
-          sourceSummaries.map((summary) => [
-            summary.source.id,
-            summary.currentBalance,
-          ]),
-        ),
-        envelopes: plan.envelopes.map((line) => line.item),
-        categories: plan.incomeCategories.map((line) => line.item),
-      }
-    },
-    [service, sourcesService, planService],
-  )
-  const { movements = [], sources = [], balances = {}, envelopes = [], categories = [] } =
-    data ?? {}
+  const { data, loadError, refetch } = useEntityList(async () => {
+    const [rows, sourceSummaries, plan] = await Promise.all([
+      // The archived ones are no longer toggled into the active table: they
+      // live in their own section below, mirroring Fontes and Envelopes.
+      service.list({ includeArchived: true }),
+      sourcesService.list({ includeArchived: true }),
+      planService.getPlan(),
+    ])
+    return {
+      movements: rows,
+      sources: sourceSummaries.map((summary) => summary.source),
+      balances: Object.fromEntries(
+        sourceSummaries.map((summary) => [
+          summary.source.id,
+          summary.currentBalance,
+        ]),
+      ),
+      envelopes: plan.envelopes.map((line) => line.item),
+      categories: plan.incomeCategories.map((line) => line.item),
+    }
+  }, [service, sourcesService, planService])
+  const {
+    movements = [],
+    sources = [],
+    balances = {},
+    envelopes = [],
+    categories = [],
+  } = data ?? {}
 
   const deletion = useCascadeDelete(deletionService, refetch)
 
@@ -134,7 +139,9 @@ export function ExtratoPage({
   const filteredArchived = movements.filter(
     (movement) => movement.isArchived && matchesFilters(movement),
   )
-  const archivedTotal = movements.filter((movement) => movement.isArchived).length
+  const archivedTotal = movements.filter(
+    (movement) => movement.isArchived,
+  ).length
 
   async function handleSaveEdit(
     id: string,
@@ -203,8 +210,7 @@ export function ExtratoPage({
     date: movementDateComparator,
     description: movementDescriptionComparator,
     type: movementTypeComparator,
-    source: (a, b) =>
-      sourceLabel(a).localeCompare(sourceLabel(b), 'pt-BR'),
+    source: (a, b) => sourceLabel(a).localeCompare(sourceLabel(b), 'pt-BR'),
     reference: movementReferenceComparator(reference),
     amount: movementAmountComparator,
     balance: (a, b) =>
@@ -262,7 +268,9 @@ export function ExtratoPage({
             Extrato
           </h2>
           <InfoHint label="Sobre o Extrato">
-            <p>Histórico completo das Movimentações, com filtros combináveis.</p>
+            <p>
+              Histórico completo das Movimentações, com filtros combináveis.
+            </p>
             <p>A coluna Saldo Atual mostra o saldo corrente da Fonte.</p>
             <p>Arquive para tirar dos totais sem apagar o histórico.</p>
           </InfoHint>
@@ -304,17 +312,11 @@ export function ExtratoPage({
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {filterSelect(
-            'extrato-type',
-            'Tipo',
-            typeFilter,
-            setTypeFilter,
-            [
-              { value: 'INCOME', label: 'Entrada' },
-              { value: 'EXPENSE', label: 'Saída' },
-              { value: 'TRANSFER', label: 'Transferência' },
-            ],
-          )}
+          {filterSelect('extrato-type', 'Tipo', typeFilter, setTypeFilter, [
+            { value: 'INCOME', label: 'Entrada' },
+            { value: 'EXPENSE', label: 'Saída' },
+            { value: 'TRANSFER', label: 'Transferência' },
+          ])}
           {filterSelect(
             'extrato-source',
             'Fonte',

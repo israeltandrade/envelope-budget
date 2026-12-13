@@ -42,7 +42,11 @@ describe('MovementIntake', () => {
       },
     ])
     incomeRepository.seed([
-      makeIncomeCategory({ id: 'salary', name: 'Salário', plannedAmount: 500_000 }),
+      makeIncomeCategory({
+        id: 'salary',
+        name: 'Salário',
+        plannedAmount: 500_000,
+      }),
     ])
     envelopeRepository.seed([
       makeEnvelope({ id: 'market', name: 'Mercado', plannedAmount: 100_000 }),
@@ -89,16 +93,17 @@ describe('MovementIntake', () => {
     await screen.findByText('Registrar Movimentação')
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
-    await user.selectOptions(screen.getByLabelText('Fonte de Saldo'), 'Carteira')
+    await user.selectOptions(
+      screen.getByLabelText('Fonte de Saldo'),
+      'Carteira',
+    )
     await user.clear(screen.getByLabelText('Valor'))
     await user.type(screen.getByLabelText('Valor'), '40,00')
     await user.type(screen.getByLabelText('Descrição'), 'Compras da semana')
     await user.selectOptions(screen.getByLabelText('Envelope'), 'Mercado')
     await user.click(screen.getByRole('button', { name: 'Registrar Saída' }))
 
-    expect(
-      await screen.findByText('Saída registrada.'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('Saída registrada.')).toBeInTheDocument()
 
     const movements = await service.list()
     expect(movements).toHaveLength(1)
@@ -118,19 +123,17 @@ describe('MovementIntake', () => {
     await screen.findByText('Registrar Movimentação')
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Entrada')
-    await user.selectOptions(screen.getByLabelText('Fonte de Saldo'), 'Carteira')
+    await user.selectOptions(
+      screen.getByLabelText('Fonte de Saldo'),
+      'Carteira',
+    )
     await user.clear(screen.getByLabelText('Valor'))
     await user.type(screen.getByLabelText('Valor'), '100,00')
     await user.type(screen.getByLabelText('Descrição'), 'Salário de dezembro')
-    await user.selectOptions(
-      screen.getByLabelText('Receita'),
-      'Salário',
-    )
+    await user.selectOptions(screen.getByLabelText('Receita'), 'Salário')
     await user.click(screen.getByRole('button', { name: 'Registrar Entrada' }))
 
-    expect(
-      await screen.findByText('Entrada registrada.'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('Entrada registrada.')).toBeInTheDocument()
 
     const movements = await service.list()
     expect(movements[0]).toMatchObject({
@@ -148,16 +151,17 @@ describe('MovementIntake', () => {
     await screen.findByText('Registrar Movimentação')
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
-    await user.selectOptions(screen.getByLabelText('Fonte de Saldo'), 'Carteira')
+    await user.selectOptions(
+      screen.getByLabelText('Fonte de Saldo'),
+      'Carteira',
+    )
     await user.selectOptions(screen.getByLabelText('Envelope'), 'Mercado')
     await user.clear(screen.getByLabelText('Valor'))
     await user.type(screen.getByLabelText('Valor'), '0,00')
     await user.type(screen.getByLabelText('Descrição'), 'Sem valor')
     await user.click(screen.getByRole('button', { name: 'Registrar Saída' }))
 
-    expect(
-      await screen.findByText(/valor maior que zero/i),
-    ).toBeInTheDocument()
+    expect(await screen.findByText(/valor maior que zero/i)).toBeInTheDocument()
   })
 
   it('registers a Transferência that moves money without changing the total', async () => {
@@ -176,10 +180,7 @@ describe('MovementIntake', () => {
       screen.getByLabelText('Fonte (origem)'),
       'Carteira',
     )
-    await user.selectOptions(
-      screen.getByLabelText('Fonte (destino)'),
-      'Banco',
-    )
+    await user.selectOptions(screen.getByLabelText('Fonte (destino)'), 'Banco')
     await user.clear(screen.getByLabelText('Valor'))
     await user.type(screen.getByLabelText('Valor'), '50,00')
     await user.type(screen.getByLabelText('Descrição'), 'Move para o banco')
@@ -228,7 +229,10 @@ describe('MovementIntake', () => {
     expect(
       screen.getByRole('button', { name: 'Criar Envelope' }),
     ).toBeInTheDocument()
-    await user.selectOptions(screen.getByLabelText('Fonte de Saldo'), 'Carteira')
+    await user.selectOptions(
+      screen.getByLabelText('Fonte de Saldo'),
+      'Carteira',
+    )
     await user.clear(screen.getByLabelText('Valor'))
     await user.type(screen.getByLabelText('Valor'), '12,00')
     await user.type(screen.getByLabelText('Descrição'), 'Padaria')
@@ -315,7 +319,10 @@ describe('MovementIntake', () => {
     await screen.findByText('Registrar Movimentação')
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
-    await user.selectOptions(screen.getByLabelText('Fonte de Saldo'), 'Carteira')
+    await user.selectOptions(
+      screen.getByLabelText('Fonte de Saldo'),
+      'Carteira',
+    )
     await user.selectOptions(screen.getByLabelText('Envelope'), 'Mercado')
     await user.clear(screen.getByLabelText('Valor'))
     await user.type(screen.getByLabelText('Valor'), '10,00')
@@ -334,7 +341,10 @@ describe('MovementIntake', () => {
     await screen.findByText('Registrar Movimentação')
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
-    await user.selectOptions(screen.getByLabelText('Fonte de Saldo'), 'Carteira')
+    await user.selectOptions(
+      screen.getByLabelText('Fonte de Saldo'),
+      'Carteira',
+    )
     await user.clear(screen.getByLabelText('Valor'))
     await user.type(screen.getByLabelText('Valor'), '35,00')
     await user.type(screen.getByLabelText('Descrição'), 'Feira')
@@ -359,9 +369,7 @@ describe('MovementIntake', () => {
 
     // The new Envelope is already selected and nothing typed was lost.
     await waitFor(() =>
-      expect(screen.getByLabelText('Envelope')).toHaveValue(
-        envelope!.item.id,
-      ),
+      expect(screen.getByLabelText('Envelope')).toHaveValue(envelope!.item.id),
     )
     expect(screen.getByLabelText('Descrição')).toHaveValue('Feira')
     expect(screen.getByLabelText('Valor')).toHaveValue('35,00')
@@ -439,7 +447,10 @@ describe('MovementIntake', () => {
     await screen.findByText('Registrar Movimentação')
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
-    await user.selectOptions(screen.getByLabelText('Fonte de Saldo'), 'Carteira')
+    await user.selectOptions(
+      screen.getByLabelText('Fonte de Saldo'),
+      'Carteira',
+    )
     await user.clear(screen.getByLabelText('Valor'))
     await user.type(screen.getByLabelText('Valor'), '10,00')
     await user.selectOptions(screen.getByLabelText('Envelope'), 'Mercado')

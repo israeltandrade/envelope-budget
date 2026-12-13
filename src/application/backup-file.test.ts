@@ -14,7 +14,9 @@ import { parseBackupJson } from './backup-schema'
 
 describe('backup-file (single source of truth for the field set)', () => {
   it('uses the canonical fields verbatim as the CSV headers', () => {
-    for (const entity of Object.keys(ENTITY_FIELDS) as Array<keyof typeof ENTITY_FIELDS>) {
+    for (const entity of Object.keys(ENTITY_FIELDS) as Array<
+      keyof typeof ENTITY_FIELDS
+    >) {
       expect(csvHeaders(entity)).toEqual([...ENTITY_FIELDS[entity].fields])
     }
   })
@@ -45,13 +47,29 @@ describe('backup-file (single source of truth for the field set)', () => {
   it('round-trips a Backup through the writer and the strict reader', () => {
     const data: BackupData = {
       balanceSources: [
-        { id: 'b1', name: 'Carteira', initialBalance: 100_000, minimumBalance: 20_000, isArchived: false },
+        {
+          id: 'b1',
+          name: 'Carteira',
+          initialBalance: 100_000,
+          minimumBalance: 20_000,
+          isArchived: false,
+        },
       ],
       incomeCategories: [
-        { id: 'i1', name: 'Salário', plannedAmount: 500_000, isArchived: false },
+        {
+          id: 'i1',
+          name: 'Salário',
+          plannedAmount: 500_000,
+          isArchived: false,
+        },
       ],
       expenseEnvelopes: [
-        { id: 'e1', name: 'Mercado', plannedAmount: 100_000, isArchived: false },
+        {
+          id: 'e1',
+          name: 'Mercado',
+          plannedAmount: 100_000,
+          isArchived: false,
+        },
       ],
       transactions: [
         {
@@ -73,7 +91,8 @@ describe('backup-file (single source of truth for the field set)', () => {
 
     expect(roundTripped).toEqual(data)
     expect(
-      JSON.parse(serializeBackup(data, '2026-12-13T00:00:00.000Z')).schemaVersion,
+      JSON.parse(serializeBackup(data, '2026-12-13T00:00:00.000Z'))
+        .schemaVersion,
     ).toBe(BACKUP_SCHEMA_VERSION)
     expect(Object.keys(JSON.parse(serializeBackup(data, 'x'))).sort()).toEqual(
       [...ROOT_KEYS].sort(),

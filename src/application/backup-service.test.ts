@@ -19,10 +19,20 @@ function sampleData(): BackupData {
       },
     ],
     incomeCategories: [
-      { id: 'cat-1', name: 'Salário', plannedAmount: 300_000, isArchived: false },
+      {
+        id: 'cat-1',
+        name: 'Salário',
+        plannedAmount: 300_000,
+        isArchived: false,
+      },
     ],
     expenseEnvelopes: [
-      { id: 'env-1', name: 'Mercado', plannedAmount: 150_000, isArchived: false },
+      {
+        id: 'env-1',
+        name: 'Mercado',
+        plannedAmount: 150_000,
+        isArchived: false,
+      },
     ],
     transactions: [
       {
@@ -127,9 +137,9 @@ describe('BackupService (Seam A)', () => {
     it('wraps persistence failures in a BackupError', async () => {
       repository.failOnImport = true
 
-      await expect(service.restoreBackup(service.readBackup(validJson()))).rejects.toThrow(
-        BackupError,
-      )
+      await expect(
+        service.restoreBackup(service.readBackup(validJson())),
+      ).rejects.toThrow(BackupError)
     })
   })
 

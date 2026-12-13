@@ -51,9 +51,7 @@ describe('balance core (Seam B)', () => {
 
   it('credits income to its source', () => {
     const carteira = source()
-    const transactions = [
-      transaction({ type: 'INCOME', amount: 25_000 }),
-    ]
+    const transactions = [transaction({ type: 'INCOME', amount: 25_000 })]
 
     expect(netMovementForSource(carteira.id, transactions)).toBe(25_000)
     expect(currentBalance(carteira, transactions)).toBe(125_000)
@@ -61,9 +59,7 @@ describe('balance core (Seam B)', () => {
 
   it('debits expenses from their source', () => {
     const carteira = source()
-    const transactions = [
-      transaction({ type: 'EXPENSE', amount: 15_000 }),
-    ]
+    const transactions = [transaction({ type: 'EXPENSE', amount: 15_000 })]
 
     expect(summarizeSource(carteira, transactions)).toMatchObject({
       netMovement: -15_000,
@@ -87,7 +83,8 @@ describe('balance core (Seam B)', () => {
     expect(currentBalance(origin, transactions)).toBe(30_000)
     expect(currentBalance(destination, transactions)).toBe(30_000)
     expect(
-      currentBalance(origin, transactions) + currentBalance(destination, transactions),
+      currentBalance(origin, transactions) +
+        currentBalance(destination, transactions),
     ).toBe(60_000)
   })
 

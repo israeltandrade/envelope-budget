@@ -6,9 +6,7 @@ import type { ExpenseEnvelope, IncomeCategory } from '../domain/plan'
 import { movementDescriptionText } from './movementText'
 
 /** The rótulo of a Movimentação: Entrada / Saída / Transferência. */
-export function movementTypeLabel(
-  type: FinancialTransaction['type'],
-): string {
+export function movementTypeLabel(type: FinancialTransaction['type']): string {
   if (type === 'INCOME') return 'Entrada'
   if (type === 'EXPENSE') return 'Saída'
   return 'Transferência'

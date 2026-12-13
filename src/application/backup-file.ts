@@ -32,20 +32,8 @@ export interface EntityFieldSet {
 
 export const ENTITY_FIELDS: Record<EntityKind, EntityFieldSet> = {
   balanceSources: {
-    fields: [
-      'id',
-      'name',
-      'initialBalance',
-      'minimumBalance',
-      'isArchived',
-    ],
-    required: [
-      'id',
-      'name',
-      'initialBalance',
-      'minimumBalance',
-      'isArchived',
-    ],
+    fields: ['id', 'name', 'initialBalance', 'minimumBalance', 'isArchived'],
+    required: ['id', 'name', 'initialBalance', 'minimumBalance', 'isArchived'],
   },
   incomeCategories: {
     fields: ['id', 'name', 'plannedAmount', 'isArchived'],

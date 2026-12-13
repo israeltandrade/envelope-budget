@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
 interface InfoHintProps {
   /** Accessible name of the trigger button, e.g. "Sobre Movimentações". */
@@ -24,14 +24,14 @@ export function InfoHint({ label, children }: InfoHintProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   const hoverTimer = useRef<number | null>(null)
 
-  function clearHoverTimer() {
+  const clearHoverTimer = useCallback(() => {
     if (hoverTimer.current !== null) {
       window.clearTimeout(hoverTimer.current)
       hoverTimer.current = null
     }
-  }
+  }, [])
 
-  useEffect(() => clearHoverTimer, [])
+  useEffect(() => clearHoverTimer, [clearHoverTimer])
 
   function close() {
     clearHoverTimer()
@@ -62,7 +62,8 @@ export function InfoHint({ label, children }: InfoHintProps) {
       document.removeEventListener('pointerdown', handlePointerDown)
       document.removeEventListener('keydown', handleKeyDown)
     }
-  }, [open])
+    // biome-ignore lint/correctness/useExhaustiveDependencies: close only touches stable setters and clearHoverTimer
+  }, [open, close])
 
   function handleMouseEnter() {
     if (open) {
@@ -102,6 +103,7 @@ export function InfoHint({ label, children }: InfoHintProps) {
   }
 
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: the wrapper is the hover area for the hint; the button inside stays the interactive element
     <div
       ref={rootRef}
       className="relative inline-flex"

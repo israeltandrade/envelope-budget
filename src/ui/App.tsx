@@ -14,12 +14,7 @@ import { MovementsPage } from './MovementsPage'
 import { PlanPage } from './PlanPage'
 
 type TabId =
-  | 'sources'
-  | 'movements'
-  | 'envelopes'
-  | 'extrato'
-  | 'dashboard'
-  | 'backup'
+  'sources' | 'movements' | 'envelopes' | 'extrato' | 'dashboard' | 'backup'
 
 interface Tab {
   id: TabId

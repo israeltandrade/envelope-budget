@@ -23,6 +23,10 @@ _Avoid_: folga financeira.
 Registro datado de uma operação que afeta uma **Fonte de Saldo**. É sempre de um tipo: **Entrada**, **Saída** ou **Transferência**. O valor é sempre positivo; o tipo determina o sinal contábil.
 _Avoid_: transação, lançamento.
 
+**Rascunho de Movimentação**:
+A **Movimentação** em elaboração, antes de confirmada: valor, data, descrição e as referências do tipo (**Envelope**, **Receita** ou **Fonte de Saldo** de destino), ainda incompletos. Só a confirmação produz efeito no **Realizado**.
+_Avoid_: pré-lançamento, formulário, transação pendente.
+
 **Entrada**:
 **Movimentação** que credita uma **Fonte de Saldo** e realiza uma **Receita**.
 

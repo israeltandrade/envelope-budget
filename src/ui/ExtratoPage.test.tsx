@@ -209,9 +209,12 @@ describe('ExtratoPage (UI smoke)', () => {
       within(editRow as HTMLElement).getByRole('button', { name: 'Salvar' }),
     )
 
-    // The old expense amount is gone; the edited amount is shown.
-    expect(screen.queryByText(brl(40_000))).not.toBeInTheDocument()
-    expect(screen.getAllByText(brl(100_000)).length).toBeGreaterThan(0)
+    // The old expense amount is gone; the edited amount is shown. The save
+    // settles asynchronously, so wait for the table to reflect it.
+    await waitFor(() => {
+      expect(screen.queryByText(brl(40_000))).not.toBeInTheDocument()
+      expect(screen.getAllByText(brl(100_000)).length).toBeGreaterThan(0)
+    })
   })
 
   it('archives and unarchives a movement in its own archived section', async () => {

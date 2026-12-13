@@ -2,8 +2,8 @@ import { type FormEvent, useState } from 'react'
 
 import type { BalanceSourceInput } from '../application/balance-sources-service'
 import { parseAmountToCents } from '../domain/money'
-import { AmountField, type AmountFeedback } from './AmountField'
-import { useTransientWarning } from './useTransientWarning'
+import { AmountField } from './AmountField'
+import { useAmountFeedback } from './useAmountFeedback'
 
 interface BalanceSourceFormProps {
   onSubmit: (input: BalanceSourceInput) => Promise<void>
@@ -15,22 +15,9 @@ export function BalanceSourceForm({ onSubmit }: BalanceSourceFormProps) {
   const [name, setName] = useState('')
   const [initialBalance, setInitialBalance] = useState(EMPTY_AMOUNT)
   const [minimumBalance, setMinimumBalance] = useState(EMPTY_AMOUNT)
-  const [error, setError] = useState<string | null>(null)
-  const [warning, setWarning] = useTransientWarning()
+  const { warning, error, handleAmountFeedback, setError, setWarning } =
+    useAmountFeedback()
   const [isSubmitting, setIsSubmitting] = useState(false)
-
-  function handleAmountFeedback(feedback: AmountFeedback | null) {
-    if (feedback?.kind === 'warning') {
-      setWarning(feedback.message)
-      setError(null)
-    } else if (feedback?.kind === 'error') {
-      setWarning(null)
-      setError(feedback.message)
-    } else {
-      setWarning(null)
-      setError(null)
-    }
-  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

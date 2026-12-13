@@ -1,34 +1,14 @@
 import type { BackupData, EntityKind } from './ports'
+import { csvHeaders } from './backup-file'
 
 /**
  * CSV export (Q8/#10): one file per entity, RFC 4180. Text fields are
  * quoted (embedded quotes doubled); numbers and booleans are bare;
  * missing optional references become empty cells. CRLF row endings.
+ *
+ * The column headers come from the single source of truth (backup-file),
+ * so a CSV column can never drift from the JSON field set it mirrors.
  */
-
-const HEADERS: Record<EntityKind, readonly string[]> = {
-  balanceSources: [
-    'id',
-    'name',
-    'initialBalance',
-    'minimumBalance',
-    'isArchived',
-  ],
-  incomeCategories: ['id', 'name', 'plannedAmount', 'isArchived'],
-  expenseEnvelopes: ['id', 'name', 'plannedAmount', 'isArchived'],
-  transactions: [
-    'id',
-    'date',
-    'description',
-    'type',
-    'amount',
-    'sourceId',
-    'destinationSourceId',
-    'incomeCategoryId',
-    'envelopeId',
-    'isArchived',
-  ],
-}
 
 function escapeCell(value: unknown): string {
   if (value === undefined || value === null) {
@@ -41,7 +21,7 @@ function escapeCell(value: unknown): string {
 }
 
 export function toEntityCsv(entity: EntityKind, data: BackupData): string {
-  const headers = HEADERS[entity]
+  const headers = csvHeaders(entity)
   const rows = data[entity] as unknown as readonly Record<string, unknown>[]
 
   const lines = [headers.join(',')]

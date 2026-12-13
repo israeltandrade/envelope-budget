@@ -1,15 +1,25 @@
 import { useState } from 'react'
 
+import {
+  draftAmountCents,
+  transactionTypeToKind,
+  validateMovementDraft,
+  type MovementDraft,
+} from '../application/movement-draft'
 import type { MovementInput } from '../application/movements-service'
 import type {
   BalanceSource,
   FinancialTransaction,
 } from '../domain/balance-source'
-import { formatBRL, parseAmountToCents } from '../domain/money'
+import { formatBRL } from '../domain/money'
 import type { ExpenseEnvelope, IncomeCategory } from '../domain/plan'
-import { AmountField, type AmountFeedback } from './AmountField'
+import { AmountField } from './AmountField'
 import { errorMessage } from './errors'
-import { useTransientWarning } from './useTransientWarning'
+import {
+  REFERENCE_FIELD_LABELS,
+  REFERENCE_FIELD_PLACEHOLDERS,
+} from './movementLabel'
+import { useAmountFeedback } from './useAmountFeedback'
 
 interface MovementEditRowProps {
   movement: FinancialTransaction
@@ -17,21 +27,9 @@ interface MovementEditRowProps {
   envelopes: readonly ExpenseEnvelope[]
   categories: readonly IncomeCategory[]
   /** Number of table columns, so the editor spans the whole row. */
-  columnCount?: number
+  columnCount: number
   onSave: (input: MovementInput) => Promise<void>
   onCancel: () => void
-}
-
-const REFERENCE_LABELS: Record<FinancialTransaction['type'], string> = {
-  INCOME: 'Receita',
-  EXPENSE: 'Envelope',
-  TRANSFER: 'Fonte (destino)',
-}
-
-const REFERENCE_PLACEHOLDERS: Record<FinancialTransaction['type'], string> = {
-  INCOME: 'Selecione a Receita',
-  EXPENSE: 'Selecione o Envelope',
-  TRANSFER: 'Selecione a Fonte de destino',
 }
 
 export function buildMovementInput(
@@ -62,7 +60,7 @@ export function MovementEditRow({
   sources,
   envelopes,
   categories,
-  columnCount = 7,
+  columnCount,
   onSave,
   onCancel,
 }: MovementEditRowProps) {
@@ -76,22 +74,8 @@ export function MovementEditRow({
       movement.destinationSourceId ??
       '',
   )
-  const [error, setError] = useState<string | null>(null)
-  const [warning, setWarning] = useTransientWarning()
+  const { warning, error, handleAmountFeedback, setError } = useAmountFeedback()
   const [isSubmitting, setIsSubmitting] = useState(false)
-
-  function handleAmountFeedback(feedback: AmountFeedback | null) {
-    if (feedback?.kind === 'warning') {
-      setWarning(feedback.message)
-      setError(null)
-    } else if (feedback?.kind === 'error') {
-      setWarning(null)
-      setError(feedback.message)
-    } else {
-      setWarning(null)
-      setError(null)
-    }
-  }
 
   function handleTypeChange(next: FinancialTransaction['type']) {
     setType(next)
@@ -103,13 +87,27 @@ export function MovementEditRow({
   async function handleSubmit(event: { preventDefault: () => void }) {
     event.preventDefault()
 
-    const cents = parseAmountToCents(amount)
-    if (cents === null || cents <= 0) {
-      setError('Informe um valor maior que zero.')
+    // The inline editor edits a Rascunho de Movimentação like the intake
+    // form: same invariants, same messages, one interface. The source is
+    // fixed to the recorded movement; the reference rides the right slot.
+    const draft: MovementDraft = {
+      kind: transactionTypeToKind(type),
+      amount,
+      date,
+      description,
+      sourceId: movement.sourceId,
+      envelopeId: type === 'EXPENSE' ? referenceId : '',
+      incomeCategoryId: type === 'INCOME' ? referenceId : '',
+      destinationSourceId: type === 'TRANSFER' ? referenceId : '',
+    }
+    const [firstFailure] = validateMovementDraft(draft)
+    if (firstFailure !== undefined) {
+      setError(firstFailure.message)
       return
     }
-    if (referenceId === '') {
-      setError(`${REFERENCE_PLACEHOLDERS[type]}.`)
+
+    const cents = draftAmountCents(draft)
+    if (cents === null || cents <= 0) {
       return
     }
     setIsSubmitting(true)
@@ -224,7 +222,7 @@ export function MovementEditRow({
                 htmlFor={`movement-reference-${movement.id}`}
                 className="mb-1 block text-sm font-medium text-slate-700"
               >
-                {REFERENCE_LABELS[type]}
+                {REFERENCE_FIELD_LABELS[type]}
               </label>
               <select
                 id={`movement-reference-${movement.id}`}
@@ -233,7 +231,7 @@ export function MovementEditRow({
                 className={inputClass}
               >
                 <option value="" disabled hidden>
-                  {REFERENCE_PLACEHOLDERS[type]}
+                  {REFERENCE_FIELD_PLACEHOLDERS[type]}
                 </option>
                 {referenceOptions.map((option) => (
                   <option key={option.value} value={option.value}>

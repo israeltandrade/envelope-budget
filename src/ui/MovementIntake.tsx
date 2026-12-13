@@ -1,0 +1,658 @@
+import { type FormEvent, useEffect, useState } from 'react'
+
+import type { BalanceSourcesService } from '../application/balance-sources-service'
+import {
+  draftAmountCents,
+  validateMovementDraft,
+  type MovementDraft,
+  type MovementDraftField,
+  type MovementKindSelection,
+} from '../application/movement-draft'
+import type { MovementsService } from '../application/movements-service'
+import type { PlanService } from '../application/plan-service'
+import type { BalanceSource } from '../domain/balance-source'
+import { parseAmountToCents } from '../domain/money'
+import { isoDate } from '../domain/period'
+import type { ExpenseEnvelope, IncomeCategory } from '../domain/plan'
+import { AmountField, type AmountFeedback } from './AmountField'
+import { errorMessage } from './errors'
+import { QuickCreateDialog, type QuickCreatePayload } from './QuickCreateDialog'
+import { useEntityList } from './useEntityList'
+import { useTransientWarning } from './useTransientWarning'
+
+const EMPTY_AMOUNT = '0,00'
+
+/** Which missing reference the in-context creation dialog is filling. */
+type QuickCreateTarget = 'source' | 'destination' | 'envelope' | 'income'
+
+const SELECT_CLASS =
+  'w-full rounded-lg border px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200'
+
+function selectClass(options: {
+  isPlaceholder: boolean
+  invalid: boolean
+}): string {
+  const color = options.isPlaceholder ? 'text-slate-400' : 'text-slate-900'
+  const border = options.invalid ? 'border-rose-400' : 'border-slate-300'
+  return `${SELECT_CLASS} ${color} ${border}`
+}
+
+function labelClass(invalid: boolean): string {
+  return `mb-1 block text-sm font-medium after:ml-0.5 after:text-rose-500 after:content-['*'] ${
+    invalid ? 'text-rose-600' : 'text-slate-700'
+  }`
+}
+
+interface MovementIntakeProps {
+  movementsService: MovementsService
+  sourcesService: BalanceSourcesService
+  planService: PlanService
+  /** Jumps to the Extrato screen, where the recorded history lives. */
+  onOpenExtrato?: () => void
+  /**
+   * A recorded or quick-created item can change the page's data (recent
+   * list, balances); the page decides what to reload.
+   */
+  onCreated: () => void
+}
+
+/**
+ * The intake of a Movimentação: everything between an empty form and a
+ * recorded transaction. Owns the Rascunho de Movimentação (GLOSSARY) — its
+ * draft state, per-field validation via validateMovementDraft, in-context
+ * creation of a missing Fonte/Receita/Envelope — behind a small interface:
+ * the three services it needs and onCreated. Loads its own active options;
+ * the caller never feeds it data.
+ */
+export function MovementIntake({
+  movementsService: service,
+  sourcesService,
+  planService,
+  onOpenExtrato,
+  onCreated,
+}: MovementIntakeProps) {
+  const [kind, setKind] = useState<MovementKindSelection>('')
+  const [amount, setAmount] = useState(EMPTY_AMOUNT)
+  const [date, setDate] = useState(isoDate())
+  const [description, setDescription] = useState('')
+  const [sourceId, setSourceId] = useState('')
+  const [envelopeId, setEnvelopeId] = useState('')
+  const [incomeCategoryId, setIncomeCategoryId] = useState('')
+  const [destinationSourceId, setDestinationSourceId] = useState('')
+
+  const [activeSources, setActiveSources] = useState<BalanceSource[]>([])
+  const [activeEnvelopes, setActiveEnvelopes] = useState<ExpenseEnvelope[]>([])
+  const [activeCategories, setActiveCategories] = useState<IncomeCategory[]>([])
+  const [errors, setErrors] = useState<string[]>([])
+  const [success, setSuccess] = useState<string | null>(null)
+  const [warning, setWarning] = useTransientWarning()
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [invalidFields, setInvalidFields] = useState<MovementDraftField[]>([])
+  const [quickCreate, setQuickCreate] = useState<QuickCreateTarget | null>(null)
+
+  const { data, isLoading, loadError, refetch } = useEntityList(async () => {
+    const [sourceSummaries, plan] = await Promise.all([
+      sourcesService.list({ includeArchived: true }),
+      planService.getPlan(),
+    ])
+    return {
+      activeSources: sourceSummaries
+        .map((summary) => summary.source)
+        .filter((source) => !source.isArchived),
+      activeEnvelopes: plan.envelopes
+        .map((line) => line.item)
+        .filter((item) => !item.isArchived),
+      activeCategories: plan.incomeCategories
+        .map((line) => line.item)
+        .filter((item) => !item.isArchived),
+    }
+  }, [sourcesService, planService])
+
+  useEffect(() => {
+    if (data === null) {
+      return
+    }
+
+    setActiveSources(data.activeSources)
+    setActiveEnvelopes(data.activeEnvelopes)
+    setActiveCategories(data.activeCategories)
+    // Nothing is auto-selected. Keep a choice only while it is still a
+    // valid active option; anything archived or deleted becomes empty and
+    // the placeholder returns.
+    setSourceId((previous) =>
+      data.activeSources.some((source) => source.id === previous)
+        ? previous
+        : '',
+    )
+    setDestinationSourceId((previous) =>
+      data.activeSources.some((source) => source.id === previous)
+        ? previous
+        : '',
+    )
+    setEnvelopeId((previous) =>
+      data.activeEnvelopes.some((envelope) => envelope.id === previous)
+        ? previous
+        : '',
+    )
+    setIncomeCategoryId((previous) =>
+      data.activeCategories.some((category) => category.id === previous)
+        ? previous
+        : '',
+    )
+  }, [data])
+
+  function handleAmountFeedback(feedback: AmountFeedback | null) {
+    if (feedback?.kind === 'warning') {
+      setWarning(feedback.message)
+      setErrors([])
+    } else if (feedback?.kind === 'error') {
+      setWarning(null)
+      setErrors([feedback.message])
+    } else {
+      setWarning(null)
+      setErrors([])
+    }
+  }
+
+  function isInvalid(field: MovementDraftField): boolean {
+    return invalidFields.includes(field)
+  }
+
+  function clearInvalid(...fields: MovementDraftField[]) {
+    setInvalidFields((current) =>
+      current.filter((field) => !fields.includes(field)),
+    )
+  }
+
+  function handleKindChange(next: MovementKindSelection) {
+    setKind(next)
+    // The reference fields belong to one kind; switching clears them so a
+    // stale Envelope or Receita never rides along into another Tipo.
+    setEnvelopeId('')
+    setIncomeCategoryId('')
+    setDestinationSourceId('')
+    clearInvalid('kind', 'envelope', 'category', 'destination')
+  }
+
+  function handleSourceChange(next: string) {
+    setSourceId(next)
+    clearInvalid('source')
+    if (destinationSourceId === next) {
+      setDestinationSourceId('')
+      clearInvalid('destination')
+    }
+  }
+
+  function resetForm() {
+    setKind('')
+    setAmount(EMPTY_AMOUNT)
+    setDate(isoDate())
+    setDescription('')
+    setSourceId('')
+    setEnvelopeId('')
+    setIncomeCategoryId('')
+    setDestinationSourceId('')
+    setInvalidFields([])
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setWarning(null)
+    setSuccess(null)
+
+    const draft: MovementDraft = {
+      kind,
+      amount,
+      date,
+      description,
+      sourceId,
+      envelopeId,
+      incomeCategoryId,
+      destinationSourceId,
+    }
+    const failures = validateMovementDraft(draft)
+
+    setInvalidFields(failures.map((failure) => failure.field))
+
+    if (failures.length > 0) {
+      setErrors(failures.map((failure) => failure.message))
+      return
+    }
+    // The draft check above already guarantees a positive, parsed amount.
+    const cents = draftAmountCents(draft)
+    if (cents === null || cents <= 0) {
+      return
+    }
+
+    setIsSubmitting(true)
+    setErrors([])
+
+    try {
+      if (kind === 'expense') {
+        await service.createExpense({
+          amount: cents,
+          date,
+          description,
+          sourceId,
+          envelopeId,
+        })
+        setSuccess('Saída registrada.')
+      } else if (kind === 'income') {
+        await service.createIncome({
+          amount: cents,
+          date,
+          description,
+          sourceId,
+          incomeCategoryId,
+        })
+        setSuccess('Entrada registrada.')
+      } else {
+        await service.createTransfer({
+          amount: cents,
+          date,
+          description,
+          sourceId,
+          destinationSourceId,
+        })
+        setSuccess('Transferência registrada.')
+      }
+
+      resetForm()
+      onCreated()
+    } catch (submitError) {
+      setErrors([errorMessage(submitError)])
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  /**
+   * Creates the missing reference from inside the form and selects it, so
+   * every field already typed in the Movimentação survives the detour.
+   */
+  async function handleQuickCreate(payload: QuickCreatePayload) {
+    if (payload.kind === 'source') {
+      const source = await sourcesService.create({
+        name: payload.name,
+        initialBalance: payload.initialBalance,
+        minimumBalance: payload.minimumBalance,
+      })
+
+      if (quickCreate === 'destination') {
+        setDestinationSourceId(source.id)
+        clearInvalid('destination')
+      } else {
+        setSourceId(source.id)
+        clearInvalid('source')
+      }
+    } else if (payload.kind === 'income') {
+      const category = await planService.createIncomeCategory({
+        name: payload.name,
+        plannedAmount: payload.plannedAmount,
+      })
+      setIncomeCategoryId(category.id)
+      clearInvalid('category')
+    } else {
+      const envelope = await planService.createEnvelope({
+        name: payload.name,
+        plannedAmount: payload.plannedAmount,
+      })
+      setEnvelopeId(envelope.id)
+      clearInvalid('envelope')
+    }
+
+    setQuickCreate(null)
+    setErrors([])
+    // Reload the active options so the new item shows up in its select,
+    // and let the page refresh whatever its tables need.
+    refetch()
+    onCreated()
+  }
+
+  return (
+    <section
+      aria-labelledby="movement-form-title"
+      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+    >
+      <div className="mb-4">
+        <h3
+          id="movement-form-title"
+          className="text-lg font-semibold text-slate-900"
+        >
+          Registrar Movimentação
+        </h3>
+        <p className="mt-1.5 text-sm text-slate-500">
+          Saída consome o Envelope; Entrada realiza a Receita. Campos com{' '}
+          <span className="text-rose-500">*</span> são obrigatórios.
+        </p>
+      </div>
+
+      {isLoading ? (
+        <p className="text-sm text-slate-500">Carregando…</p>
+      ) : loadError !== null ? (
+        <p
+          role="alert"
+          className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700"
+        >
+          {loadError}
+        </p>
+      ) : (
+        <form className="grid gap-4 sm:grid-cols-2" onSubmit={handleSubmit}>
+          <div>
+            <label
+              htmlFor="movement-kind"
+              className={labelClass(isInvalid('kind'))}
+            >
+              Tipo
+            </label>
+            <select
+              id="movement-kind"
+              value={kind}
+              aria-invalid={isInvalid('kind') || undefined}
+              aria-required="true"
+              onChange={(event) =>
+                handleKindChange(event.target.value as MovementKindSelection)
+              }
+              className={selectClass({
+                isPlaceholder: kind === '',
+                invalid: isInvalid('kind'),
+              })}
+            >
+              <option value="" disabled hidden>
+                Selecione Entrada / Saída / Transferência
+              </option>
+              <option value="income">Entrada</option>
+              <option value="expense">Saída</option>
+              <option value="transfer">Transferência</option>
+            </select>
+          </div>
+
+          <AmountField
+            id="movement-amount"
+            label="Valor"
+            value={amount}
+            onChange={(next) => {
+              setAmount(next)
+              clearInvalid('amount')
+            }}
+            onFeedback={handleAmountFeedback}
+            invalid={isInvalid('amount')}
+            showRequired
+          />
+
+          <div>
+            <label
+              htmlFor="movement-date"
+              className={labelClass(isInvalid('date'))}
+            >
+              Data
+            </label>
+            <input
+              id="movement-date"
+              type="date"
+              value={date}
+              aria-invalid={isInvalid('date') || undefined}
+              onChange={(event) => {
+                setDate(event.target.value)
+                clearInvalid('date')
+              }}
+              className={`w-full rounded-lg border px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 ${
+                isInvalid('date') ? 'border-rose-400' : 'border-slate-300'
+              }`}
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="movement-source"
+              className={labelClass(isInvalid('source'))}
+            >
+              {kind === 'transfer' ? 'Fonte (origem)' : 'Fonte de Saldo'}
+            </label>
+            <select
+              id="movement-source"
+              value={sourceId}
+              aria-invalid={isInvalid('source') || undefined}
+              aria-required="true"
+              onChange={(event) => handleSourceChange(event.target.value)}
+              className={selectClass({
+                isPlaceholder: sourceId === '',
+                invalid: isInvalid('source'),
+              })}
+            >
+              <option value="" disabled hidden>
+                {kind === 'transfer'
+                  ? 'Selecione a Fonte de origem'
+                  : 'Selecione a Fonte de Saldo'}
+              </option>
+              {activeSources.map((source) => (
+                <option key={source.id} value={source.id}>
+                  {source.name}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => setQuickCreate('source')}
+              className="mt-1 text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900"
+            >
+              Criar Fonte de Saldo
+            </button>
+          </div>
+
+          <div className="sm:col-span-2">
+            <label
+              htmlFor="movement-description"
+              className="mb-1 block text-sm font-medium text-slate-700 after:ml-1 after:font-normal after:text-slate-400 after:content-['(opcional)']"
+            >
+              Descrição
+            </label>
+            <input
+              id="movement-description"
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              placeholder="Ex.: compras da semana"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+            />
+          </div>
+
+          {kind === 'expense' ? (
+            <div className="sm:col-span-2">
+              <label
+                htmlFor="movement-envelope"
+                className={labelClass(isInvalid('envelope'))}
+              >
+                Envelope
+              </label>
+              <select
+                id="movement-envelope"
+                value={envelopeId}
+                aria-invalid={isInvalid('envelope') || undefined}
+                aria-required="true"
+                onChange={(event) => {
+                  setEnvelopeId(event.target.value)
+                  clearInvalid('envelope')
+                }}
+                className={selectClass({
+                  isPlaceholder: envelopeId === '',
+                  invalid: isInvalid('envelope'),
+                })}
+              >
+                <option value="" disabled hidden>
+                  Selecione o Envelope
+                </option>
+                {activeEnvelopes.map((envelope) => (
+                  <option key={envelope.id} value={envelope.id}>
+                    {envelope.name}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => setQuickCreate('envelope')}
+                className="mt-1 text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900"
+              >
+                Criar Envelope
+              </button>
+            </div>
+          ) : kind === 'income' ? (
+            <div className="sm:col-span-2">
+              <label
+                htmlFor="movement-income-category"
+                className={labelClass(isInvalid('category'))}
+              >
+                Receita
+              </label>
+              <select
+                id="movement-income-category"
+                value={incomeCategoryId}
+                aria-invalid={isInvalid('category') || undefined}
+                aria-required="true"
+                onChange={(event) => {
+                  setIncomeCategoryId(event.target.value)
+                  clearInvalid('category')
+                }}
+                className={selectClass({
+                  isPlaceholder: incomeCategoryId === '',
+                  invalid: isInvalid('category'),
+                })}
+              >
+                <option value="" disabled hidden>
+                  Selecione a Receita
+                </option>
+                {activeCategories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => setQuickCreate('income')}
+                className="mt-1 text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900"
+              >
+                Criar Receita
+              </button>
+            </div>
+          ) : kind === 'transfer' ? (
+            <div className="sm:col-span-2">
+              <label
+                htmlFor="movement-destination"
+                className={labelClass(isInvalid('destination'))}
+              >
+                Fonte (destino)
+              </label>
+              <select
+                id="movement-destination"
+                value={destinationSourceId}
+                aria-invalid={isInvalid('destination') || undefined}
+                aria-required="true"
+                onChange={(event) => {
+                  setDestinationSourceId(event.target.value)
+                  clearInvalid('destination')
+                }}
+                className={selectClass({
+                  isPlaceholder: destinationSourceId === '',
+                  invalid: isInvalid('destination'),
+                })}
+              >
+                <option value="" disabled hidden>
+                  Selecione a Fonte de destino
+                </option>
+                {activeSources
+                  .filter((source) => source.id !== sourceId)
+                  .map((source) => (
+                    <option key={source.id} value={source.id}>
+                      {source.name}
+                    </option>
+                  ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => setQuickCreate('destination')}
+                className="mt-1 text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900"
+              >
+                Criar Fonte de Saldo
+              </button>
+            </div>
+          ) : null}
+
+          {kind === '' && (
+            <p className="sm:col-span-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
+              Selecione o Tipo para completar o registro.
+            </p>
+          )}
+
+          {warning !== null && (
+            <p
+              role="status"
+              className="sm:col-span-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800"
+            >
+              {warning}
+            </p>
+          )}
+
+          {errors.length > 0 && (
+            <div
+              role="alert"
+              className="sm:col-span-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700"
+            >
+              <p className="font-medium">Faltam informações:</p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-5">
+                {errors.map((message) => (
+                  <li key={message}>{message}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {success !== null && (
+            <div className="sm:col-span-2 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+              <p role="status">{success}</p>
+              {onOpenExtrato !== undefined && (
+                <button
+                  type="button"
+                  onClick={onOpenExtrato}
+                  className="mt-4 rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-xs font-medium text-emerald-800 transition hover:bg-emerald-100"
+                >
+                  Ver no Extrato
+                </button>
+              )}
+            </div>
+          )}
+
+          <div className="sm:col-span-2">
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isSubmitting
+                ? 'Registrando…'
+                : kind === 'expense'
+                  ? 'Registrar Saída'
+                  : kind === 'income'
+                    ? 'Registrar Entrada'
+                    : kind === 'transfer'
+                      ? 'Registrar Transferência'
+                      : 'Registrar'}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {quickCreate !== null && (
+        <QuickCreateDialog
+          kind={
+            quickCreate === 'source' || quickCreate === 'destination'
+              ? 'source'
+              : quickCreate
+          }
+          suggestedPlannedAmount={parseAmountToCents(amount) ?? undefined}
+          onCancel={() => setQuickCreate(null)}
+          onCreate={handleQuickCreate}
+        />
+      )}
+    </section>
+  )
+}

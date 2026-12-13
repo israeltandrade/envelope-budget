@@ -1,20 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import type {
   BalanceSourceInput,
   BalanceSourcesService,
 } from '../application/balance-sources-service'
-import type {
-  DeletionImpact,
-  DeletionService,
-} from '../application/deletion-service'
-import type { BalanceSourceSummary } from '../core/balance'
+import type { DeletionService } from '../application/deletion-service'
 import type { BalanceSource } from '../domain/balance-source'
 import { BalanceSourceForm } from './BalanceSourceForm'
 import { BalanceSourcesTable } from './BalanceSourcesTable'
-import { ConfirmDeleteDialog } from './ConfirmDeleteDialog'
+import { ArchivedSection } from './ArchivedSection'
 import { errorMessage } from './errors'
 import { InfoHint } from './InfoHint'
+import { useCascadeDelete } from './useCascadeDelete'
+import { useEntityList } from './useEntityList'
 
 interface BalanceSourcesPageProps {
   service: BalanceSourcesService
@@ -25,63 +23,30 @@ export function BalanceSourcesPage({
   service,
   deletionService,
 }: BalanceSourcesPageProps) {
-  const [summaries, setSummaries] = useState<BalanceSourceSummary[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [loadError, setLoadError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
-  const [deleteImpact, setDeleteImpact] = useState<DeletionImpact | null>(null)
-  const [deleteError, setDeleteError] = useState<string | null>(null)
-  const [isDeleting, setIsDeleting] = useState(false)
-  const [refreshToken, setRefreshToken] = useState(0)
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: refreshToken is a manual refetch trigger, not read by the effect
-  useEffect(() => {
-    let cancelled = false
-    setIsLoading(true)
-
-    service
-      .list({ includeArchived: true })
-      .then((rows) => {
-        if (!cancelled) {
-          setSummaries(rows)
-          setLoadError(null)
-        }
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) {
-          setLoadError(errorMessage(error))
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setIsLoading(false)
-        }
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [service, refreshToken])
+  const { data, isLoading, loadError, refetch } = useEntityList(
+    () => service.list({ includeArchived: true }),
+    [service],
+  )
+  const summaries = data ?? []
+  const deletion = useCascadeDelete(deletionService, refetch)
 
   const activeSources = summaries.filter(({ source }) => !source.isArchived)
   const archivedSources = summaries.filter(({ source }) => source.isArchived)
 
-  function refresh() {
-    setRefreshToken((token) => token + 1)
-  }
-
   async function handleCreate(input: BalanceSourceInput) {
     await service.create(input)
     setActionError(null)
-    refresh()
+    refetch()
   }
 
   async function handleSave(sourceId: string, input: BalanceSourceInput) {
     await service.update(sourceId, input)
     setEditingId(null)
     setActionError(null)
-    refresh()
+    refetch()
   }
 
   async function handleArchive(source: BalanceSource) {
@@ -98,7 +63,7 @@ export function BalanceSourcesPage({
       if (editingId === source.id) {
         setEditingId(null)
       }
-      refresh()
+      refetch()
     } catch (error) {
       setActionError(errorMessage(error))
     }
@@ -108,7 +73,7 @@ export function BalanceSourcesPage({
     try {
       await service.unarchive(source.id)
       setActionError(null)
-      refresh()
+      refetch()
     } catch (error) {
       setActionError(errorMessage(error))
     }
@@ -116,33 +81,9 @@ export function BalanceSourcesPage({
 
   async function handleRequestDelete(source: BalanceSource) {
     try {
-      const impact = await deletionService.preview({
-        kind: 'balanceSource',
-        id: source.id,
-      })
-      setDeleteError(null)
-      setDeleteImpact(impact)
+      await deletion.requestDelete({ kind: 'balanceSource', id: source.id })
     } catch (error) {
       setActionError(errorMessage(error))
-    }
-  }
-
-  async function handleConfirmDelete() {
-    if (deleteImpact === null) {
-      return
-    }
-
-    setIsDeleting(true)
-    setDeleteError(null)
-
-    try {
-      await deletionService.purge(deleteImpact.target)
-      setDeleteImpact(null)
-      refresh()
-    } catch (error) {
-      setDeleteError(errorMessage(error))
-    } finally {
-      setIsDeleting(false)
     }
   }
 
@@ -211,47 +152,21 @@ export function BalanceSourcesPage({
       </section>
 
       {archivedSources.length > 0 && (
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <details className="group">
-            <summary className="cursor-pointer list-none px-5 py-4 transition hover:bg-slate-50">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-lg font-semibold text-slate-900">
-                    Fontes arquivadas ({archivedSources.length})
-                  </h3>
-                  <p className="mt-1.5 text-sm text-slate-500">
-                    Desativadas, com histórico preservado. Desarquive para
-                    voltar a usá-las.
-                  </p>
-                </div>
-                <span className="text-xs font-medium text-slate-500">
-                  <span className="group-open:hidden">Mostrar</span>
-                  <span className="hidden group-open:inline">Ocultar</span>
-                </span>
-              </div>
-            </summary>
-
-            <div className="border-t border-slate-200">
-              <BalanceSourcesTable
-                summaries={archivedSources}
-                mode="archived"
-                onUnarchive={(source) => void handleUnarchive(source)}
-                onDelete={(source) => void handleRequestDelete(source)}
-              />
-            </div>
-          </details>
-        </section>
+        <ArchivedSection
+          label="Fontes arquivadas"
+          count={archivedSources.length}
+          hint="Desativadas, com histórico preservado. Desarquive para voltar a usá-las."
+        >
+          <BalanceSourcesTable
+            summaries={archivedSources}
+            mode="archived"
+            onUnarchive={(source) => void handleUnarchive(source)}
+            onDelete={(source) => void handleRequestDelete(source)}
+          />
+        </ArchivedSection>
       )}
 
-      {deleteImpact !== null && (
-        <ConfirmDeleteDialog
-          impact={deleteImpact}
-          isDeleting={isDeleting}
-          error={deleteError}
-          onCancel={() => setDeleteImpact(null)}
-          onConfirm={() => void handleConfirmDelete()}
-        />
-      )}
+      {deletion.dialog}
     </div>
   )
 }

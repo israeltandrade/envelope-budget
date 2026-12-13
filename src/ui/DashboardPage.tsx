@@ -1,32 +1,10 @@
-import { useEffect, useState } from 'react'
-
 import type { DashboardService } from '../application/dashboard-service'
-import type { DashboardSummary } from '../core/dashboard'
 import { formatBRL, type Cents } from '../domain/money'
 import { formatPeriodLabel } from '../domain/period'
 import { AllocationChart } from './AllocationChart'
-import { errorMessage } from './errors'
 import { InfoHint } from './InfoHint'
-
-interface DashboardPageProps {
-  service: DashboardService
-}
-
-/** Positivo é verde, negativo é vermelho, zero é neutro. */
-function valueClass(value: Cents): string {
-  if (value < 0) {
-    return 'text-rose-600'
-  }
-  if (value > 0) {
-    return 'text-emerald-600'
-  }
-  return 'text-slate-600'
-}
-
-/** Disponível zerado é envelope consumido, ainda não estourado. */
-function availableClass(value: Cents): string {
-  return value < 0 ? 'text-rose-600' : 'text-emerald-600'
-}
+import { useEntityList } from './useEntityList'
+import { deficitToneClass, overThresholdClass, signToneClass } from './signTone'
 
 interface BarProps {
   label: string
@@ -61,45 +39,23 @@ function Bar({ label, value, max, tone }: BarProps) {
   )
 }
 
-/** Realizado x previsto: verde acima, vermelho abaixo, neutro na exatidão. */
-function realizedClass(realized: Cents, planned: Cents): string {
-  if (realized > planned) {
-    return 'text-rose-600 font-bold'
-  }
-  return 'text-slate-600'
+interface DashboardPageProps {
+  service: DashboardService
+}
+
+interface BarProps {
+  label: string
+  value: Cents
+  max: Cents
+  tone: 'planned' | 'ok' | 'bad'
 }
 
 export function DashboardPage({ service }: DashboardPageProps) {
-  const [summary, setSummary] = useState<DashboardSummary | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
-  const [loadError, setLoadError] = useState<string | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-
-    service
-      .getDashboard()
-      .then((dashboard) => {
-        if (!cancelled) {
-          setSummary(dashboard)
-          setLoadError(null)
-        }
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) {
-          setLoadError(errorMessage(error))
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setIsLoading(false)
-        }
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [service])
+  const {
+    data: summary,
+    isLoading,
+    loadError,
+  } = useEntityList(() => service.getDashboard(), [service])
 
   if (isLoading && summary === null) {
     return (
@@ -127,7 +83,14 @@ export function DashboardPage({ service }: DashboardPageProps) {
 
   const hasAlerts =
     dashboard.envelopeOverages.length > 0 || dashboard.sourceDeficits.length > 0
-  const overItems = new Set(dashboard.envelopeOverages.map((o) => o.envelopeId))
+  const overItems = {
+    envelopes: new Set(
+      dashboard.envelopes.filter((e) => e.overBudget).map((e) => e.envelopeId),
+    ),
+    incomes: new Set(
+      dashboard.incomes.filter((i) => i.overPlanned).map((i) => i.incomeId),
+    ),
+  }
 
   return (
     <div className="space-y-6">
@@ -164,7 +127,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
             Saldo Atual Total
           </dt>
           <dd
-            className={`mt-1 text-2xl font-bold tabular-nums ${valueClass(dashboard.totalCurrentBalance)}`}
+            className={`mt-1 text-2xl font-bold tabular-nums ${signToneClass(dashboard.totalCurrentBalance)}`}
           >
             {formatBRL(dashboard.totalCurrentBalance)}
           </dd>
@@ -175,7 +138,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
             Folga vs. Saldo Mínimo
           </dt>
           <dd
-            className={`mt-1 text-2xl font-bold tabular-nums ${valueClass(dashboard.totalFolga)}`}
+            className={`mt-1 text-2xl font-bold tabular-nums ${deficitToneClass(dashboard.totalFolga)}`}
           >
             {formatBRL(dashboard.totalFolga)}
           </dd>
@@ -186,7 +149,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
             Entradas (Realizado vs. Previsto)
           </dt>
           <dd
-            className={`mt-1 text-2xl font-bold tabular-nums ${realizedClass(dashboard.totalRealizedIncome, dashboard.totalPlannedIncome)}`}
+            className={`mt-1 text-2xl font-bold tabular-nums ${overThresholdClass(dashboard.totalRealizedIncome, dashboard.totalPlannedIncome)}`}
           >
             {formatBRL(dashboard.totalRealizedIncome)}
           </dd>
@@ -200,7 +163,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
             Envelopes (Disponível vs. Orçado)
           </dt>
           <dd
-            className={`mt-1 text-2xl font-bold tabular-nums ${availableClass(dashboard.totalAvailableEnvelopes)}`}
+            className={`mt-1 text-2xl font-bold tabular-nums ${deficitToneClass(dashboard.totalAvailableEnvelopes)}`}
           >
             {formatBRL(dashboard.totalAvailableEnvelopes)}
           </dd>
@@ -214,7 +177,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
             Balanço Planejado
           </dt>
           <dd
-            className={`mt-1 text-2xl font-bold tabular-nums ${valueClass(dashboard.plannedBalance)}`}
+            className={`mt-1 text-2xl font-bold tabular-nums ${signToneClass(dashboard.plannedBalance)}`}
           >
             {formatBRL(dashboard.plannedBalance)}
           </dd>
@@ -248,17 +211,17 @@ export function DashboardPage({ service }: DashboardPageProps) {
                   <div key={income.incomeId}>
                     <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
                       <span
-                        className={`font-medium ${income.realized > income.planned ? 'text-rose-600 font-bold' : 'text-slate-900'}`}
+                        className={`font-medium ${income.overPlanned ? 'text-rose-600 font-bold' : 'text-slate-900'}`}
                       >
                         {income.name}
-                        {income.realized > income.planned && (
+                        {income.overPlanned && (
                           <span className="ml-2 text-xs text-rose-600">
                             (acima do previsto)
                           </span>
                         )}
                       </span>
                       <span
-                        className={`tabular-nums ${income.realized > income.planned ? 'text-rose-600 font-bold' : 'text-slate-500'}`}
+                        className={`tabular-nums ${income.overPlanned ? 'text-rose-600 font-bold' : 'text-slate-500'}`}
                       >
                         {formatBRL(income.realized)} de{' '}
                         {formatBRL(income.planned)}
@@ -275,7 +238,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
                         label="Realizado"
                         value={income.realized}
                         max={Math.max(income.planned, income.realized, 1)}
-                        tone={income.realized > income.planned ? 'bad' : 'ok'}
+                        tone={income.overPlanned ? 'bad' : 'ok'}
                       />
                     </div>
                   </div>
@@ -299,17 +262,17 @@ export function DashboardPage({ service }: DashboardPageProps) {
                   <div key={envelope.envelopeId}>
                     <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
                       <span
-                        className={`font-medium ${envelope.spent > envelope.planned ? 'text-rose-600 font-bold' : 'text-slate-900'}`}
+                        className={`font-medium ${envelope.overBudget ? 'text-rose-600 font-bold' : 'text-slate-900'}`}
                       >
                         {envelope.name}
-                        {envelope.spent > envelope.planned && (
+                        {envelope.overBudget && (
                           <span className="ml-2 text-xs text-rose-600">
                             (acima do orçamento)
                           </span>
                         )}
                       </span>
                       <span
-                        className={`tabular-nums ${envelope.spent > envelope.planned ? 'text-rose-600 font-bold' : 'text-slate-500'}`}
+                        className={`tabular-nums ${envelope.overBudget ? 'text-rose-600 font-bold' : 'text-slate-500'}`}
                       >
                         {formatBRL(envelope.spent)} de{' '}
                         {formatBRL(envelope.planned)}
@@ -326,7 +289,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
                         label="Gasto"
                         value={envelope.spent}
                         max={Math.max(envelope.planned, envelope.spent, 1)}
-                        tone={envelope.spent > envelope.planned ? 'bad' : 'ok'}
+                        tone={envelope.overBudget ? 'bad' : 'ok'}
                       />
                     </div>
                   </div>
@@ -355,7 +318,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
         noun="Envelope"
         plural="dos Envelopes"
         realizedAriaNoun="gasta"
-        overItems={overItems}
+        overItems={overItems.envelopes}
         overLabel="Estourou"
       />
 
@@ -377,7 +340,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
         noun="Receita"
         plural="das Receitas"
         realizedAriaNoun="realizada"
-        overItems={overItems}
+        overItems={overItems.incomes}
         overLabel="Acima do previsto"
       />
 

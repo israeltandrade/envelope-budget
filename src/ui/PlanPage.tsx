@@ -1,22 +1,22 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
-import type {
-  DeletionImpact,
-  DeletionService,
-} from '../application/deletion-service'
+import type { DeletionService } from '../application/deletion-service'
 import type {
   PlanService,
   PlannedAmountInput,
 } from '../application/plan-service'
-import type { BudgetPlanSummary, EnvelopeLine, IncomeLine } from '../core/plan'
+import type { EnvelopeLine, IncomeLine } from '../core/plan'
 import { formatBRL } from '../domain/money'
 import { formatPeriodLabel } from '../domain/period'
 import type { PlannedItem } from '../domain/plan'
-import { ConfirmDeleteDialog } from './ConfirmDeleteDialog'
 import { errorMessage } from './errors'
 import { InfoHint } from './InfoHint'
 import { PlanItemForm } from './PlanItemForm'
 import { PlanItemsTable, type PlanTableRow } from './PlanItemsTable'
+import { ArchivedSection } from './ArchivedSection'
+import { useCascadeDelete } from './useCascadeDelete'
+import { useEntityList } from './useEntityList'
+import { signToneClass } from './signTone'
 
 interface PlanPageProps {
   service: PlanService
@@ -62,59 +62,23 @@ function envelopeRows(lines: readonly EnvelopeLine[]): PlanTableRow[] {
   )
 }
 
-function balanceClass(balance: number): string {
-  if (balance < 0) {
-    return 'text-rose-600'
-  }
-  if (balance > 0) {
-    return 'text-emerald-600'
-  }
-  return 'text-slate-600'
-}
-
 export function PlanPage({ service, deletionService }: PlanPageProps) {
-  const [summary, setSummary] = useState<BudgetPlanSummary | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
-  const [loadError, setLoadError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [editing, setEditing] = useState<EditingItem | null>(null)
-  const [deleteImpact, setDeleteImpact] = useState<DeletionImpact | null>(null)
-  const [deleteError, setDeleteError] = useState<string | null>(null)
-  const [isDeleting, setIsDeleting] = useState(false)
-  const [refreshToken, setRefreshToken] = useState(0)
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: refreshToken is a manual refetch trigger, not read by the effect
-  useEffect(() => {
-    let cancelled = false
-    setIsLoading(true)
-
-    service
-      .getPlan()
-      .then((plan) => {
-        if (!cancelled) {
-          setSummary(plan)
-          setLoadError(null)
-        }
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) {
-          setLoadError(errorMessage(error))
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setIsLoading(false)
-        }
-      })
-
-    return () => {
-      cancelled = true
+  const {
+    data: summary,
+    isLoading,
+    loadError,
+    refetch,
+  } = useEntityList(() => service.getPlan(), [service])
+  const deletion = useCascadeDelete(deletionService, (target) => {
+    // An archived item being edited can vanish under the editor's feet.
+    if (editing?.id === target.id) {
+      setEditing(null)
     }
-  }, [service, refreshToken])
-
-  function refresh() {
-    setRefreshToken((token) => token + 1)
-  }
+    refetch()
+  })
 
   const createByKind: Record<
     ItemKind,
@@ -149,7 +113,7 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
   async function handleCreate(kind: ItemKind, input: PlannedAmountInput) {
     await createByKind[kind](input)
     setActionError(null)
-    refresh()
+    refetch()
   }
 
   async function handleSave(
@@ -160,7 +124,7 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
     await updateByKind[kind](id, input)
     setEditing(null)
     setActionError(null)
-    refresh()
+    refetch()
   }
 
   async function handleArchive(kind: ItemKind, item: PlannedItem) {
@@ -177,7 +141,7 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
       if (editing?.id === item.id) {
         setEditing(null)
       }
-      refresh()
+      refetch()
     } catch (error) {
       setActionError(errorMessage(error))
     }
@@ -187,7 +151,7 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
     try {
       await unarchiveByKind[kind](item.id)
       setActionError(null)
-      refresh()
+      refetch()
     } catch (error) {
       setActionError(errorMessage(error))
     }
@@ -195,36 +159,12 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
 
   async function handleRequestDelete(kind: ItemKind, item: PlannedItem) {
     try {
-      const impact = await deletionService.preview({
+      await deletion.requestDelete({
         kind: kind === 'income' ? 'incomeCategory' : 'expenseEnvelope',
         id: item.id,
       })
-      setDeleteError(null)
-      setDeleteImpact(impact)
     } catch (error) {
       setActionError(errorMessage(error))
-    }
-  }
-
-  async function handleConfirmDelete() {
-    if (deleteImpact === null) {
-      return
-    }
-
-    setIsDeleting(true)
-    setDeleteError(null)
-
-    try {
-      await deletionService.purge(deleteImpact.target)
-      setDeleteImpact(null)
-      if (editing?.id === deleteImpact.target.id) {
-        setEditing(null)
-      }
-      refresh()
-    } catch (error) {
-      setDeleteError(errorMessage(error))
-    } finally {
-      setIsDeleting(false)
     }
   }
 
@@ -333,7 +273,7 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
                 Balanço Planejado
               </dt>
               <dd
-                className={`mt-1 text-2xl font-bold tabular-nums ${balanceClass(summary.plannedBalance)}`}
+                className={`mt-1 text-2xl font-bold tabular-nums ${signToneClass(summary.plannedBalance)}`}
               >
                 {formatBRL(summary.plannedBalance)}
               </dd>
@@ -350,7 +290,7 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
                 Balanço Realizado
               </dt>
               <dd
-                className={`mt-1 text-2xl font-bold tabular-nums ${balanceClass(summary.realizedBalance)}`}
+                className={`mt-1 text-2xl font-bold tabular-nums ${signToneClass(summary.realizedBalance)}`}
               >
                 {formatBRL(summary.realizedBalance)}
               </dd>
@@ -451,80 +391,52 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
       </section>
 
       {archivedTotal > 0 && (
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <details className="group">
-            <summary className="cursor-pointer list-none px-5 py-4 transition hover:bg-slate-50">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-lg font-semibold text-slate-900">
-                    Itens arquivados ({archivedTotal})
-                  </h3>
-                  <p className="mt-1.5 text-sm text-slate-500">
-                    Fora do plano do período, com histórico preservado.
-                    Desarquive para voltar a usá-los.
-                  </p>
-                </div>
-                <span className="text-xs font-medium text-slate-500">
-                  <span className="group-open:hidden">Mostrar</span>
-                  <span className="hidden group-open:inline">Ocultar</span>
-                </span>
+        <ArchivedSection
+          label="Itens arquivados"
+          count={archivedTotal}
+          hint="Fora do plano do período, com histórico preservado. Desarquive para voltar a usá-los."
+        >
+          <div className="space-y-6 p-5">
+            {archivedIncome.length > 0 && (
+              <div>
+                <h4 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
+                  Receitas
+                </h4>
+                <PlanItemsTable
+                  rows={archivedIncome}
+                  variant="income"
+                  mode="archived"
+                  emptyMessage=""
+                  archivedLabel="Arquivada"
+                  onUnarchive={(item) => void handleUnarchive('income', item)}
+                  onDelete={(item) => void handleRequestDelete('income', item)}
+                />
               </div>
-            </summary>
+            )}
 
-            <div className="space-y-6 border-t border-slate-200 p-5">
-              {archivedIncome.length > 0 && (
-                <div>
-                  <h4 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
-                    Receitas
-                  </h4>
-                  <PlanItemsTable
-                    rows={archivedIncome}
-                    variant="income"
-                    mode="archived"
-                    emptyMessage=""
-                    archivedLabel="Arquivada"
-                    onUnarchive={(item) => void handleUnarchive('income', item)}
-                    onDelete={(item) =>
-                      void handleRequestDelete('income', item)
-                    }
-                  />
-                </div>
-              )}
-
-              {archivedEnvelopes.length > 0 && (
-                <div>
-                  <h4 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
-                    Envelopes
-                  </h4>
-                  <PlanItemsTable
-                    rows={archivedEnvelopes}
-                    variant="envelope"
-                    mode="archived"
-                    emptyMessage=""
-                    archivedLabel="Arquivado"
-                    onUnarchive={(item) =>
-                      void handleUnarchive('envelope', item)
-                    }
-                    onDelete={(item) =>
-                      void handleRequestDelete('envelope', item)
-                    }
-                  />
-                </div>
-              )}
-            </div>
-          </details>
-        </section>
+            {archivedEnvelopes.length > 0 && (
+              <div>
+                <h4 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
+                  Envelopes
+                </h4>
+                <PlanItemsTable
+                  rows={archivedEnvelopes}
+                  variant="envelope"
+                  mode="archived"
+                  emptyMessage=""
+                  archivedLabel="Arquivado"
+                  onUnarchive={(item) => void handleUnarchive('envelope', item)}
+                  onDelete={(item) =>
+                    void handleRequestDelete('envelope', item)
+                  }
+                />
+              </div>
+            )}
+          </div>
+        </ArchivedSection>
       )}
 
-      {deleteImpact !== null && (
-        <ConfirmDeleteDialog
-          impact={deleteImpact}
-          isDeleting={isDeleting}
-          error={deleteError}
-          onCancel={() => setDeleteImpact(null)}
-          onConfirm={() => void handleConfirmDelete()}
-        />
-      )}
+      {deletion.dialog}
     </div>
   )
 }

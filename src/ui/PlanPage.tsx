@@ -18,6 +18,7 @@ import { errorMessage } from './errors'
 import { InfoHint } from './InfoHint'
 import { PlanItemForm } from './PlanItemForm'
 import { PlanItemsTable, type PlanTableRow } from './PlanItemsTable'
+import { ArchivedSection } from './ArchivedSection'
 import { useCascadeDelete } from './useCascadeDelete'
 import { useEntityList } from './useEntityList'
 
@@ -403,67 +404,51 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
       </section>
 
       {archivedTotal > 0 && (
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <details className="group">
-            <summary className="cursor-pointer list-none px-5 py-4 transition hover:bg-slate-50">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-lg font-semibold text-slate-900">
-                    Itens arquivados ({archivedTotal})
-                  </h3>
-                  <p className="mt-1.5 text-sm text-slate-500">
-                    Fora do plano do período, com histórico preservado.
-                    Desarquive para voltar a usá-los.
-                  </p>
-                </div>
-                <span className="text-xs font-medium text-slate-500">
-                  <span className="group-open:hidden">Mostrar</span>
-                  <span className="hidden group-open:inline">Ocultar</span>
-                </span>
+        <ArchivedSection
+          label="Itens arquivados"
+          count={archivedTotal}
+          hint="Fora do plano do período, com histórico preservado. Desarquive para voltar a usá-los."
+        >
+          <div className="space-y-6 p-5">
+            {archivedIncome.length > 0 && (
+              <div>
+                <h4 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
+                  Receitas
+                </h4>
+                <PlanItemsTable
+                  rows={archivedIncome}
+                  variant="income"
+                  mode="archived"
+                  emptyMessage=""
+                  archivedLabel="Arquivada"
+                  onUnarchive={(item) => void handleUnarchive('income', item)}
+                  onDelete={(item) => void handleRequestDelete('income', item)}
+                />
               </div>
-            </summary>
+            )}
 
-            <div className="space-y-6 border-t border-slate-200 p-5">
-              {archivedIncome.length > 0 && (
-                <div>
-                  <h4 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
-                    Receitas
-                  </h4>
-                  <PlanItemsTable
-                    rows={archivedIncome}
-                    variant="income"
-                    mode="archived"
-                    emptyMessage=""
-                    archivedLabel="Arquivada"
-                    onUnarchive={(item) => void handleUnarchive('income', item)}
-                    onDelete={(item) => void handleRequestDelete('income', item)}
-                  />
-                </div>
-              )}
-
-              {archivedEnvelopes.length > 0 && (
-                <div>
-                  <h4 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
-                    Envelopes
-                  </h4>
-                  <PlanItemsTable
-                    rows={archivedEnvelopes}
-                    variant="envelope"
-                    mode="archived"
-                    emptyMessage=""
-                    archivedLabel="Arquivado"
-                    onUnarchive={(item) =>
-                      void handleUnarchive('envelope', item)
-                    }
-                    onDelete={(item) =>
-                      void handleRequestDelete('envelope', item)
-                    }
-                  />
-                </div>
-              )}
-            </div>
-          </details>
-        </section>
+            {archivedEnvelopes.length > 0 && (
+              <div>
+                <h4 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
+                  Envelopes
+                </h4>
+                <PlanItemsTable
+                  rows={archivedEnvelopes}
+                  variant="envelope"
+                  mode="archived"
+                  emptyMessage=""
+                  archivedLabel="Arquivado"
+                  onUnarchive={(item) =>
+                    void handleUnarchive('envelope', item)
+                  }
+                  onDelete={(item) =>
+                    void handleRequestDelete('envelope', item)
+                  }
+                />
+              </div>
+            )}
+          </div>
+        </ArchivedSection>
       )}
 
       {deletion.dialog}

@@ -14,6 +14,7 @@ import { formatBRL } from '../domain/money'
 import { formatDateLabel } from '../domain/period'
 import { errorMessage } from './errors'
 import { InfoHint } from './InfoHint'
+import { ArchivedSection } from './ArchivedSection'
 import { MovementEditRow } from './MovementEditRow'
 import { movementDescriptionText } from './movementText'
 import {
@@ -508,144 +509,124 @@ export function ExtratoPage({
       </section>
 
       {archivedTotal > 0 && (
-        <section
-          aria-label="Movimentações arquivadas"
-          className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+        <ArchivedSection
+          ariaLabel="Movimentações arquivadas"
+          label="Movimentações arquivadas"
+          count={archivedTotal}
+          hint="Fora do saldo e dos totais ativos, com histórico preservado. Desarquive para voltar a usá-las."
         >
-          <details className="group">
-            <summary className="cursor-pointer list-none px-5 py-4 transition hover:bg-slate-50">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-lg font-semibold text-slate-900">
-                    Movimentações arquivadas ({archivedTotal})
-                  </h3>
-                  <p className="mt-1.5 text-sm text-slate-500">
-                    Fora do saldo e dos totais ativos, com histórico
-                    preservado. Desarquive para voltar a usá-las.
-                  </p>
-                </div>
-                <span className="text-xs font-medium text-slate-500">
-                  <span className="group-open:hidden">Mostrar</span>
-                  <span className="hidden group-open:inline">Ocultar</span>
-                </span>
-              </div>
-            </summary>
+          <SortResetBar
+            label={archivedSort.activeLabel}
+            direction={archivedSort.sort?.direction ?? null}
+            onReset={archivedSort.resetSort}
+          />
 
-            <div className="border-t border-slate-200">
-              <SortResetBar
-                label={archivedSort.activeLabel}
-                direction={archivedSort.sort?.direction ?? null}
-                onReset={archivedSort.resetSort}
-              />
-
-              {filteredArchived.length === 0 ? (
-                <p className="px-5 py-6 text-sm text-slate-500">
-                  Nenhuma Movimentação arquivada corresponde aos filtros.
-                </p>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="min-w-full divide-y divide-slate-200 text-sm">
-                    <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
-                      <tr>
-                        <SortableHeader
-                          label="Data"
-                          sortKey="date"
-                          sort={archivedSort.sort}
-                          onToggle={archivedSort.toggleSort}
-                        />
-                        <SortableHeader
-                          label="Descrição"
-                          sortKey="description"
-                          sort={archivedSort.sort}
-                          onToggle={archivedSort.toggleSort}
-                        />
-                        <SortableHeader
-                          label="Tipo"
-                          sortKey="type"
-                          sort={archivedSort.sort}
-                          onToggle={archivedSort.toggleSort}
-                        />
-                        <SortableHeader
-                          label="Fonte"
-                          sortKey="source"
-                          sort={archivedSort.sort}
-                          onToggle={archivedSort.toggleSort}
-                        />
-                        <SortableHeader
-                          label="ENV/REC/FNT"
-                          sortKey="reference"
-                          sort={archivedSort.sort}
-                          onToggle={archivedSort.toggleSort}
-                        />
-                        <SortableHeader
-                          label="Valor"
-                          sortKey="amount"
-                          sort={archivedSort.sort}
-                          onToggle={archivedSort.toggleSort}
-                          align="right"
-                        />
-                        <th
-                          scope="col"
-                          className="px-5 py-3 text-left font-semibold"
-                        >
-                          Ações
-                        </th>
+          {filteredArchived.length === 0 ? (
+            <p className="px-5 py-6 text-sm text-slate-500">
+              Nenhuma Movimentação arquivada corresponde aos filtros.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-slate-200 text-sm">
+                <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+                  <tr>
+                    <SortableHeader
+                      label="Data"
+                      sortKey="date"
+                      sort={archivedSort.sort}
+                      onToggle={archivedSort.toggleSort}
+                    />
+                    <SortableHeader
+                      label="Descrição"
+                      sortKey="description"
+                      sort={archivedSort.sort}
+                      onToggle={archivedSort.toggleSort}
+                    />
+                    <SortableHeader
+                      label="Tipo"
+                      sortKey="type"
+                      sort={archivedSort.sort}
+                      onToggle={archivedSort.toggleSort}
+                    />
+                    <SortableHeader
+                      label="Fonte"
+                      sortKey="source"
+                      sort={archivedSort.sort}
+                      onToggle={archivedSort.toggleSort}
+                    />
+                    <SortableHeader
+                      label="ENV/REC/FNT"
+                      sortKey="reference"
+                      sort={archivedSort.sort}
+                      onToggle={archivedSort.toggleSort}
+                    />
+                    <SortableHeader
+                      label="Valor"
+                      sortKey="amount"
+                      sort={archivedSort.sort}
+                      onToggle={archivedSort.toggleSort}
+                      align="right"
+                    />
+                    <th
+                      scope="col"
+                      className="px-5 py-3 text-left font-semibold"
+                    >
+                      Ações
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {archivedSort.rows.map((movement) => {
+                    const ref = reference(movement)
+                    return (
+                      <tr key={movement.id} className="bg-slate-50/60">
+                        <td className="px-5 py-4 tabular-nums text-slate-600">
+                          {formatDateLabel(movement.date)}
+                        </td>
+                        <td className="px-5 py-4 text-slate-800">
+                          {movementDescriptionText(movement.description)}
+                        </td>
+                        <td className="px-5 py-4 text-slate-600">
+                          {movementTypeLabel(movement.type)}
+                        </td>
+                        <td className="px-5 py-4 text-slate-600">
+                          {sourceLabel(movement)}
+                        </td>
+                        <td className="px-5 py-4 text-slate-600">
+                          <span className="font-semibold text-slate-400">
+                            {ref.label}
+                          </span>
+                          <span className="ml-2">{ref.name}</span>
+                        </td>
+                        <td className="px-5 py-4 text-right tabular-nums text-slate-600">
+                          {formatBRL(movement.amount)}
+                        </td>
+                        <td className="px-5 py-4">
+                          <div className="flex justify-start gap-2">
+                            <button
+                              type="button"
+                              onClick={() => void handleUnarchive(movement)}
+                              className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+                            >
+                              Desarquivar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleRequestDelete(movement)}
+                              className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
+                            >
+                              Excluir permanentemente
+                            </button>
+                          </div>
+                        </td>
                       </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {archivedSort.rows.map((movement) => {
-                        const ref = reference(movement)
-                        return (
-                          <tr key={movement.id} className="bg-slate-50/60">
-                            <td className="px-5 py-4 tabular-nums text-slate-600">
-                              {formatDateLabel(movement.date)}
-                            </td>
-                            <td className="px-5 py-4 text-slate-800">
-                              {movementDescriptionText(movement.description)}
-                            </td>
-                            <td className="px-5 py-4 text-slate-600">
-                              {movementTypeLabel(movement.type)}
-                            </td>
-                            <td className="px-5 py-4 text-slate-600">
-                              {sourceLabel(movement)}
-                            </td>
-                            <td className="px-5 py-4 text-slate-600">
-                              <span className="font-semibold text-slate-400">
-                                {ref.label}
-                              </span>
-                              <span className="ml-2">{ref.name}</span>
-                            </td>
-                            <td className="px-5 py-4 text-right tabular-nums text-slate-600">
-                              {formatBRL(movement.amount)}
-                            </td>
-                            <td className="px-5 py-4">
-                              <div className="flex justify-start gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => void handleUnarchive(movement)}
-                                  className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
-                                >
-                                  Desarquivar
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => void handleRequestDelete(movement)}
-                                  className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
-                                >
-                                  Excluir permanentemente
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        )
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+                    )
+                  })}
+                </tbody>
+              </table>
             </div>
-          </details>
-        </section>
+          )}
+        </ArchivedSection>
       )}
 
       {deletion.dialog}

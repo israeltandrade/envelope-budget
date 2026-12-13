@@ -59,9 +59,9 @@ export function BalanceSourcesTable({
         direction={sort?.direction ?? null}
         onReset={resetSort}
       />
-      <div className="overflow-x-auto">
+      <div className="max-h-[24rem] overflow-y-auto overflow-x-auto">
         <table className="min-w-full divide-y divide-slate-200 text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+          <thead className="sticky top-0 z-10 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
             <tr>
               <SortableHeader
                 label="Fonte"
@@ -107,9 +107,7 @@ export function BalanceSourcesTable({
               ({ source, currentBalance, distanceToMinimum }) => (
                 <tr
                   key={source.id}
-                  className={
-                    mode === 'archived' ? 'bg-slate-50/60' : undefined
-                  }
+                  className={mode === 'archived' ? 'bg-slate-50/60' : undefined}
                 >
                   <td className="px-5 py-4">
                     <div className="flex flex-wrap items-center gap-2">

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import type { BalanceSourcesService } from '../application/balance-sources-service'
 import type { DeletionService } from '../application/deletion-service'
 import type {
   PlanService,
@@ -9,27 +10,26 @@ import type { EnvelopeLine, IncomeLine } from '../core/plan'
 import { formatBRL } from '../domain/money'
 import { formatPeriodLabel } from '../domain/period'
 import type { PlannedItem } from '../domain/plan'
+import { ArchivedSection } from './ArchivedSection'
+import { BalanceSourceDialog } from './BalanceSourceDialog'
+import { BalanceSourcesTable } from './BalanceSourcesTable'
+import { Disclosure } from './Disclosure'
 import { errorMessage } from './errors'
 import { InfoHint } from './InfoHint'
-import { PlanItemsTable, type PlanTableRow } from './PlanItemsTable'
-import { ArchivedSection } from './ArchivedSection'
-import { Disclosure } from './Disclosure'
 import { PlanItemDialog } from './PlanItemDialog'
+import { PlanItemsTable, type PlanTableRow } from './PlanItemsTable'
+import { signToneClass } from './signTone'
+import { useBalanceSources } from './useBalanceSources'
 import { useCascadeDelete } from './useCascadeDelete'
 import { useEntityList } from './useEntityList'
-import { signToneClass } from './signTone'
 
 interface PlanPageProps {
   service: PlanService
+  sourcesService: BalanceSourcesService
   deletionService: DeletionService
 }
 
 type ItemKind = 'income' | 'envelope'
-
-type EditingItem = {
-  kind: ItemKind
-  id: string
-}
 
 type DialogState =
   | { kind: 'income'; mode: 'create' }
@@ -70,9 +70,12 @@ function envelopeRows(lines: readonly EnvelopeLine[]): PlanTableRow[] {
   )
 }
 
-export function PlanPage({ service, deletionService }: PlanPageProps) {
+export function PlanPage({
+  service,
+  sourcesService,
+  deletionService,
+}: PlanPageProps) {
   const [actionError, setActionError] = useState<string | null>(null)
-  const [editing, setEditing] = useState<EditingItem | null>(null)
   const [dialog, setDialog] = useState<DialogState>(null)
 
   const {
@@ -81,10 +84,11 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
     loadError,
     refetch,
   } = useEntityList(() => service.getPlan(), [service])
+  const sources = useBalanceSources(sourcesService, deletionService)
   const deletion = useCascadeDelete(deletionService, (target) => {
     // An archived item being edited can vanish under the editor's feet.
-    if (editing?.id === target.id) {
-      setEditing(null)
+    if (dialog?.mode === 'edit' && dialog.item.id === target.id) {
+      setDialog(null)
     }
     refetch()
   })
@@ -132,7 +136,6 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
     input: PlannedAmountInput,
   ) {
     await updateByKind[kind](id, input)
-    setEditing(null)
     setActionError(null)
     setDialog(null)
     refetch()
@@ -149,9 +152,6 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
     try {
       await archiveByKind[kind](item.id)
       setActionError(null)
-      if (editing?.id === item.id) {
-        setEditing(null)
-      }
       if (dialog?.mode === 'edit' && dialog.item.id === item.id) {
         setDialog(null)
       }
@@ -194,30 +194,53 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
   const archivedEnvelopes = envelopeRows(
     summary?.envelopes.filter(({ item }) => item.isArchived) ?? [],
   )
-  const archivedTotal = archivedIncome.length + archivedEnvelopes.length
+  const archivedTotal =
+    sources.archivedSources.length +
+    archivedIncome.length +
+    archivedEnvelopes.length
 
   return (
     <div className="space-y-6">
       <div>
         <div className="flex items-center gap-2">
           <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-            Receitas e Envelopes
+            Fontes e Planejamento
           </h2>
-          <InfoHint label="Sobre Receitas e Envelopes">
+          <InfoHint label="Sobre Fontes e Planejamento">
             <p>
-              Plano do período{' '}
-              {summary === null
-                ? 'corrente'
-                : formatPeriodLabel(summary.period)}
-              : Receitas previstas e Envelopes com teto de gasto.
+              Receitas: origens previstas de dinheiro (ex.: salário). Envelopes:
+              teto de gasto planejado por categoria. O Valor Previsto é um
+              plano, não custódia.
             </p>
             <p>
-              O Valor Previsto é um teto planejado, não dinheiro custodiado.
+              Fontes de Saldo: onde o dinheiro está (banco, carteira). O Saldo
+              Mínimo alerta no Dashboard se o saldo cair abaixo dele.
             </p>
-            <p>O realizado aparece conforme as Movimentações do período.</p>
+            <p>
+              O Realizado (entradas e gastos) atualiza conforme as Movimentações
+              do período.
+            </p>
           </InfoHint>
         </div>
       </div>
+
+      {actionError !== null && (
+        <p
+          role="alert"
+          className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700"
+        >
+          {actionError}
+        </p>
+      )}
+
+      {sources.actionError !== null && (
+        <p
+          role="alert"
+          className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700"
+        >
+          {sources.actionError}
+        </p>
+      )}
 
       {isLoading && summary === null ? (
         <p className="rounded-2xl border border-slate-200 bg-white px-5 py-8 text-sm text-slate-500">
@@ -308,14 +331,51 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
         </Disclosure>
       ) : null}
 
-      {actionError !== null && (
-        <p
-          role="alert"
-          className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700"
-        >
-          {actionError}
-        </p>
-      )}
+      <section
+        aria-labelledby="balance-sources-list-title"
+        className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+      >
+        <div className="border-b border-slate-200 px-5 py-4 flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h3
+              id="balance-sources-list-title"
+              className="text-lg font-semibold text-slate-900"
+            >
+              Fontes de Saldo
+            </h3>
+            <p className="mt-1.5 text-sm text-slate-500">
+              Saldos de cada fonte e distância até o Saldo Mínimo.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={sources.openCreate}
+            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 shrink-0 min-w-[140px]"
+          >
+            Nova Fonte
+          </button>
+        </div>
+
+        {sources.isLoading ? (
+          <p className="px-5 py-8 text-sm text-slate-500">Carregando…</p>
+        ) : sources.loadError !== null ? (
+          <p role="alert" className="px-5 py-8 text-sm text-rose-700">
+            {sources.loadError}
+          </p>
+        ) : sources.activeSources.length === 0 ? (
+          <p className="px-5 py-8 text-sm text-slate-500">
+            Nenhuma Fonte de Saldo ativa. Use <strong>Nova Fonte</strong> para
+            adicionar a primeira.
+          </p>
+        ) : (
+          <BalanceSourcesTable
+            summaries={sources.activeSources}
+            mode="active"
+            onEdit={sources.openEdit}
+            onArchive={(source) => void sources.handleArchive(source)}
+          />
+        )}
+      </section>
 
       <section
         aria-labelledby="income-list-title"
@@ -391,9 +451,25 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
         <ArchivedSection
           label="Itens arquivados"
           count={archivedTotal}
-          hint="Fora do plano do período, com histórico preservado. Desarquive para voltar a usá-los."
+          hint="Fora das listas ativas, com histórico preservado. Desarquive para voltar a usá-los."
         >
           <div className="space-y-6 p-5">
+            {sources.archivedSources.length > 0 && (
+              <div>
+                <h4 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
+                  Fontes de Saldo
+                </h4>
+                <BalanceSourcesTable
+                  summaries={sources.archivedSources}
+                  mode="archived"
+                  onUnarchive={(source) => void sources.handleUnarchive(source)}
+                  onDelete={(source) =>
+                    void sources.handleRequestDelete(source)
+                  }
+                />
+              </div>
+            )}
+
             {archivedIncome.length > 0 && (
               <div>
                 <h4 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
@@ -433,6 +509,16 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
         </ArchivedSection>
       )}
 
+      {sources.dialog !== null && (
+        <BalanceSourceDialog
+          source={
+            sources.dialog.mode === 'edit' ? sources.dialog.source : undefined
+          }
+          onCancel={sources.closeDialog}
+          onSubmit={sources.submitDialog}
+        />
+      )}
+
       {dialog !== null && (
         <PlanItemDialog
           kind={dialog.kind}
@@ -449,6 +535,7 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
       )}
 
       {deletion.dialog}
+      {sources.deletionDialog}
     </div>
   )
 }

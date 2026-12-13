@@ -6,15 +6,13 @@ import type { DashboardService } from '../application/dashboard-service'
 import type { DeletionService } from '../application/deletion-service'
 import type { MovementsService } from '../application/movements-service'
 import type { PlanService } from '../application/plan-service'
-import { BalanceSourcesPage } from './BalanceSourcesPage'
 import { BackupPage } from './BackupPage'
 import { DashboardPage } from './DashboardPage'
 import { ExtratoPage } from './ExtratoPage'
 import { MovementsPage } from './MovementsPage'
 import { PlanPage } from './PlanPage'
 
-type TabId =
-  'sources' | 'movements' | 'envelopes' | 'extrato' | 'dashboard' | 'backup'
+type TabId = 'plan' | 'movements' | 'extrato' | 'dashboard' | 'backup'
 
 interface Tab {
   id: TabId
@@ -22,8 +20,7 @@ interface Tab {
 }
 
 const TABS: readonly Tab[] = [
-  { id: 'sources', label: 'Fontes de Saldo' },
-  { id: 'envelopes', label: 'Receitas e Envelopes' },
+  { id: 'plan', label: 'Fontes e Planejamento' },
   { id: 'movements', label: 'Movimentações' },
   { id: 'extrato', label: 'Extrato' },
   { id: 'dashboard', label: 'Dashboard' },
@@ -47,7 +44,7 @@ export function App({
   deletionService,
   backupService,
 }: AppProps) {
-  const [activeTab, setActiveTab] = useState<TabId>('sources')
+  const [activeTab, setActiveTab] = useState<TabId>('plan')
 
   return (
     <div className="min-h-screen">
@@ -89,9 +86,10 @@ export function App({
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-8">
-        {activeTab === 'sources' && (
-          <BalanceSourcesPage
-            service={service}
+        {activeTab === 'plan' && (
+          <PlanPage
+            service={planService}
+            sourcesService={service}
             deletionService={deletionService}
           />
         )}
@@ -102,9 +100,6 @@ export function App({
             planService={planService}
             onOpenExtrato={() => setActiveTab('extrato')}
           />
-        )}
-        {activeTab === 'envelopes' && (
-          <PlanPage service={planService} deletionService={deletionService} />
         )}
         {activeTab === 'extrato' && (
           <ExtratoPage

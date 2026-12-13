@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { BalanceSourcesService } from '../application/balance-sources-service'
 import { DeletionService } from '../application/deletion-service'
 import { PlanService } from '../application/plan-service'
 import {
@@ -27,6 +28,7 @@ const brl = (cents: number) => formatBRL(cents).replace(/\u00a0/g, ' ')
 
 describe('PlanPage (UI smoke)', () => {
   let service: PlanService
+  let sourcesService: BalanceSourcesService
   let deletionService: DeletionService
 
   beforeEach(() => {
@@ -35,18 +37,24 @@ describe('PlanPage (UI smoke)', () => {
     const incomeRepository = new InMemoryPlannedItemRepository()
     const envelopeRepository = new InMemoryPlannedItemRepository()
     const transactionRepository = new InMemoryTransactionRepository()
+    const generateId = () => {
+      nextId += 1
+      return `plan-${nextId}`
+    }
 
     service = new PlanService(
       incomeRepository,
       envelopeRepository,
       transactionRepository,
       {
-        generateId: () => {
-          nextId += 1
-          return `plan-${nextId}`
-        },
+        generateId,
         now: () => new Date(2026, 11, 9),
       },
+    )
+    sourcesService = new BalanceSourcesService(
+      sourceRepository,
+      transactionRepository,
+      { generateId },
     )
     deletionService = new DeletionService(
       sourceRepository,
@@ -63,7 +71,13 @@ describe('PlanPage (UI smoke)', () => {
   })
 
   function renderPage() {
-    render(<PlanPage service={service} deletionService={deletionService} />)
+    render(
+      <PlanPage
+        service={service}
+        sourcesService={sourcesService}
+        deletionService={deletionService}
+      />,
+    )
   }
 
   async function openCreateDialog(buttonName: string) {
@@ -256,6 +270,11 @@ describe('PlanPage (UI smoke)', () => {
       now: () => new Date(2026, 11, 9),
     })
     const sourceRepository = new InMemoryBalanceSourceRepository()
+    const spendingSourcesService = new BalanceSourcesService(
+      sourceRepository,
+      transactions,
+      { generateId: () => 'unused' },
+    )
     const spendingDeletionService = new DeletionService(
       sourceRepository,
       income,
@@ -272,6 +291,7 @@ describe('PlanPage (UI smoke)', () => {
     render(
       <PlanPage
         service={spendingService}
+        sourcesService={spendingSourcesService}
         deletionService={spendingDeletionService}
       />,
     )
@@ -309,6 +329,11 @@ describe('PlanPage (UI smoke)', () => {
     })
 
     const sourceRepository = new InMemoryBalanceSourceRepository()
+    const spendingSourcesService = new BalanceSourcesService(
+      sourceRepository,
+      transactions,
+      { generateId: () => 'unused' },
+    )
     const spendingDeletionService = new DeletionService(
       sourceRepository,
       income,
@@ -325,6 +350,7 @@ describe('PlanPage (UI smoke)', () => {
     render(
       <PlanPage
         service={spendingService}
+        sourcesService={spendingSourcesService}
         deletionService={spendingDeletionService}
       />,
     )
@@ -351,6 +377,40 @@ describe('PlanPage (UI smoke)', () => {
 
     expect(
       await screen.findByText('Já existe um Envelope com esse nome.'),
+    ).toBeInTheDocument()
+  })
+
+  it('groups archived sources, income and envelopes under one section', async () => {
+    const source = await sourcesService.create({
+      name: 'Carteira',
+      initialBalance: 0,
+      minimumBalance: 0,
+    })
+    await sourcesService.archive(source.id)
+    const income = await service.createIncomeCategory({
+      name: 'Salário',
+      plannedAmount: 0,
+    })
+    await service.archiveIncomeCategory(income.id)
+    const envelope = await service.createEnvelope({
+      name: 'Mercado',
+      plannedAmount: 0,
+    })
+    await service.archiveEnvelope(envelope.id)
+
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.click(await screen.findByText(/Itens arquivados \(3\)/))
+
+    expect(
+      screen.getByRole('heading', { level: 4, name: 'Fontes de Saldo' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { level: 4, name: 'Receitas' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { level: 4, name: 'Envelopes' }),
     ).toBeInTheDocument()
   })
 })

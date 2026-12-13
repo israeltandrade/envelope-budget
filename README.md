@@ -6,15 +6,15 @@ Aplicativo web **local-first** de finanças pessoais por envelopes, em portuguê
 
 Walking skeleton do app com o primeiro fluxo vertical:
 
-- **Fontes de Saldo**: criar via modal, listar, editar via modal, arquivar.
-- **Receitas e Envelopes**: criar, listar, editar na própria linha e arquivar
-  **Receitas** e **Envelopes**, com **Valor Previsto** (≥ 0) e nome único por
-  tipo.
+- **Fontes e Planejamento**: resumo do plano e listas de **Fontes de Saldo**,
+  **Receitas** e **Envelopes** na mesma tela — criar, listar, editar e
+  arquivar.
 - **Balanço Planejado** = receitas previstas − envelopes previstos, e
   **Balanço Realizado** = receitas realizadas − gastos realizados, ambos com
   cor por sinal, somas e participação (%) recalculadas a cada edição.
-- **Arquivados**: seção separada em Fontes, Receitas/Envelopes e Extrato,
-  com ações de desarquivar, excluir permanentemente e histórico preservado.
+- **Arquivados**: bloco único em Fontes e Planejamento e seção separada no
+  Extrato, com ações de desarquivar, excluir permanentemente e histórico
+  preservado.
 - **Movimentações**: registrar **Saída** (debita a Fonte e consome o Envelope),
   **Entrada** (credita a Fonte e realiza uma Receita) e **Transferência**. O
   tipo define o sinal contábil; nunca se digita valor negativo. Editar e

@@ -1,7 +1,6 @@
 import { useState } from 'react'
 
 import type {
-  DeletionImpact,
   DeletionService,
 } from '../application/deletion-service'
 import type {
@@ -15,11 +14,11 @@ import type {
 import { formatBRL } from '../domain/money'
 import { formatPeriodLabel } from '../domain/period'
 import type { PlannedItem } from '../domain/plan'
-import { ConfirmDeleteDialog } from './ConfirmDeleteDialog'
 import { errorMessage } from './errors'
 import { InfoHint } from './InfoHint'
 import { PlanItemForm } from './PlanItemForm'
 import { PlanItemsTable, type PlanTableRow } from './PlanItemsTable'
+import { useCascadeDelete } from './useCascadeDelete'
 import { useEntityList } from './useEntityList'
 
 interface PlanPageProps {
@@ -79,14 +78,18 @@ function balanceClass(balance: number): string {
 export function PlanPage({ service, deletionService }: PlanPageProps) {
   const [actionError, setActionError] = useState<string | null>(null)
   const [editing, setEditing] = useState<EditingItem | null>(null)
-  const [deleteImpact, setDeleteImpact] = useState<DeletionImpact | null>(null)
-  const [deleteError, setDeleteError] = useState<string | null>(null)
-  const [isDeleting, setIsDeleting] = useState(false)
 
   const { data: summary, isLoading, loadError, refetch } = useEntityList(
     () => service.getPlan(),
     [service],
   )
+  const deletion = useCascadeDelete(deletionService, (target) => {
+    // An archived item being edited can vanish under the editor's feet.
+    if (editing?.id === target.id) {
+      setEditing(null)
+    }
+    refetch()
+  })
 
   const createByKind: Record<
     ItemKind,
@@ -166,36 +169,12 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
 
   async function handleRequestDelete(kind: ItemKind, item: PlannedItem) {
     try {
-      const impact = await deletionService.preview({
+      await deletion.requestDelete({
         kind: kind === 'income' ? 'incomeCategory' : 'expenseEnvelope',
         id: item.id,
       })
-      setDeleteError(null)
-      setDeleteImpact(impact)
     } catch (error) {
       setActionError(errorMessage(error))
-    }
-  }
-
-  async function handleConfirmDelete() {
-    if (deleteImpact === null) {
-      return
-    }
-
-    setIsDeleting(true)
-    setDeleteError(null)
-
-    try {
-      await deletionService.purge(deleteImpact.target)
-      setDeleteImpact(null)
-      if (editing?.id === deleteImpact.target.id) {
-        setEditing(null)
-      }
-      refetch()
-    } catch (error) {
-      setDeleteError(errorMessage(error))
-    } finally {
-      setIsDeleting(false)
     }
   }
 
@@ -487,15 +466,7 @@ export function PlanPage({ service, deletionService }: PlanPageProps) {
         </section>
       )}
 
-      {deleteImpact !== null && (
-        <ConfirmDeleteDialog
-          impact={deleteImpact}
-          isDeleting={isDeleting}
-          error={deleteError}
-          onCancel={() => setDeleteImpact(null)}
-          onConfirm={() => void handleConfirmDelete()}
-        />
-      )}
+      {deletion.dialog}
     </div>
   )
 }

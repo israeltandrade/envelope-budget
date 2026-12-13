@@ -4,16 +4,13 @@ import type {
   BalanceSourceInput,
   BalanceSourcesService,
 } from '../application/balance-sources-service'
-import type {
-  DeletionImpact,
-  DeletionService,
-} from '../application/deletion-service'
+import type { DeletionService } from '../application/deletion-service'
 import type { BalanceSource } from '../domain/balance-source'
 import { BalanceSourceForm } from './BalanceSourceForm'
 import { BalanceSourcesTable } from './BalanceSourcesTable'
-import { ConfirmDeleteDialog } from './ConfirmDeleteDialog'
 import { errorMessage } from './errors'
 import { InfoHint } from './InfoHint'
+import { useCascadeDelete } from './useCascadeDelete'
 import { useEntityList } from './useEntityList'
 
 interface BalanceSourcesPageProps {
@@ -27,15 +24,13 @@ export function BalanceSourcesPage({
 }: BalanceSourcesPageProps) {
   const [actionError, setActionError] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
-  const [deleteImpact, setDeleteImpact] = useState<DeletionImpact | null>(null)
-  const [deleteError, setDeleteError] = useState<string | null>(null)
-  const [isDeleting, setIsDeleting] = useState(false)
 
   const { data, isLoading, loadError, refetch } = useEntityList(
     () => service.list({ includeArchived: true }),
     [service],
   )
   const summaries = data ?? []
+  const deletion = useCascadeDelete(deletionService, refetch)
 
   const activeSources = summaries.filter(({ source }) => !source.isArchived)
   const archivedSources = summaries.filter(({ source }) => source.isArchived)
@@ -85,33 +80,9 @@ export function BalanceSourcesPage({
 
   async function handleRequestDelete(source: BalanceSource) {
     try {
-      const impact = await deletionService.preview({
-        kind: 'balanceSource',
-        id: source.id,
-      })
-      setDeleteError(null)
-      setDeleteImpact(impact)
+      await deletion.requestDelete({ kind: 'balanceSource', id: source.id })
     } catch (error) {
       setActionError(errorMessage(error))
-    }
-  }
-
-  async function handleConfirmDelete() {
-    if (deleteImpact === null) {
-      return
-    }
-
-    setIsDeleting(true)
-    setDeleteError(null)
-
-    try {
-      await deletionService.purge(deleteImpact.target)
-      setDeleteImpact(null)
-      refetch()
-    } catch (error) {
-      setDeleteError(errorMessage(error))
-    } finally {
-      setIsDeleting(false)
     }
   }
 
@@ -212,15 +183,7 @@ export function BalanceSourcesPage({
         </section>
       )}
 
-      {deleteImpact !== null && (
-        <ConfirmDeleteDialog
-          impact={deleteImpact}
-          isDeleting={isDeleting}
-          error={deleteError}
-          onCancel={() => setDeleteImpact(null)}
-          onConfirm={() => void handleConfirmDelete()}
-        />
-      )}
+      {deletion.dialog}
     </div>
   )
 }

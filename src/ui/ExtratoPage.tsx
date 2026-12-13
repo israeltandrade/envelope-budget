@@ -2,7 +2,6 @@ import { useState } from 'react'
 
 import type { BalanceSourcesService } from '../application/balance-sources-service'
 import type {
-  DeletionImpact,
   DeletionService,
 } from '../application/deletion-service'
 import type {
@@ -13,7 +12,6 @@ import type { PlanService } from '../application/plan-service'
 import type { FinancialTransaction } from '../domain/balance-source'
 import { formatBRL } from '../domain/money'
 import { formatDateLabel } from '../domain/period'
-import { ConfirmDeleteDialog } from './ConfirmDeleteDialog'
 import { errorMessage } from './errors'
 import { InfoHint } from './InfoHint'
 import { MovementEditRow } from './MovementEditRow'
@@ -28,6 +26,7 @@ import {
   referenceResolver,
 } from './movementLabel'
 import { SortableHeader, SortResetBar, useTableSort, type Comparators } from './tableSort'
+import { useCascadeDelete } from './useCascadeDelete'
 import { useEntityList } from './useEntityList'
 
 type Filter = 'all' | string
@@ -84,9 +83,6 @@ export function ExtratoPage({
 
   const [editingId, setEditingId] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
-  const [deleteImpact, setDeleteImpact] = useState<DeletionImpact | null>(null)
-  const [deleteError, setDeleteError] = useState<string | null>(null)
-  const [isDeleting, setIsDeleting] = useState(false)
 
   const { data, loadError, refetch } = useEntityList(
     async () => {
@@ -114,6 +110,8 @@ export function ExtratoPage({
   )
   const { movements = [], sources = [], balances = {}, envelopes = [], categories = [] } =
     data ?? {}
+
+  const deletion = useCascadeDelete(deletionService, refetch)
 
   const sourceName = Object.fromEntries(
     sources.map((source) => [source.id, source.name]),
@@ -195,33 +193,9 @@ export function ExtratoPage({
 
   async function handleRequestDelete(movement: FinancialTransaction) {
     try {
-      const impact = await deletionService.preview({
-        kind: 'transaction',
-        id: movement.id,
-      })
-      setDeleteError(null)
-      setDeleteImpact(impact)
+      await deletion.requestDelete({ kind: 'transaction', id: movement.id })
     } catch (error) {
       setActionError(errorMessage(error))
-    }
-  }
-
-  async function handleConfirmDelete() {
-    if (deleteImpact === null) {
-      return
-    }
-
-    setIsDeleting(true)
-    setDeleteError(null)
-
-    try {
-      await deletionService.purge(deleteImpact.target)
-      setDeleteImpact(null)
-      refetch()
-    } catch (error) {
-      setDeleteError(errorMessage(error))
-    } finally {
-      setIsDeleting(false)
     }
   }
 
@@ -674,15 +648,7 @@ export function ExtratoPage({
         </section>
       )}
 
-      {deleteImpact !== null && (
-        <ConfirmDeleteDialog
-          impact={deleteImpact}
-          isDeleting={isDeleting}
-          error={deleteError}
-          onCancel={() => setDeleteImpact(null)}
-          onConfirm={() => void handleConfirmDelete()}
-        />
-      )}
+      {deletion.dialog}
     </div>
   )
 }

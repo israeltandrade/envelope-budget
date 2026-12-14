@@ -10,7 +10,6 @@ import type { EnvelopeLine, IncomeLine } from '../core/plan'
 import { formatBRL } from '../domain/money'
 import { formatPeriodLabel } from '../domain/period'
 import type { PlannedItem } from '../domain/plan'
-import { ArchivedSection } from './ArchivedSection'
 import { BalanceSourceDialog } from './BalanceSourceDialog'
 import { BalanceSourcesTable } from './BalanceSourcesTable'
 import { Disclosure } from './Disclosure'
@@ -331,22 +330,11 @@ export function PlanPage({
         </Disclosure>
       ) : null}
 
-      <section
-        aria-labelledby="balance-sources-list-title"
-        className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
-      >
-        <div className="border-b border-slate-200 px-5 py-4 flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h3
-              id="balance-sources-list-title"
-              className="text-lg font-semibold text-slate-900"
-            >
-              Fontes de Saldo
-            </h3>
-            <p className="mt-1.5 text-sm text-slate-500">
-              Saldos de cada fonte e distância até o Saldo Mínimo.
-            </p>
-          </div>
+      <Disclosure
+        id="balance-sources-list"
+        title="Fontes de Saldo"
+        hint="Saldos de cada fonte e distância até o Saldo Mínimo."
+        action={
           <button
             type="button"
             onClick={sources.openCreate}
@@ -354,8 +342,8 @@ export function PlanPage({
           >
             Nova Fonte
           </button>
-        </div>
-
+        }
+      >
         {sources.isLoading ? (
           <p className="px-5 py-8 text-sm text-slate-500">Carregando…</p>
         ) : sources.loadError !== null ? (
@@ -375,24 +363,13 @@ export function PlanPage({
             onArchive={(source) => void sources.handleArchive(source)}
           />
         )}
-      </section>
+      </Disclosure>
 
-      <section
-        aria-labelledby="income-list-title"
-        className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
-      >
-        <div className="border-b border-slate-200 px-5 py-4 flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h3
-              id="income-list-title"
-              className="text-lg font-semibold text-slate-900"
-            >
-              Receitas
-            </h3>
-            <p className="mt-1.5 text-sm text-slate-500">
-              Somas e participação sobre o total de receitas previstas.
-            </p>
-          </div>
+      <Disclosure
+        id="income-list"
+        title="Receitas"
+        hint="Somas e participação sobre o total de receitas previstas."
+        action={
           <button
             type="button"
             onClick={() => setDialog({ kind: 'income', mode: 'create' })}
@@ -400,8 +377,8 @@ export function PlanPage({
           >
             Nova Receita
           </button>
-        </div>
-
+        }
+      >
         <PlanItemsTable
           rows={activeIncome}
           variant="income"
@@ -410,24 +387,13 @@ export function PlanPage({
           onEdit={(item) => setDialog({ kind: 'income', mode: 'edit', item })}
           onArchive={(item) => void handleArchive('income', item)}
         />
-      </section>
+      </Disclosure>
 
-      <section
-        aria-labelledby="envelope-list-title"
-        className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
-      >
-        <div className="border-b border-slate-200 px-5 py-4 flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h3
-              id="envelope-list-title"
-              className="text-lg font-semibold text-slate-900"
-            >
-              Envelopes
-            </h3>
-            <p className="mt-1.5 text-sm text-slate-500">
-              Somas e participação sobre o total de envelopes previstos.
-            </p>
-          </div>
+      <Disclosure
+        id="envelope-list"
+        title="Envelopes"
+        hint="Somas e participação sobre o total de envelopes previstos."
+        action={
           <button
             type="button"
             onClick={() => setDialog({ kind: 'envelope', mode: 'create' })}
@@ -435,8 +401,8 @@ export function PlanPage({
           >
             Novo Envelope
           </button>
-        </div>
-
+        }
+      >
         <PlanItemsTable
           rows={activeEnvelopes}
           variant="envelope"
@@ -445,13 +411,15 @@ export function PlanPage({
           onEdit={(item) => setDialog({ kind: 'envelope', mode: 'edit', item })}
           onArchive={(item) => void handleArchive('envelope', item)}
         />
-      </section>
+      </Disclosure>
 
       {archivedTotal > 0 && (
-        <ArchivedSection
-          label="Itens arquivados"
+        <Disclosure
+          id="archived-plan-items"
+          title="Itens arquivados"
           count={archivedTotal}
           hint="Fora das listas ativas, com histórico preservado. Desarquive para voltar a usá-los."
+          defaultOpen={false}
         >
           <div className="space-y-6 p-5">
             {sources.archivedSources.length > 0 && (
@@ -506,7 +474,7 @@ export function PlanPage({
               </div>
             )}
           </div>
-        </ArchivedSection>
+        </Disclosure>
       )}
 
       {sources.dialog !== null && (

@@ -270,4 +270,21 @@ describe('MovementsPage', () => {
       expect(movement?.envelopeId).toBeUndefined()
     })
   })
+
+  it('collapses and expands the Registrar Movimentação section', async () => {
+    renderPage()
+    const user = userEvent.setup()
+
+    const region = await screen.findByRole('region', {
+      name: 'Registrar Movimentação',
+    })
+    const details = region.closest('details') as HTMLDetailsElement
+    expect(details).toHaveAttribute('open')
+
+    await user.click(within(details).getByText('Ocultar'))
+    expect(details).not.toHaveAttribute('open')
+
+    await user.click(within(details).getByText('Mostrar'))
+    expect(details).toHaveAttribute('open')
+  })
 })

@@ -2,6 +2,7 @@ import type { DashboardService } from '../application/dashboard-service'
 import { formatBRL, type Cents } from '../domain/money'
 import { formatPeriodLabel } from '../domain/period'
 import { isExcedente } from '../core/plan'
+import { Disclosure } from './Disclosure'
 import { AllocationChart } from './AllocationChart'
 import { InfoHint } from './InfoHint'
 import { useEntityList } from './useEntityList'
@@ -42,13 +43,6 @@ function Bar({ label, value, max, tone }: BarProps) {
 
 interface DashboardPageProps {
   service: DashboardService
-}
-
-interface BarProps {
-  label: string
-  value: Cents
-  max: Cents
-  tone: 'planned' | 'ok' | 'bad'
 }
 
 export function DashboardPage({ service }: DashboardPageProps) {
@@ -96,11 +90,19 @@ export function DashboardPage({ service }: DashboardPageProps) {
   return (
     <div className="space-y-6">
       <div>
-        <div className="flex items-center gap-2">
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-            Dashboard
-          </h2>
-          <InfoHint label="Sobre o Dashboard">
+        <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+          Dashboard
+        </h2>
+      </div>
+
+      {/* Resumo financeiro como seção recolhível */}
+      <Disclosure
+        id="financial-summary"
+        title="Resumo financeiro"
+        hint="Saldo, folga, entradas, envelopes e balanço planejado."
+        defaultOpen
+        titleAdornment={
+          <InfoHint label="Sobre o Resumo financeiro">
             <p>Saldo Atual Total soma o saldo corrente das Fontes ativas.</p>
             <p>Folga é esse saldo menos a soma dos Saldos Mínimos.</p>
             <p>
@@ -119,289 +121,310 @@ export function DashboardPage({ service }: DashboardPageProps) {
               Alertas destacam Envelopes estourados e Fontes abaixo do mínimo.
             </p>
           </InfoHint>
-        </div>
-      </div>
-
-      <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="rounded-xl bg-slate-50 p-4">
-          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Saldo Atual Total
-          </dt>
-          <dd
-            className={`mt-1 text-2xl font-bold tabular-nums ${signToneClass(dashboard.totalCurrentBalance)}`}
-          >
-            {formatBRL(dashboard.totalCurrentBalance)}
-          </dd>
-        </div>
-
-        <div className="rounded-xl bg-slate-50 p-4">
-          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Folga vs. Saldo Mínimo
-          </dt>
-          <dd
-            className={`mt-1 text-2xl font-bold tabular-nums ${deficitToneClass(dashboard.totalFolga)}`}
-          >
-            {formatBRL(dashboard.totalFolga)}
-          </dd>
-        </div>
-
-        <div className="rounded-xl bg-slate-50 p-4">
-          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Entradas (Realizado vs. Previsto)
-          </dt>
-          <dd
-            className={`mt-1 text-2xl font-bold tabular-nums ${isExcedente(dashboard.totalPlannedIncome, dashboard.totalRealizedIncome) ? 'text-emerald-600' : 'text-slate-600'}`}
-          >
-            {formatBRL(dashboard.totalRealizedIncome)}
-          </dd>
-          <p className="mt-1 text-xs text-slate-500">
-            Previsto: {formatBRL(dashboard.totalPlannedIncome)}
-          </p>
-        </div>
-
-        <div className="rounded-xl bg-slate-50 p-4">
-          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Envelopes (Disponível vs. Orçado)
-          </dt>
-          <dd
-            className={`mt-1 text-2xl font-bold tabular-nums ${deficitToneClass(dashboard.totalAvailableEnvelopes)}`}
-          >
-            {formatBRL(dashboard.totalAvailableEnvelopes)}
-          </dd>
-          <p className="mt-1 text-xs text-slate-500">
-            Orçado: {formatBRL(dashboard.totalPlannedEnvelopes)}
-          </p>
-        </div>
-
-        <div className="rounded-xl bg-slate-50 p-4">
-          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Balanço Planejado
-          </dt>
-          <dd
-            className={`mt-1 text-2xl font-bold tabular-nums ${signToneClass(dashboard.plannedBalance)}`}
-          >
-            {formatBRL(dashboard.plannedBalance)}
-          </dd>
-        </div>
-      </dl>
-
-      <section
-        aria-labelledby="dashboard-chart-title"
-        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+        }
       >
-        <h3
-          id="dashboard-chart-title"
-          className="text-lg font-semibold text-slate-900"
-        >
-          Previsto × Realizado
-        </h3>
-
-        <div className="mt-4 grid gap-6 lg:grid-cols-2">
-          <div>
-            <h4 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
-              Receitas
-            </h4>
-
-            {dashboard.incomes.length === 0 ? (
-              <p className="mt-3 text-sm text-slate-500">
-                Nenhuma Receita ativa neste período.
-              </p>
-            ) : (
-              <div className="mt-3 space-y-4">
-                {dashboard.incomes.map((income) => (
-                  <div key={income.incomeId}>
-                    <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-                      <span
-                        className={`font-medium ${income.overPlanned ? 'text-rose-600 font-bold' : 'text-slate-900'}`}
-                      >
-                        {income.name}
-                        {income.overPlanned && (
-                          <span className="ml-2 text-xs text-rose-600">
-                            (acima do previsto)
-                          </span>
-                        )}
-                      </span>
-                      <span
-                        className={`tabular-nums ${income.overPlanned ? 'text-rose-600 font-bold' : 'text-slate-500'}`}
-                      >
-                        {formatBRL(income.realized)} de{' '}
-                        {formatBRL(income.planned)}
-                      </span>
-                    </div>
-                    <div className="mt-1.5 space-y-1.5">
-                      <Bar
-                        label="Previsto"
-                        value={income.planned}
-                        max={Math.max(income.planned, income.realized, 1)}
-                        tone="planned"
-                      />
-                      <Bar
-                        label="Realizado"
-                        value={income.realized}
-                        max={Math.max(income.planned, income.realized, 1)}
-                        tone={income.overPlanned ? 'bad' : 'ok'}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+        <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 p-5">
+          <div className="rounded-xl bg-slate-50 p-4">
+            <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Saldo Atual Total
+            </dt>
+            <dd
+              className={`mt-1 text-2xl font-bold tabular-nums ${signToneClass(dashboard.totalCurrentBalance)}`}
+            >
+              {formatBRL(dashboard.totalCurrentBalance)}
+            </dd>
           </div>
 
-          <div>
-            <h4 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
-              Envelopes
-            </h4>
+          <div className="rounded-xl bg-slate-50 p-4">
+            <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Folga vs. Saldo Mínimo
+            </dt>
+            <dd
+              className={`mt-1 text-2xl font-bold tabular-nums ${deficitToneClass(dashboard.totalFolga)}`}
+            >
+              {formatBRL(dashboard.totalFolga)}
+            </dd>
+          </div>
 
-            {dashboard.envelopes.length === 0 ? (
-              <p className="mt-3 text-sm text-slate-500">
-                Nenhum Envelope ativo neste período.
-              </p>
-            ) : (
-              <div className="mt-3 space-y-4">
-                {dashboard.envelopes.map((envelope) => (
-                  <div key={envelope.envelopeId}>
-                    <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-                      <span
-                        className={`font-medium ${envelope.overBudget ? 'text-rose-600 font-bold' : 'text-slate-900'}`}
-                      >
-                        {envelope.name}
-                        {envelope.overBudget && (
-                          <span className="ml-2 text-xs text-rose-600">
-                            (acima do orçamento)
+          <div className="rounded-xl bg-slate-50 p-4">
+            <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Entradas (Realizado vs. Previsto)
+            </dt>
+            <dd
+              className={`mt-1 text-2xl font-bold tabular-nums ${isExcedente(dashboard.totalPlannedIncome, dashboard.totalRealizedIncome) ? 'text-emerald-600' : 'text-slate-600'}`}
+            >
+              {formatBRL(dashboard.totalRealizedIncome)}
+            </dd>
+            <p className="mt-1 text-xs text-slate-500">
+              Previsto: {formatBRL(dashboard.totalPlannedIncome)}
+            </p>
+          </div>
+
+          <div className="rounded-xl bg-slate-50 p-4">
+            <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Envelopes (Disponível vs. Orçado)
+            </dt>
+            <dd
+              className={`mt-1 text-2xl font-bold tabular-nums ${deficitToneClass(dashboard.totalAvailableEnvelopes)}`}
+            >
+              {formatBRL(dashboard.totalAvailableEnvelopes)}
+            </dd>
+            <p className="mt-1 text-xs text-slate-500">
+              Orçado: {formatBRL(dashboard.totalPlannedEnvelopes)}
+            </p>
+          </div>
+
+          <div className="rounded-xl bg-slate-50 p-4">
+            <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Balanço Planejado
+            </dt>
+            <dd
+              className={`mt-1 text-2xl font-bold tabular-nums ${signToneClass(dashboard.plannedBalance)}`}
+            >
+              {formatBRL(dashboard.plannedBalance)}
+            </dd>
+          </div>
+        </dl>
+      </Disclosure>
+
+      {/* Previsto × Realizado com Disclosure */}
+      <Disclosure
+        id="previsto-realizado"
+        title="Previsto × Realizado"
+        hint="Comparação entre valores planejados e realizados."
+      >
+        <div className="p-5">
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div>
+              <h4 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                Receitas
+              </h4>
+
+              {dashboard.incomes.length === 0 ? (
+                <p className="mt-3 text-sm text-slate-500">
+                  Nenhuma Receita ativa neste período.
+                </p>
+              ) : (
+                <div className="mt-3 space-y-4">
+                  {dashboard.incomes.map((income) => {
+                    const isOver = isExcedente(income.planned, income.realized)
+                    return (
+                      <div key={income.incomeId}>
+                        <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+                          <span
+                            className={`font-medium ${isOver ? 'text-emerald-700 font-bold' : 'text-slate-900'}`}
+                          >
+                            {income.name}
+                            {isOver && (
+                              <span className="ml-2 text-xs text-emerald-700">
+                                (acima do previsto)
+                              </span>
+                            )}
                           </span>
-                        )}
-                      </span>
-                      <span
-                        className={`tabular-nums ${envelope.overBudget ? 'text-rose-600 font-bold' : 'text-slate-500'}`}
-                      >
-                        {formatBRL(envelope.spent)} de{' '}
-                        {formatBRL(envelope.planned)}
-                      </span>
+                          <span
+                            className={`tabular-nums ${isOver ? 'text-emerald-700 font-bold' : 'text-slate-500'}`}
+                          >
+                            {formatBRL(income.realized)} de{' '}
+                            {formatBRL(income.planned)}
+                          </span>
+                        </div>
+                        <div className="mt-1.5 space-y-1.5">
+                          <Bar
+                            label="Previsto"
+                            value={income.planned}
+                            max={Math.max(income.planned, income.realized, 1)}
+                            tone="planned"
+                          />
+                          <Bar
+                            label="Realizado"
+                            value={income.realized}
+                            max={Math.max(income.planned, income.realized, 1)}
+                            tone={isOver ? 'ok' : 'ok'}
+                          />
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div>
+              <h4 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                Envelopes
+              </h4>
+
+              {dashboard.envelopes.length === 0 ? (
+                <p className="mt-3 text-sm text-slate-500">
+                  Nenhum Envelope ativo neste período.
+                </p>
+              ) : (
+                <div className="mt-3 space-y-4">
+                  {dashboard.envelopes.map((envelope) => (
+                    <div key={envelope.envelopeId}>
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+                        <span
+                          className={`font-medium ${envelope.overBudget ? 'text-rose-600 font-bold' : 'text-slate-900'}`}
+                        >
+                          {envelope.name}
+                          {envelope.overBudget && (
+                            <span className="ml-2 text-xs text-rose-600">
+                              (acima do orçamento)
+                            </span>
+                          )}
+                        </span>
+                        <span
+                          className={`tabular-nums ${envelope.overBudget ? 'text-rose-600 font-bold' : 'text-slate-500'}`}
+                        >
+                          {formatBRL(envelope.spent)} de{' '}
+                          {formatBRL(envelope.planned)}
+                        </span>
+                      </div>
+                      <div className="mt-1.5 space-y-1.5">
+                        <Bar
+                          label="Previsto"
+                          value={envelope.planned}
+                          max={Math.max(envelope.planned, envelope.spent, 1)}
+                          tone="planned"
+                        />
+                        <Bar
+                          label="Gasto"
+                          value={envelope.spent}
+                          max={Math.max(envelope.planned, envelope.spent, 1)}
+                          tone={envelope.overBudget ? 'bad' : 'ok'}
+                        />
+                      </div>
                     </div>
-                    <div className="mt-1.5 space-y-1.5">
-                      <Bar
-                        label="Previsto"
-                        value={envelope.planned}
-                        max={Math.max(envelope.planned, envelope.spent, 1)}
-                        tone="planned"
-                      />
-                      <Bar
-                        label="Gasto"
-                        value={envelope.spent}
-                        max={Math.max(envelope.planned, envelope.spent, 1)}
-                        tone={envelope.overBudget ? 'bad' : 'ok'}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </div>
-      </section>
+      </Disclosure>
 
-      <AllocationChart
-        titleId="dashboard-allocation-title"
+      {/* Alocação dos Envelopes com Disclosure */}
+      <Disclosure
+        id="envelope-allocation"
         title="Alocação dos Envelopes"
-        description="Como o total está distribuído entre os Envelopes ativos."
-        items={dashboard.envelopes.map((envelope) => ({
-          id: envelope.envelopeId,
-          name: envelope.name,
-          planned: envelope.planned,
-          realized: envelope.spent,
-        }))}
-        labels={{ planned: 'Previsto', realized: 'Gasto' }}
-        empty={{
-          planned: 'Nenhum valor previsto nos Envelopes ativos.',
-          realized: 'Nenhum gasto registrado nos Envelopes ativos.',
-        }}
-        noun="Envelope"
-        plural="dos Envelopes"
-        realizedAriaNoun="gasta"
-        overItems={overItems.envelopes}
-        overLabel="Estourou"
-      />
-
-      <AllocationChart
-        titleId="dashboard-income-allocation-title"
-        title="Alocação das Receitas"
-        description="Como o total está distribuído entre as Receitas ativas."
-        items={dashboard.incomes.map((income) => ({
-          id: income.incomeId,
-          name: income.name,
-          planned: income.planned,
-          realized: income.realized,
-        }))}
-        labels={{ planned: 'Previsto', realized: 'Realizado' }}
-        empty={{
-          planned: 'Nenhum valor previsto nas Receitas ativas.',
-          realized: 'Nenhum valor realizado nas Receitas ativas.',
-        }}
-        noun="Receita"
-        plural="das Receitas"
-        realizedAriaNoun="realizada"
-        overItems={overItems.incomes}
-        overLabel="Acima do previsto"
-      />
-
-      <section
-        aria-labelledby="alerts-title"
-        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+        hint="Participação de cada Envelope no total planejado."
       >
-        <h3 id="alerts-title" className="text-lg font-semibold text-slate-900">
-          Alertas prioritários
-        </h3>
+        <div className="p-5">
+          <AllocationChart
+            titleId="dashboard-allocation-title"
+            title="Alocação dos Envelopes"
+            description="Como o total está distribuído entre os Envelopes ativos."
+            items={dashboard.envelopes.map((envelope) => ({
+              id: envelope.envelopeId,
+              name: envelope.name,
+              planned: envelope.planned,
+              realized: envelope.spent,
+            }))}
+            labels={{ planned: 'Previsto', realized: 'Gasto' }}
+            empty={{
+              planned: 'Nenhum valor previsto nos Envelopes ativos.',
+              realized: 'Nenhum gasto registrado nos Envelopes ativos.',
+            }}
+            noun="Envelope"
+            plural="dos Envelopes"
+            realizedAriaNoun="gasta"
+            overItems={overItems.envelopes}
+            overLabel="Estourou"
+          />
+        </div>
+      </Disclosure>
 
-        {!hasAlerts ? (
-          <p className="mt-3 text-sm text-slate-500">
-            Nenhum alerta: tudo dentro do plano.
-          </p>
-        ) : (
-          <div className="mt-3 space-y-4">
-            {dashboard.envelopeOverages.length > 0 && (
-              <div>
-                <h4 className="text-sm font-semibold uppercase tracking-wide text-rose-700">
-                  Envelopes estourados
-                </h4>
-                <ul className="mt-2 space-y-1">
-                  {dashboard.envelopeOverages.map((alert) => (
-                    <li
-                      key={alert.envelopeId}
-                      className="text-sm text-rose-700"
-                    >
-                      {alert.name} —{' '}
-                      <span className="font-semibold tabular-nums">
-                        {formatBRL(alert.overBudget)}
-                      </span>{' '}
-                      acima do orçamento
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+      {/* Alocação das Receitas com Disclosure */}
+      <Disclosure
+        id="income-allocation"
+        title="Alocação das Receitas"
+        hint="Participação de cada Receita no total planejado."
+      >
+        <div className="p-5">
+          <AllocationChart
+            titleId="dashboard-income-allocation-title"
+            title="Alocação das Receitas"
+            description="Como o total está distribuído entre as Receitas ativas."
+            items={dashboard.incomes.map((income) => ({
+              id: income.incomeId,
+              name: income.name,
+              planned: income.planned,
+              realized: income.realized,
+            }))}
+            labels={{ planned: 'Previsto', realized: 'Realizado' }}
+            empty={{
+              planned: 'Nenhum valor previsto nas Receitas ativas.',
+              realized: 'Nenhum valor realizado nas Receitas ativas.',
+            }}
+            noun="Receita"
+            plural="das Receitas"
+            realizedAriaNoun="realizada"
+            overItems={overItems.incomes}
+            overLabel="Acima do previsto"
+          />
+        </div>
+      </Disclosure>
 
-            {dashboard.sourceDeficits.length > 0 && (
-              <div>
-                <h4 className="text-sm font-semibold uppercase tracking-wide text-rose-700">
-                  Fontes abaixo do mínimo
-                </h4>
-                <ul className="mt-2 space-y-1">
-                  {dashboard.sourceDeficits.map((alert) => (
-                    <li key={alert.sourceId} className="text-sm text-rose-700">
-                      {alert.name} —{' '}
-                      <span className="font-semibold tabular-nums">
-                        {formatBRL(alert.deficit)}
-                      </span>{' '}
-                      abaixo do mínimo
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        )}
-      </section>
+      {/* Alertas prioritários com Disclosure */}
+      <Disclosure
+        id="alerts"
+        title="Alertas prioritários"
+        hint="Envelopes estourados e Fontes abaixo do mínimo."
+      >
+        <div className="p-5">
+          {!hasAlerts ? (
+            <p className="mt-3 text-sm text-slate-500">
+              Nenhum alerta: tudo dentro do plano.
+            </p>
+          ) : (
+            <div className="mt-3 space-y-4">
+              {dashboard.envelopeOverages.length > 0 && (
+                <div>
+                  <h4 className="text-sm font-semibold uppercase tracking-wide text-rose-700">
+                    Envelopes estourados
+                  </h4>
+                  <ul className="mt-2 space-y-1">
+                    {dashboard.envelopeOverages.map((alert) => (
+                      <li
+                        key={alert.envelopeId}
+                        className="text-sm text-rose-700"
+                      >
+                        {alert.name} —{' '}
+                        <span className="font-semibold tabular-nums">
+                          {formatBRL(alert.overBudget)}
+                        </span>{' '}
+                        acima do orçamento
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {dashboard.sourceDeficits.length > 0 && (
+                <div>
+                  <h4 className="text-sm font-semibold uppercase tracking-wide text-rose-700">
+                    Fontes abaixo do mínimo
+                  </h4>
+                  <ul className="mt-2 space-y-1">
+                    {dashboard.sourceDeficits.map((alert) => (
+                      <li
+                        key={alert.sourceId}
+                        className="text-sm text-rose-700"
+                      >
+                        {alert.name} —{' '}
+                        <span className="font-semibold tabular-nums">
+                          {formatBRL(alert.deficit)}
+                        </span>{' '}
+                        abaixo do mínimo
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </Disclosure>
     </div>
   )
 }

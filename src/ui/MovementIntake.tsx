@@ -15,6 +15,7 @@ import { parseAmountToCents } from '../domain/money'
 import { isoDate } from '../domain/period'
 import type { ExpenseEnvelope, IncomeCategory } from '../domain/plan'
 import { AmountField, type AmountFeedback } from './AmountField'
+import { Disclosure } from './Disclosure'
 import { errorMessage } from './errors'
 import { QuickCreateDialog, type QuickCreatePayload } from './QuickCreateDialog'
 import { useEntityList } from './useEntityList'
@@ -307,340 +308,336 @@ export function MovementIntake({
   }
 
   return (
-    <section
-      aria-labelledby="movement-form-title"
-      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
-    >
-      <div className="mb-4">
-        <h3
-          id="movement-form-title"
-          className="text-lg font-semibold text-slate-900"
-        >
-          Registrar Movimentação
-        </h3>
-        <p className="mt-1.5 text-sm text-slate-500">
+    <Disclosure
+      id="movement-form"
+      title="Registrar Movimentação"
+      hint={
+        <>
           Saída consome o Envelope; Entrada realiza a Receita. Campos com{' '}
           <span className="text-rose-500">*</span> são obrigatórios.
-        </p>
-      </div>
+        </>
+      }
+      ariaLabel="Registrar Movimentação"
+    >
+      <div className="p-5">
+        {isLoading ? (
+          <p className="text-sm text-slate-500">Carregando…</p>
+        ) : loadError !== null ? (
+          <p
+            role="alert"
+            className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700"
+          >
+            {loadError}
+          </p>
+        ) : (
+          <form className="grid gap-4 sm:grid-cols-2" onSubmit={handleSubmit}>
+            <div>
+              <label
+                htmlFor="movement-kind"
+                className={labelClass(isInvalid('kind'))}
+              >
+                Tipo
+              </label>
+              <select
+                id="movement-kind"
+                value={kind}
+                aria-invalid={isInvalid('kind') || undefined}
+                aria-required="true"
+                onChange={(event) =>
+                  handleKindChange(event.target.value as MovementKindSelection)
+                }
+                className={selectClass({
+                  isPlaceholder: kind === '',
+                  invalid: isInvalid('kind'),
+                })}
+              >
+                <option value="" disabled hidden>
+                  Selecione Entrada / Saída / Transferência
+                </option>
+                <option value="income">Entrada</option>
+                <option value="expense">Saída</option>
+                <option value="transfer">Transferência</option>
+              </select>
+            </div>
 
-      {isLoading ? (
-        <p className="text-sm text-slate-500">Carregando…</p>
-      ) : loadError !== null ? (
-        <p
-          role="alert"
-          className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700"
-        >
-          {loadError}
-        </p>
-      ) : (
-        <form className="grid gap-4 sm:grid-cols-2" onSubmit={handleSubmit}>
-          <div>
-            <label
-              htmlFor="movement-kind"
-              className={labelClass(isInvalid('kind'))}
-            >
-              Tipo
-            </label>
-            <select
-              id="movement-kind"
-              value={kind}
-              aria-invalid={isInvalid('kind') || undefined}
-              aria-required="true"
-              onChange={(event) =>
-                handleKindChange(event.target.value as MovementKindSelection)
-              }
-              className={selectClass({
-                isPlaceholder: kind === '',
-                invalid: isInvalid('kind'),
-              })}
-            >
-              <option value="" disabled hidden>
-                Selecione Entrada / Saída / Transferência
-              </option>
-              <option value="income">Entrada</option>
-              <option value="expense">Saída</option>
-              <option value="transfer">Transferência</option>
-            </select>
-          </div>
-
-          <AmountField
-            id="movement-amount"
-            label="Valor"
-            value={amount}
-            onChange={(next) => {
-              setAmount(next)
-              clearInvalid('amount')
-            }}
-            onFeedback={handleAmountFeedback}
-            invalid={isInvalid('amount')}
-            showRequired
-          />
-
-          <div>
-            <label
-              htmlFor="movement-date"
-              className={labelClass(isInvalid('date'))}
-            >
-              Data
-            </label>
-            <input
-              id="movement-date"
-              type="date"
-              value={date}
-              aria-invalid={isInvalid('date') || undefined}
-              onChange={(event) => {
-                setDate(event.target.value)
-                clearInvalid('date')
+            <AmountField
+              id="movement-amount"
+              label="Valor"
+              value={amount}
+              onChange={(next) => {
+                setAmount(next)
+                clearInvalid('amount')
               }}
-              className={`w-full rounded-lg border px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 ${
-                isInvalid('date') ? 'border-rose-400' : 'border-slate-300'
-              }`}
+              onFeedback={handleAmountFeedback}
+              invalid={isInvalid('amount')}
+              showRequired
             />
-          </div>
 
-          <div>
-            <label
-              htmlFor="movement-source"
-              className={labelClass(isInvalid('source'))}
-            >
-              {kind === 'transfer' ? 'Fonte (origem)' : 'Fonte de Saldo'}
-            </label>
-            <select
-              id="movement-source"
-              value={sourceId}
-              aria-invalid={isInvalid('source') || undefined}
-              aria-required="true"
-              onChange={(event) => handleSourceChange(event.target.value)}
-              className={selectClass({
-                isPlaceholder: sourceId === '',
-                invalid: isInvalid('source'),
-              })}
-            >
-              <option value="" disabled hidden>
-                {kind === 'transfer'
-                  ? 'Selecione a Fonte de origem'
-                  : 'Selecione a Fonte de Saldo'}
-              </option>
-              {activeSources.map((source) => (
-                <option key={source.id} value={source.id}>
-                  {source.name}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              onClick={() => setQuickCreate('source')}
-              className="mt-1 text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900"
-            >
-              Criar Fonte de Saldo
-            </button>
-          </div>
-
-          <div className="sm:col-span-2">
-            <label
-              htmlFor="movement-description"
-              className="mb-1 block text-sm font-medium text-slate-700 after:ml-1 after:font-normal after:text-slate-400 after:content-['(opcional)']"
-            >
-              Descrição
-            </label>
-            <input
-              id="movement-description"
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-              placeholder="Ex.: compras da semana"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
-            />
-          </div>
-
-          {kind === 'expense' ? (
-            <div className="sm:col-span-2">
+            <div>
               <label
-                htmlFor="movement-envelope"
-                className={labelClass(isInvalid('envelope'))}
+                htmlFor="movement-date"
+                className={labelClass(isInvalid('date'))}
               >
-                Envelope
+                Data
+              </label>
+              <input
+                id="movement-date"
+                type="date"
+                value={date}
+                aria-invalid={isInvalid('date') || undefined}
+                onChange={(event) => {
+                  setDate(event.target.value)
+                  clearInvalid('date')
+                }}
+                className={`w-full rounded-lg border px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 ${
+                  isInvalid('date') ? 'border-rose-400' : 'border-slate-300'
+                }`}
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="movement-source"
+                className={labelClass(isInvalid('source'))}
+              >
+                {kind === 'transfer' ? 'Fonte (origem)' : 'Fonte de Saldo'}
               </label>
               <select
-                id="movement-envelope"
-                value={envelopeId}
-                aria-invalid={isInvalid('envelope') || undefined}
+                id="movement-source"
+                value={sourceId}
+                aria-invalid={isInvalid('source') || undefined}
                 aria-required="true"
-                onChange={(event) => {
-                  setEnvelopeId(event.target.value)
-                  clearInvalid('envelope')
-                }}
+                onChange={(event) => handleSourceChange(event.target.value)}
                 className={selectClass({
-                  isPlaceholder: envelopeId === '',
-                  invalid: isInvalid('envelope'),
+                  isPlaceholder: sourceId === '',
+                  invalid: isInvalid('source'),
                 })}
               >
                 <option value="" disabled hidden>
-                  Selecione o Envelope
+                  {kind === 'transfer'
+                    ? 'Selecione a Fonte de origem'
+                    : 'Selecione a Fonte de Saldo'}
                 </option>
-                {activeEnvelopes.map((envelope) => (
-                  <option key={envelope.id} value={envelope.id}>
-                    {envelope.name}
+                {activeSources.map((source) => (
+                  <option key={source.id} value={source.id}>
+                    {source.name}
                   </option>
                 ))}
               </select>
               <button
                 type="button"
-                onClick={() => setQuickCreate('envelope')}
-                className="mt-1 text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900"
-              >
-                Criar Envelope
-              </button>
-            </div>
-          ) : kind === 'income' ? (
-            <div className="sm:col-span-2">
-              <label
-                htmlFor="movement-income-category"
-                className={labelClass(isInvalid('category'))}
-              >
-                Receita
-              </label>
-              <select
-                id="movement-income-category"
-                value={incomeCategoryId}
-                aria-invalid={isInvalid('category') || undefined}
-                aria-required="true"
-                onChange={(event) => {
-                  setIncomeCategoryId(event.target.value)
-                  clearInvalid('category')
-                }}
-                className={selectClass({
-                  isPlaceholder: incomeCategoryId === '',
-                  invalid: isInvalid('category'),
-                })}
-              >
-                <option value="" disabled hidden>
-                  Selecione a Receita
-                </option>
-                {activeCategories.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.name}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                onClick={() => setQuickCreate('income')}
-                className="mt-1 text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900"
-              >
-                Criar Receita
-              </button>
-            </div>
-          ) : kind === 'transfer' ? (
-            <div className="sm:col-span-2">
-              <label
-                htmlFor="movement-destination"
-                className={labelClass(isInvalid('destination'))}
-              >
-                Fonte (destino)
-              </label>
-              <select
-                id="movement-destination"
-                value={destinationSourceId}
-                aria-invalid={isInvalid('destination') || undefined}
-                aria-required="true"
-                onChange={(event) => {
-                  setDestinationSourceId(event.target.value)
-                  clearInvalid('destination')
-                }}
-                className={selectClass({
-                  isPlaceholder: destinationSourceId === '',
-                  invalid: isInvalid('destination'),
-                })}
-              >
-                <option value="" disabled hidden>
-                  Selecione a Fonte de destino
-                </option>
-                {activeSources
-                  .filter((source) => source.id !== sourceId)
-                  .map((source) => (
-                    <option key={source.id} value={source.id}>
-                      {source.name}
-                    </option>
-                  ))}
-              </select>
-              <button
-                type="button"
-                onClick={() => setQuickCreate('destination')}
+                onClick={() => setQuickCreate('source')}
                 className="mt-1 text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900"
               >
                 Criar Fonte de Saldo
               </button>
             </div>
-          ) : null}
 
-          {kind === '' && (
-            <p className="sm:col-span-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
-              Selecione o Tipo para completar o registro.
-            </p>
-          )}
-
-          {warning !== null && (
-            <p
-              role="status"
-              className="sm:col-span-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800"
-            >
-              {warning}
-            </p>
-          )}
-
-          {errors.length > 0 && (
-            <div
-              role="alert"
-              className="sm:col-span-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700"
-            >
-              <p className="font-medium">Faltam informações:</p>
-              <ul className="mt-1 list-disc space-y-0.5 pl-5">
-                {errors.map((message) => (
-                  <li key={message}>{message}</li>
-                ))}
-              </ul>
+            <div className="sm:col-span-2">
+              <label
+                htmlFor="movement-description"
+                className="mb-1 block text-sm font-medium text-slate-700 after:ml-1 after:font-normal after:text-slate-400 after:content-['(opcional)']"
+              >
+                Descrição
+              </label>
+              <input
+                id="movement-description"
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+                placeholder="Ex.: compras da semana"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+              />
             </div>
-          )}
 
-          {success !== null && (
-            <div className="sm:col-span-2 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
-              <p role="status">{success}</p>
+            {kind === 'expense' ? (
+              <div className="sm:col-span-2">
+                <label
+                  htmlFor="movement-envelope"
+                  className={labelClass(isInvalid('envelope'))}
+                >
+                  Envelope
+                </label>
+                <select
+                  id="movement-envelope"
+                  value={envelopeId}
+                  aria-invalid={isInvalid('envelope') || undefined}
+                  aria-required="true"
+                  onChange={(event) => {
+                    setEnvelopeId(event.target.value)
+                    clearInvalid('envelope')
+                  }}
+                  className={selectClass({
+                    isPlaceholder: envelopeId === '',
+                    invalid: isInvalid('envelope'),
+                  })}
+                >
+                  <option value="" disabled hidden>
+                    Selecione o Envelope
+                  </option>
+                  {activeEnvelopes.map((envelope) => (
+                    <option key={envelope.id} value={envelope.id}>
+                      {envelope.name}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => setQuickCreate('envelope')}
+                  className="mt-1 text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900"
+                >
+                  Criar Envelope
+                </button>
+              </div>
+            ) : kind === 'income' ? (
+              <div className="sm:col-span-2">
+                <label
+                  htmlFor="movement-income-category"
+                  className={labelClass(isInvalid('category'))}
+                >
+                  Receita
+                </label>
+                <select
+                  id="movement-income-category"
+                  value={incomeCategoryId}
+                  aria-invalid={isInvalid('category') || undefined}
+                  aria-required="true"
+                  onChange={(event) => {
+                    setIncomeCategoryId(event.target.value)
+                    clearInvalid('category')
+                  }}
+                  className={selectClass({
+                    isPlaceholder: incomeCategoryId === '',
+                    invalid: isInvalid('category'),
+                  })}
+                >
+                  <option value="" disabled hidden>
+                    Selecione a Receita
+                  </option>
+                  {activeCategories.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => setQuickCreate('income')}
+                  className="mt-1 text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900"
+                >
+                  Criar Receita
+                </button>
+              </div>
+            ) : kind === 'transfer' ? (
+              <div className="sm:col-span-2">
+                <label
+                  htmlFor="movement-destination"
+                  className={labelClass(isInvalid('destination'))}
+                >
+                  Fonte (destino)
+                </label>
+                <select
+                  id="movement-destination"
+                  value={destinationSourceId}
+                  aria-invalid={isInvalid('destination') || undefined}
+                  aria-required="true"
+                  onChange={(event) => {
+                    setDestinationSourceId(event.target.value)
+                    clearInvalid('destination')
+                  }}
+                  className={selectClass({
+                    isPlaceholder: destinationSourceId === '',
+                    invalid: isInvalid('destination'),
+                  })}
+                >
+                  <option value="" disabled hidden>
+                    Selecione a Fonte de destino
+                  </option>
+                  {activeSources
+                    .filter((source) => source.id !== sourceId)
+                    .map((source) => (
+                      <option key={source.id} value={source.id}>
+                        {source.name}
+                      </option>
+                    ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => setQuickCreate('destination')}
+                  className="mt-1 text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900"
+                >
+                  Criar Fonte de Saldo
+                </button>
+              </div>
+            ) : null}
+
+            {kind === '' && (
+              <p className="sm:col-span-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
+                Selecione o Tipo para completar o registro.
+              </p>
+            )}
+
+            {warning !== null && (
+              <p
+                role="status"
+                className="sm:col-span-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800"
+              >
+                {warning}
+              </p>
+            )}
+
+            {errors.length > 0 && (
+              <div
+                role="alert"
+                className="sm:col-span-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700"
+              >
+                <p className="font-medium">Faltam informações:</p>
+                <ul className="mt-1 list-disc space-y-0.5 pl-5">
+                  {errors.map((message) => (
+                    <li key={message}>{message}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {success !== null && (
+              <div className="sm:col-span-2 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+                <p role="status">{success}</p>
+              </div>
+            )}
+
+            <div className="sm:col-span-2">
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isSubmitting
+                  ? 'Registrando…'
+                  : kind === 'expense'
+                    ? 'Registrar Saída'
+                    : kind === 'income'
+                      ? 'Registrar Entrada'
+                      : kind === 'transfer'
+                        ? 'Registrar Transferência'
+                        : 'Registrar'}
+              </button>
             </div>
-          )}
+          </form>
+        )}
 
-          <div className="sm:col-span-2">
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {isSubmitting
-                ? 'Registrando…'
-                : kind === 'expense'
-                  ? 'Registrar Saída'
-                  : kind === 'income'
-                    ? 'Registrar Entrada'
-                    : kind === 'transfer'
-                      ? 'Registrar Transferência'
-                      : 'Registrar'}
-            </button>
-          </div>
-        </form>
-      )}
-
-      {quickCreate !== null && (
-        <QuickCreateDialog
-          kind={
-            quickCreate === 'source' || quickCreate === 'destination'
-              ? 'source'
-              : quickCreate
-          }
-          suggestedPlannedAmount={parseAmountToCents(amount) ?? undefined}
-          onCancel={() => setQuickCreate(null)}
-          onCreate={handleQuickCreate}
-        />
-      )}
-    </section>
+        {quickCreate !== null && (
+          <QuickCreateDialog
+            kind={
+              quickCreate === 'source' || quickCreate === 'destination'
+                ? 'source'
+                : quickCreate
+            }
+            suggestedPlannedAmount={parseAmountToCents(amount) ?? undefined}
+            onCancel={() => setQuickCreate(null)}
+            onCreate={handleQuickCreate}
+          />
+        )}
+      </div>
+    </Disclosure>
   )
 }

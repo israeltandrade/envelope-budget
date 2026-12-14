@@ -4,7 +4,7 @@ interface DisclosureProps {
   /** Title of the section (without count) */
   title: string
   /** Optional subtitle/hint under the title */
-  hint?: string
+  hint?: ReactNode
   /** Optional count badge appended to the title */
   count?: number
   /** Content revealed when open */
@@ -15,6 +15,15 @@ interface DisclosureProps {
   id?: string
   /** Additional className for the container section */
   className?: string
+  /** Optional aria-label for the content section (when title is not descriptive enough) */
+  ariaLabel?: string
+  /**
+   * Optional action rendered in the header, outside the <summary>, so it
+   * stays reachable while the section is collapsed.
+   */
+  action?: ReactNode
+  /** Optional adornment rendered inline next to the title (e.g. InfoHint). */
+  titleAdornment?: ReactNode
 }
 
 /**
@@ -30,6 +39,9 @@ export function Disclosure({
   defaultOpen = true,
   id,
   className,
+  ariaLabel,
+  action,
+  titleAdornment,
 }: DisclosureProps) {
   const summaryId = id ? `${id}-summary` : undefined
   const contentId = id ? `${id}-content` : undefined
@@ -43,20 +55,25 @@ export function Disclosure({
 
   return (
     <section
-      className={`overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm ${className ?? ''}`}
+      className={`relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm ${className ?? ''}`}
     >
       <details {...detailsProps}>
         <summary
           id={summaryId}
           aria-controls={contentId}
-          className="cursor-pointer list-none px-5 py-4 transition hover:bg-slate-50 flex flex-wrap items-center justify-between gap-2"
+          className={`cursor-pointer list-none py-4 pl-5 transition hover:bg-slate-50 flex flex-wrap items-center justify-between gap-2 ${
+            action !== undefined ? 'pr-44' : 'pr-5'
+          }`}
         >
           <div className="flex flex-1 items-center gap-3 min-w-0">
             <div className="min-w-0">
-              <h3 className="text-lg font-semibold text-slate-900 truncate">
-                {title}
-                {count !== undefined ? ` (${count})` : ''}
-              </h3>
+              <div className="flex items-center gap-2">
+                <h3 className="text-lg font-semibold text-slate-900 truncate">
+                  {title}
+                  {count !== undefined ? ` (${count})` : ''}
+                </h3>
+                {titleAdornment}
+              </div>
               {hint && <p className="mt-1.5 text-sm text-slate-500">{hint}</p>}
             </div>
           </div>
@@ -80,12 +97,19 @@ export function Disclosure({
 
         <section
           id={contentId}
-          aria-labelledby={summaryId}
+          aria-labelledby={ariaLabel ? undefined : summaryId}
+          aria-label={ariaLabel}
           className="border-t border-slate-200"
         >
           {children}
         </section>
       </details>
+
+      {action !== undefined && (
+        <div className="absolute right-5 top-4 flex items-center gap-2">
+          {action}
+        </div>
+      )}
     </section>
   )
 }

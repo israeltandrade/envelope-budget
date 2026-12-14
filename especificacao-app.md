@@ -16,7 +16,7 @@ O aplicativo é um sistema integrado de **gestão financeira pessoal baseada no 
 2. **Separação estrita entre Dados Salvos e Dados Calculados:** Saldos atuais, gastos por envelope, receitas realizadas, quantidade de ocorrências, percentuais e desvios de alocação são **sempre calculados dinamicamente** a partir dos cadastros base e das movimentações registradas.
 3. **Prevenção de estados inválidos:** Divisões por zero, valores negativos em campos de valor, transferências para a mesma conta e metas de investimento que não somam `100%` são tratados nativamente pelas regras de domínio e pela interface.
 4. **Feedback visual imediato (Semântica de Cores):**
-   * **Verde (Positivo/Saudável):** saldos acima do mínimo, envelopes com orçamento disponível, metas de receita atingidas e rentabilidade positiva.
+   * **Verde (Positivo/Saudável):** saldos acima do mínimo, envelopes com orçamento disponível, metas de receita atingidas — inclusive o **Excedente** de Receita, quando o realizado supera o previsto — e rentabilidade positiva.
    * **Vermelho (Alerta/Negativo):** fontes abaixo da reserva mínima, envelopes estourados, receitas abaixo do previsto e rentabilidade negativa.
    * **Neutro/Informativo:** valores zerados, metas atingidas na exatidão (`0,00`) e indicadores de rebalanceamento.
 
@@ -208,26 +208,37 @@ Após registrar, a Movimentação já aparece no **Extrato**, logo abaixo do for
 
 ### 4.2. Telas Principais da Aplicação
 
-Datas são exibidas no padrão brasileiro `dd/mm/aaaa`, embora continuem armazenadas em `aaaa-mm-dd`. Em todas as listas, os títulos das colunas são clicáveis para ordenar: o primeiro clique ordena em ordem crescente (texto alfabético, data cronológica, valores numéricos), o segundo inverte e o terceiro volta à ordem original da tela. Enquanto uma ordenação personalizada estiver ativa, uma barra indica a coluna e o sentido escolhidos e oferece **Voltar à ordem padrão**; sem ordenação personalizada, essa barra não aparece. As listas de Fontes de Saldo, Receitas, Envelopes e do Extrato rolam verticalmente dentro do próprio cartão, com os títulos das colunas fixos.
+Datas são exibidas no padrão brasileiro `dd/mm/aaaa`, embora continuem armazenadas em `aaaa-mm-dd`. Em todas as listas, os títulos das colunas são clicáveis para ordenar: o primeiro clique ordena em ordem crescente (texto alfabético, data cronológica, valores numéricos), o segundo inverte e o terceiro volta à ordem original da tela. Enquanto uma ordenação personalizada estiver ativa, uma barra indica a coluna e o sentido escolhidos e oferece **Voltar à ordem padrão**; sem ordenação personalizada, essa barra não aparece.
+
+Toda seção de toda aba é recolhível pelo mesmo controle: pílula com fundo, rótulo `Mostrar`/`Ocultar` de largura fixa e chevron que gira. As seções de itens e Movimentações arquivadas começam recolhidas; as demais começam expandidas. Seções com botão de criação no cabeçalho (Nova Fonte, Nova Receita, Novo Envelope) mantêm a ação visível com a seção fechada, como controle separado do toggle.
+
+As listas de Fontes de Saldo, Receitas, Envelopes, do Extrato e das Movimentações arquivadas rolam verticalmente dentro do próprio cartão, com os títulos das colunas fixos. A altura da lista acompanha o número de linhas exibidas: uma linha ocupa uma linha de referência de `4,8rem`, a altura cresce linearmente até 10 linhas e satura em `48rem`, quando passa a rolar. Páginas maiores que 10 registros (20/50/100) ficam no teto. Lista vazia é uma mensagem curta, sem reservar altura de tabela.
+
+**Feedback visual de cores:**
+- **Verde (Excedente/Positivo/Saudável):** saldos acima do mínimo, envelopes com orçamento disponível, receitas acima do previsto (excedente) e rentabilidade positiva.
+- **Vermelho (Alerta/Negativo):** fontes abaixo da reserva mínima, envelopes estourados, saldo negativo e receitas abaixo do previsto.
+- **Neutro/Informativo:** valores zerados, metas atingidas e indicadores de rebalanceamento.
 
 1. **Dashboard Executivo:**
-   * Cartões de topo: *Saldo Atual Total*, *Folga vs. Saldo Mínimo*, *Entradas (Realizado vs. Previsto)*, *Envelopes (Disponível vs. Orçado)* e *Balanço Planejado*.
-   * Gráfico **Previsto × Realizado** com uma linha de barras por Receita (Previsto × Realizado) e por Envelope (Previsto × Gasto), discriminando cada item ativo em vez de um bloco único, com destaque de estouro.
-   * Gráficos de **Alocação** em rosca — um para Envelopes, alternável entre *Previsto* e *Gasto*, e outro para Receitas, alternável entre *Previsto* e *Realizado* —, cada um com legenda em coluna única de valor e percentual por item.
-   * Alertas prioritários: lista rápida de envelopes estourados (`saldo_restante < 0`) e fontes abaixo do mínimo (`diferenca_saldo_minimo < 0`).
- 2. **Fontes e Planejamento:**
-    * Resumo do plano colapsável (gaveta) com 6 cartões: Receitas previstas, Envelopes previstos, Receitas realizadas, Gastos realizados, Balanço Planejado, Balanço Realizado. Inicia expandido; toggle textual "Mostrar"/"Ocultar".
-    * Seção "Fontes de Saldo" com saldo inicial, saldo mínimo, saldo atual e distância ao saldo mínimo, abaixo de uma frase curta; botão **Nova Fonte** abre modal dedicado (criação) e "Editar" na linha abre o mesmo modal em modo edição. A lista tem rolagem vertical própria.
-    * Botões "Nova Receita" e "Novo Envelope" abrem modais dedicados (criação); "Editar" na linha abre o mesmo modal em modo edição. Formulários inline removidos.
-    * Lista de Receitas: coluna "% do previsto" sinaliza **Excedente** em verde (esmeralda) quando Realizado ≥ Previsto e Previsto > 0; neutro "—" quando Previsto = 0.
-    * Lista de Envelopes: mantém barra de progresso, contador de ocasiões, valor previsto, valor gasto e saldo restante; **Estouro** em vermelho (rosa).
-    * Edição do `planned_amount` via modal.
-    * Um único bloco "Itens arquivados" com subgrupos Fontes de Saldo, Receitas e Envelopes.
+   * **Resumo financeiro** (seção recolhível, expandida por padrão): agrupa os cartões de topo — *Saldo Atual Total*, *Folga vs. Saldo Mínimo*, *Entradas (Realizado vs. Previsto)*, *Envelopes (Disponível vs. Orçado)* e *Balanço Planejado* — com título, dica curta e o ícone `i` antes solto ao lado do título da página.
+   * **Previsto × Realizado** (seção recolhível): uma linha de barras por Receita (Previsto × Realizado) e por Envelope (Previsto × Gasto), discriminando cada item ativo em vez de um bloco único, com destaque de estouro. Receita acima do previsto usa esmeralda no texto, no selo "(acima do previsto)" e na barra de Realizado; Envelope estourado continua rosa.
+   * **Alocação dos Envelopes** e **Alocação das Receitas** (seções recolhíveis): gráficos em rosca, o primeiro alternável entre *Previsto* e *Gasto*, o segundo entre *Previsto* e *Realizado*, cada um com legenda em coluna única de valor e percentual por item. O marcador de excedente da alocação das Receitas é esmeralda; o de estouro dos Envelopes é rosa.
+   * **Alertas prioritários** (seção recolhível): lista rápida de envelopes estourados (`saldo_restante < 0`) e fontes abaixo do mínimo (`diferenca_saldo_minimo < 0`).
+
+2. **Fontes e Planejamento:**
+   * Resumo do plano (seção recolhível, expandida por padrão) com 6 cartões: Receitas previstas, Envelopes previstos, Receitas realizadas, Gastos realizados, Balanço Planejado e Balanço Realizado.
+   * **Fontes de Saldo** (seção recolhível): saldo inicial, saldo mínimo, saldo atual e distância ao saldo mínimo, abaixo de uma frase curta; botão **Nova Fonte** abre modal dedicado (criação) e "Editar" na linha abre o mesmo modal em modo edição. A ação de criação fica no cabeçalho, fora do toggle, e continua acessível com a seção fechada.
+   * **Receitas** e **Envelopes** (seções recolhíveis independentes): botões **Nova Receita** e **Novo Envelope** abrem modais dedicados (criação); "Editar" na linha abre o mesmo modal em modo edição. Formulários inline removidos.
+   * Lista de Receitas: coluna "% do previsto" sinaliza **Excedente** em verde (esmeralda) quando Realizado ≥ Previsto e Previsto > 0; neutro "—" quando Previsto = 0.
+   * Lista de Envelopes: mantém barra de progresso, contador de ocasiões, valor previsto, valor gasto e saldo restante; **Estouro** em vermelho (rosa).
+   * **Itens arquivados** (seção recolhível, recolhida por padrão e ausente quando vazia): subgrupos Fontes de Saldo, Receitas e Envelopes.
+
 3. **Movimentações:**
-   * Seção dedicada de registro no topo (não é modal): Tipo, Valor, Data, Descrição e as referências do tipo; a Movimentação registrada aparece imediatamente no Extrato abaixo.
-   * **Extrato** logo abaixo, com filtros combináveis por período, fonte, tipo (`Entrada`, `Saída`, `Transferência`), categoria ou envelope, incorporados ao cartão da lista — não são mais uma seção separada. A coluna **Saldo Atual** mostra o saldo corrente da Fonte.
-   * A lista é paginada no cliente: seletor de 10/20/50/100 registros por página (padrão 10, preferência persistida localmente), contagem "Mostrando X–Y de N" e navegação "Página X de Y" com primeira/anterior/próxima/última. Trocar filtro, ordenação ou tamanho de página volta à página 1; a rolagem interna volta ao topo. A página atual é sempre limitada à última válida.
-   * Seção recolhível de **Movimentações arquivadas**, com desarquivar e exclusão permanente em cascata, sem paginação própria e sujeita aos mesmos filtros.
+   * **Registrar Movimentação** (seção recolhível, expandida por padrão): Tipo, Valor, Data, Descrição e as referências do tipo; a Movimentação registrada aparece imediatamente no Extrato abaixo.
+   * **Extrato** (seção recolhível): filtros combináveis por período, fonte, tipo (`Entrada`, `Saída`, `Transferência`), categoria ou envelope, incorporados ao cartão da lista. A coluna **Saldo Atual** mostra o saldo corrente da Fonte. A lista é paginada no cliente: seletor de 10/20/50/100 registros por página (padrão 10, preferência persistida localmente), contagem "Mostrando X–Y de N" e navegação "Página X de Y" com primeira/anterior/próxima/última. Trocar filtro, ordenação ou tamanho de página volta à página 1; a rolagem interna volta ao topo. A página atual é sempre limitada à última válida.
+   * **Movimentações arquivadas** (seção irmã do Extrato, recolhida por padrão e ausente quando vazia): cartão próprio, separado pelo mesmo afastamento vertical das demais seções, com as mesmas oito colunas (incluindo **Saldo Atual**), os mesmos filtros, ordenação, rolagem, seletor de registros por página e paginação. As duas listas são independentes — filtrar, ordenar ou paginar uma não altera a outra —, compartilhando apenas a preferência de registros por página. Oferece desarquivar e exclusão permanente em cascata, com a mesma confirmação e prévia de impacto.
+   * Nas duas listas, a linha recebe tom de fundo pelo Tipo: Entrada (Receita) em esmeralda suave, Saída (Envelope) em rosa suave e Transferência em neutro; o rótulo do Tipo acompanha o tom e o realce de hover preserva o código de cor.
+
 4. **Carteira de Investimentos:**
    * Cabeçalho consolidado: patrimônio aplicado, patrimônio atual, rentabilidade (`R$` e `%`) e tempo total investido (`X anos, Y meses, Z dias`).
    * Visão por **Classe de Ativo** (tabela/gráfico comparando `% Atual` vs. `% Objetivo` e apontando quanto falta aportar ou quanto excede em cada classe).

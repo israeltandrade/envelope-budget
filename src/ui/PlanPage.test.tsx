@@ -209,10 +209,15 @@ describe('PlanPage (UI smoke)', () => {
     await user.click(screen.getByText(/Itens arquivados \(1\)/))
     // The unified list shows items with their FNT/REC/ENV pill and name.
     // "Vendas" is a Receita (REC), so it has the REC pill.
-    expect(await screen.findByRole('row', { name: /Vendas/ })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('row', { name: /Vendas/ }),
+    ).toBeInTheDocument()
 
     await user.click(
-      within(await screen.findByRole('row', { name: /Vendas/ })).getByRole('button', { name: 'Desarquivar' }),
+      within(await screen.findByRole('row', { name: /Vendas/ })).getByRole(
+        'button',
+        { name: 'Desarquivar' },
+      ),
     )
 
     await waitFor(() => {
@@ -406,9 +411,15 @@ describe('PlanPage (UI smoke)', () => {
 
     // The unified list shows items with FNT/REC/ENV pills.
     // Fonte, Receita and Envelope are in the same table.
-    expect(await screen.findByRole('row', { name: /Carteira/ })).toBeInTheDocument()
-    expect(await screen.findByRole('row', { name: /Salário/ })).toBeInTheDocument()
-    expect(await screen.findByRole('row', { name: /Mercado/ })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('row', { name: /Carteira/ }),
+    ).toBeInTheDocument()
+    expect(
+      await screen.findByRole('row', { name: /Salário/ }),
+    ).toBeInTheDocument()
+    expect(
+      await screen.findByRole('row', { name: /Mercado/ }),
+    ).toBeInTheDocument()
   })
 
   it('collapses Fontes, Receitas and Envelopes hiding the creation strip with the body', async () => {

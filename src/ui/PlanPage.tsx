@@ -24,7 +24,7 @@ import { useBalanceSources } from './useBalanceSources'
 import { useCascadeDelete } from './useCascadeDelete'
 import { useEntityList } from './useEntityList'
 import type { ArchiveItemRow } from './ArchivedItemsTable'
-import { type ReferenceKind } from './referenceKind'
+import type { ReferenceKind } from './referenceKind'
 
 interface PlanPageProps {
   service: PlanService
@@ -188,11 +188,13 @@ export function PlanPage({
   const activeIncome = incomeRows(
     summary?.incomeCategories.filter(({ item }) => !item.isArchived) ?? [],
   )
-  const archivedIncome = summary?.incomeCategories.filter(({ item }) => item.isArchived) ?? []
+  const archivedIncome =
+    summary?.incomeCategories.filter(({ item }) => item.isArchived) ?? []
   const activeEnvelopes = envelopeRows(
     summary?.envelopes.filter(({ item }) => !item.isArchived) ?? [],
   )
-  const archivedEnvelopes = summary?.envelopes.filter(({ item }) => item.isArchived) ?? []
+  const archivedEnvelopes =
+    summary?.envelopes.filter(({ item }) => item.isArchived) ?? []
 
   // Build the unified list of archived items for the single "Itens arquivados" table.
   function buildArchivedRows(): ArchiveItemRow[] {
@@ -207,7 +209,9 @@ export function PlanPage({
         movementCount: sourceSummary.movementCount,
         onUnarchive: () => void sources.handleUnarchive(sourceSummary.source),
         onDelete: () =>
-          void sources.handleRequestDelete(sourceSummary.source as BalanceSource),
+          void sources.handleRequestDelete(
+            sourceSummary.source as BalanceSource,
+          ),
       })
     }
 

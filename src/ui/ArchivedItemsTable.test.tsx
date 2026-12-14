@@ -20,7 +20,9 @@ function makeArchivedItem(overrides: {
 
 describe('ArchivedItemsTable', () => {
   it('renders an empty message when there are no rows', () => {
-    render(<ArchivedItemsTable rows={[]} emptyMessage="Nenhum item arquivado." />)
+    render(
+      <ArchivedItemsTable rows={[]} emptyMessage="Nenhum item arquivado." />,
+    )
     expect(screen.getByText('Nenhum item arquivado.')).toBeInTheDocument()
   })
 
@@ -46,7 +48,9 @@ describe('ArchivedItemsTable', () => {
       }),
     ]
 
-    render(<ArchivedItemsTable rows={rows} emptyMessage="Nenhum item arquivado." />)
+    render(
+      <ArchivedItemsTable rows={rows} emptyMessage="Nenhum item arquivado." />,
+    )
 
     // All items are visible.
     expect(screen.getByText('Banco do Brasil')).toBeInTheDocument()
@@ -59,9 +63,15 @@ describe('ArchivedItemsTable', () => {
     expect(screen.getByText('5')).toBeInTheDocument()
 
     // FNT/REC/ENV pills are present.
-    expect(screen.getByRole('button', { name: /O que significa FNT/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /O que significa REC/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /O que significa ENV/ })).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /O que significa FNT/ }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /O que significa REC/ }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /O que significa ENV/ }),
+    ).toBeInTheDocument()
   })
 
   it('shows pagination controls for many items', async () => {
@@ -75,7 +85,9 @@ describe('ArchivedItemsTable', () => {
       }),
     )
 
-    render(<ArchivedItemsTable rows={rows} emptyMessage="Nenhum item arquivado." />)
+    render(
+      <ArchivedItemsTable rows={rows} emptyMessage="Nenhum item arquivado." />,
+    )
 
     expect(screen.getByText(/Mostrando 1–10 de 25/)).toBeInTheDocument()
 

@@ -23,13 +23,7 @@ export function pageItems(current: number, total: number): PageItem[] {
     return Array.from({ length: total }, (_, index) => index + 1)
   }
 
-  const visible = new Set<number>([
-    1,
-    total,
-    current - 1,
-    current,
-    current + 1,
-  ])
+  const visible = new Set<number>([1, total, current - 1, current, current + 1])
   const pages = [...visible]
     .filter((page) => page >= 1 && page <= total)
     .sort((a, b) => a - b)
@@ -66,6 +60,54 @@ interface PaginationProps {
 
 const arrowClass =
   'rounded-lg border border-slate-300 px-2 py-1 font-medium transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40'
+
+/**
+ * Numbered page buttons with stable keys: the ellipsis is identified by the
+ * gap it represents (the slot right after the previous visible page), which
+ * never collides with a rendered page number.
+ */
+function pageButtons(
+  page: number,
+  totalPages: number,
+  onChange: (page: number) => void,
+): ReactNode[] {
+  const nodes: ReactNode[] = []
+  let previous = 0
+
+  for (const item of pageItems(page, totalPages)) {
+    if (item === 'ellipsis') {
+      nodes.push(
+        <span
+          key={`ellipsis-${previous + 1}`}
+          aria-hidden="true"
+          className="px-1 text-slate-400"
+        >
+          …
+        </span>,
+      )
+    } else {
+      nodes.push(
+        <button
+          key={item}
+          type="button"
+          aria-label={`Página ${item}`}
+          aria-current={item === page ? 'page' : undefined}
+          onClick={() => onChange(item)}
+          className={`min-w-[1.75rem] rounded-lg border px-2 py-1 font-medium tabular-nums transition ${
+            item === page
+              ? 'border-slate-900 bg-slate-900 text-white'
+              : 'border-slate-300 hover:bg-slate-100'
+          }`}
+        >
+          {item}
+        </button>,
+      )
+      previous = item
+    }
+  }
+
+  return nodes
+}
 
 /**
  * Shared pagination strip: "Mostrando X–Y de N" plus numbered pages and
@@ -118,32 +160,7 @@ export function Pagination({
             ‹
           </button>
 
-          {pageItems(page, totalPages).map((item, index) =>
-            item === 'ellipsis' ? (
-              <span
-                key={`ellipsis-${index}`}
-                aria-hidden="true"
-                className="px-1 text-slate-400"
-              >
-                …
-              </span>
-            ) : (
-              <button
-                key={item}
-                type="button"
-                aria-label={`Página ${item}`}
-                aria-current={item === page ? 'page' : undefined}
-                onClick={() => onChange(item)}
-                className={`min-w-[1.75rem] rounded-lg border px-2 py-1 font-medium tabular-nums transition ${
-                  item === page
-                    ? 'border-slate-900 bg-slate-900 text-white'
-                    : 'border-slate-300 hover:bg-slate-100'
-                }`}
-              >
-                {item}
-              </button>
-            ),
-          )}
+          {pageButtons(page, totalPages, onChange)}
 
           <button
             type="button"

@@ -1,10 +1,7 @@
 import { LIST_NATURAL_CLASS } from './listNatural'
 import { Pagination, PLAN_PAGE_SIZE } from './Pagination'
 import { ReferencePill } from './ReferencePill'
-import {
-  referenceKindRank,
-  type ReferenceKind,
-} from './referenceKind'
+import { referenceKindRank, type ReferenceKind } from './referenceKind'
 import {
   SortableHeader,
   SortResetBar,

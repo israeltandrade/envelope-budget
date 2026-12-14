@@ -413,4 +413,31 @@ describe('PlanPage (UI smoke)', () => {
       screen.getByRole('heading', { level: 4, name: 'Envelopes' }),
     ).toBeInTheDocument()
   })
+
+  it('collapses Fontes, Receitas and Envelopes while keeping creation reachable', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    const cases = [
+      { title: 'Fontes de Saldo', action: 'Nova Fonte' },
+      { title: 'Receitas', action: 'Nova Receita' },
+      { title: 'Envelopes', action: 'Novo Envelope' },
+    ] as const
+
+    for (const { title, action } of cases) {
+      const details = screen
+        .getByRole('heading', { level: 3, name: title })
+        .closest('details') as HTMLDetailsElement
+
+      expect(details).toHaveAttribute('open')
+      await user.click(within(details).getByText('Ocultar'))
+      expect(details).not.toHaveAttribute('open')
+
+      // The create action stays outside the summary: reachable when closed.
+      expect(screen.getByRole('button', { name: action })).toBeInTheDocument()
+      expect(details.querySelector('summary')?.textContent).not.toContain(
+        action,
+      )
+    }
+  })
 })

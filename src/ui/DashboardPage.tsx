@@ -90,11 +90,19 @@ export function DashboardPage({ service }: DashboardPageProps) {
   return (
     <div className="space-y-6">
       <div>
-        <div className="flex items-center gap-2">
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-            Dashboard
-          </h2>
-          <InfoHint label="Sobre o Dashboard">
+        <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+          Dashboard
+        </h2>
+      </div>
+
+      {/* Resumo financeiro como seção recolhível */}
+      <Disclosure
+        id="financial-summary"
+        title="Resumo financeiro"
+        hint="Saldo, folga, entradas, envelopes e balanço planejado."
+        defaultOpen
+        titleAdornment={
+          <InfoHint label="Sobre o Resumo financeiro">
             <p>Saldo Atual Total soma o saldo corrente das Fontes ativas.</p>
             <p>Folga é esse saldo menos a soma dos Saldos Mínimos.</p>
             <p>
@@ -113,15 +121,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
               Alertas destacam Envelopes estourados e Fontes abaixo do mínimo.
             </p>
           </InfoHint>
-        </div>
-      </div>
-
-      {/* Resumo financeiro como seção recolhível */}
-      <Disclosure
-        id="financial-summary"
-        title="Resumo financeiro"
-        hint="Saldo, folga, entradas, envelopes e balanço planejado."
-        defaultOpen
+        }
       >
         <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 p-5">
           <div className="rounded-xl bg-slate-50 p-4">

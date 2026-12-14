@@ -1,6 +1,7 @@
 import type { BalanceSourceSummary } from '../core/balance'
 import type { BalanceSource } from '../domain/balance-source'
 import { formatBRL } from '../domain/money'
+import { listHeightClass } from './listHeight'
 import {
   SortableHeader,
   SortResetBar,
@@ -59,7 +60,9 @@ export function BalanceSourcesTable({
         direction={sort?.direction ?? null}
         onReset={resetSort}
       />
-      <div className="max-h-[24rem] overflow-y-auto overflow-x-auto">
+      <div
+        className={`${listHeightClass(sortedSummaries.length)} overflow-y-auto overflow-x-auto`}
+      >
         <table className="min-w-full divide-y divide-slate-200 text-sm">
           <thead className="sticky top-0 z-10 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
             <tr>

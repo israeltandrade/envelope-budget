@@ -15,6 +15,8 @@ interface DisclosureProps {
   id?: string
   /** Additional className for the container section */
   className?: string
+  /** Optional aria-label for the content section (when title is not descriptive enough) */
+  ariaLabel?: string
 }
 
 /**
@@ -30,6 +32,7 @@ export function Disclosure({
   defaultOpen = true,
   id,
   className,
+  ariaLabel,
 }: DisclosureProps) {
   const summaryId = id ? `${id}-summary` : undefined
   const contentId = id ? `${id}-content` : undefined
@@ -80,7 +83,9 @@ export function Disclosure({
 
         <section
           id={contentId}
+          role="region"
           aria-labelledby={summaryId}
+          aria-label={ariaLabel}
           className="border-t border-slate-200"
         >
           {children}

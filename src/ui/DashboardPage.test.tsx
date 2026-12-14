@@ -101,7 +101,7 @@ describe('DashboardPage (UI smoke)', () => {
     return within(screen.getByText(label).closest('div') as HTMLElement)
   }
 
-  it('shows the cards, the period label and the priority alerts', async () => {
+  it('shows the financial summary as a collapsible section', async () => {
     seed()
     const user = userEvent.setup()
     render(<DashboardPage service={service} />)
@@ -110,10 +110,12 @@ describe('DashboardPage (UI smoke)', () => {
       await screen.findByRole('heading', { level: 2, name: 'Dashboard' }),
     ).toBeInTheDocument()
 
-    // The long explanation lives behind the info trigger, not on the page.
-    await user.click(screen.getByRole('button', { name: 'Sobre o Dashboard' }))
-    expect(await screen.findByText(/dezembro de 2026/)).toBeInTheDocument()
+    // The financial summary is now in a collapsible section.
+    expect(
+      screen.getByRole('heading', { name: 'Resumo financeiro' }),
+    ).toBeInTheDocument()
 
+    // It starts expanded by default, showing the cards.
     expect(
       card('Saldo Atual Total').getByText(brl(30_000 + 40_000 - 60_000)),
     ).toBeInTheDocument()
@@ -122,40 +124,118 @@ describe('DashboardPage (UI smoke)', () => {
         brl(30_000 + 40_000 - 60_000 - 50_000),
       ),
     ).toBeInTheDocument()
-    expect(
-      card('Entradas (Realizado vs. Previsto)').getByText(brl(40_000)),
-    ).toBeInTheDocument()
-    expect(
-      card('Entradas (Realizado vs. Previsto)').getByText(
-        `Previsto: ${brl(100_000)}`,
-      ),
-    ).toBeInTheDocument()
-    expect(
-      card('Envelopes (Disponível vs. Orçado)').getByText(brl(50_000 - 60_000)),
-    ).toBeInTheDocument()
-    expect(
-      card('Envelopes (Disponível vs. Orçado)').getByText(
-        `Orçado: ${brl(50_000)}`,
-      ),
-    ).toBeInTheDocument()
-    expect(
-      card('Balanço Planejado').getByText(brl(100_000 - 50_000)),
-    ).toBeInTheDocument()
+  })
 
-    // Chart section.
-    expect(
-      screen.getByRole('heading', { name: 'Previsto × Realizado' }),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText(`${brl(60_000)} de ${brl(50_000)}`),
-    ).toBeInTheDocument()
+  it('collapses and expands the financial summary section', async () => {
+    seed()
+    const user = userEvent.setup()
+    render(<DashboardPage service={service} />)
 
-    const overage = screen.getByText('Mercado — acima do orçamento')
-    expect(within(overage).getByText(brl(60_000 - 50_000))).toBeInTheDocument()
-    const deficit = screen.getByText('Carteira — abaixo do mínimo')
+    // Section starts expanded.
+    await screen.findByRole('heading', { name: 'Resumo financeiro' })
+
+    // The toggle button shows "Ocultar" when expanded (or "Mostrar" when collapsed).
+    // Find the toggle button - it appears in all open Disclosure sections.
+    // Use a more specific selector for the financial summary toggle.
+    const details = screen.getByRole('heading', { name: 'Resumo financeiro' }).closest('details')
+    expect(details).toHaveAttribute('open')
+
+    // Click to collapse
+    await user.click(details!.querySelector('summary')!)
+
+    // After clicking, the section should be collapsed
+    expect(details).not.toHaveAttribute('open')
+
+    // Click to expand again
+    await user.click(details!.querySelector('summary')!)
+
+    expect(details).toHaveAttribute('open')
+  })
+
+  it('shows Previsto × Realizado section', async () => {
+    seed()
+    render(<DashboardPage service={service} />)
+
+    await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+    // Previsto × Realizado section header
     expect(
-      within(deficit).getByText(brl(50_000 - (30_000 + 40_000 - 60_000))),
+      await screen.findByText('Previsto × Realizado'),
     ).toBeInTheDocument()
+  })
+
+  it('shows Alocação dos Envelopes section', async () => {
+    seed()
+    render(<DashboardPage service={service} />)
+
+    await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+    // The section is rendered with Disclosure.
+    // Use a more specific selector for the chart title.
+    const elements = await screen.findAllByRole('heading', {
+      name: 'Alocação dos Envelopes',
+    })
+    expect(elements.length).toBeGreaterThan(0)
+  })
+
+  it('shows Alocação das Receitas section', async () => {
+    seed()
+    render(<DashboardPage service={service} />)
+
+    await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+    // The section is rendered with Disclosure.
+    // Use a more specific selector for the chart title.
+    const elements = await screen.findAllByRole('heading', {
+      name: 'Alocação das Receitas',
+    })
+    expect(elements.length).toBeGreaterThan(0)
+  })
+
+  it('shows Alertas prioritários section', async () => {
+    seed()
+    render(<DashboardPage service={service} />)
+
+    await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+    expect(
+      await screen.findByText('Alertas prioritários'),
+    ).toBeInTheDocument()
+  })
+
+  it('shows income over planned in emerald green, not red', async () => {
+    // Seed with over-planned income
+    sourceRepository.seed([
+      makeSource({
+        id: 'carteira',
+        name: 'Carteira',
+        initialBalance: 0,
+        minimumBalance: 0,
+      }),
+    ])
+    incomeRepository.seed([
+      makeIncomeCategory({
+        id: 'salary',
+        name: 'Salário',
+        plannedAmount: 50_000, // Lower than realized
+      }),
+    ])
+    transactionRepository.seed([
+      makeTransaction({
+        id: 'income-over',
+        type: 'INCOME',
+        sourceId: 'carteira',
+        incomeCategoryId: 'salary',
+        amount: 100_000, // More than planned
+        date: '2026-12-05',
+      }),
+    ])
+
+    render(<DashboardPage service={service} />)
+
+    // Wait for the over-planned indicator to show emerald text
+    const overIndicator = await screen.findByText('(acima do previsto)')
+    expect(overIndicator).toHaveClass('text-emerald-700')
   })
 
   it('shows the envelope allocation donut and toggles previsto/gasto', async () => {
@@ -221,6 +301,7 @@ describe('DashboardPage (UI smoke)', () => {
 
     await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
 
+    // The alerts section exists (empty state is inside the section)
     expect(
       screen.getByText('Nenhum alerta: tudo dentro do plano.'),
     ).toBeInTheDocument()

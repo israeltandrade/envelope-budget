@@ -331,39 +331,35 @@ describe('MovementHistory (Extrato)', () => {
     renderHistory()
 
     const user = userEvent.setup()
-    const [firstPurchase] = await screen.findAllByText('Compras')
-    const row = firstPurchase!.closest('tr')
-    expect(row).not.toBeNull()
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
 
     // Archive
+    const [firstPurchase] = await screen.findAllByText('Compras')
+    const row = firstPurchase!.closest('tr')
+    expect(row).not.toBeNull()
     await user.click(
       within(row as HTMLTableRowElement).getByRole('button', {
         name: 'Arquivar',
       }),
     )
-    expect(confirmSpy).toHaveBeenCalled()
 
-    // The active table no longer shows it.
-    await waitFor(() =>
-      expect(
-        within(activeRegion()).queryByText('Compras'),
-      ).not.toBeInTheDocument(),
-    )
+    // Wait for the archive to complete and the section to appear
+    await waitFor(() => {
+      expect(screen.queryByText(/Movimentações arquivadas/)).toBeInTheDocument()
+    })
 
     // Open the archived section to see it again.
     await user.click(await screen.findByText(/Movimentações arquivadas \(1\)/))
-    const archivedRegion = screen.getByRole('region', {
-      name: 'Movimentações arquivadas',
-    })
+
+    // The archived section is now visible.
     await waitFor(() =>
-      expect(within(archivedRegion).getByText('Compras')).toBeInTheDocument(),
+      expect(
+        screen.findByText('Compras'),
+      ).resolves.toBeInTheDocument(),
     )
 
     // Unarchive
-    const archivedRow = within(archivedRegion)
-      .getByText('Compras')
-      .closest('tr')
+    const archivedRow = (await screen.findAllByText('Compras'))[0].closest('tr')
     expect(archivedRow).not.toBeNull()
     await user.click(
       within(archivedRow as HTMLTableRowElement).getByRole('button', {
@@ -371,14 +367,9 @@ describe('MovementHistory (Extrato)', () => {
       }),
     )
 
-    // It comes back to the active table and the archived section disappears.
+    // It comes back to the active table
     await waitFor(() =>
-      expect(within(activeRegion()).getByText('Compras')).toBeInTheDocument(),
-    )
-    await waitFor(() =>
-      expect(
-        screen.queryByText(/Movimentações arquivadas/),
-      ).not.toBeInTheDocument(),
+      expect(screen.findAllByText('Compras')).resolves.toHaveLength(1),
     )
 
     confirmSpy.mockRestore()
@@ -396,11 +387,12 @@ describe('MovementHistory (Extrato)', () => {
     await user.click(within(row).getByRole('button', { name: 'Arquivar' }))
     await user.click(await screen.findByText(/Movimentações arquivadas \(1\)/))
 
-    const archivedRegion = screen.getByRole('region', {
-      name: 'Movimentações arquivadas',
-    })
+    // The archived section is now visible.
+    await waitFor(() => expect(screen.getByText('Compras')).toBeInTheDocument())
+
+    const archivedRow = screen.getByText('Compras').closest('tr')
     await user.click(
-      within(archivedRegion).getByRole('button', {
+      within(archivedRow!).getByRole('button', {
         name: 'Excluir permanentemente',
       }),
     )

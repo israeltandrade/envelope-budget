@@ -207,11 +207,17 @@ describe('PlanPage (UI smoke)', () => {
     await screen.findByText(/Itens arquivados \(1\)/)
 
     await user.click(screen.getByText(/Itens arquivados \(1\)/))
-    const archivedRow = rowFor('Vendas')
-    expect(within(archivedRow).getByText('Arquivada')).toBeInTheDocument()
+    // The unified list shows items with their FNT/REC/ENV pill and name.
+    // "Vendas" is a Receita (REC), so it has the REC pill.
+    expect(
+      await screen.findByRole('row', { name: /Vendas/ }),
+    ).toBeInTheDocument()
 
     await user.click(
-      within(archivedRow).getByRole('button', { name: 'Desarquivar' }),
+      within(await screen.findByRole('row', { name: /Vendas/ })).getByRole(
+        'button',
+        { name: 'Desarquivar' },
+      ),
     )
 
     await waitFor(() => {
@@ -380,7 +386,7 @@ describe('PlanPage (UI smoke)', () => {
     ).toBeInTheDocument()
   })
 
-  it('groups archived sources, income and envelopes under one section', async () => {
+  it('shows a single unified list for archived items with FNT/REC/ENV pills', async () => {
     const source = await sourcesService.create({
       name: 'Carteira',
       initialBalance: 0,
@@ -403,14 +409,16 @@ describe('PlanPage (UI smoke)', () => {
 
     await user.click(await screen.findByText(/Itens arquivados \(3\)/))
 
+    // The unified list shows items with FNT/REC/ENV pills.
+    // Fonte, Receita and Envelope are in the same table.
     expect(
-      screen.getByRole('heading', { level: 4, name: 'Fontes de Saldo' }),
+      await screen.findByRole('row', { name: /Carteira/ }),
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('heading', { level: 4, name: 'Receitas' }),
+      await screen.findByRole('row', { name: /Salário/ }),
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('heading', { level: 4, name: 'Envelopes' }),
+      await screen.findByRole('row', { name: /Mercado/ }),
     ).toBeInTheDocument()
   })
 

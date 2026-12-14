@@ -137,7 +137,11 @@ describe('App smoke (Fontes e Planejamento)', () => {
 
     await user.click(await screen.findByText(/Itens arquivados \(1\)/))
 
-    expect(await screen.findByText('Arquivada')).toBeInTheDocument()
+    // The unified list shows items with their FNT/REC/ENV pill and name.
+    // "Carteira" is a Fonte (FNT), so it has the FNT pill.
+    expect(
+      await screen.findByRole('row', { name: /Carteira/ }),
+    ).toBeInTheDocument()
 
     await user.click(await screen.findByRole('button', { name: 'Desarquivar' }))
 

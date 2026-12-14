@@ -3,6 +3,7 @@ import type {
   FinancialTransaction,
 } from '../domain/balance-source'
 import type { ExpenseEnvelope, IncomeCategory } from '../domain/plan'
+import type { ReferenceKind } from './referenceKind'
 import { movementDescriptionText } from './movementText'
 
 /** The rótulo of a Movimentação: Entrada / Saída / Transferência. */
@@ -13,8 +14,8 @@ export function movementTypeLabel(type: FinancialTransaction['type']): string {
 }
 
 export interface MovementReference {
-  /** ENV / REC / FNT — which kind of reference the Movimentação carries. */
-  label: string
+  /** FNT / REC / ENV — which kind of reference the Movimentação carries. */
+  label: ReferenceKind | ''
   name: string
 }
 

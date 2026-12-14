@@ -71,6 +71,9 @@ Total consumido de um **Envelope** pelas **Saídas**; comparado ao **Valor Previ
 **Ocasiões**:
 Contagem de **Movimentações** enquadradas numa **Receita** ou **Envelope**.
 
+**Movimentações vinculadas**:
+Contagem total de **Movimentações** ativas que tocam uma **Fonte de Saldo** (como origem ou destino de transferência), **Receita** ou **Envelope**, em qualquer período. Na lista de itens arquivados, mostra o histórico de dependências que correm risco se o item for excluído permanentemente.
+
 **Estouro**:
 Situação em que o **Gasto** de um **Envelope** ultrapassa o **Valor Previsto**.
 

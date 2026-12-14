@@ -3,7 +3,8 @@ import { formatBRL } from '../domain/money'
 import { formatPercent } from '../domain/percent'
 import { isExcedente } from '../core/plan'
 import type { PlannedItem } from '../domain/plan'
-import { listHeightClass } from './listHeight'
+import { LIST_NATURAL_CLASS } from './listNatural'
+import { Pagination, PLAN_PAGE_SIZE } from './Pagination'
 import {
   SortableHeader,
   SortResetBar,
@@ -11,6 +12,7 @@ import {
   type Comparators,
 } from './tableSort'
 import { signToneClass } from './signTone'
+import { usePagedRows } from './usePagedRows'
 
 export type PlanVariant = 'income' | 'envelope'
 
@@ -33,13 +35,9 @@ export interface PlanTableRow {
 interface PlanItemsTableProps {
   rows: readonly PlanTableRow[]
   variant: PlanVariant
-  mode: 'active' | 'archived'
   emptyMessage: string
-  archivedLabel?: string
   onEdit?: (item: PlannedItem) => void
   onArchive?: (item: PlannedItem) => void
-  onUnarchive?: (item: PlannedItem) => void
-  onDelete?: (item: PlannedItem) => void
 }
 
 function progressWidth(share: number | null | undefined): string {
@@ -63,13 +61,9 @@ const PLAN_COMPARATORS: Comparators<PlanTableRow, PlanSortKey> = {
 export function PlanItemsTable({
   rows,
   variant,
-  mode,
   emptyMessage,
-  archivedLabel = 'Arquivado',
   onEdit,
   onArchive,
-  onUnarchive,
-  onDelete,
 }: PlanItemsTableProps) {
   const {
     rows: sortedRows,
@@ -86,6 +80,20 @@ export function PlanItemsTable({
     progress: variant === 'envelope' ? 'Consumo' : '% do previsto',
   })
 
+  // Fixed pages of ten; a sort change restarts at the first page.
+  const { pageRows, currentPage, totalPages, pageStart, setPage } =
+    usePagedRows(sortedRows, PLAN_PAGE_SIZE)
+
+  function handleSort(key: PlanSortKey) {
+    toggleSort(key)
+    setPage(1)
+  }
+
+  function handleResetSort() {
+    resetSort()
+    setPage(1)
+  }
+
   if (rows.length === 0) {
     return <p className="px-5 py-8 text-sm text-slate-500">{emptyMessage}</p>
   }
@@ -95,11 +103,9 @@ export function PlanItemsTable({
       <SortResetBar
         label={activeLabel}
         direction={sort?.direction ?? null}
-        onReset={resetSort}
+        onReset={handleResetSort}
       />
-      <div
-        className={`${listHeightClass(sortedRows.length)} overflow-y-auto overflow-x-auto`}
-      >
+      <div className={LIST_NATURAL_CLASS}>
         <table className="min-w-full divide-y divide-slate-200 text-sm">
           <thead className="sticky top-0 z-10 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
             <tr>
@@ -107,41 +113,41 @@ export function PlanItemsTable({
                 label="Item"
                 sortKey="item"
                 sort={sort}
-                onToggle={toggleSort}
+                onToggle={handleSort}
               />
               <SortableHeader
                 label="Valor Previsto"
                 sortKey="planned"
                 sort={sort}
-                onToggle={toggleSort}
+                onToggle={handleSort}
                 align="right"
               />
               <SortableHeader
                 label="Participação"
                 sortKey="share"
                 sort={sort}
-                onToggle={toggleSort}
+                onToggle={handleSort}
                 align="right"
               />
               <SortableHeader
                 label={variant === 'envelope' ? 'Gasto' : 'Realizado'}
                 sortKey="realized"
                 sort={sort}
-                onToggle={toggleSort}
+                onToggle={handleSort}
                 align="right"
               />
               <SortableHeader
                 label="Ocasiões"
                 sortKey="occasions"
                 sort={sort}
-                onToggle={toggleSort}
+                onToggle={handleSort}
                 align="right"
               />
               <SortableHeader
                 label={variant === 'envelope' ? 'Consumo' : '% do previsto'}
                 sortKey="progress"
                 sort={sort}
-                onToggle={toggleSort}
+                onToggle={handleSort}
                 align="right"
               />
               <th scope="col" className="px-5 py-3 text-left font-semibold">
@@ -150,31 +156,21 @@ export function PlanItemsTable({
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {sortedRows.map((row) => {
+            {pageRows.map((row) => {
               const { item } = row
 
               return (
-                <tr
-                  key={item.id}
-                  className={mode === 'archived' ? 'bg-slate-50/60' : undefined}
-                >
+                <tr key={item.id}>
                   <td className="px-5 py-4">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium text-slate-900">
-                        {item.name}
-                      </span>
-                      {mode === 'archived' && (
-                        <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-600">
-                          {archivedLabel}
-                        </span>
-                      )}
-                    </div>
+                    <span className="font-medium text-slate-900">
+                      {item.name}
+                    </span>
                   </td>
                   <td className="px-5 py-4 text-right tabular-nums text-slate-600">
                     {formatBRL(item.plannedAmount)}
                   </td>
                   <td className="px-5 py-4 text-right tabular-nums text-slate-600">
-                    {mode === 'archived' ? '—' : formatPercent(row.share)}
+                    {formatPercent(row.share)}
                   </td>
                   <td className="px-5 py-4 text-right tabular-nums text-slate-600">
                     {formatBRL(row.realized)}
@@ -191,41 +187,20 @@ export function PlanItemsTable({
                   </td>
                   <td className="px-5 py-4">
                     <div className="flex justify-end gap-2">
-                      {mode === 'active' ? (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => onEdit?.(item)}
-                            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
-                          >
-                            Editar
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onArchive?.(item)}
-                            className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
-                          >
-                            Arquivar
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => onUnarchive?.(item)}
-                            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
-                          >
-                            Desarquivar
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onDelete?.(item)}
-                            className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
-                          >
-                            Excluir permanentemente
-                          </button>
-                        </>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => onEdit?.(item)}
+                        className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onArchive?.(item)}
+                        className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
+                      >
+                        Arquivar
+                      </button>
                     </div>
                   </td>
                 </tr>
@@ -234,6 +209,16 @@ export function PlanItemsTable({
           </tbody>
         </table>
       </div>
+
+      <Pagination
+        label={`Paginação da lista de ${variant === 'envelope' ? 'Envelopes' : 'Receitas'}`}
+        page={currentPage}
+        totalPages={totalPages}
+        totalRows={sortedRows.length}
+        pageStart={pageStart}
+        pageSize={PLAN_PAGE_SIZE}
+        onChange={setPage}
+      />
     </>
   )
 }

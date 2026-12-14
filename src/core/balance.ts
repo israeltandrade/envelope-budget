@@ -13,6 +13,11 @@ export interface BalanceSourceSummary {
   netMovement: Cents
   currentBalance: Cents
   distanceToMinimum: Cents
+  /**
+   * Active Movimentações that touch the source — as origin or as a transfer
+   * destination — in any Período (GLOSSARY: Movimentações vinculadas).
+   */
+  movementCount: number
 }
 
 export function netMovementForSource(
@@ -56,6 +61,25 @@ export function distanceToMinimum(
   return currentBalance(source, transactions) - source.minimumBalance
 }
 
+/** Counts the Movimentações touching a source, whether origin or destination. */
+export function movementCountForSource(
+  sourceId: string,
+  transactions: readonly FinancialTransaction[],
+): number {
+  let count = 0
+
+  for (const transaction of transactions) {
+    if (
+      transaction.sourceId === sourceId ||
+      transaction.destinationSourceId === sourceId
+    ) {
+      count += 1
+    }
+  }
+
+  return count
+}
+
 export function summarizeSource(
   source: BalanceSource,
   transactions: readonly FinancialTransaction[],
@@ -68,5 +92,6 @@ export function summarizeSource(
     netMovement,
     currentBalance: balance,
     distanceToMinimum: balance - source.minimumBalance,
+    movementCount: movementCountForSource(source.id, transactions),
   }
 }

@@ -7,6 +7,7 @@ import type {
 import {
   currentBalance,
   distanceToMinimum,
+  movementCountForSource,
   netMovementForSource,
   summarizeSource,
 } from './balance'
@@ -123,6 +124,31 @@ describe('balance core (Seam B)', () => {
       netMovement: 25_000,
       currentBalance: 125_000,
       distanceToMinimum: 105_000,
+      movementCount: 2,
     })
+  })
+
+  it('counts movements touching a source as origin or destination', () => {
+    const origin = source({ id: 'origin', name: 'Origem' })
+    const destination = source({ id: 'destination', name: 'Destino' })
+
+    // INCOME uses sourceId as origin.
+    // EXPENSE uses sourceId as the source of funds.
+    // TRANSFER uses both sourceId and destinationSourceId.
+    const transactions = [
+      transaction({ type: 'INCOME', amount: 10_000, sourceId: origin.id }),
+      transaction({ type: 'EXPENSE', amount: 5_000, sourceId: origin.id }),
+      transaction({
+        type: 'TRANSFER',
+        amount: 3_000,
+        sourceId: origin.id,
+        destinationSourceId: destination.id,
+      }),
+    ]
+
+    // Origem has 3 movements: income, expense, transfer-out.
+    expect(movementCountForSource(origin.id, transactions)).toBe(3)
+    // Destino has 1 movement: transfer-in.
+    expect(movementCountForSource(destination.id, transactions)).toBe(1)
   })
 })

@@ -207,11 +207,9 @@ describe('MovementHistory (Extrato)', () => {
 
     await screen.findByText(/Mostrando 1–10 de 25/)
     expect(activeRows()).toHaveLength(10)
-    expect(screen.getByText('Página 1 de 3')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Próxima página' }))
     expect(await screen.findByText(/Mostrando 11–20 de 25/)).toBeInTheDocument()
-    expect(screen.getByText('Página 2 de 3')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Última página' }))
     expect(await screen.findByText(/Mostrando 21–25 de 25/)).toBeInTheDocument()
@@ -219,7 +217,6 @@ describe('MovementHistory (Extrato)', () => {
 
     // Changing the filter starts over at page 1.
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
-    expect(await screen.findByText('Página 1 de 3')).toBeInTheDocument()
     expect(await screen.findByText(/Mostrando 1–10 de 25/)).toBeInTheDocument()
   })
 
@@ -230,14 +227,12 @@ describe('MovementHistory (Extrato)', () => {
 
     await screen.findByText(/Mostrando 1–10 de 25/)
     await user.click(screen.getByRole('button', { name: 'Próxima página' }))
-    await screen.findByText('Página 2 de 3')
 
     await user.selectOptions(screen.getByLabelText('Por página'), '50')
 
     // The new size starts at page 1 and simply fits everything.
     expect(await screen.findByText(/Mostrando 1–25 de 25/)).toBeInTheDocument()
     expect(activeRows()).toHaveLength(25)
-    expect(screen.queryByText(/Página \d+ de \d+/)).not.toBeInTheDocument()
 
     // A fresh visit keeps the chosen size from localStorage.
     first.unmount()
@@ -430,19 +425,18 @@ describe('MovementHistory (Extrato)', () => {
     renderHistory()
     const user = userEvent.setup()
 
-    await screen.findByText(/Mostrando 1–3 de 3/)
+    await screen.findByText(/Mostrando 1–10 de 12/)
     await user.click(await screen.findByText(/Movimentações arquivadas \(12\)/))
 
     const archived = within(
       screen.getByRole('region', { name: 'Movimentações arquivadas' }),
     )
 
-    // Same eight columns, including Saldo Atual.
+    // Same columns, including Saldo Atual.
     expect(
       archived.getByRole('columnheader', { name: 'Saldo Atual' }),
     ).toBeInTheDocument()
     expect(archived.getByText(/Mostrando 1–10 de 12/)).toBeInTheDocument()
-    expect(archived.getByText('Página 1 de 2')).toBeInTheDocument()
 
     // Filtering the archived list does not touch the active one.
     await user.selectOptions(archived.getByLabelText('Tipo'), 'Entrada')

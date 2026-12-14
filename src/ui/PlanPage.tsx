@@ -6,10 +6,12 @@ import type {
   PlanService,
   PlannedAmountInput,
 } from '../application/plan-service'
-import type { EnvelopeLine, IncomeLine } from '../core/plan'
+import type { IncomeLine, EnvelopeLine } from '../core/plan'
 import { formatBRL } from '../domain/money'
 import { formatPeriodLabel } from '../domain/period'
 import type { PlannedItem } from '../domain/plan'
+import type { BalanceSource } from '../domain/balance-source'
+import { ArchivedItemsTable } from './ArchivedItemsTable'
 import { BalanceSourceDialog } from './BalanceSourceDialog'
 import { BalanceSourcesTable } from './BalanceSourcesTable'
 import { Disclosure } from './Disclosure'
@@ -21,6 +23,8 @@ import { signToneClass } from './signTone'
 import { useBalanceSources } from './useBalanceSources'
 import { useCascadeDelete } from './useCascadeDelete'
 import { useEntityList } from './useEntityList'
+import type { ArchiveItemRow } from './ArchivedItemsTable'
+import type { ReferenceKind } from './referenceKind'
 
 interface PlanPageProps {
   service: PlanService
@@ -184,15 +188,60 @@ export function PlanPage({
   const activeIncome = incomeRows(
     summary?.incomeCategories.filter(({ item }) => !item.isArchived) ?? [],
   )
-  const archivedIncome = incomeRows(
-    summary?.incomeCategories.filter(({ item }) => item.isArchived) ?? [],
-  )
+  const archivedIncome =
+    summary?.incomeCategories.filter(({ item }) => item.isArchived) ?? []
   const activeEnvelopes = envelopeRows(
     summary?.envelopes.filter(({ item }) => !item.isArchived) ?? [],
   )
-  const archivedEnvelopes = envelopeRows(
-    summary?.envelopes.filter(({ item }) => item.isArchived) ?? [],
-  )
+  const archivedEnvelopes =
+    summary?.envelopes.filter(({ item }) => item.isArchived) ?? []
+
+  // Build the unified list of archived items for the single "Itens arquivados" table.
+  function buildArchivedRows(): ArchiveItemRow[] {
+    const rows: ArchiveItemRow[] = []
+
+    // Fontes - movementCount already calculated in BalanceSourceSummary.
+    for (const sourceSummary of sources.archivedSources) {
+      rows.push({
+        kind: 'FNT' as ReferenceKind,
+        id: sourceSummary.source.id,
+        name: sourceSummary.source.name,
+        movementCount: sourceSummary.movementCount,
+        onUnarchive: () => void sources.handleUnarchive(sourceSummary.source),
+        onDelete: () =>
+          void sources.handleRequestDelete(
+            sourceSummary.source as BalanceSource,
+          ),
+      })
+    }
+
+    // Receitas - occasions from the plan summary's archived ones.
+    for (const line of archivedIncome) {
+      rows.push({
+        kind: 'REC' as ReferenceKind,
+        id: line.item.id,
+        name: line.item.name,
+        movementCount: line.movementCount,
+        onUnarchive: () => void handleUnarchive('income', line.item),
+        onDelete: () => void handleRequestDelete('income', line.item),
+      })
+    }
+
+    // Envelopes - occasions from the plan summary's archived ones.
+    for (const line of archivedEnvelopes) {
+      rows.push({
+        kind: 'ENV' as ReferenceKind,
+        id: line.item.id,
+        name: line.item.name,
+        movementCount: line.movementCount,
+        onUnarchive: () => void handleUnarchive('envelope', line.item),
+        onDelete: () => void handleRequestDelete('envelope', line.item),
+      })
+    }
+
+    return rows
+  }
+
   const archivedTotal =
     sources.archivedSources.length +
     archivedIncome.length +
@@ -358,7 +407,6 @@ export function PlanPage({
         ) : (
           <BalanceSourcesTable
             summaries={sources.activeSources}
-            mode="active"
             onEdit={sources.openEdit}
             onArchive={(source) => void sources.handleArchive(source)}
           />
@@ -382,7 +430,6 @@ export function PlanPage({
         <PlanItemsTable
           rows={activeIncome}
           variant="income"
-          mode="active"
           emptyMessage="Nenhuma Receita ativa. Adicione a primeira acima."
           onEdit={(item) => setDialog({ kind: 'income', mode: 'edit', item })}
           onArchive={(item) => void handleArchive('income', item)}
@@ -406,7 +453,6 @@ export function PlanPage({
         <PlanItemsTable
           rows={activeEnvelopes}
           variant="envelope"
-          mode="active"
           emptyMessage="Nenhum Envelope ativo. Adicione o primeiro acima."
           onEdit={(item) => setDialog({ kind: 'envelope', mode: 'edit', item })}
           onArchive={(item) => void handleArchive('envelope', item)}
@@ -415,65 +461,16 @@ export function PlanPage({
 
       {archivedTotal > 0 && (
         <Disclosure
-          id="archived-plan-items"
+          id="archived-items"
           title="Itens arquivados"
           count={archivedTotal}
           hint="Fora das listas ativas, com histórico preservado. Desarquive para voltar a usá-los."
           defaultOpen={false}
         >
-          <div className="space-y-6 p-5">
-            {sources.archivedSources.length > 0 && (
-              <div>
-                <h4 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
-                  Fontes de Saldo
-                </h4>
-                <BalanceSourcesTable
-                  summaries={sources.archivedSources}
-                  mode="archived"
-                  onUnarchive={(source) => void sources.handleUnarchive(source)}
-                  onDelete={(source) =>
-                    void sources.handleRequestDelete(source)
-                  }
-                />
-              </div>
-            )}
-
-            {archivedIncome.length > 0 && (
-              <div>
-                <h4 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
-                  Receitas
-                </h4>
-                <PlanItemsTable
-                  rows={archivedIncome}
-                  variant="income"
-                  mode="archived"
-                  emptyMessage=""
-                  archivedLabel="Arquivada"
-                  onUnarchive={(item) => void handleUnarchive('income', item)}
-                  onDelete={(item) => void handleRequestDelete('income', item)}
-                />
-              </div>
-            )}
-
-            {archivedEnvelopes.length > 0 && (
-              <div>
-                <h4 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
-                  Envelopes
-                </h4>
-                <PlanItemsTable
-                  rows={archivedEnvelopes}
-                  variant="envelope"
-                  mode="archived"
-                  emptyMessage=""
-                  archivedLabel="Arquivado"
-                  onUnarchive={(item) => void handleUnarchive('envelope', item)}
-                  onDelete={(item) =>
-                    void handleRequestDelete('envelope', item)
-                  }
-                />
-              </div>
-            )}
-          </div>
+          <ArchivedItemsTable
+            rows={buildArchivedRows()}
+            emptyMessage="Nenhum item arquivado."
+          />
         </Disclosure>
       )}
 

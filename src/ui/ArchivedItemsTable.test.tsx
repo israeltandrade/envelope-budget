@@ -1,0 +1,97 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+
+import { ArchivedItemsTable } from './ArchivedItemsTable'
+import type { ArchiveItemRow } from './ArchivedItemsTable'
+
+function makeArchivedItem(overrides: {
+  kind: 'FNT' | 'REC' | 'ENV'
+  id: string
+  name: string
+  movementCount: number
+}): ArchiveItemRow {
+  return {
+    ...overrides,
+    onUnarchive: () => {},
+    onDelete: () => {},
+  }
+}
+
+describe('ArchivedItemsTable', () => {
+  it('renders an empty message when there are no rows', () => {
+    render(
+      <ArchivedItemsTable rows={[]} emptyMessage="Nenhum item arquivado." />,
+    )
+    expect(screen.getByText('Nenhum item arquivado.')).toBeInTheDocument()
+  })
+
+  it('renders items with their kind pill and name', () => {
+    const rows = [
+      makeArchivedItem({
+        kind: 'FNT',
+        id: 'bank-1',
+        name: 'Banco do Brasil',
+        movementCount: 2,
+      }),
+      makeArchivedItem({
+        kind: 'REC',
+        id: 'salary',
+        name: 'Salário',
+        movementCount: 3,
+      }),
+      makeArchivedItem({
+        kind: 'ENV',
+        id: 'market',
+        name: 'Mercado',
+        movementCount: 5,
+      }),
+    ]
+
+    render(
+      <ArchivedItemsTable rows={rows} emptyMessage="Nenhum item arquivado." />,
+    )
+
+    // All items are visible.
+    expect(screen.getByText('Banco do Brasil')).toBeInTheDocument()
+    expect(screen.getByText('Salário')).toBeInTheDocument()
+    expect(screen.getByText('Mercado')).toBeInTheDocument()
+
+    // Movement counts are shown.
+    expect(screen.getByText('2')).toBeInTheDocument()
+    expect(screen.getByText('3')).toBeInTheDocument()
+    expect(screen.getByText('5')).toBeInTheDocument()
+
+    // FNT/REC/ENV pills are present.
+    expect(
+      screen.getByRole('button', { name: /O que significa FNT/ }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /O que significa REC/ }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /O que significa ENV/ }),
+    ).toBeInTheDocument()
+  })
+
+  it('shows pagination controls for many items', async () => {
+    const user = userEvent.setup()
+    const rows = Array.from({ length: 25 }, (_, i) =>
+      makeArchivedItem({
+        kind: i % 3 === 0 ? 'FNT' : i % 3 === 1 ? 'REC' : 'ENV',
+        id: `item-${i}`,
+        name: `Item ${i + 1}`,
+        movementCount: 1,
+      }),
+    )
+
+    render(
+      <ArchivedItemsTable rows={rows} emptyMessage="Nenhum item arquivado." />,
+    )
+
+    expect(screen.getByText(/Mostrando 1–10 de 25/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Próxima página' }))
+    expect(screen.getByText(/Mostrando 11–20 de 25/)).toBeInTheDocument()
+  })
+})

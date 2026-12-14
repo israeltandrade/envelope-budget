@@ -208,7 +208,12 @@ Após registrar, a Movimentação já aparece no **Extrato**, logo abaixo do for
 
 ### 4.2. Telas Principais da Aplicação
 
-Datas são exibidas no padrão brasileiro `dd/mm/aaaa`, embora continuem armazenadas em `aaaa-mm-dd`. Em todas as listas, os títulos das colunas são clicáveis para ordenar: o primeiro clique ordena em ordem crescente (texto alfabético, data cronológica, valores numéricos), o segundo inverte e o terceiro volta à ordem original da tela. Enquanto uma ordenação personalizada estiver ativa, uma barra indica a coluna e o sentido escolhidos e oferece **Voltar à ordem padrão**; sem ordenação personalizada, essa barra não aparece. As listas de Fontes de Saldo, Receitas, Envelopes e do Extrato rolam verticalmente dentro do próprio cartão, com os títulos das colunas fixos.
+As listas de Fontes de Saldo, Receitas, Envelopes e do Extrato rolam verticalmente dentro do próprio cartão, com os títulos das colunas fixos. A altura da lista cresce com o número de linhas até 10 linhas, saturando em 48rem; a página corrente é limitada à última válida.
+
+**Feedback visual de cores:**
+- **Verde (Excedente/Positivo/Saudável):** saldos acima do mínimo, envelopes com orçamento disponível, receitas acima do previsto (excedente), rentabilidade positiva.
+- **Vermelho (Alerta/Negativo):** fontes abaixo da reserva mínima, envelopes estourados, saldo negativo, receitas abaixo do previsto.
+- **Neutro/Informativo:** valores zerados, metas atingidas.
 
 1. **Dashboard Executivo:**
    * Cartões de topo: *Saldo Atual Total*, *Folga vs. Saldo Mínimo*, *Entradas (Realizado vs. Previsto)*, *Envelopes (Disponível vs. Orçado)* e *Balanço Planejado*.

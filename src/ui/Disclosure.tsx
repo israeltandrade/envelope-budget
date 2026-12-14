@@ -83,7 +83,6 @@ export function Disclosure({
 
         <section
           id={contentId}
-          role="region"
           aria-labelledby={summaryId}
           aria-label={ariaLabel}
           className="border-t border-slate-200"

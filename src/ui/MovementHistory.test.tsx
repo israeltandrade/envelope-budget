@@ -353,13 +353,13 @@ describe('MovementHistory (Extrato)', () => {
 
     // The archived section is now visible.
     await waitFor(() =>
-      expect(
-        screen.findByText('Compras'),
-      ).resolves.toBeInTheDocument(),
+      expect(screen.findByText('Compras')).resolves.toBeInTheDocument(),
     )
 
     // Unarchive
-    const archivedRow = (await screen.findAllByText('Compras'))[0].closest('tr')
+    const archivedRow = (await screen.findAllByText('Compras'))[0]!.closest(
+      'tr',
+    )
     expect(archivedRow).not.toBeNull()
     await user.click(
       within(archivedRow as HTMLTableRowElement).getByRole('button', {

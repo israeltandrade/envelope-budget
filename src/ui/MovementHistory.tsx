@@ -680,9 +680,7 @@ export function MovementHistory({
               Nenhuma Movimentação arquivada corresponde aos filtros.
             </p>
           ) : (
-            <div
-              className={listHeightClass(filteredArchived.length)}
-            >
+            <div className={listHeightClass(filteredArchived.length)}>
               <table className="min-w-full divide-y divide-slate-200 text-sm">
                 <thead className="sticky top-0 z-10 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                   <tr>
@@ -744,10 +742,7 @@ export function MovementHistory({
                     const typeColors = movementTypeClasses(movement.type)
 
                     return (
-                      <tr
-                        key={movement.id}
-                        className={typeColors.rowBg}
-                      >
+                      <tr key={movement.id} className={typeColors.rowBg}>
                         <td className="px-5 py-4 tabular-nums text-slate-600">
                           {formatDateLabel(movement.date)}
                         </td>
@@ -780,9 +775,7 @@ export function MovementHistory({
                             </button>
                             <button
                               type="button"
-                              onClick={() =>
-                                void handleRequestDelete(movement)
-                              }
+                              onClick={() => void handleRequestDelete(movement)}
                               className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
                             >
                               Excluir permanentemente

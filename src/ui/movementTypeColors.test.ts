@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  movementTypeClasses,
-} from './movementTypeColors'
+import { movementTypeClasses } from './movementTypeColors'
 
 describe('movementTypeClasses', () => {
   it('returns green for INCOME', () => {

@@ -95,9 +95,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
             Dashboard
           </h2>
           <InfoHint label="Sobre o Dashboard">
-            <p>
-              Saldo Atual Total soma o saldo corrente das Fontes ativas.
-            </p>
+            <p>Saldo Atual Total soma o saldo corrente das Fontes ativas.</p>
             <p>Folga é esse saldo menos a soma dos Saldos Mínimos.</p>
             <p>
               Entradas e Envelopes comparam o realizado de{' '}
@@ -409,7 +407,10 @@ export function DashboardPage({ service }: DashboardPageProps) {
                   </h4>
                   <ul className="mt-2 space-y-1">
                     {dashboard.sourceDeficits.map((alert) => (
-                      <li key={alert.sourceId} className="text-sm text-rose-700">
+                      <li
+                        key={alert.sourceId}
+                        className="text-sm text-rose-700"
+                      >
                         {alert.name} —{' '}
                         <span className="font-semibold tabular-nums">
                           {formatBRL(alert.deficit)}

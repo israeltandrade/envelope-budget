@@ -103,7 +103,6 @@ describe('DashboardPage (UI smoke)', () => {
 
   it('shows the financial summary as a collapsible section', async () => {
     seed()
-    const user = userEvent.setup()
     render(<DashboardPage service={service} />)
 
     expect(
@@ -137,7 +136,9 @@ describe('DashboardPage (UI smoke)', () => {
     // The toggle button shows "Ocultar" when expanded (or "Mostrar" when collapsed).
     // Find the toggle button - it appears in all open Disclosure sections.
     // Use a more specific selector for the financial summary toggle.
-    const details = screen.getByRole('heading', { name: 'Resumo financeiro' }).closest('details')
+    const details = screen
+      .getByRole('heading', { name: 'Resumo financeiro' })
+      .closest('details')
     expect(details).toHaveAttribute('open')
 
     // Click to collapse
@@ -159,9 +160,7 @@ describe('DashboardPage (UI smoke)', () => {
     await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
 
     // Previsto × Realizado section header
-    expect(
-      await screen.findByText('Previsto × Realizado'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('Previsto × Realizado')).toBeInTheDocument()
   })
 
   it('shows Alocação dos Envelopes section', async () => {
@@ -198,9 +197,7 @@ describe('DashboardPage (UI smoke)', () => {
 
     await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
 
-    expect(
-      await screen.findByText('Alertas prioritários'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('Alertas prioritários')).toBeInTheDocument()
   })
 
   it('shows income over planned in emerald green, not red', async () => {

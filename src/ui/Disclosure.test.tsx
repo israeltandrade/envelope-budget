@@ -23,29 +23,44 @@ describe('Disclosure', () => {
     expect(container.querySelector('details')).not.toHaveAttribute('open')
   })
 
-  it('keeps the header action outside the summary, reachable when collapsed', async () => {
+  it('renders the action as a strip inside the collapsible body, below the header and above the content', async () => {
     const user = userEvent.setup()
     const { container } = render(
       <Disclosure
         title="Fontes de Saldo"
         action={<button type="button">Nova Fonte</button>}
       >
-        conteúdo
+        <p>conteúdo</p>
       </Disclosure>,
     )
 
     const details = container.querySelector('details') as HTMLDetailsElement
-    await user.click(screen.getByText('Ocultar'))
+    const summary = container.querySelector('summary') as HTMLElement
+    const action = screen.getByRole('button', { name: 'Nova Fonte' })
 
+    // O cabeçalho termina na pílula do toggle: nenhuma ação fora do summary.
+    expect(summary.contains(action)).toBe(false)
+    expect(container.querySelector('.absolute')).toBeNull()
+
+    // A faixa vive dentro do corpo colapsável, abaixo do header…
+    expect(details.contains(action)).toBe(true)
+    expect(
+      summary.compareDocumentPosition(action) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    // …e acima do conteúdo (incluindo a mensagem de lista vazia).
+    const content = screen.getByText('conteúdo')
+    expect(
+      action.compareDocumentPosition(content) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+
+    // Recolher a seção esconde faixa e conteúdo juntos: apenas o header
+    // permanece (em jsdom o corpo de details fechado segue no DOM, então
+    // "escondido" é afirmado pelo atributo open nativo).
+    await user.click(screen.getByText('Ocultar'))
     expect(details).not.toHaveAttribute('open')
-    expect(
-      screen.getByRole('button', { name: 'Nova Fonte' }),
-    ).toBeInTheDocument()
-    expect(
-      container
-        .querySelector('summary')
-        ?.contains(screen.getByRole('button', { name: 'Nova Fonte' })),
-    ).toBe(false)
+    expect(summary.textContent).toContain('Fontes de Saldo')
   })
 
   it('labels the content region with ariaLabel when provided', () => {

@@ -414,7 +414,7 @@ describe('PlanPage (UI smoke)', () => {
     ).toBeInTheDocument()
   })
 
-  it('collapses Fontes, Receitas and Envelopes while keeping creation reachable', async () => {
+  it('collapses Fontes, Receitas and Envelopes hiding the creation strip with the body', async () => {
     const user = userEvent.setup()
     renderPage()
 
@@ -428,16 +428,19 @@ describe('PlanPage (UI smoke)', () => {
       const details = screen
         .getByRole('heading', { level: 3, name: title })
         .closest('details') as HTMLDetailsElement
+      const summary = details.querySelector('summary') as HTMLElement
+      const create = screen.getByRole('button', { name: action })
+
+      // A criação não está no cabeçalho: vive na faixa dentro do corpo colapsável.
+      expect(summary.contains(create)).toBe(false)
+      expect(details.contains(create)).toBe(true)
 
       expect(details).toHaveAttribute('open')
       await user.click(within(details).getByText('Ocultar'))
-      expect(details).not.toHaveAttribute('open')
 
-      // The create action stays outside the summary: reachable when closed.
-      expect(screen.getByRole('button', { name: action })).toBeInTheDocument()
-      expect(details.querySelector('summary')?.textContent).not.toContain(
-        action,
-      )
+      // Recolher esconde faixa e conteúdo juntos: apenas o header permanece.
+      expect(details).not.toHaveAttribute('open')
+      expect(summary.textContent).toContain(title)
     }
   })
 })

@@ -8,11 +8,10 @@ import type { MovementsService } from '../application/movements-service'
 import type { PlanService } from '../application/plan-service'
 import { BackupPage } from './BackupPage'
 import { DashboardPage } from './DashboardPage'
-import { ExtratoPage } from './ExtratoPage'
 import { MovementsPage } from './MovementsPage'
 import { PlanPage } from './PlanPage'
 
-type TabId = 'plan' | 'movements' | 'extrato' | 'dashboard' | 'backup'
+type TabId = 'plan' | 'movements' | 'dashboard' | 'backup'
 
 interface Tab {
   id: TabId
@@ -22,7 +21,6 @@ interface Tab {
 const TABS: readonly Tab[] = [
   { id: 'plan', label: 'Fontes e Planejamento' },
   { id: 'movements', label: 'Movimentações' },
-  { id: 'extrato', label: 'Extrato' },
   { id: 'dashboard', label: 'Dashboard' },
   { id: 'backup', label: 'Backup' },
 ]
@@ -95,14 +93,6 @@ export function App({
         )}
         {activeTab === 'movements' && (
           <MovementsPage
-            service={movementsService}
-            sourcesService={service}
-            planService={planService}
-            onOpenExtrato={() => setActiveTab('extrato')}
-          />
-        )}
-        {activeTab === 'extrato' && (
-          <ExtratoPage
             service={movementsService}
             sourcesService={service}
             planService={planService}

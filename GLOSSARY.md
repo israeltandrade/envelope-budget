@@ -36,6 +36,10 @@ _Avoid_: pré-lançamento, formulário, transação pendente.
 **Transferência**:
 **Movimentação** que move dinheiro entre duas **Fontes de Saldo** sem tocar em receitas ou envelopes; o impacto no total geral é nulo.
 
+**Extrato**:
+Visão de todas as **Movimentações** — ativas e arquivadas —, filtrada, ordenada e paginada; é onde o histórico é consultado, editado, arquivado ou excluído.
+_Avoid_: movimentações recentes, histórico completo.
+
 ## Planejamento
 
 **Receita**:

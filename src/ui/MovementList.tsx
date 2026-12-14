@@ -8,8 +8,11 @@ import type {
 import { formatBRL } from '../domain/money'
 import { formatDateLabel, lastPeriods } from '../domain/period'
 import type { PlannedItem } from '../domain/plan'
-import { listHeightClass } from './listHeight'
+import { LIST_NATURAL_CLASS } from './listNatural'
 import { MovementEditRow } from './MovementEditRow'
+import { Pagination } from './Pagination'
+import { ReferencePill } from './ReferencePill'
+import { usePagedRows } from './usePagedRows'
 import {
   movementAmountComparator,
   movementDateComparator,
@@ -44,7 +47,7 @@ const MOVEMENT_SORT_LABELS: Record<MovementSortKey, string> = {
   description: 'Descrição',
   type: 'Tipo',
   source: 'Fonte',
-  reference: 'ENV/REC/FNT',
+  reference: 'FNT/REC/ENV',
   amount: 'Valor',
   balance: 'Saldo Atual',
 }
@@ -121,7 +124,6 @@ export function MovementList({
   const [envelopeFilter, setEnvelopeFilter] = useState<Filter>('all')
   const [periodFilter, setPeriodFilter] = useState<Filter>('all')
 
-  const [page, setPage] = useState(1)
   const [editingId, setEditingId] = useState<string | null>(null)
   const scrollerRef = useRef<HTMLDivElement | null>(null)
 
@@ -211,10 +213,8 @@ export function MovementList({
 
   // Derived, never stored: archiving or filtering can shrink the list below
   // the current page, and an orphan page must show the last valid one.
-  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize))
-  const currentPage = Math.min(page, totalPages)
-  const pageStart = (currentPage - 1) * pageSize
-  const pageRows = rows.slice(pageStart, pageStart + pageSize)
+  const { pageRows, currentPage, totalPages, pageStart, setPage } =
+    usePagedRows(rows, pageSize)
 
   function filterSelect(
     field: string,
@@ -277,7 +277,7 @@ export function MovementList({
       <p className="px-5 py-8 text-sm text-slate-500">{resolvedEmptyMessage}</p>
     ) : (
       <>
-        <div ref={scrollerRef} className={listHeightClass(rows.length)}>
+        <div ref={scrollerRef} className={LIST_NATURAL_CLASS}>
           <table className="min-w-full divide-y divide-slate-200 text-sm">
             <thead className="sticky top-0 z-10 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
               <tr>
@@ -306,7 +306,7 @@ export function MovementList({
                   onToggle={handleSort}
                 />
                 <SortableHeader
-                  label="ENV/REC/FNT"
+                  label="FNT/REC/ENV"
                   sortKey="reference"
                   sort={sort}
                   onToggle={handleSort}
@@ -372,9 +372,7 @@ export function MovementList({
                       {sourceLabel(movement)}
                     </td>
                     <td className="px-5 py-4 text-slate-600">
-                      <span className="font-semibold text-slate-400">
-                        {ref.label}
-                      </span>
+                      {ref.label !== '' && <ReferencePill kind={ref.label} />}
                       <span className="ml-2">{ref.name}</span>
                     </td>
                     <td className="px-5 py-4 text-right tabular-nums text-slate-600">
@@ -431,81 +429,39 @@ export function MovementList({
           </table>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-5 py-3 text-xs text-slate-600">
-          <div className="flex flex-wrap items-center gap-2">
-            <label
-              htmlFor={`${idPrefix}-page-size`}
-              className="font-medium text-slate-600"
-            >
-              Por página
-            </label>
-            <select
-              id={`${idPrefix}-page-size`}
-              value={pageSize}
-              onChange={(event) =>
-                changePageSize(Number(event.target.value) as PageSize)
-              }
-              className="rounded-lg border border-slate-300 px-2 py-1 text-xs outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
-            >
-              {PAGE_SIZES.map((size) => (
-                <option key={size} value={size}>
-                  {size}
-                </option>
-              ))}
-            </select>
-            <span className="ml-1 tabular-nums">
-              Mostrando {pageStart + 1}–
-              {Math.min(pageStart + pageSize, rows.length)} de {rows.length}
-            </span>
-          </div>
-
-          {totalPages > 1 && (
-            <nav
-              aria-label={paginationLabel}
-              className="flex items-center gap-1"
-            >
-              <button
-                type="button"
-                aria-label="Primeira página"
-                disabled={currentPage === 1}
-                onClick={() => changePage(1)}
-                className="rounded-lg border border-slate-300 px-2 py-1 font-medium transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+        <Pagination
+          label={paginationLabel}
+          page={currentPage}
+          totalPages={totalPages}
+          totalRows={rows.length}
+          pageStart={pageStart}
+          pageSize={pageSize}
+          onChange={changePage}
+          leading={
+            <>
+              <label
+                htmlFor={`${idPrefix}-page-size`}
+                className="font-medium text-slate-600"
               >
-                «
-              </button>
-              <button
-                type="button"
-                aria-label="Página anterior"
-                disabled={currentPage === 1}
-                onClick={() => changePage(currentPage - 1)}
-                className="rounded-lg border border-slate-300 px-2 py-1 font-medium transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+                Por página
+              </label>
+              <select
+                id={`${idPrefix}-page-size`}
+                value={pageSize}
+                onChange={(event) =>
+                  changePageSize(Number(event.target.value) as PageSize)
+                }
+                className="rounded-lg border border-slate-300 px-2 py-1 text-xs outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
               >
-                ‹
-              </button>
-              <span className="px-2 tabular-nums">
-                Página {currentPage} de {totalPages}
-              </span>
-              <button
-                type="button"
-                aria-label="Próxima página"
-                disabled={currentPage === totalPages}
-                onClick={() => changePage(currentPage + 1)}
-                className="rounded-lg border border-slate-300 px-2 py-1 font-medium transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                ›
-              </button>
-              <button
-                type="button"
-                aria-label="Última página"
-                disabled={currentPage === totalPages}
-                onClick={() => changePage(totalPages)}
-                className="rounded-lg border border-slate-300 px-2 py-1 font-medium transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                »
-              </button>
-            </nav>
-          )}
-        </div>
+                {PAGE_SIZES.map((size) => (
+                  <option key={size} value={size}>
+                    {size}
+                  </option>
+                ))}
+              </select>
+            </>
+          }
+        />
       </>
     )
 

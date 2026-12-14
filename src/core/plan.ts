@@ -19,6 +19,11 @@ export interface PlannedLine<T extends PlannedItem> {
   share: number
   /** Number of Movimentações referencing this item (GLOSSARY: Ocasiões). */
   occasions: number
+  /**
+   * Active Movimentações referencing this item in any Período
+   * (GLOSSARY: Movimentações vinculadas).
+   */
+  movementCount: number
 }
 
 export interface IncomeLine extends PlannedLine<IncomeCategory> {
@@ -124,16 +129,38 @@ function realizedExpenses(
   )
 }
 
+/** Counts Movimentações per reference, without summing amounts. */
+function countByReference(
+  transactions: readonly FinancialTransaction[],
+  type: FinancialTransaction['type'],
+  reference: (transaction: FinancialTransaction) => string | undefined,
+): Map<string, number> {
+  const counts = new Map<string, number>()
+
+  for (const transaction of transactions) {
+    const id = reference(transaction)
+    if (transaction.type !== type || id === undefined) {
+      continue
+    }
+
+    counts.set(id, (counts.get(id) ?? 0) + 1)
+  }
+
+  return counts
+}
+
 function incomeLine(
   item: IncomeCategory,
   totalPlanned: Cents,
   realized: Realized,
+  movementCount: number,
 ): IncomeLine {
   return {
     item,
     share: item.isArchived ? 0 : plannedShare(item.plannedAmount, totalPlanned),
     realized: realized.total,
     occasions: realized.occasions,
+    movementCount,
     realizedShare:
       item.plannedAmount === 0 ? null : realized.total / item.plannedAmount,
   }
@@ -143,11 +170,13 @@ function envelopeLine(
   item: ExpenseEnvelope,
   totalPlanned: Cents,
   spent: Realized,
+  movementCount: number,
 ): EnvelopeLine {
   return {
     item,
     share: item.isArchived ? 0 : plannedShare(item.plannedAmount, totalPlanned),
     occasions: spent.occasions,
+    movementCount,
     spent: spent.total,
     remaining: item.plannedAmount - spent.total,
     consumedShare:
@@ -172,11 +201,23 @@ function activeRealized(
 export function summarizeBudgetPlan(
   plan: BudgetPlan,
   transactions: readonly FinancialTransaction[] = [],
+  /** All active Movimentações, including other Períodos, for linked counts. */
+  linkedTransactions: readonly FinancialTransaction[] = transactions,
 ): BudgetPlanSummary {
   const totalPlannedIncome = activeTotal(plan.incomeCategories)
   const totalPlannedEnvelopes = activeTotal(plan.envelopes)
   const incomeRealized = realizedIncome(transactions)
   const envelopeSpent = realizedExpenses(transactions)
+  const incomeMovementCounts = countByReference(
+    linkedTransactions,
+    'INCOME',
+    (transaction) => transaction.incomeCategoryId,
+  )
+  const envelopeMovementCounts = countByReference(
+    linkedTransactions,
+    'EXPENSE',
+    (transaction) => transaction.envelopeId,
+  )
 
   const totalRealizedIncome = activeRealized(
     plan.incomeCategories,
@@ -191,6 +232,7 @@ export function summarizeBudgetPlan(
         item,
         totalPlannedIncome,
         incomeRealized.get(item.id) ?? NO_REALIZED,
+        incomeMovementCounts.get(item.id) ?? 0,
       ),
     ),
     envelopes: plan.envelopes.map((item) =>
@@ -198,6 +240,7 @@ export function summarizeBudgetPlan(
         item,
         totalPlannedEnvelopes,
         envelopeSpent.get(item.id) ?? NO_REALIZED,
+        envelopeMovementCounts.get(item.id) ?? 0,
       ),
     ),
     totalPlannedIncome,

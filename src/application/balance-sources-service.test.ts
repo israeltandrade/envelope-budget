@@ -81,6 +81,7 @@ describe('BalanceSourcesService (Seam A)', () => {
       netMovement: -25_000,
       currentBalance: 75_000,
       distanceToMinimum: 55_000,
+      movementCount: 3,
     })
   })
 
@@ -117,6 +118,7 @@ describe('BalanceSourcesService (Seam A)', () => {
       netMovement: 25_000,
       currentBalance: 125_000,
       distanceToMinimum: 105_000,
+      movementCount: 1,
     })
   })
 

@@ -1,22 +1,20 @@
 import type { BalanceSourceSummary } from '../core/balance'
 import type { BalanceSource } from '../domain/balance-source'
 import { formatBRL } from '../domain/money'
-import { listHeightClass } from './listHeight'
+import { LIST_NATURAL_CLASS } from './listNatural'
+import { Pagination, PLAN_PAGE_SIZE } from './Pagination'
 import {
   SortableHeader,
   SortResetBar,
   useTableSort,
   type Comparators,
 } from './tableSort'
-import { signToneClass } from './signTone'
+import { usePagedRows } from './usePagedRows'
 
 interface BalanceSourcesTableProps {
   summaries: BalanceSourceSummary[]
-  mode: 'active' | 'archived'
   onEdit?: (source: BalanceSource) => void
   onArchive?: (source: BalanceSource) => void
-  onUnarchive?: (source: BalanceSource) => void
-  onDelete?: (source: BalanceSource) => void
 }
 
 type SourceSortKey = 'name' | 'initial' | 'minimum' | 'current' | 'distance'
@@ -39,11 +37,8 @@ const SOURCE_LABELS: Record<SourceSortKey, string> = {
 
 export function BalanceSourcesTable({
   summaries,
-  mode,
   onEdit,
   onArchive,
-  onUnarchive,
-  onDelete,
 }: BalanceSourcesTableProps) {
   const {
     rows: sortedSummaries,
@@ -53,16 +48,32 @@ export function BalanceSourcesTable({
     resetSort,
   } = useTableSort(summaries, SOURCE_COMPARATORS, SOURCE_LABELS)
 
+  // Fixed pages of ten; a sort change restarts at the first page.
+  const { pageRows, currentPage, totalPages, pageStart, setPage } =
+    usePagedRows(sortedSummaries, PLAN_PAGE_SIZE)
+
+  function handleSort(key: SourceSortKey) {
+    toggleSort(key)
+    setPage(1)
+  }
+
+  function handleResetSort() {
+    resetSort()
+    setPage(1)
+  }
+
+  if (summaries.length === 0) {
+    return null
+  }
+
   return (
     <>
       <SortResetBar
         label={activeLabel}
         direction={sort?.direction ?? null}
-        onReset={resetSort}
+        onReset={handleResetSort}
       />
-      <div
-        className={`${listHeightClass(sortedSummaries.length)} overflow-y-auto overflow-x-auto`}
-      >
+      <div className={LIST_NATURAL_CLASS}>
         <table className="min-w-full divide-y divide-slate-200 text-sm">
           <thead className="sticky top-0 z-10 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
             <tr>
@@ -70,34 +81,34 @@ export function BalanceSourcesTable({
                 label="Fonte"
                 sortKey="name"
                 sort={sort}
-                onToggle={toggleSort}
+                onToggle={handleSort}
               />
               <SortableHeader
                 label="Saldo inicial"
                 sortKey="initial"
                 sort={sort}
-                onToggle={toggleSort}
+                onToggle={handleSort}
                 align="right"
               />
               <SortableHeader
                 label="Saldo mínimo"
                 sortKey="minimum"
                 sort={sort}
-                onToggle={toggleSort}
+                onToggle={handleSort}
                 align="right"
               />
               <SortableHeader
                 label="Saldo atual"
                 sortKey="current"
                 sort={sort}
-                onToggle={toggleSort}
+                onToggle={handleSort}
                 align="right"
               />
               <SortableHeader
                 label="Distância ao mínimo"
                 sortKey="distance"
                 sort={sort}
-                onToggle={toggleSort}
+                onToggle={handleSort}
                 align="right"
               />
               <th scope="col" className="px-5 py-3 text-left font-semibold">
@@ -106,23 +117,13 @@ export function BalanceSourcesTable({
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {sortedSummaries.map(
+            {pageRows.map(
               ({ source, currentBalance, distanceToMinimum }) => (
-                <tr
-                  key={source.id}
-                  className={mode === 'archived' ? 'bg-slate-50/60' : undefined}
-                >
+                <tr key={source.id}>
                   <td className="px-5 py-4">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium text-slate-900">
-                        {source.name}
-                      </span>
-                      {mode === 'archived' && (
-                        <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-600">
-                          Arquivada
-                        </span>
-                      )}
-                    </div>
+                    <span className="font-medium text-slate-900">
+                      {source.name}
+                    </span>
                   </td>
                   <td className="px-5 py-4 text-right tabular-nums text-slate-600">
                     {formatBRL(source.initialBalance)}
@@ -130,11 +131,26 @@ export function BalanceSourcesTable({
                   <td className="px-5 py-4 text-right tabular-nums text-slate-600">
                     {formatBRL(source.minimumBalance)}
                   </td>
-                  <td className="px-5 py-4 text-right font-semibold tabular-nums text-slate-900">
+                  <td
+                    className={`px-5 py-4 text-right tabular-nums ${
+                      currentBalance < 0
+                        ? 'font-semibold text-rose-600'
+                        : 'text-slate-600'
+                    }`}
+                  >
                     {formatBRL(currentBalance)}
+                    {currentBalance < 0 && (
+                      <span className="ml-2 text-xs font-medium text-rose-600">
+                        negativo
+                      </span>
+                    )}
                   </td>
                   <td
-                    className={`px-5 py-4 text-right font-semibold tabular-nums ${signToneClass(distanceToMinimum)}`}
+                    className={`px-5 py-4 text-right tabular-nums ${
+                      distanceToMinimum < 0
+                        ? 'font-semibold text-rose-600'
+                        : 'text-slate-600'
+                    }`}
                   >
                     {formatBRL(distanceToMinimum)}
                     {distanceToMinimum < 0 && (
@@ -145,41 +161,20 @@ export function BalanceSourcesTable({
                   </td>
                   <td className="px-5 py-4">
                     <div className="flex justify-end gap-2">
-                      {mode === 'active' ? (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => onEdit?.(source)}
-                            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
-                          >
-                            Editar
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onArchive?.(source)}
-                            className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
-                          >
-                            Arquivar
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => onUnarchive?.(source)}
-                            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
-                          >
-                            Desarquivar
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onDelete?.(source)}
-                            className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
-                          >
-                            Excluir permanentemente
-                          </button>
-                        </>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => onEdit?.(source)}
+                        className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onArchive?.(source)}
+                        className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
+                      >
+                        Arquivar
+                      </button>
                     </div>
                   </td>
                 </tr>
@@ -188,6 +183,16 @@ export function BalanceSourcesTable({
           </tbody>
         </table>
       </div>
+
+      <Pagination
+        label="Paginação da lista de Fontes de Saldo"
+        page={currentPage}
+        totalPages={totalPages}
+        totalRows={sortedSummaries.length}
+        pageStart={pageStart}
+        pageSize={PLAN_PAGE_SIZE}
+        onChange={setPage}
+      />
     </>
   )
 }

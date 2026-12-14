@@ -18,8 +18,8 @@ interface DisclosureProps {
   /** Optional aria-label for the content section (when title is not descriptive enough) */
   ariaLabel?: string
   /**
-   * Optional action rendered in the header, outside the <summary>, so it
-   * stays reachable while the section is collapsed.
+   * Optional action rendered as a strip inside the collapsible body, below
+   * the header and above the content; collapsing the section hides it.
    */
   action?: ReactNode
   /** Optional adornment rendered inline next to the title (e.g. InfoHint). */
@@ -55,15 +55,13 @@ export function Disclosure({
 
   return (
     <section
-      className={`relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm ${className ?? ''}`}
+      className={`overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm ${className ?? ''}`}
     >
       <details {...detailsProps}>
         <summary
           id={summaryId}
           aria-controls={contentId}
-          className={`cursor-pointer list-none py-4 pl-5 transition hover:bg-slate-50 flex flex-wrap items-center justify-between gap-2 ${
-            action !== undefined ? 'pr-44' : 'pr-5'
-          }`}
+          className="cursor-pointer list-none px-5 py-4 transition hover:bg-slate-50 flex flex-wrap items-center justify-between gap-2"
         >
           <div className="flex flex-1 items-center gap-3 min-w-0">
             <div className="min-w-0">
@@ -101,15 +99,14 @@ export function Disclosure({
           aria-label={ariaLabel}
           className="border-t border-slate-200"
         >
+          {action !== undefined && (
+            <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-5 py-4">
+              {action}
+            </div>
+          )}
           {children}
         </section>
       </details>
-
-      {action !== undefined && (
-        <div className="absolute right-5 top-4 flex items-center gap-2">
-          {action}
-        </div>
-      )}
     </section>
   )
 }

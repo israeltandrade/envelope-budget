@@ -3,7 +3,15 @@ import { describe, expect, it } from 'vitest'
 
 import type { BalanceSourceSummary } from '../core/balance'
 import type { BalanceSource } from '../domain/balance-source'
+import { formatBRL } from '../domain/money'
 import { BalanceSourcesTable } from './BalanceSourcesTable'
+
+/**
+ * formatBRL uses a non-breaking space after "R$"; getByText compares
+ * against the whitespace-normalized DOM text, so derive the matcher in
+ * the normalized form. Keeps the cents value as the single source.
+ */
+const brl = (cents: number) => formatBRL(cents).replace(/\u00a0/g, ' ')
 
 function source(overrides: Partial<BalanceSource> = {}): BalanceSource {
   return {
@@ -50,13 +58,13 @@ describe('BalanceSourcesTable color rules', () => {
     const row = rowFor('Carteira')
 
     // Saldo Atual neutro: mesma cor dos demais dados, sem destaque.
-    const balanceCell = within(row).getByText('R$ 800,00').closest('td')
+    const balanceCell = within(row).getByText(brl(80_000)).closest('td')
     expect(balanceCell).toHaveClass('text-slate-600')
     expect(balanceCell).not.toHaveClass('text-rose-600')
     expect(balanceCell).not.toHaveClass('text-emerald-600')
 
     // Distância ao mínimo neutra: sem verde (verde só existiria com evento).
-    const distanceCell = within(row).getByText('R$ 600,00').closest('td')
+    const distanceCell = within(row).getByText(brl(60_000)).closest('td')
     expect(distanceCell).toHaveClass('text-slate-600')
     expect(distanceCell).not.toHaveClass('text-emerald-600')
     expect(distanceCell).not.toHaveClass('text-rose-600')
@@ -82,7 +90,7 @@ describe('BalanceSourcesTable color rules', () => {
     const row = rowFor('Carteira')
     // Células: 0 Fonte, 1 inicial, 2 mínimo, 3 atual, 4 distância.
     const balanceCell = row.querySelectorAll('td')[3]
-    expect(balanceCell).toHaveTextContent('R$ 0,00')
+    expect(balanceCell).toHaveTextContent(brl(0))
     expect(balanceCell).toHaveClass('text-slate-600')
     expect(balanceCell).not.toHaveClass('text-emerald-600')
     expect(balanceCell).not.toHaveClass('text-rose-600')
@@ -106,12 +114,12 @@ describe('BalanceSourcesTable color rules', () => {
 
     const row = rowFor('Carteira')
 
-    const balanceCell = within(row).getByText('-R$ 50,00').closest('td')
+    const balanceCell = within(row).getByText(brl(-5_000)).closest('td')
     expect(balanceCell).toHaveClass('text-rose-600')
     expect(within(row).getByText('negativo')).toBeInTheDocument()
 
     // A distância também entra em alerta, com a mensagem do evento.
-    const distanceCell = within(row).getByText('-R$ 250,00').closest('td')
+    const distanceCell = within(row).getByText(brl(-25_000)).closest('td')
     expect(distanceCell).toHaveClass('text-rose-600')
     expect(within(row).getByText('abaixo do mínimo')).toBeInTheDocument()
   })
@@ -131,12 +139,12 @@ describe('BalanceSourcesTable color rules', () => {
     const row = rowFor('Carteira')
 
     // Saldo positivo é neutro…
-    const balanceCell = within(row).getByText('R$ 100,00').closest('td')
+    const balanceCell = within(row).getByText(brl(10_000)).closest('td')
     expect(balanceCell).toHaveClass('text-slate-600')
     expect(within(row).queryByText('negativo')).not.toBeInTheDocument()
 
     // …e a distância negativa recebe o alerta com a mensagem.
-    const distanceCell = within(row).getByText('-R$ 100,00').closest('td')
+    const distanceCell = within(row).getByText(brl(-10_000)).closest('td')
     expect(distanceCell).toHaveClass('text-rose-600')
     expect(within(row).getByText('abaixo do mínimo')).toBeInTheDocument()
   })

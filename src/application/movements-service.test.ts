@@ -370,7 +370,9 @@ describe('MovementsService (Seam A)', () => {
       }
 
       // Create a new envelope to point to
-      await envelopes.save(makeEnvelope({ id: 'new-envelope', name: 'Novo Envelope' }))
+      await envelopes.save(
+        makeEnvelope({ id: 'new-envelope', name: 'Novo Envelope' }),
+      )
 
       const expense = await service.createExpense({
         amount: 10_000,

@@ -331,6 +331,29 @@ export function MovementIntake({
           </p>
         ) : (
           <form className="grid gap-4 sm:grid-cols-2" onSubmit={handleSubmit}>
+            {/* Linha 1: Data | Tipo */}
+            <div>
+              <label
+                htmlFor="movement-date"
+                className={labelClass(isInvalid('date'))}
+              >
+                Data
+              </label>
+              <input
+                id="movement-date"
+                type="date"
+                value={date}
+                aria-invalid={isInvalid('date') || undefined}
+                onChange={(event) => {
+                  setDate(event.target.value)
+                  clearInvalid('date')
+                }}
+                className={`w-full rounded-lg border px-3 py-2 text-sm text-slate-400 outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 ${
+                  isInvalid('date') ? 'border-rose-400' : 'border-slate-300'
+                }`}
+              />
+            </div>
+
             <div>
               <label
                 htmlFor="movement-kind"
@@ -360,86 +383,7 @@ export function MovementIntake({
               </select>
             </div>
 
-            <AmountField
-              id="movement-amount"
-              label="Valor"
-              value={amount}
-              onChange={(next) => {
-                setAmount(next)
-                clearInvalid('amount')
-              }}
-              onFeedback={handleAmountFeedback}
-              invalid={isInvalid('amount')}
-              showRequired
-              emptyAsPlaceholder
-            />
-
-            <div>
-              <label
-                htmlFor="movement-date"
-                className={labelClass(isInvalid('date'))}
-              >
-                Data
-              </label>
-              <input
-                id="movement-date"
-                type="date"
-                value={date}
-                aria-invalid={isInvalid('date') || undefined}
-                onChange={(event) => {
-                  setDate(event.target.value)
-                  clearInvalid('date')
-                }}
-                className={`w-full rounded-lg border px-3 py-2 text-sm text-slate-400 outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 ${
-                  isInvalid('date') ? 'border-rose-400' : 'border-slate-300'
-                }`}
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="movement-source"
-                className={labelClass(isInvalid('source'))}
-              >
-                {kind === 'transfer' ? 'Fonte (origem)' : 'Fonte de Saldo'}
-              </label>
-              <select
-                id="movement-source"
-                value={sourceId}
-                aria-invalid={isInvalid('source') || undefined}
-                aria-required="true"
-                onChange={(event) => handleSourceChange(event.target.value)}
-                className={selectClass({
-                  isPlaceholder: sourceId === '',
-                  invalid: isInvalid('source'),
-                })}
-              >
-                <option value="" disabled hidden>
-                  {kind === 'transfer'
-                    ? 'Selecione a Fonte de origem'
-                    : 'Selecione a Fonte de Saldo'}
-                </option>
-                {activeSources.length === 0 ? (
-                  <option disabled>
-                    Nenhuma fonte ativa — cadastre em Fontes e Planejamento.
-                  </option>
-                ) : (
-                  activeSources.map((source) => (
-                    <option key={source.id} value={source.id}>
-                      {source.name}
-                    </option>
-                  ))
-                )}
-              </select>
-              <button
-                type="button"
-                onClick={() => setQuickCreate('source')}
-                className="mt-1 text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900"
-              >
-                Criar Fonte de Saldo
-              </button>
-            </div>
-
+            {/* Linha 2: Descrição (opcional) | Valor */}
             <div className="sm:col-span-2">
               <label
                 htmlFor="movement-description"
@@ -456,151 +400,220 @@ export function MovementIntake({
               />
             </div>
 
-            {kind === 'expense' ? (
-              <div className="sm:col-span-2">
-                <label
-                  htmlFor="movement-envelope"
-                  className={labelClass(isInvalid('envelope'))}
-                >
-                  Envelope
-                </label>
-                <select
-                  id="movement-envelope"
-                  value={envelopeId}
-                  aria-invalid={isInvalid('envelope') || undefined}
-                  aria-required="true"
-                  onChange={(event) => {
-                    setEnvelopeId(event.target.value)
-                    clearInvalid('envelope')
-                  }}
-                  className={selectClass({
-                    isPlaceholder: envelopeId === '',
-                    invalid: isInvalid('envelope'),
-                  })}
-                >
-                  <option value="" disabled hidden>
-                    Selecione o Envelope
-                  </option>
-                  {activeEnvelopes.length === 0 ? (
-                    <option disabled>
-                      Nenhum envelope ativo — cadastre em Fontes e Planejamento.
-                    </option>
-                  ) : (
-                    activeEnvelopes.map((envelope) => (
-                      <option key={envelope.id} value={envelope.id}>
-                        {envelope.name}
-                      </option>
-                    ))
-                  )}
-                </select>
-                <button
-                  type="button"
-                  onClick={() => setQuickCreate('envelope')}
-                  className="mt-1 text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900"
-                >
-                  Criar Envelope
-                </button>
-              </div>
-            ) : kind === 'income' ? (
-              <div className="sm:col-span-2">
-                <label
-                  htmlFor="movement-income-category"
-                  className={labelClass(isInvalid('category'))}
-                >
-                  Receita
-                </label>
-                <select
-                  id="movement-income-category"
-                  value={incomeCategoryId}
-                  aria-invalid={isInvalid('category') || undefined}
-                  aria-required="true"
-                  onChange={(event) => {
-                    setIncomeCategoryId(event.target.value)
-                    clearInvalid('category')
-                  }}
-                  className={selectClass({
-                    isPlaceholder: incomeCategoryId === '',
-                    invalid: isInvalid('category'),
-                  })}
-                >
-                  <option value="" disabled hidden>
-                    Selecione a Receita
-                  </option>
-                  {activeCategories.length === 0 ? (
-                    <option disabled>
-                      Nenhuma receita ativa — cadastre em Fontes e Planejamento.
-                    </option>
-                  ) : (
-                    activeCategories.map((category) => (
-                      <option key={category.id} value={category.id}>
-                        {category.name}
-                      </option>
-                    ))
-                  )}
-                </select>
-                <button
-                  type="button"
-                  onClick={() => setQuickCreate('income')}
-                  className="mt-1 text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900"
-                >
-                  Criar Receita
-                </button>
-              </div>
-            ) : kind === 'transfer' ? (
-              <div className="sm:col-span-2">
-                <label
-                  htmlFor="movement-destination"
-                  className={labelClass(isInvalid('destination'))}
-                >
-                  Fonte (destino)
-                </label>
-                <select
-                  id="movement-destination"
-                  value={destinationSourceId}
-                  aria-invalid={isInvalid('destination') || undefined}
-                  aria-required="true"
-                  onChange={(event) => {
-                    setDestinationSourceId(event.target.value)
-                    clearInvalid('destination')
-                  }}
-                  className={selectClass({
-                    isPlaceholder: destinationSourceId === '',
-                    invalid: isInvalid('destination'),
-                  })}
-                >
-                  <option value="" disabled hidden>
-                    Selecione a Fonte de destino
-                  </option>
-                  {activeSources.filter((source) => source.id !== sourceId)
-                    .length === 0 ? (
-                    <option disabled>
-                      Nenhuma fonte de destino ativa — cadastre em Fontes e
-                      Planejamento.
-                    </option>
-                  ) : (
-                    activeSources
-                      .filter((source) => source.id !== sourceId)
-                      .map((source) => (
-                        <option key={source.id} value={source.id}>
-                          {source.name}
-                        </option>
-                      ))
-                  )}
-                </select>
-                <button
-                  type="button"
-                  onClick={() => setQuickCreate('destination')}
-                  className="mt-1 text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900"
-                >
-                  Criar Fonte de Saldo
-                </button>
-              </div>
-            ) : null}
+            <AmountField
+              id="movement-amount"
+              label="Valor"
+              value={amount}
+              onChange={(next) => {
+                setAmount(next)
+                clearInvalid('amount')
+              }}
+              onFeedback={handleAmountFeedback}
+              invalid={isInvalid('amount')}
+              showRequired
+              emptyAsPlaceholder
+            />
 
+            {/* Linha 3: Condicional */}
             {kind === '' && (
               <p className="sm:col-span-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
                 Selecione o Tipo para completar o registro.
               </p>
+            )}
+
+            {kind !== '' && (
+              <>
+                <div>
+                  <label
+                    htmlFor="movement-source"
+                    className={labelClass(isInvalid('source'))}
+                  >
+                    {kind === 'transfer' ? 'Fonte de Origem' : 'Fonte de Saldo'}
+                  </label>
+                  <select
+                    id="movement-source"
+                    value={sourceId}
+                    aria-invalid={isInvalid('source') || undefined}
+                    aria-required="true"
+                    onChange={(event) => handleSourceChange(event.target.value)}
+                    className={selectClass({
+                      isPlaceholder: sourceId === '',
+                      invalid: isInvalid('source'),
+                    })}
+                  >
+                    <option value="" disabled hidden>
+                      {kind === 'transfer'
+                        ? 'Selecione a Fonte de origem'
+                        : 'Selecione a Fonte de Saldo'}
+                    </option>
+                    {activeSources.length === 0 ? (
+                      <option disabled>
+                        Nenhuma fonte ativa — cadastre em Fontes e Planejamento.
+                      </option>
+                    ) : (
+                      activeSources.map((source) => (
+                        <option key={source.id} value={source.id}>
+                          {source.name}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => setQuickCreate('source')}
+                    className="mt-1 text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900"
+                  >
+                    Criar Fonte de Saldo
+                  </button>
+                </div>
+
+                {kind === 'expense' && (
+                  <div>
+                    <label
+                      htmlFor="movement-envelope"
+                      className={labelClass(isInvalid('envelope'))}
+                    >
+                      Envelope
+                    </label>
+                    <select
+                      id="movement-envelope"
+                      value={envelopeId}
+                      aria-invalid={isInvalid('envelope') || undefined}
+                      aria-required="true"
+                      onChange={(event) => {
+                        setEnvelopeId(event.target.value)
+                        clearInvalid('envelope')
+                      }}
+                      className={selectClass({
+                        isPlaceholder: envelopeId === '',
+                        invalid: isInvalid('envelope'),
+                      })}
+                    >
+                      <option value="" disabled hidden>
+                        Selecione o Envelope
+                      </option>
+                      {activeEnvelopes.length === 0 ? (
+                        <option disabled>
+                          Nenhum envelope ativo — cadastre em Fontes e
+                          Planejamento.
+                        </option>
+                      ) : (
+                        activeEnvelopes.map((envelope) => (
+                          <option key={envelope.id} value={envelope.id}>
+                            {envelope.name}
+                          </option>
+                        ))
+                      )}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => setQuickCreate('envelope')}
+                      className="mt-1 text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900"
+                    >
+                      Criar Envelope
+                    </button>
+                  </div>
+                )}
+
+                {kind === 'income' && (
+                  <div>
+                    <label
+                      htmlFor="movement-income-category"
+                      className={labelClass(isInvalid('category'))}
+                    >
+                      Receita
+                    </label>
+                    <select
+                      id="movement-income-category"
+                      value={incomeCategoryId}
+                      aria-invalid={isInvalid('category') || undefined}
+                      aria-required="true"
+                      onChange={(event) => {
+                        setIncomeCategoryId(event.target.value)
+                        clearInvalid('category')
+                      }}
+                      className={selectClass({
+                        isPlaceholder: incomeCategoryId === '',
+                        invalid: isInvalid('category'),
+                      })}
+                    >
+                      <option value="" disabled hidden>
+                        Selecione a Receita
+                      </option>
+                      {activeCategories.length === 0 ? (
+                        <option disabled>
+                          Nenhuma receita ativa — cadastre em Fontes e
+                          Planejamento.
+                        </option>
+                      ) : (
+                        activeCategories.map((category) => (
+                          <option key={category.id} value={category.id}>
+                            {category.name}
+                          </option>
+                        ))
+                      )}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => setQuickCreate('income')}
+                      className="mt-1 text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900"
+                    >
+                      Criar Receita
+                    </button>
+                  </div>
+                )}
+
+                {kind === 'transfer' && (
+                  <div>
+                    <label
+                      htmlFor="movement-destination"
+                      className={labelClass(isInvalid('destination'))}
+                    >
+                      Fonte de Destino
+                    </label>
+                    <select
+                      id="movement-destination"
+                      value={destinationSourceId}
+                      aria-invalid={isInvalid('destination') || undefined}
+                      aria-required="true"
+                      onChange={(event) => {
+                        setDestinationSourceId(event.target.value)
+                        clearInvalid('destination')
+                      }}
+                      className={selectClass({
+                        isPlaceholder: destinationSourceId === '',
+                        invalid: isInvalid('destination'),
+                      })}
+                    >
+                      <option value="" disabled hidden>
+                        Selecione a Fonte de destino
+                      </option>
+                      {activeSources.filter((source) => source.id !== sourceId)
+                        .length === 0 ? (
+                        <option disabled>
+                          Nenhuma fonte de destino ativa — cadastre em Fontes e
+                          Planejamento.
+                        </option>
+                      ) : (
+                        activeSources
+                          .filter((source) => source.id !== sourceId)
+                          .map((source) => (
+                            <option key={source.id} value={source.id}>
+                              {source.name}
+                            </option>
+                          ))
+                      )}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => setQuickCreate('destination')}
+                      className="mt-1 text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900"
+                    >
+                      Criar Fonte de Saldo
+                    </button>
+                  </div>
+                )}
+              </>
             )}
 
             {warning !== null && (
@@ -636,7 +649,7 @@ export function MovementIntake({
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="w-full rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isSubmitting
                   ? 'Registrando…'

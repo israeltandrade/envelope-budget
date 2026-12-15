@@ -50,6 +50,13 @@ describe('MovementHistory (Extrato)', () => {
         minimumBalance: 20_000,
         isArchived: false,
       },
+      {
+        id: 'banco',
+        name: 'Banco Nubank',
+        initialBalance: 50_000,
+        minimumBalance: 10_000,
+        isArchived: false,
+      },
     ])
     incomeRepository.seed([
       makeIncomeCategory({ id: 'salary', name: 'Salário' }),
@@ -105,6 +112,16 @@ describe('MovementHistory (Extrato)', () => {
     })
   }
 
+  async function seedTransfer() {
+    await service.createTransfer({
+      amount: 20_000,
+      date: '2026-12-10',
+      description: 'Transferência para Nubank',
+      sourceId: 'carteira',
+      destinationSourceId: 'banco',
+    })
+  }
+
   /** Enough records to need three pages of ten. */
   async function seedManyExpenses(count: number) {
     for (let day = 1; day <= count; day += 1) {
@@ -146,7 +163,7 @@ describe('MovementHistory (Extrato)', () => {
       await screen.findAllByText(brl(100_000 + 100_000 - 40_000)),
     ).toHaveLength(2)
 
-    // Dates are shown in the Brazilian day/month/year order.
+    // Dates are shown in the Brazilian day/month year order.
     expect(screen.getByText('05/12/2026')).toBeInTheDocument()
     expect(screen.getByText('01/12/2026')).toBeInTheDocument()
     expect(screen.queryByText('2026-12-05')).not.toBeInTheDocument()
@@ -158,6 +175,39 @@ describe('MovementHistory (Extrato)', () => {
     expect(await screen.findByText(brl(40_000))).toBeInTheDocument()
     const tableBody = screen.getByRole('table').querySelector('tbody')
     expect(tableBody).not.toHaveTextContent('Salário')
+  })
+
+  it('shows column headers in the correct order: Fonte / Origem and Vínculo / Destino', async () => {
+    await seedExpenses()
+    renderHistory()
+
+    const headers = await screen.findAllByRole('columnheader')
+    const headerNames = headers.map((h) => h.textContent?.trim())
+
+    // Expected order: Data, Descrição, Tipo, Fonte / Origem, Vínculo / Destino, Valor, Saldo Atual, Ações
+    expect(headerNames).toEqual([
+      'Data',
+      'Tipo',
+      'Descrição',
+      'Fonte / Origem',
+      'Vínculo / Destino',
+      'Valor',
+      'Saldo Atual',
+      'Ações',
+    ])
+  })
+
+  it('shows expense reference as ENV pill with envelope name in Vínculo / Destino column', async () => {
+    await seedExpenses()
+    renderHistory()
+
+    // "Compras" is a Saída with envelope "Mercado"
+    const purchaseRow = (await screen.findByText('Compras')).closest('tr')
+    expect(purchaseRow).not.toBeNull()
+
+    // Check that ENV pill is rendered
+    expect(within(purchaseRow!).getByText('ENV')).toBeInTheDocument()
+    expect(within(purchaseRow!).getByText('Mercado')).toBeInTheDocument()
   })
 
   it('sorts the active list by column and restores the default order', async () => {
@@ -303,7 +353,9 @@ describe('MovementHistory (Extrato)', () => {
       }),
     )
 
-    const dialog = await screen.findByRole('dialog', { name: /Editar Movimentação/ })
+    const dialog = await screen.findByRole('dialog', {
+      name: /Editar Movimentação/,
+    })
     const editSection = within(dialog as HTMLElement)
     await user.clear(editSection.getByLabelText('Valor'))
     await user.type(editSection.getByLabelText('Valor'), '1.000,00')
@@ -430,7 +482,13 @@ describe('MovementHistory (Extrato)', () => {
       screen.getByRole('region', { name: 'Movimentações arquivadas' }),
     )
 
-    // Same columns, including Saldo Atual.
+    // Same columns as the active list, with new headers.
+    expect(
+      archived.getByRole('columnheader', { name: 'Fonte / Origem' }),
+    ).toBeInTheDocument()
+    expect(
+      archived.getByRole('columnheader', { name: 'Vínculo / Destino' }),
+    ).toBeInTheDocument()
     expect(
       archived.getByRole('columnheader', { name: 'Saldo Atual' }),
     ).toBeInTheDocument()
@@ -461,5 +519,27 @@ describe('MovementHistory (Extrato)', () => {
     expect(
       within(container as HTMLElement).getAllByText('Mostrar').length,
     ).toBeGreaterThan(0)
+  })
+
+  it('shows transfer reference as arrow + FNT pill + destination name in Vínculo / Destino column', async () => {
+    await seedTransfer()
+    renderHistory()
+
+    const transferRow = (
+      await screen.findByText('Transferência para Nubank')
+    ).closest('tr')
+    expect(transferRow).not.toBeNull()
+
+    // Fonte / Origem shows the source (Carteira)
+    expect(within(transferRow!).getByText('Carteira')).toBeInTheDocument()
+
+    // Vínculo / Destino shows the FNT pill and destination name
+    expect(within(transferRow!).getByText('FNT')).toBeInTheDocument()
+    expect(within(transferRow!).getByText('Banco Nubank')).toBeInTheDocument()
+
+    // Screen reader text "para" for accessibility
+    expect(
+      within(transferRow!).getByText('para', { selector: '.sr-only' }),
+    ).toBeInTheDocument()
   })
 })

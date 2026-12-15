@@ -59,6 +59,10 @@ export interface DashboardSummary {
   totalPlannedEnvelopes: Cents
   /** **Balanço Planejado** do **Período** corrente. */
   plannedBalance: Cents
+  /** **Gastos Realizados** do **Período** corrente (soma dos gastos dos Envelopes). */
+  totalSpentEnvelopes: Cents
+  /** **Balanço Realizado** do **Período** corrente (renda realizada menos gastos realizados). */
+  realizedBalance: Cents
   /** Active Envelopes for the "Previsto × Realizado" chart. */
   envelopes: EnvelopeProgress[]
   /** Active Receitas for the "Previsto × Realizado" chart. */
@@ -127,6 +131,8 @@ export function summarizeDashboard(
       plan.totalPlannedEnvelopes - plan.totalSpentEnvelopes,
     totalPlannedEnvelopes: plan.totalPlannedEnvelopes,
     plannedBalance: plan.plannedBalance,
+    totalSpentEnvelopes: plan.totalSpentEnvelopes,
+    realizedBalance: plan.realizedBalance,
     envelopes: plan.envelopes
       .filter((line) => !line.item.isArchived)
       .map((line) => ({

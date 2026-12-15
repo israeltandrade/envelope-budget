@@ -99,6 +99,8 @@ describe('DashboardService (Seam A)', () => {
       totalPlannedEnvelopes: 50_000,
       // 100_000 − 50_000
       plannedBalance: 50_000,
+      totalSpentEnvelopes: 60_000,
+      realizedBalance: -20_000, // 40_000 - 60_000
       envelopes: [
         {
           envelopeId: 'market',

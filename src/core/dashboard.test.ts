@@ -86,6 +86,8 @@ describe('dashboard core (Seam B)', () => {
       totalAvailableEnvelopes: 0,
       totalPlannedEnvelopes: 0,
       plannedBalance: 0,
+      totalSpentEnvelopes: 0,
+      realizedBalance: 0,
       envelopes: [],
       incomes: [],
       envelopeOverages: [],
@@ -142,6 +144,9 @@ describe('dashboard core (Seam B)', () => {
     expect(dashboard.totalAvailableEnvelopes).toBe(200_000)
     expect(dashboard.totalPlannedEnvelopes).toBe(300_000)
     expect(dashboard.plannedBalance).toBe(200_000)
+    // Novos campos: gastos realizados e balanço realizado
+    expect(dashboard.totalSpentEnvelopes).toBe(100_000)
+    expect(dashboard.realizedBalance).toBe(100_000) // 200_000 - 100_000
     expect(dashboard.period).toBe('2026-12')
     expect(dashboard.envelopes).toEqual([
       {
@@ -351,5 +356,31 @@ describe('dashboard core (Seam B)', () => {
 
     expect(dashboard.totalCurrentBalance).toBe(10_000)
     expect(dashboard.totalFolga).toBe(-40_000)
+  })
+
+  it('exposes totalSpentEnvelopes and realizedBalance from BudgetPlanSummary', () => {
+    const planSummary = summarizeBudgetPlan(
+      plan({
+        incomeCategories: [
+          incomeCategory({ id: 'salary', plannedAmount: 500_000 }),
+        ],
+        envelopes: [
+          envelope({ id: 'market', plannedAmount: 300_000 }),
+          envelope({ id: 'health', plannedAmount: 200_000 }),
+        ],
+      }),
+      [
+        movement({ incomeCategoryId: 'salary', amount: 600_000 }),
+        movement({ type: 'EXPENSE', envelopeId: 'market', amount: 150_000 }),
+        movement({ type: 'EXPENSE', envelopeId: 'health', amount: 80_000 }),
+      ],
+    )
+
+    const dashboard = summarizeDashboard([], planSummary)
+
+    // totalSpentEnvelopes: soma dos gastos dos envelopes (150_000 + 80_000 = 230_000)
+    expect(dashboard.totalSpentEnvelopes).toBe(230_000)
+    // realizedBalance: renda realizada - gastos realizados (600_000 - 230_000 = 370_000)
+    expect(dashboard.realizedBalance).toBe(370_000)
   })
 })

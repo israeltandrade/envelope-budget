@@ -49,6 +49,8 @@ interface SelectOption {
   value: string
   label: string
   disabled: boolean
+  /** True for guidance shown when there are no active items to offer. */
+  isGuidance?: boolean
 }
 
 /** Guidance shown when a reference selector has no active items to offer. */
@@ -201,6 +203,7 @@ export function MovementEditDialog({
           value: 'none',
           label: NO_ACTIVE_REFERENCE_MESSAGES[kindKey],
           disabled: true,
+          isGuidance: true,
         },
       ]
     }
@@ -235,13 +238,20 @@ export function MovementEditDialog({
 
     if (options.length === 0) {
       return [
-        { value: 'none', label: NO_ACTIVE_SOURCES_MESSAGE, disabled: true },
+        {
+          value: 'none',
+          label: NO_ACTIVE_SOURCES_MESSAGE,
+          disabled: true,
+          isGuidance: true,
+        },
       ]
     }
     return options
   }
 
   const sourceOptions = getSourceOptions()
+  const isShowingGuidance = (options: SelectOption[]): boolean =>
+    options.length === 1 && options[0]?.isGuidance === true
 
   // The locked origin option of a Transferência, with an archived marker.
   const fixedOrigin = sources.find((s) => s.id === movement.sourceId)
@@ -254,9 +264,12 @@ export function MovementEditDialog({
 
   // A select shows its "Selecione..." placeholder dimmed until a real option
   // is chosen, then reads as active dark text — the same tone as the
-  // Valor/Descrição placeholders.
+  // Valor/Descrição placeholders. Placeholder/guidance text gets extra right
+  // padding so it does not touch the selector edge.
   const selectValueClass = (hasSelection: boolean): string =>
-    `${inputClass} ${hasSelection ? 'text-slate-900' : 'text-slate-400'}`
+    `w-full rounded-lg border border-slate-300 py-2 pl-3 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 ${
+      hasSelection ? 'pr-3 text-slate-900' : 'pr-10 text-slate-400'
+    }`
 
   return (
     <Dialog
@@ -280,7 +293,9 @@ export function MovementEditDialog({
               type="date"
               value={date}
               onChange={(event) => setDate(event.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-400 outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+              className={`${inputClass} ${
+                date === '' ? 'text-slate-400' : 'text-slate-900'
+              }`}
             />
           </div>
 
@@ -339,20 +354,22 @@ export function MovementEditDialog({
               htmlFor={`${id}-source`}
               className="mb-1 block text-sm font-medium text-slate-700"
             >
-              {kind === 'transfer' ? 'Fonte (origem)' : 'Fonte de Saldo'}
+              {kind === 'transfer' ? 'Fonte de Origem' : 'Fonte de Saldo'}
             </label>
             <select
               id={`${id}-source`}
               value={sourceId}
               onChange={(event) => setSourceId(event.target.value)}
-              className={selectValueClass(sourceId !== '')}
+              className={selectValueClass(
+                sourceId !== '' && !isShowingGuidance(sourceOptions),
+              )}
             >
               {kind === 'transfer' && movement.sourceId ? (
                 <option value={movement.sourceId} disabled>
                   {fixedOriginLabel}
                 </option>
               ) : null}
-              <option value="" disabled hidden>
+              <option value="" disabled hidden data-placeholder="true">
                 {kind === 'transfer'
                   ? 'Selecione a Fonte de origem'
                   : 'Selecione a Fonte de Saldo'}
@@ -362,6 +379,7 @@ export function MovementEditDialog({
                   key={option.value}
                   value={option.value}
                   disabled={option.disabled}
+                  data-placeholder={option.isGuidance ? 'true' : undefined}
                 >
                   {option.label}
                 </option>
@@ -380,9 +398,11 @@ export function MovementEditDialog({
               id={`${id}-reference`}
               value={referenceId}
               onChange={(event) => setReferenceId(event.target.value)}
-              className={selectValueClass(referenceId !== '')}
+              className={selectValueClass(
+                referenceId !== '' && !isShowingGuidance(referenceOptions),
+              )}
             >
-              <option value="" disabled hidden>
+              <option value="" disabled hidden data-placeholder="true">
                 {REFERENCE_FIELD_PLACEHOLDERS[kindToType(kind)]}
               </option>
               {referenceOptions.map((option) => (
@@ -390,6 +410,7 @@ export function MovementEditDialog({
                   key={option.value}
                   value={option.value}
                   disabled={option.disabled}
+                  data-placeholder={option.isGuidance ? 'true' : undefined}
                 >
                   {option.label}
                 </option>

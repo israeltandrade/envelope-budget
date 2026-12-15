@@ -27,15 +27,16 @@ const EMPTY_AMOUNT = '0,00'
 type QuickCreateTarget = 'source' | 'destination' | 'envelope' | 'income'
 
 const SELECT_CLASS =
-  'w-full rounded-lg border px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200'
+  'w-full rounded-lg border py-2 pl-3 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200'
 
 function selectClass(options: {
   isPlaceholder: boolean
   invalid: boolean
 }): string {
   const color = options.isPlaceholder ? 'text-slate-400' : 'text-slate-900'
+  const rightPadding = options.isPlaceholder ? 'pr-10' : 'pr-3'
   const border = options.invalid ? 'border-rose-400' : 'border-slate-300'
-  return `${SELECT_CLASS} ${color} ${border}`
+  return `${SELECT_CLASS} ${rightPadding} ${color} ${border}`
 }
 
 function labelClass(invalid: boolean): string {
@@ -348,7 +349,9 @@ export function MovementIntake({
                   setDate(event.target.value)
                   clearInvalid('date')
                 }}
-                className={`w-full rounded-lg border px-3 py-2 text-sm text-slate-400 outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 ${
+                className={`w-full rounded-lg border px-3 py-2 text-sm ${
+                  date === '' ? 'text-slate-400' : 'text-slate-900'
+                } outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 ${
                   isInvalid('date') ? 'border-rose-400' : 'border-slate-300'
                 }`}
               />
@@ -374,7 +377,7 @@ export function MovementIntake({
                   invalid: isInvalid('kind'),
                 })}
               >
-                <option value="" disabled hidden>
+                <option value="" disabled hidden data-placeholder="true">
                   Selecione Entrada / Saída / Transferência
                 </option>
                 <option value="income">Entrada</option>
@@ -441,13 +444,13 @@ export function MovementIntake({
                       invalid: isInvalid('source'),
                     })}
                   >
-                    <option value="" disabled hidden>
+                    <option value="" disabled hidden data-placeholder="true">
                       {kind === 'transfer'
                         ? 'Selecione a Fonte de origem'
                         : 'Selecione a Fonte de Saldo'}
                     </option>
                     {activeSources.length === 0 ? (
-                      <option disabled>
+                      <option disabled data-placeholder="true">
                         Nenhuma fonte ativa — cadastre em Fontes e Planejamento.
                       </option>
                     ) : (
@@ -489,11 +492,11 @@ export function MovementIntake({
                         invalid: isInvalid('envelope'),
                       })}
                     >
-                      <option value="" disabled hidden>
+                      <option value="" disabled hidden data-placeholder="true">
                         Selecione o Envelope
                       </option>
                       {activeEnvelopes.length === 0 ? (
-                        <option disabled>
+                        <option disabled data-placeholder="true">
                           Nenhum envelope ativo — cadastre em Fontes e
                           Planejamento.
                         </option>
@@ -537,11 +540,11 @@ export function MovementIntake({
                         invalid: isInvalid('category'),
                       })}
                     >
-                      <option value="" disabled hidden>
+                      <option value="" disabled hidden data-placeholder="true">
                         Selecione a Receita
                       </option>
                       {activeCategories.length === 0 ? (
-                        <option disabled>
+                        <option disabled data-placeholder="true">
                           Nenhuma receita ativa — cadastre em Fontes e
                           Planejamento.
                         </option>
@@ -585,12 +588,12 @@ export function MovementIntake({
                         invalid: isInvalid('destination'),
                       })}
                     >
-                      <option value="" disabled hidden>
+                      <option value="" disabled hidden data-placeholder="true">
                         Selecione a Fonte de destino
                       </option>
                       {activeSources.filter((source) => source.id !== sourceId)
                         .length === 0 ? (
-                        <option disabled>
+                        <option disabled data-placeholder="true">
                           Nenhuma fonte de destino ativa — cadastre em Fontes e
                           Planejamento.
                         </option>

@@ -348,7 +348,7 @@ export function MovementIntake({
                   setDate(event.target.value)
                   clearInvalid('date')
                 }}
-                className={`w-full rounded-lg border px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 ${
+                className={`w-full rounded-lg border px-3 py-2 text-sm text-slate-400 outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 ${
                   isInvalid('date') ? 'border-rose-400' : 'border-slate-300'
                 }`}
               />
@@ -396,7 +396,7 @@ export function MovementIntake({
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
                 placeholder="Ex.: compras da semana"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 placeholder:text-slate-400"
               />
             </div>
 
@@ -411,6 +411,7 @@ export function MovementIntake({
               onFeedback={handleAmountFeedback}
               invalid={isInvalid('amount')}
               showRequired
+              emptyAsPlaceholder
             />
 
             {/* Linha 3: Condicional */}
@@ -445,11 +446,17 @@ export function MovementIntake({
                         ? 'Selecione a Fonte de origem'
                         : 'Selecione a Fonte de Saldo'}
                     </option>
-                    {activeSources.map((source) => (
-                      <option key={source.id} value={source.id}>
-                        {source.name}
+                    {activeSources.length === 0 ? (
+                      <option disabled>
+                        Nenhuma fonte ativa — cadastre em Fontes e Planejamento.
                       </option>
-                    ))}
+                    ) : (
+                      activeSources.map((source) => (
+                        <option key={source.id} value={source.id}>
+                          {source.name}
+                        </option>
+                      ))
+                    )}
                   </select>
                   <button
                     type="button"
@@ -485,11 +492,18 @@ export function MovementIntake({
                       <option value="" disabled hidden>
                         Selecione o Envelope
                       </option>
-                      {activeEnvelopes.map((envelope) => (
-                        <option key={envelope.id} value={envelope.id}>
-                          {envelope.name}
+                      {activeEnvelopes.length === 0 ? (
+                        <option disabled>
+                          Nenhum envelope ativo — cadastre em Fontes e
+                          Planejamento.
                         </option>
-                      ))}
+                      ) : (
+                        activeEnvelopes.map((envelope) => (
+                          <option key={envelope.id} value={envelope.id}>
+                            {envelope.name}
+                          </option>
+                        ))
+                      )}
                     </select>
                     <button
                       type="button"
@@ -526,11 +540,18 @@ export function MovementIntake({
                       <option value="" disabled hidden>
                         Selecione a Receita
                       </option>
-                      {activeCategories.map((category) => (
-                        <option key={category.id} value={category.id}>
-                          {category.name}
+                      {activeCategories.length === 0 ? (
+                        <option disabled>
+                          Nenhuma receita ativa — cadastre em Fontes e
+                          Planejamento.
                         </option>
-                      ))}
+                      ) : (
+                        activeCategories.map((category) => (
+                          <option key={category.id} value={category.id}>
+                            {category.name}
+                          </option>
+                        ))
+                      )}
                     </select>
                     <button
                       type="button"
@@ -567,13 +588,21 @@ export function MovementIntake({
                       <option value="" disabled hidden>
                         Selecione a Fonte de destino
                       </option>
-                      {activeSources
-                        .filter((source) => source.id !== sourceId)
-                        .map((source) => (
-                          <option key={source.id} value={source.id}>
-                            {source.name}
-                          </option>
-                        ))}
+                      {activeSources.filter((source) => source.id !== sourceId)
+                        .length === 0 ? (
+                        <option disabled>
+                          Nenhuma fonte de destino ativa — cadastre em Fontes e
+                          Planejamento.
+                        </option>
+                      ) : (
+                        activeSources
+                          .filter((source) => source.id !== sourceId)
+                          .map((source) => (
+                            <option key={source.id} value={source.id}>
+                              {source.name}
+                            </option>
+                          ))
+                      )}
                     </select>
                     <button
                       type="button"
@@ -620,7 +649,7 @@ export function MovementIntake({
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isSubmitting
                   ? 'Registrando…'

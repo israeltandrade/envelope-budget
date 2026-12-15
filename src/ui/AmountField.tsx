@@ -19,6 +19,12 @@ interface AmountFieldProps {
   invalid?: boolean
   showRequired?: boolean
   className?: string
+  /**
+   * When true, an empty/zero value renders as a native `0,00` placeholder
+   * (dimmed, matching the text inputs' placeholders) instead of dark filled
+   * text. Opted into by the Movimentação form's Valor field.
+   */
+  emptyAsPlaceholder?: boolean
 }
 
 export function AmountField({
@@ -32,12 +38,23 @@ export function AmountField({
   invalid = false,
   showRequired = false,
   className,
+  emptyAsPlaceholder = false,
 }: AmountFieldProps) {
   const [isFocused, setIsFocused] = useState(false)
   const [hasBeenFocused, setHasBeenFocused] = useState(false)
 
-  const isEmpty = value === EMPTY_AMOUNT
-  const showAsPlaceholder = isEmpty && !isFocused && !hasBeenFocused
+  const isEmpty = value === EMPTY_AMOUNT || value === ''
+  // Opt-in native placeholder: an empty/zero value shows as a real, dimmed
+  // placeholder (exactly like the Descrição/Valor text placeholders), not as
+  // dark filled text. The parent still stores the normalized "0,00".
+  const useNativePlaceholder = emptyAsPlaceholder && isEmpty
+  // Default (fake) placeholder: dim the stored value while empty and unfocused.
+  const showAsPlaceholder =
+    !emptyAsPlaceholder &&
+    value === EMPTY_AMOUNT &&
+    !isFocused &&
+    !hasBeenFocused
+  const displayValue = useNativePlaceholder ? '' : value
 
   function handleBlur(raw: string) {
     setIsFocused(false)
@@ -86,7 +103,8 @@ export function AmountField({
       </label>
       <input
         id={id}
-        value={value}
+        value={displayValue}
+        placeholder={useNativePlaceholder ? EMPTY_AMOUNT : ''}
         aria-invalid={invalid || undefined}
         onChange={(event) => onChange(event.target.value)}
         onFocus={(event) => {
@@ -98,7 +116,7 @@ export function AmountField({
         inputMode="decimal"
         // biome-ignore lint/a11y/noAutofocus: focusing the amount when the inline editor opens is deliberate UX
         autoFocus={autoFocus}
-        className={`w-full rounded-lg border px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 ${
+        className={`w-full rounded-lg border px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 placeholder:text-slate-400 ${
           invalid ? 'border-rose-400' : 'border-slate-300'
         } ${showAsPlaceholder ? 'text-slate-400' : 'text-slate-900'}`}
       />

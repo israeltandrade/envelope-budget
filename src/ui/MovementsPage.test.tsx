@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 import { BalanceSourcesService } from '../application/balance-sources-service'
 import { DeletionService } from '../application/deletion-service'
@@ -173,7 +173,7 @@ describe('MovementsPage', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('edits and archives a movement from the Extrato', async () => {
+  it('edits and deletes a movement from the Extrato', async () => {
     await service.createExpense({
       amount: 4_000,
       date: '2026-12-05',
@@ -212,23 +212,25 @@ describe('MovementsPage', () => {
     })
     expect(await screen.findByText(brl(5_000))).toBeInTheDocument()
 
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
-    const activeRegion = () =>
-      screen.getByRole('region', { name: 'Movimentações ativas' })
     const updatedRow = screen.getByText('Compras').closest('tr')
     await user.click(
       within(updatedRow as HTMLTableRowElement).getByRole('button', {
-        name: 'Arquivar',
+        name: 'Excluir permanentemente',
       }),
     )
 
-    await waitFor(() =>
-      expect(
-        within(activeRegion()).queryByText('Compras'),
-      ).not.toBeInTheDocument(),
+    // Wait for the confirmation dialog
+    const deleteDialog = await screen.findByRole('dialog', {
+      name: /Excluir permanentemente movimentação\?/,
+    })
+    await user.click(
+      within(deleteDialog).getByRole('button', { name: 'Excluir permanentemente' }),
     )
-    expect(await service.list()).toHaveLength(0)
-    confirmSpy.mockRestore()
+
+    await waitFor(() =>
+      expect(screen.queryByText('Compras')).not.toBeInTheDocument(),
+    )
+    expect(await service.list({ includeArchived: true })).toHaveLength(0)
   })
 
   it('changes the movement type from the Extrato editor', async () => {
@@ -304,11 +306,11 @@ describe('MovementsPage', () => {
     const headers = await screen.findAllByRole('columnheader')
     const headerNames = headers.map((h) => h.textContent?.trim())
 
-    // Expected order: Data, Tipo, Descrição, Fonte / Origem, Vínculo / Destino, Valor, Saldo Atual, Ações
+    // Expected order: Data, Descrição, Tipo, Fonte / Origem, Vínculo / Destino, Valor, Saldo Atual, Ações
     expect(headerNames).toEqual([
       'Data',
-      'Tipo',
       'Descrição',
+      'Tipo',
       'Fonte / Origem',
       'Vínculo / Destino',
       'Valor',

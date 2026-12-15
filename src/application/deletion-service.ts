@@ -118,10 +118,7 @@ export class DeletionService {
         if (movement === undefined) {
           throw new NotFoundError('Movimentação não encontrada.')
         }
-        this.requireArchived(
-          movement.isArchived,
-          'Arquive a Movimentação antes de excluí-la permanentemente.',
-        )
+        // Movimentações podem ser excluídas permanentemente sem precisar arquivar antes
         name =
           movement.description.trim() === ''
             ? 'Movimentação sem descrição'

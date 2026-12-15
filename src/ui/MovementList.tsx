@@ -107,33 +107,29 @@ export function storePageSize(size: PageSize) {
 }
 
 interface MovementListProps {
-  /** Prefix for the DOM ids, so both lists can live on the same page. */
+  /** Prefix for the DOM ids. */
   idPrefix: string
-  mode: 'active' | 'archived'
-  /** Movements already filtered by archived state. */
+  /** Movements to display (all, archived status is irrelevant now). */
   movements: readonly FinancialTransaction[]
   sources: readonly BalanceSource[]
   balances: Readonly<Record<string, number>>
   envelopes: readonly PlannedItem[]
   categories: readonly PlannedItem[]
-  /** Page size is a shared preference between the two lists. */
+  /** Page size is a shared preference. */
   pageSize: PageSize
   onPageSizeChange: (size: PageSize) => void
   emptyMessage: string
   onEdit?: (movement: FinancialTransaction) => void
-  onArchive: (movement: FinancialTransaction) => void
-  onUnarchive: (movement: FinancialTransaction) => void
-  onRequestDelete: (movement: FinancialTransaction) => void
+  onDelete?: (movement: FinancialTransaction) => void
 }
 
 /**
- * One Movements table, mounted twice by the Movimentações tab: the active
- * Extrato and the archived section. Each mount owns its filters, sort and
- * page; the page-size preference is shared through the parent.
+ * The Extrato: the complete Movimentações history with filters and pagination.
+ * All movements are shown together; filtering by archived state is not supported
+ * since archiving is being removed in favor of permanent deletion.
  */
 export function MovementList({
   idPrefix,
-  mode,
   movements,
   sources,
   balances,
@@ -143,15 +139,18 @@ export function MovementList({
   onPageSizeChange,
   emptyMessage,
   onEdit,
-  onArchive,
-  onUnarchive,
-  onRequestDelete,
+  onDelete,
 }: MovementListProps) {
+  // Filters
   const [typeFilter, setTypeFilter] = useState<Filter>('all')
   const [sourceFilter, setSourceFilter] = useState<Filter>('all')
   const [categoryFilter, setCategoryFilter] = useState<Filter>('all')
   const [envelopeFilter, setEnvelopeFilter] = useState<Filter>('all')
+  const [destinationSourceFilter, setDestinationSourceFilter] = useState<Filter>('all')
   const [periodFilter, setPeriodFilter] = useState<Filter>('all')
+  const [descriptionFilter, setDescriptionFilter] = useState<string>('')
+  const [minValueFilter, setMinValueFilter] = useState<string>('')
+  const [maxValueFilter, setMaxValueFilter] = useState<string>('')
 
   const scrollerRef = useRef<HTMLDivElement | null>(null)
 
@@ -159,7 +158,52 @@ export function MovementList({
     sources.map((source) => [source.id, source.name]),
   )
 
+  // Helper to parse Brazilian currency format - lenient for partial input
+  // Accepts: "1", "1.", "1,2", "1.000", "1.000,", "1.000,5", "1.000,50", "1000.50"
+  // Returns cents (number) or null if not a valid number yet
+  function parseAmount(input: string): number | null {
+    if (!input.trim()) return null
+    // Keep only digits, comma, and period
+    const normalized = input.replace(/[^\d,.]/g, '')
+    if (!normalized) return null
+    
+    // Find the last comma or period (decimal separator)
+    const lastComma = normalized.lastIndexOf(',')
+    const lastDot = normalized.lastIndexOf('.')
+    
+    let value: number
+    if (lastComma > lastDot) {
+      // Brazilian format: comma is decimal separator
+      const integerPart = normalized.slice(0, lastComma).replace(/\./g, '')
+      const decimalPart = normalized.slice(lastComma + 1)
+      // Pad or truncate decimal part to 2 digits
+      const decimalPadded = (decimalPart + '00').slice(0, 2)
+      value = parseFloat(`${integerPart}.${decimalPadded}`)
+    } else if (lastDot > lastComma) {
+      // International format: period is decimal separator
+      const integerPart = normalized.slice(0, lastDot).replace(/,/g, '')
+      const decimalPart = normalized.slice(lastDot + 1)
+      const decimalPadded = (decimalPart + '00').slice(0, 2)
+      value = parseFloat(`${integerPart}.${decimalPadded}`)
+    } else {
+      // No decimal separator - treat as whole number
+      value = parseFloat(normalized.replace(/[.,]/g, ''))
+    }
+    
+    return isNaN(value) ? null : Math.round(value * 100)
+  }
+
   function matchesFilters(movement: FinancialTransaction): boolean {
+    // Description filter (case-insensitive partial match)
+    if (
+      descriptionFilter !== '' &&
+      !movement.description
+        .toLowerCase()
+        .includes(descriptionFilter.toLowerCase())
+    ) {
+      return false
+    }
+    
     if (typeFilter !== 'all' && movement.type !== typeFilter) {
       return false
     }
@@ -175,9 +219,31 @@ export function MovementList({
     if (envelopeFilter !== 'all' && movement.envelopeId !== envelopeFilter) {
       return false
     }
+    if (
+      destinationSourceFilter !== 'all' &&
+      movement.destinationSourceId !== destinationSourceFilter
+    ) {
+      return false
+    }
     if (periodFilter !== 'all' && !movement.date.startsWith(periodFilter)) {
       return false
     }
+    
+    // Value filter (reactive - filters as you type)
+    const amountInCents = movement.amount
+    if (minValueFilter !== '') {
+      const min = parseAmount(minValueFilter)
+      if (min !== null && amountInCents < min) {
+        return false
+      }
+    }
+    if (maxValueFilter !== '') {
+      const max = parseAmount(maxValueFilter)
+      if (max !== null && amountInCents > max) {
+        return false
+      }
+    }
+    
     return true
   }
 
@@ -187,7 +253,11 @@ export function MovementList({
     sourceFilter !== 'all' ||
     categoryFilter !== 'all' ||
     envelopeFilter !== 'all' ||
-    periodFilter !== 'all'
+    destinationSourceFilter !== 'all' ||
+    periodFilter !== 'all' ||
+    descriptionFilter !== '' ||
+    minValueFilter !== '' ||
+    maxValueFilter !== ''
 
   function scrollToTop() {
     if (scrollerRef.current !== null) {
@@ -239,7 +309,7 @@ export function MovementList({
     MOVEMENT_SORT_LABELS,
   )
 
-  // Derived, never stored: archiving or filtering can shrink the list below
+  // Derived, never stored: filtering can shrink the list below
   // the current page, and an orphan page must show the last valid one.
   const { pageRows, currentPage, totalPages, pageStart, setPage } =
     usePagedRows(rows, pageSize)
@@ -294,11 +364,32 @@ export function MovementList({
     resetView()
   }
 
-  const isArchived = mode === 'archived'
-  const filtersTitle = isArchived ? 'Filtros das arquivadas' : 'Filtros'
-  const paginationLabel = isArchived
-    ? 'Paginação das Movimentações arquivadas'
-    : 'Paginação do Extrato'
+  const filtersTitle = 'Filtros'
+  const paginationLabel = 'Paginação do Extrato'
+
+  // Check if any filter is active (for showing "Limpar filtros")
+  const hasAnyFilterActive = 
+    typeFilter !== 'all' ||
+    sourceFilter !== 'all' ||
+    categoryFilter !== 'all' ||
+    envelopeFilter !== 'all' ||
+    destinationSourceFilter !== 'all' ||
+    periodFilter !== 'all' ||
+    descriptionFilter !== '' ||
+    minValueFilter !== '' ||
+    maxValueFilter !== ''
+
+  function clearFilters() {
+    setTypeFilter('all')
+    setSourceFilter('all')
+    setCategoryFilter('all')
+    setEnvelopeFilter('all')
+    setDestinationSourceFilter('all')
+    setPeriodFilter('all')
+    setDescriptionFilter('')
+    setMinValueFilter('')
+    setMaxValueFilter('')
+  }
 
   const table =
     rows.length === 0 ? (
@@ -316,14 +407,14 @@ export function MovementList({
                   onToggle={handleSort}
                 />
                 <SortableHeader
-                  label="Tipo"
-                  sortKey="type"
+                  label="Descrição"
+                  sortKey="description"
                   sort={sort}
                   onToggle={handleSort}
                 />
                 <SortableHeader
-                  label="Descrição"
-                  sortKey="description"
+                  label="Tipo"
+                  sortKey="type"
                   sort={sort}
                   onToggle={handleSort}
                 />
@@ -364,59 +455,7 @@ export function MovementList({
                 const ref = reference(movement)
                 const typeColors = movementTypeClasses(movement.type)
 
-                // Active movements only - archived ones don't have edit
-                if (!isArchived) {
-                  return (
-                    <tr
-                      key={movement.id}
-                      className={`hover:bg-slate-50 ${typeColors.rowBg}`}
-                    >
-                      <td className="px-5 py-4 tabular-nums text-slate-600">
-                        {formatDateLabel(movement.date)}
-                      </td>
-                      <td className="px-5 py-4 text-slate-800">
-                        {movementDescriptionText(movement.description)}
-                      </td>
-                      <td className={`px-5 py-4 ${typeColors.label}`}>
-                        {movementTypeLabel(movement.type)}
-                      </td>
-                      <td className="px-5 py-4 text-slate-600">
-                        {sourceLabel(movement)}
-                      </td>
-                      <td className="px-5 py-4 text-slate-600">
-                        {renderReferenceCell(movement.type, ref)}
-                      </td>
-                      <td className="px-5 py-4 text-right tabular-nums text-slate-600">
-                        {formatBRL(movement.amount)}
-                      </td>
-                      <td className="px-5 py-4 text-right tabular-nums text-slate-600">
-                        {sourceBalance !== undefined
-                          ? formatBRL(sourceBalance)
-                          : '—'}
-                      </td>
-                      <td className="px-5 py-4">
-                        <div className="flex justify-start gap-2">
-                          <button
-                            type="button"
-                            onClick={() => onEdit?.(movement)}
-                            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
-                          >
-                            Editar
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onArchive(movement)}
-                            className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
-                          >
-                            Arquivar
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                }
-
-                // Archived movements
+                // All movements are editable - no more archived separation
                 return (
                   <tr
                     key={movement.id}
@@ -449,14 +488,14 @@ export function MovementList({
                       <div className="flex justify-start gap-2">
                         <button
                           type="button"
-                          onClick={() => onUnarchive(movement)}
+                          onClick={() => onEdit?.(movement)}
                           className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
                         >
-                          Desarquivar
+                          Editar
                         </button>
                         <button
                           type="button"
-                          onClick={() => onRequestDelete(movement)}
+                          onClick={() => onDelete?.(movement)}
                           className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
                         >
                           Excluir permanentemente
@@ -516,63 +555,169 @@ export function MovementList({
           >
             {filtersTitle}
           </h4>
+          
+          {hasAnyFilterActive && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="mt-4 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+            >
+              Limpar filtros
+            </button>
+          )}
+          
           <fieldset
             aria-labelledby={`${idPrefix}-filters-title`}
-            className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5"
+            className="mt-4 grid gap-4"
           >
-            {filterSelect('type', 'Tipo', typeFilter, setTypeFilter, [
-              { value: 'INCOME', label: 'Entrada' },
-              { value: 'EXPENSE', label: 'Saída' },
-              { value: 'TRANSFER', label: 'Transferência' },
-            ])}
-            {filterSelect(
-              'source',
-              'Fonte',
-              sourceFilter,
-              setSourceFilter,
-              sources.map((source) => ({
-                value: source.id,
-                label: source.name,
-              })),
-            )}
-            {filterSelect(
-              'category',
-              'Receita',
-              categoryFilter,
-              setCategoryFilter,
-              categories.map((category) => ({
-                value: category.id,
-                label: category.name,
-              })),
-            )}
-            {filterSelect(
-              'envelope',
-              'Envelope',
-              envelopeFilter,
-              setEnvelopeFilter,
-              envelopes.map((envelope) => ({
-                value: envelope.id,
-                label: envelope.name,
-              })),
-            )}
-            {filterSelect(
-              'period',
-              'Período',
-              periodFilter,
-              setPeriodFilter,
-              lastPeriods(12),
-            )}
+            {/* Linha 1: Período | Descrição | Tipo */}
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {filterSelect(
+                'period',
+                'Período',
+                periodFilter,
+                setPeriodFilter,
+                lastPeriods(12),
+              )}
+              <div>
+                <label
+                  htmlFor={`${idPrefix}-description`}
+                  className="mb-2 block text-xs font-medium text-slate-600"
+                >
+                  Descrição
+                </label>
+                <input
+                  id={`${idPrefix}-description`}
+                  type="text"
+                  value={descriptionFilter}
+                  onChange={(event) => {
+                    setDescriptionFilter(event.target.value)
+                    resetView()
+                  }}
+                  placeholder="Buscar..."
+                  className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+                />
+              </div>
+              {filterSelect('type', 'Tipo', typeFilter, setTypeFilter, [
+                { value: 'INCOME', label: 'Entrada' },
+                { value: 'EXPENSE', label: 'Saída' },
+                { value: 'TRANSFER', label: 'Transferência' },
+              ])}
+            </div>
+            
+            {/* Linha 2: Fonte | Vínculo / Destino | Valor */}
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {filterSelect(
+                'source',
+                'Fonte',
+                sourceFilter,
+                setSourceFilter,
+                sources.map((source) => ({
+                  value: source.id,
+                  label: source.name,
+                })),
+              )}
+              <div>
+                <label
+                  htmlFor={`${idPrefix}-reference`}
+                  className="mb-2 block text-xs font-medium text-slate-600"
+                >
+                  Vínculo / Destino
+                </label>
+                <select
+                  id={`${idPrefix}-reference`}
+                  value={
+                    categoryFilter !== 'all'
+                      ? `income:${categoryFilter}`
+                      : envelopeFilter !== 'all'
+                        ? `envelope:${envelopeFilter}`
+                        : destinationSourceFilter !== 'all'
+                          ? destinationSourceFilter
+                          : 'all'
+                  }
+                  onChange={(event) => {
+                    const value = event.target.value
+                    if (value === 'all') {
+                      setCategoryFilter('all')
+                      setEnvelopeFilter('all')
+                      setDestinationSourceFilter('all')
+                    } else if (value.startsWith('income:')) {
+                      setCategoryFilter(value.slice(7))
+                      setEnvelopeFilter('all')
+                      setDestinationSourceFilter('all')
+                    } else if (value.startsWith('envelope:')) {
+                      setEnvelopeFilter(value.slice(9))
+                      setCategoryFilter('all')
+                      setDestinationSourceFilter('all')
+                    } else {
+                      // Destination source (plain ID)
+                      setDestinationSourceFilter(value)
+                      setCategoryFilter('all')
+                      setEnvelopeFilter('all')
+                    }
+                    resetView()
+                  }}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+                >
+                  <option value="all">Todos</option>
+                  <optgroup label="Receitas">
+                    {categories.map((category) => (
+                      <option key={category.id} value={`income:${category.id}`}>
+                        {category.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="Envelopes">
+                    {envelopes.map((envelope) => (
+                      <option key={envelope.id} value={`envelope:${envelope.id}`}>
+                        {envelope.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="Fontes de Destino">
+                    {sources
+                      .filter((s) => !s.isArchived)
+                      .map((source) => (
+                        <option key={source.id} value={source.id}>
+                          {source.name}
+                        </option>
+                      ))}
+                  </optgroup>
+                </select>
+              </div>
+              <div>
+                <label className="mb-2 block text-xs font-medium text-slate-600">
+                  Faixa de Valor
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={minValueFilter}
+                    onChange={(event) => {
+                      setMinValueFilter(event.target.value)
+                      resetView()
+                    }}
+                    placeholder="Mín."
+                    className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+                  />
+                  <input
+                    type="text"
+                    value={maxValueFilter}
+                    onChange={(event) => {
+                      setMaxValueFilter(event.target.value)
+                      resetView()
+                    }}
+                    placeholder="Máx."
+                    className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+                  />
+                </div>
+              </div>
+            </div>
           </fieldset>
         </div>
       </div>
 
-      <section
-        aria-label={
-          isArchived
-            ? 'Movimentações arquivadas (lista)'
-            : 'Movimentações ativas'
-        }
-      >
+      <section aria-label="Movimentações">
         <SortResetBar
           label={activeLabel}
           direction={sort?.direction ?? null}

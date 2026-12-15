@@ -19,6 +19,7 @@ import { PlanItemDialog } from './PlanItemDialog'
 import { PlanItemsTable, type PlanTableRow } from './PlanItemsTable'
 import { useBalanceSources } from './useBalanceSources'
 import { useCascadeDelete } from './useCascadeDelete'
+import { useConfirmAction } from './useConfirmAction'
 import { useEntityList } from './useEntityList'
 import type { ArchiveItemRow } from './ArchivedItemsTable'
 import type { ReferenceKind } from './referenceKind'
@@ -93,6 +94,28 @@ export function PlanPage({
     refetch()
   })
 
+  const archiveIncomeConfirm = useConfirmAction<PlannedItem>(
+    async (item) => {
+      await service.archiveIncomeCategory(item.id)
+      setActionError(null)
+      if (dialog?.mode === 'edit' && dialog.item.id === item.id) {
+        setDialog(null)
+      }
+      refetch()
+    }
+  )
+
+  const archiveEnvelopeConfirm = useConfirmAction<PlannedItem>(
+    async (item) => {
+      await service.archiveEnvelope(item.id)
+      setActionError(null)
+      if (dialog?.mode === 'edit' && dialog.item.id === item.id) {
+        setDialog(null)
+      }
+      refetch()
+    }
+  )
+
   const createByKind: Record<
     ItemKind,
     (input: PlannedAmountInput) => Promise<PlannedItem>
@@ -108,12 +131,6 @@ export function PlanPage({
     income: (id, input) => service.updateIncomeCategory(id, input),
     envelope: (id, input) => service.updateEnvelope(id, input),
   }
-
-  const archiveByKind: Record<ItemKind, (id: string) => Promise<PlannedItem>> =
-    {
-      income: (id) => service.archiveIncomeCategory(id),
-      envelope: (id) => service.archiveEnvelope(id),
-    }
 
   const unarchiveByKind: Record<
     ItemKind,
@@ -141,23 +158,17 @@ export function PlanPage({
     refetch()
   }
 
-  async function handleArchive(kind: ItemKind, item: PlannedItem) {
-    const confirmed = window.confirm(
-      `Arquivar "${item.name}"? O item sai do plano do período, mas o histórico é preservado.`,
-    )
-    if (!confirmed) {
-      return
-    }
-
-    try {
-      await archiveByKind[kind](item.id)
-      setActionError(null)
-      if (dialog?.mode === 'edit' && dialog.item.id === item.id) {
-        setDialog(null)
-      }
-      refetch()
-    } catch (error) {
-      setActionError(errorMessage(error))
+  function handleArchive(kind: ItemKind, item: PlannedItem) {
+    if (kind === 'income') {
+      archiveIncomeConfirm.confirm(
+        item,
+        'O item sai do plano do período, mas o histórico é preservado.',
+      )
+    } else {
+      archiveEnvelopeConfirm.confirm(
+        item,
+        'O item sai do plano do período, mas o histórico é preservado.',
+      )
     }
   }
 
@@ -304,7 +315,7 @@ export function PlanPage({
       <Disclosure
         id="balance-sources-list"
         title="Fontes de Saldo"
-        hint="Saldos de cada fonte e distância até o Saldo Mínimo."
+        hint="Saldos atuais e distância até o Saldo Mínimo."
         action={
           <button
             type="button"
@@ -338,7 +349,7 @@ export function PlanPage({
       <Disclosure
         id="income-list"
         title="Receitas"
-        hint="Somas e participação sobre o total de receitas previstas."
+        hint="Realizado, participação e avanço sobre o previsto."
         action={
           <button
             type="button"
@@ -361,7 +372,7 @@ export function PlanPage({
       <Disclosure
         id="envelope-list"
         title="Envelopes"
-        hint="Somas e participação sobre o total de envelopes previstos."
+        hint="Gasto, participação e consumo sobre o previsto."
         action={
           <button
             type="button"
@@ -420,6 +431,10 @@ export function PlanPage({
           }}
         />
       )}
+
+      {sources.archiveConfirmDialog}
+      {archiveIncomeConfirm.dialog}
+      {archiveEnvelopeConfirm.dialog}
 
       {deletion.dialog}
       {sources.deletionDialog}

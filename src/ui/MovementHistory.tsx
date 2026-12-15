@@ -17,7 +17,6 @@ import {
   type PageSize,
 } from './MovementList'
 import { MovementEditDialog } from './MovementEditDialog'
-import { movementDescriptionText } from './movementText'
 import { useCascadeDelete } from './useCascadeDelete'
 import { useEntityList } from './useEntityList'
 
@@ -31,10 +30,9 @@ interface MovementHistoryProps {
 }
 
 /**
- * The Extrato: the active Movimentações in one card and the archived ones
- * in a sibling card below. Both are the same MovementList, mounted twice
- * with independent filters, sort and page; only the page-size preference
- * is shared.
+ * The Extrato: the complete Movimentações history with filters and pagination.
+ * All movements are shown together; filtering by archived state is not supported
+ * since archiving is being removed in favor of permanent deletion.
  */
 export function MovementHistory({
   service,
@@ -76,9 +74,8 @@ export function MovementHistory({
 
   const deletion = useCascadeDelete(deletionService, refetch)
 
-  const activeMovements = movements.filter((movement) => !movement.isArchived)
-  const archivedMovements = movements.filter((movement) => movement.isArchived)
-  const archivedTotal = archivedMovements.length
+  // All movements are shown together
+  const allMovements = movements
 
   function changePageSize(size: PageSize) {
     setPageSize(size)
@@ -106,40 +103,6 @@ export function MovementHistory({
   async function handleEditSubmit(input: MovementInput) {
     if (editingId) {
       await handleSaveEdit(editingId, input)
-    }
-  }
-
-  async function handleArchive(movement: FinancialTransaction) {
-    const confirmed = window.confirm(
-      `Arquivar a Movimentação "${movementDescriptionText(movement.description)}"? Ela sairá da lista, mas o histórico será preservado.`,
-    )
-    if (!confirmed) {
-      return
-    }
-
-    try {
-      await service.archive(movement.id)
-      setActionError(null)
-      refetch()
-    } catch (archiveError) {
-      setActionError(errorMessage(archiveError))
-    }
-  }
-
-  async function handleUnarchive(movement: FinancialTransaction) {
-    const confirmed = window.confirm(
-      `Desarquivar a Movimentação "${movementDescriptionText(movement.description)}"? Ela voltará à lista ativa.`,
-    )
-    if (!confirmed) {
-      return
-    }
-
-    try {
-      await service.unarchive(movement.id)
-      setActionError(null)
-      refetch()
-    } catch (unarchiveError) {
-      setActionError(errorMessage(unarchiveError))
     }
   }
 
@@ -178,8 +141,7 @@ export function MovementHistory({
       >
         <MovementList
           idPrefix="extrato"
-          mode="active"
-          movements={activeMovements}
+          movements={allMovements}
           sources={sources}
           balances={balances}
           envelopes={envelopes}
@@ -188,14 +150,12 @@ export function MovementHistory({
           onPageSizeChange={changePageSize}
           emptyMessage="Nenhuma Movimentação registrada ainda."
           onEdit={handleEdit}
-          onArchive={(movement) => void handleArchive(movement)}
-          onUnarchive={(movement) => void handleUnarchive(movement)}
-          onRequestDelete={(movement) => void handleRequestDelete(movement)}
+          onDelete={(movement) => void handleRequestDelete(movement)}
         />
         {editingId && (
           <MovementEditDialog
             id="edit-movement"
-            movement={activeMovements.find((m) => m.id === editingId)!}
+            movement={allMovements.find((m) => m.id === editingId)!}
             sources={sources}
             envelopes={envelopes}
             categories={categories}
@@ -204,33 +164,6 @@ export function MovementHistory({
           />
         )}
       </Disclosure>
-
-      {archivedTotal > 0 && (
-        <Disclosure
-          id="archived-movements"
-          title="Movimentações arquivadas"
-          count={archivedTotal}
-          hint="Fora do saldo e dos totais ativos, com histórico preservado. Desarquive para voltar a usá-las."
-          ariaLabel="Movimentações arquivadas"
-          defaultOpen={false}
-        >
-          <MovementList
-            idPrefix="archived"
-            mode="archived"
-            movements={archivedMovements}
-            sources={sources}
-            balances={balances}
-            envelopes={envelopes}
-            categories={categories}
-            pageSize={pageSize}
-            onPageSizeChange={changePageSize}
-            emptyMessage="Nenhuma Movimentação arquivada."
-            onArchive={(movement) => void handleArchive(movement)}
-            onUnarchive={(movement) => void handleUnarchive(movement)}
-            onRequestDelete={(movement) => void handleRequestDelete(movement)}
-          />
-        </Disclosure>
-      )}
 
       {deletion.dialog}
     </div>

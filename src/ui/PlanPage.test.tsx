@@ -5,11 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { BalanceSourcesService } from '../application/balance-sources-service'
 import { DeletionService } from '../application/deletion-service'
 import { PlanService } from '../application/plan-service'
-import {
-  makeEnvelope,
-  makeIncomeCategory,
-  makeTransaction,
-} from '../test/factories'
+import { makeEnvelope, makeTransaction } from '../test/factories'
 import {
   InMemoryBalanceSourceRepository,
   InMemoryPlannedItemRepository,
@@ -121,14 +117,13 @@ describe('PlanPage (UI smoke)', () => {
     return screen.getByText(name).closest('tr') as HTMLTableRowElement
   }
 
-  async function summaryRegion(): Promise<HTMLElement> {
-    // The disclosure content region has this accessible name
-    return screen.findByRole('region', { name: /Resumo do plano/ })
+  async function sectionRegion(name: string): Promise<HTMLElement> {
+    // A disclosure content region is identified by the heading it contains
+    return screen.findByRole('region', { name: new RegExp(name, 'i') })
   }
 
   it('creates categories and envelopes, showing totals, shares and the planned balance', async () => {
     renderPage()
-    await screen.findAllByText(/dezembro de 2026/)
 
     await addItem(
       'Nova Receita',
@@ -152,23 +147,26 @@ describe('PlanPage (UI smoke)', () => {
       '1.500,00',
     )
 
-    await screen.findByText(brl(400_000 + 100_000 - 150_000))
+    // Wait for tables to load and show the created items
+    await screen.findByText('Salário')
+    await screen.findByText('Vendas')
+    await screen.findByText('Mercado')
 
-    const summary = await summaryRegion()
-    expect(
-      within(summary).getByText(brl(400_000 + 100_000)),
-    ).toBeInTheDocument()
-    expect(within(summary).getByText(brl(150_000))).toBeInTheDocument()
-    expect(
-      within(summary).getByText(brl(400_000 + 100_000 - 150_000)),
-    ).toBeInTheDocument()
-
-    const salaryRow = within(rowFor('Salário'))
+    const receitasSection = await sectionRegion('Receitas')
+    const salaryRow = within(
+      within(receitasSection)
+        .getByText('Salário')
+        .closest('tr') as HTMLTableRowElement,
+    )
     expect(salaryRow.getByText(brl(400_000))).toBeInTheDocument()
     expect(salaryRow.getByText('80%')).toBeInTheDocument()
     expect(salaryRow.getByText(brl(0))).toBeInTheDocument()
 
-    const salesRow = within(rowFor('Vendas'))
+    const salesRow = within(
+      within(receitasSection)
+        .getByText('Vendas')
+        .closest('tr') as HTMLTableRowElement,
+    )
     expect(salesRow.getByText('20%')).toBeInTheDocument()
 
     const marketRow = within(rowFor('Mercado'))
@@ -194,7 +192,7 @@ describe('PlanPage (UI smoke)', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     })
 
-    await screen.findByText(brl(300_000 + 100_000 - 150_000))
+    // Percentages should update after editing
     expect(within(rowFor('Salário')).getByText('75%')).toBeInTheDocument()
     expect(within(rowFor('Vendas')).getByText('25%')).toBeInTheDocument()
 
@@ -228,88 +226,6 @@ describe('PlanPage (UI smoke)', () => {
     ).toBeInTheDocument()
 
     confirmSpy.mockRestore()
-  })
-
-  it('shows a zero planned balance with neutral, not positive, styling', async () => {
-    renderPage()
-
-    const summary = await summaryRegion()
-    const balanceCard = within(summary)
-      .getByText('Balanço Planejado')
-      .closest('div') as HTMLElement
-
-    expect(within(balanceCard).getByText(brl(0))).toHaveClass('text-slate-600')
-  })
-
-  it('shows a positive realized balance in green', async () => {
-    const income = new InMemoryPlannedItemRepository()
-    const envelopes = new InMemoryPlannedItemRepository()
-    const transactions = new InMemoryTransactionRepository()
-
-    income.seed([
-      makeIncomeCategory({
-        id: 'salary',
-        name: 'Salário',
-        plannedAmount: 0,
-      }),
-    ])
-    envelopes.seed([
-      makeEnvelope({ id: 'market', name: 'Mercado', plannedAmount: 0 }),
-    ])
-    transactions.seed([
-      makeTransaction({
-        type: 'INCOME',
-        incomeCategoryId: 'salary',
-        amount: 10_000,
-        date: '2026-12-05',
-      }),
-      makeTransaction({
-        type: 'EXPENSE',
-        envelopeId: 'market',
-        amount: 7_000,
-        date: '2026-12-06',
-      }),
-    ])
-
-    const spendingService = new PlanService(income, envelopes, transactions, {
-      generateId: () => 'unused',
-      now: () => new Date(2026, 11, 9),
-    })
-    const sourceRepository = new InMemoryBalanceSourceRepository()
-    const spendingSourcesService = new BalanceSourcesService(
-      sourceRepository,
-      transactions,
-      { generateId: () => 'unused' },
-    )
-    const spendingDeletionService = new DeletionService(
-      sourceRepository,
-      income,
-      envelopes,
-      transactions,
-      new InMemoryPurgeRepository(
-        sourceRepository,
-        income,
-        envelopes,
-        transactions,
-      ),
-    )
-
-    render(
-      <PlanPage
-        service={spendingService}
-        sourcesService={spendingSourcesService}
-        deletionService={spendingDeletionService}
-      />,
-    )
-
-    const summary = await summaryRegion()
-    const balanceCard = within(summary)
-      .getByText('Balanço Realizado')
-      .closest('div') as HTMLElement
-
-    expect(within(balanceCard).getByText(brl(10_000 - 7_000))).toHaveClass(
-      'text-emerald-600',
-    )
   })
 
   it('shows an envelope with over-budget spending in red', async () => {

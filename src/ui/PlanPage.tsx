@@ -7,8 +7,6 @@ import type {
   PlannedAmountInput,
 } from '../application/plan-service'
 import type { IncomeLine, EnvelopeLine } from '../core/plan'
-import { formatBRL } from '../domain/money'
-import { formatPeriodLabel } from '../domain/period'
 import type { PlannedItem } from '../domain/plan'
 import type { BalanceSource } from '../domain/balance-source'
 import { ArchivedItemsTable } from './ArchivedItemsTable'
@@ -19,7 +17,6 @@ import { errorMessage } from './errors'
 import { InfoHint } from './InfoHint'
 import { PlanItemDialog } from './PlanItemDialog'
 import { PlanItemsTable, type PlanTableRow } from './PlanItemsTable'
-import { signToneClass } from './signTone'
 import { useBalanceSources } from './useBalanceSources'
 import { useCascadeDelete } from './useCascadeDelete'
 import { useEntityList } from './useEntityList'
@@ -256,17 +253,18 @@ export function PlanPage({
           </h2>
           <InfoHint label="Sobre Fontes e Planejamento">
             <p>
-              Receitas: origens previstas de dinheiro (ex.: salário). Envelopes:
-              teto de gasto planejado por categoria. O Valor Previsto é um
-              plano, não custódia.
+              Fontes de Saldo: onde o dinheiro está (banco, carteira); o Saldo
+              Mínimo alimenta os alertas do Dashboard.
             </p>
             <p>
-              Fontes de Saldo: onde o dinheiro está (banco, carteira). O Saldo
-              Mínimo alerta no Dashboard se o saldo cair abaixo dele.
+              Receitas: origens previstas de entrada de recursos (ex.: salário).
             </p>
             <p>
-              O Realizado (entradas e gastos) atualiza conforme as Movimentações
-              do período.
+              Envelopes: tetos de gasto planejados por categoria — o Valor
+              Previsto é plano, não custódia.
+            </p>
+            <p>
+              Itens arquivados: preservam o histórico e podem ser desarquivados.
             </p>
           </InfoHint>
         </div>
@@ -301,82 +299,6 @@ export function PlanPage({
         >
           {loadError}
         </p>
-      ) : summary !== null ? (
-        <Disclosure
-          id="plan-summary"
-          title="Resumo do plano"
-          hint={`Período: ${formatPeriodLabel(summary.period)}`}
-          defaultOpen={true}
-        >
-          <dl className="grid gap-4 sm:grid-cols-2 p-5">
-            <div className="rounded-xl bg-slate-50 p-4">
-              <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Receitas previstas
-              </dt>
-              <dd className="mt-1 text-2xl font-bold tabular-nums text-slate-900">
-                {formatBRL(summary.totalPlannedIncome)}
-              </dd>
-            </div>
-            <div className="rounded-xl bg-slate-50 p-4">
-              <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Envelopes previstos
-              </dt>
-              <dd className="mt-1 text-2xl font-bold tabular-nums text-slate-900">
-                {formatBRL(summary.totalPlannedEnvelopes)}
-              </dd>
-            </div>
-            <div className="rounded-xl bg-emerald-50 p-4">
-              <dt className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
-                Receitas realizadas
-              </dt>
-              <dd className="mt-1 text-2xl font-bold tabular-nums text-emerald-700">
-                {formatBRL(summary.totalRealizedIncome)}
-              </dd>
-            </div>
-            <div className="rounded-xl bg-rose-50 p-4">
-              <dt className="text-xs font-semibold uppercase tracking-wide text-rose-700">
-                Gastos realizados
-              </dt>
-              <dd className="mt-1 text-2xl font-bold tabular-nums text-rose-700">
-                {formatBRL(summary.totalSpentEnvelopes)}
-              </dd>
-            </div>
-            <div className="rounded-xl bg-slate-50 p-4">
-              <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Balanço Planejado
-              </dt>
-              <dd
-                className={`mt-1 text-2xl font-bold tabular-nums ${signToneClass(summary.plannedBalance)}`}
-              >
-                {formatBRL(summary.plannedBalance)}
-              </dd>
-              <p className="mt-1 text-xs text-slate-500">
-                {summary.plannedBalance < 0
-                  ? 'Envelopes previstos acima das receitas previstas.'
-                  : summary.plannedBalance > 0
-                    ? 'Capacidade planejada de poupança.'
-                    : 'Receitas previstas iguais aos envelopes previstos.'}
-              </p>
-            </div>
-            <div className="rounded-xl bg-slate-50 p-4">
-              <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Balanço Realizado
-              </dt>
-              <dd
-                className={`mt-1 text-2xl font-bold tabular-nums ${signToneClass(summary.realizedBalance)}`}
-              >
-                {formatBRL(summary.realizedBalance)}
-              </dd>
-              <p className="mt-1 text-xs text-slate-500">
-                {summary.realizedBalance < 0
-                  ? 'Gastos realizados acima das receitas realizadas.'
-                  : summary.realizedBalance > 0
-                    ? 'Sobra real no período.'
-                    : 'Receitas realizadas iguais aos gastos realizados.'}
-              </p>
-            </div>
-          </dl>
-        </Disclosure>
       ) : null}
 
       <Disclosure

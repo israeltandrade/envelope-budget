@@ -325,6 +325,127 @@ describe('MovementsService (Seam A)', () => {
         NotFoundError,
       )
     })
+
+    it('saves when the reference is not changed but is archived', async () => {
+      // Create an income linked to an active category
+      const income = await service.createIncome({
+        amount: 10_000,
+        date: '2026-12-05',
+        description: 'Salário',
+        sourceId: 'wallet',
+        incomeCategoryId: 'salary',
+      })
+
+      // Archive the category
+      const allCategories = await incomeCategories.listAll()
+      const archivedCategory = allCategories.find((c) => c.id === 'salary')
+      if (archivedCategory) {
+        await incomeCategories.save({
+          ...archivedCategory,
+          isArchived: true,
+        })
+      }
+
+      // Update the income keeping the same archived reference
+      const updated = await service.update(income.id, {
+        amount: 10_000,
+        date: '2026-12-05',
+        description: 'Salário atualizado',
+        sourceId: 'wallet',
+        incomeCategoryId: 'salary',
+      })
+
+      expect(updated.incomeCategoryId).toBe('salary')
+    })
+
+    it('rejects when changing to an archived reference', async () => {
+      // Create two expenses: one linked to 'market' (active), one to 'grocery' (archived)
+      const allEnvelopes = await envelopes.listAll()
+      const marketEnvelope = allEnvelopes.find((e) => e.id === 'market')
+      if (marketEnvelope) {
+        await envelopes.save({
+          ...marketEnvelope,
+          isArchived: true,
+        })
+      }
+
+      // Create a new envelope to point to
+      await envelopes.save(makeEnvelope({ id: 'new-envelope', name: 'Novo Envelope' }))
+
+      const expense = await service.createExpense({
+        amount: 10_000,
+        date: '2026-12-05',
+        description: 'Compras',
+        sourceId: 'wallet',
+        envelopeId: 'new-envelope',
+      })
+
+      // Try to update the expense to point to the archived market envelope
+      await expect(
+        service.update(expense.id, {
+          amount: 10_000,
+          date: '2026-12-05',
+          description: 'Compras atualizadas',
+          sourceId: 'wallet',
+          envelopeId: 'market',
+        }),
+      ).rejects.toThrow('O Envelope está arquivado.')
+    })
+
+    it('rejects when changing to a new archived source', async () => {
+      // Create a transfer linked to an active destination
+      sources.seed([makeSource({ id: 'bank', initialBalance: 10_000 })])
+      const transfer = await service.createTransfer({
+        amount: 5_000,
+        date: '2026-12-05',
+        description: 'Transferência',
+        sourceId: 'wallet',
+        destinationSourceId: 'bank',
+      })
+
+      // Archive the bank source
+      const allSources = await sources.listAll()
+      const archivedBank = allSources.find((s) => s.id === 'bank')
+      if (archivedBank) {
+        await sources.save({
+          ...archivedBank,
+          isArchived: true,
+        })
+      }
+
+      // Try to update the transfer to point to the archived destination
+      await expect(
+        service.update(transfer.id, {
+          amount: 5_000,
+          date: '2026-12-05',
+          description: 'Transferência atualizada',
+          sourceId: 'wallet',
+          destinationSourceId: 'bank',
+        }),
+      ).rejects.toThrow('A Fonte de Saldo está arquivada.')
+    })
+
+    it('rejects when updating to a non-existent reference', async () => {
+      // Create an expense
+      const expense = await service.createExpense({
+        amount: 10_000,
+        date: '2026-12-05',
+        description: 'Compras',
+        sourceId: 'wallet',
+        envelopeId: 'market',
+      })
+
+      // Try to update the expense to point to a non-existent envelope
+      await expect(
+        service.update(expense.id, {
+          amount: 10_000,
+          date: '2026-12-05',
+          description: 'Compras atualizadas',
+          sourceId: 'wallet',
+          envelopeId: 'non-existent',
+        }),
+      ).rejects.toThrow('Envelope não encontrado.')
+    })
   })
 
   describe('createTransfer', () => {

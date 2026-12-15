@@ -196,12 +196,13 @@ describe('MovementsPage', () => {
       }),
     )
 
-    const editRow = screen
-      .getByRole('button', { name: 'Salvar' })
-      .closest('tr') as HTMLTableRowElement
-    await user.clear(within(editRow).getByLabelText('Valor'))
-    await user.type(within(editRow).getByLabelText('Valor'), '50,00')
-    await user.click(within(editRow).getByRole('button', { name: 'Salvar' }))
+    const dialog = await screen.findByRole('dialog', { name: /Editar Movimentação/ })
+    const editSection = within(dialog as HTMLElement)
+    await user.clear(editSection.getByLabelText('Valor'))
+    await user.type(editSection.getByLabelText('Valor'), '50,00')
+    await user.click(
+      editSection.getByRole('button', { name: 'Salvar alterações' }),
+    )
 
     await waitFor(async () => {
       const [movement] = await service.list()
@@ -246,20 +247,21 @@ describe('MovementsPage', () => {
       }),
     )
 
-    const editRow = screen
-      .getByRole('button', { name: 'Salvar' })
-      .closest('tr') as HTMLTableRowElement
-    await user.selectOptions(within(editRow).getByLabelText('Tipo'), 'Entrada')
+    const dialog = await screen.findByRole('dialog', { name: /Editar Movimentação/ })
+    const editSection = within(dialog as HTMLElement)
+    await user.selectOptions(editSection.getByLabelText('Tipo'), 'Entrada')
 
     // The old Envelope reference is gone; the Receita picker takes its place.
-    expect(within(editRow).queryByLabelText('Envelope')).not.toBeInTheDocument()
-    expect(within(editRow).getByLabelText('Receita')).toBeInTheDocument()
+    expect(editSection.queryByLabelText('Envelope')).not.toBeInTheDocument()
+    expect(editSection.getByLabelText('Receita')).toBeInTheDocument()
 
     await user.selectOptions(
-      within(editRow).getByLabelText('Receita'),
+      editSection.getByLabelText('Receita'),
       'Salário',
     )
-    await user.click(within(editRow).getByRole('button', { name: 'Salvar' }))
+    await user.click(
+      editSection.getByRole('button', { name: 'Salvar alterações' }),
+    )
 
     await waitFor(async () => {
       const [movement] = await service.list()

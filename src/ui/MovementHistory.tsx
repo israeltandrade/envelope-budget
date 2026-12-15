@@ -16,6 +16,7 @@ import {
   storePageSize,
   type PageSize,
 } from './MovementList'
+import { MovementEditDialog } from './MovementEditDialog'
 import { movementDescriptionText } from './movementText'
 import { useCascadeDelete } from './useCascadeDelete'
 import { useEntityList } from './useEntityList'
@@ -44,6 +45,7 @@ export function MovementHistory({
 }: MovementHistoryProps) {
   const [pageSize, setPageSize] = useState<PageSize>(readStoredPageSize)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [editingId, setEditingId] = useState<string | null>(null)
 
   const { data, loadError, refetch } = useEntityList(async () => {
     const [rows, sourceSummaries, plan] = await Promise.all([
@@ -89,7 +91,22 @@ export function MovementHistory({
   ): Promise<void> {
     await service.update(id, input)
     setActionError(null)
+    setEditingId(null)
     refetch()
+  }
+
+  async function handleEdit(movement: FinancialTransaction) {
+    setEditingId(movement.id)
+  }
+
+  async function handleEditCancel() {
+    setEditingId(null)
+  }
+
+  async function handleEditSubmit(input: MovementInput) {
+    if (editingId) {
+      await handleSaveEdit(editingId, input)
+    }
   }
 
   async function handleArchive(movement: FinancialTransaction) {
@@ -170,11 +187,22 @@ export function MovementHistory({
           pageSize={pageSize}
           onPageSizeChange={changePageSize}
           emptyMessage="Nenhuma Movimentação registrada ainda."
-          onSave={handleSaveEdit}
+          onEdit={handleEdit}
           onArchive={(movement) => void handleArchive(movement)}
           onUnarchive={(movement) => void handleUnarchive(movement)}
           onRequestDelete={(movement) => void handleRequestDelete(movement)}
         />
+        {editingId && (
+          <MovementEditDialog
+            id="edit-movement"
+            movement={activeMovements.find((m) => m.id === editingId)!}
+            sources={sources}
+            envelopes={envelopes}
+            categories={categories}
+            onSubmit={handleEditSubmit}
+            onCancel={handleEditCancel}
+          />
+        )}
       </Disclosure>
 
       {archivedTotal > 0 && (
@@ -197,7 +225,6 @@ export function MovementHistory({
             pageSize={pageSize}
             onPageSizeChange={changePageSize}
             emptyMessage="Nenhuma Movimentação arquivada."
-            onSave={handleSaveEdit}
             onArchive={(movement) => void handleArchive(movement)}
             onUnarchive={(movement) => void handleUnarchive(movement)}
             onRequestDelete={(movement) => void handleRequestDelete(movement)}

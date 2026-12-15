@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react'
 
-import type { MovementInput } from '../application/movements-service'
 import type {
   BalanceSource,
   FinancialTransaction,
@@ -9,7 +8,6 @@ import { formatBRL } from '../domain/money'
 import { formatDateLabel, lastPeriods } from '../domain/period'
 import type { PlannedItem } from '../domain/plan'
 import { LIST_NATURAL_CLASS } from './listNatural'
-import { MovementEditRow } from './MovementEditRow'
 import { Pagination } from './Pagination'
 import { ReferencePill } from './ReferencePill'
 import { usePagedRows } from './usePagedRows'
@@ -47,7 +45,7 @@ const MOVEMENT_SORT_LABELS: Record<MovementSortKey, string> = {
   description: 'Descrição',
   type: 'Tipo',
   source: 'Fonte',
-  reference: 'FNT/REC/ENV',
+  reference: 'Vínculo / Destino',
   amount: 'Valor',
   balance: 'Saldo Atual',
 }
@@ -91,7 +89,7 @@ interface MovementListProps {
   pageSize: PageSize
   onPageSizeChange: (size: PageSize) => void
   emptyMessage: string
-  onSave: (id: string, input: MovementInput) => Promise<void>
+  onEdit?: (movement: FinancialTransaction) => void
   onArchive: (movement: FinancialTransaction) => void
   onUnarchive: (movement: FinancialTransaction) => void
   onRequestDelete: (movement: FinancialTransaction) => void
@@ -113,7 +111,7 @@ export function MovementList({
   pageSize,
   onPageSizeChange,
   emptyMessage,
-  onSave,
+  onEdit,
   onArchive,
   onUnarchive,
   onRequestDelete,
@@ -124,7 +122,6 @@ export function MovementList({
   const [envelopeFilter, setEnvelopeFilter] = useState<Filter>('all')
   const [periodFilter, setPeriodFilter] = useState<Filter>('all')
 
-  const [editingId, setEditingId] = useState<string | null>(null)
   const scrollerRef = useRef<HTMLDivElement | null>(null)
 
   const sourceName = Object.fromEntries(
@@ -228,7 +225,7 @@ export function MovementList({
       <div>
         <label
           htmlFor={id}
-          className="mb-1 block text-xs font-medium text-slate-600"
+          className="mb-2 block text-xs font-medium text-slate-600"
         >
           {label}
         </label>
@@ -306,7 +303,7 @@ export function MovementList({
                   onToggle={handleSort}
                 />
                 <SortableHeader
-                  label="FNT/REC/ENV"
+                  label="Vínculo / Destino"
                   sortKey="reference"
                   sort={sort}
                   onToggle={handleSort}
@@ -336,24 +333,60 @@ export function MovementList({
                 const ref = reference(movement)
                 const typeColors = movementTypeClasses(movement.type)
 
-                if (!isArchived && editingId === movement.id) {
+                // Active movements only - archived ones don't have edit
+                if (!isArchived) {
                   return (
-                    <MovementEditRow
+                    <tr
                       key={movement.id}
-                      movement={movement}
-                      sources={sources}
-                      envelopes={envelopes}
-                      categories={categories}
-                      columnCount={8}
-                      onSave={async (input) => {
-                        await onSave(movement.id, input)
-                        setEditingId(null)
-                      }}
-                      onCancel={() => setEditingId(null)}
-                    />
+                      className={`hover:bg-slate-50 ${typeColors.rowBg}`}
+                    >
+                      <td className="px-5 py-4 tabular-nums text-slate-600">
+                        {formatDateLabel(movement.date)}
+                      </td>
+                      <td className="px-5 py-4 text-slate-800">
+                        {movementDescriptionText(movement.description)}
+                      </td>
+                      <td className={`px-5 py-4 ${typeColors.label}`}>
+                        {movementTypeLabel(movement.type)}
+                      </td>
+                      <td className="px-5 py-4 text-slate-600">
+                        {sourceLabel(movement)}
+                      </td>
+                      <td className="px-5 py-4 text-slate-600">
+                        {ref.label !== '' && <ReferencePill kind={ref.label} />}
+                        <span className="ml-2">{ref.name}</span>
+                      </td>
+                      <td className="px-5 py-4 text-right tabular-nums text-slate-600">
+                        {formatBRL(movement.amount)}
+                      </td>
+                      <td className="px-5 py-4 text-right tabular-nums text-slate-600">
+                        {sourceBalance !== undefined
+                          ? formatBRL(sourceBalance)
+                          : '—'}
+                      </td>
+                      <td className="px-5 py-4">
+                        <div className="flex justify-start gap-2">
+                          <button
+                            type="button"
+                            onClick={() => onEdit?.(movement)}
+                            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+                          >
+                            Editar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onArchive(movement)}
+                            className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
+                          >
+                            Arquivar
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
                   )
                 }
 
+                // Archived movements
                 return (
                   <tr
                     key={movement.id}
@@ -385,41 +418,20 @@ export function MovementList({
                     </td>
                     <td className="px-5 py-4">
                       <div className="flex justify-start gap-2">
-                        {isArchived ? (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => onUnarchive(movement)}
-                              className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
-                            >
-                              Desarquivar
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => onRequestDelete(movement)}
-                              className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
-                            >
-                              Excluir permanentemente
-                            </button>
-                          </>
-                        ) : (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => setEditingId(movement.id)}
-                              className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
-                            >
-                              Editar
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => onArchive(movement)}
-                              className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
-                            >
-                              Arquivar
-                            </button>
-                          </>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => onUnarchive(movement)}
+                          className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+                        >
+                          Desarquivar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onRequestDelete(movement)}
+                          className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
+                        >
+                          Excluir permanentemente
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -467,7 +479,7 @@ export function MovementList({
 
   return (
     <>
-      <div className="border-b border-slate-200 px-5 pt-4 pb-3">
+      <div className="border-b border-slate-200 px-5 pt-5 pb-4">
         <div>
           <h4
             id={`${idPrefix}-filters-title`}
@@ -477,7 +489,7 @@ export function MovementList({
           </h4>
           <fieldset
             aria-labelledby={`${idPrefix}-filters-title`}
-            className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
+            className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5"
           >
             {filterSelect('type', 'Tipo', typeFilter, setTypeFilter, [
               { value: 'INCOME', label: 'Entrada' },

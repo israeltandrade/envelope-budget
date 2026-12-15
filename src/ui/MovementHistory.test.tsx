@@ -303,14 +303,12 @@ describe('MovementHistory (Extrato)', () => {
       }),
     )
 
-    const editRow = screen.getByRole('button', { name: 'Salvar' }).closest('tr')
-    await user.clear(within(editRow as HTMLElement).getByLabelText('Valor'))
-    await user.type(
-      within(editRow as HTMLElement).getByLabelText('Valor'),
-      '1.000,00',
-    )
+    const dialog = await screen.findByRole('dialog', { name: /Editar Movimentação/ })
+    const editSection = within(dialog as HTMLElement)
+    await user.clear(editSection.getByLabelText('Valor'))
+    await user.type(editSection.getByLabelText('Valor'), '1.000,00')
     await user.click(
-      within(editRow as HTMLElement).getByRole('button', { name: 'Salvar' }),
+      editSection.getByRole('button', { name: 'Salvar alterações' }),
     )
 
     // The old expense amount is gone; the edited amount is shown. The save

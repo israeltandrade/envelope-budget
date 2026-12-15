@@ -260,7 +260,7 @@ describe('App smoke (Fontes e Planejamento)', () => {
         name: 'Fontes e Planejamento',
       }),
     ).toBeInTheDocument()
-    expect(await screen.findByText(/Período:/)).toBeInTheDocument()
+    // Período moved to Dashboard's summary card
   })
 
   it('records a Saída and reflects it on the Envelopes screen', async () => {

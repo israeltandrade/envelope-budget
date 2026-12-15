@@ -68,6 +68,10 @@ Soma do que de fato aconteceu: entradas efetivadas numa **Receita** ou **Gasto**
 **Gasto**:
 Total consumido de um **Envelope** pelas **Saídas**; comparado ao **Valor Previsto** revela **Estouro** ou folga.
 
+**Disponível**:
+O que resta do **Valor Previsto** de um **Envelope** (ou do total dos Envelopes) após os **Gastos** do **Período**: previsto menos gasto; negativo indica **Estouro**.
+_Avoid_: crédito, sobra.
+
 **Ocasiões**:
 Contagem de **Movimentações** enquadradas numa **Receita** ou **Envelope**.
 

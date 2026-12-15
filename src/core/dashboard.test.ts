@@ -361,7 +361,9 @@ describe('dashboard core (Seam B)', () => {
   it('exposes totalSpentEnvelopes and realizedBalance from BudgetPlanSummary', () => {
     const planSummary = summarizeBudgetPlan(
       plan({
-        incomeCategories: [incomeCategory({ id: 'salary', plannedAmount: 500_000 })],
+        incomeCategories: [
+          incomeCategory({ id: 'salary', plannedAmount: 500_000 }),
+        ],
         envelopes: [
           envelope({ id: 'market', plannedAmount: 300_000 }),
           envelope({ id: 'health', plannedAmount: 200_000 }),

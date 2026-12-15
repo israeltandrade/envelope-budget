@@ -95,36 +95,46 @@ export function DashboardPage({ service }: DashboardPageProps) {
         </h2>
       </div>
 
-      {/* Resumo financeiro como seção recolhível */}
+      {/* Resumo financeiro como seção recolhível com grid 3x3 */}
       <Disclosure
         id="financial-summary"
         title="Resumo financeiro"
-        hint="Saldo, folga, entradas, envelopes e balanço planejado."
+        hint={`Período: ${formatPeriodLabel(dashboard.period)}`}
         defaultOpen
         titleAdornment={
           <InfoHint label="Sobre o Resumo financeiro">
             <p>Saldo Atual Total soma o saldo corrente das Fontes ativas.</p>
             <p>Folga é esse saldo menos a soma dos Saldos Mínimos.</p>
             <p>
-              Entradas e Envelopes comparam o realizado de{' '}
-              {formatPeriodLabel(dashboard.period)} com o previsto.
+              Disponível dos Envelopes é o que sobra para gastar após o
+              planejamento.
+            </p>
+            <p>Receitas previstas são as entradas planejadas para o período.</p>
+            <p>Envelopes previstos é o total orçado para gastos.</p>
+            <p>
+              Balanço Planejado é o diferença entre receitas e envelopes
+              previstos.
             </p>
             <p>
-              Balanço Planejado é o previsto das Receitas menos o previsto dos
-              Envelopes.
+              Receitas realizadas são as entradas que efetivamente ocorreram.
             </p>
+            <p>Gastos realizados são os saídas registradas nos envelopes.</p>
             <p>
-              Alocação dos Envelopes e das Receitas mostra o peso de cada item
-              no total previsto ou realizado.
-            </p>
-            <p>
-              Alertas destacam Envelopes estourados e Fontes abaixo do mínimo.
+              Balanço Realizado é a diferença entre receitas e gastos
+              realizados.
             </p>
           </InfoHint>
         }
       >
-        <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 p-5">
-          <div className="rounded-xl bg-slate-50 p-4">
+        <section
+          aria-label="Resumo financeiro"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 p-5"
+        >
+          {/* Linha 1 (Caixa) */}
+          <article
+            className="rounded-xl bg-slate-50 p-4"
+            data-testid="card-Saldo Atual Total"
+          >
             <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
               Saldo Atual Total
             </dt>
@@ -133,9 +143,12 @@ export function DashboardPage({ service }: DashboardPageProps) {
             >
               {formatBRL(dashboard.totalCurrentBalance)}
             </dd>
-          </div>
+          </article>
 
-          <div className="rounded-xl bg-slate-50 p-4">
+          <article
+            className="rounded-xl bg-slate-50 p-4"
+            data-testid="card-Folga vs. Saldo Mínimo"
+          >
             <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
               Folga vs. Saldo Mínimo
             </dt>
@@ -144,25 +157,14 @@ export function DashboardPage({ service }: DashboardPageProps) {
             >
               {formatBRL(dashboard.totalFolga)}
             </dd>
-          </div>
+          </article>
 
-          <div className="rounded-xl bg-slate-50 p-4">
+          <article
+            className="rounded-xl bg-slate-50 p-4"
+            data-testid="card-Disponível dos Envelopes"
+          >
             <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Entradas (Realizado vs. Previsto)
-            </dt>
-            <dd
-              className={`mt-1 text-2xl font-bold tabular-nums ${isExcedente(dashboard.totalPlannedIncome, dashboard.totalRealizedIncome) ? 'text-emerald-600' : 'text-slate-600'}`}
-            >
-              {formatBRL(dashboard.totalRealizedIncome)}
-            </dd>
-            <p className="mt-1 text-xs text-slate-500">
-              Previsto: {formatBRL(dashboard.totalPlannedIncome)}
-            </p>
-          </div>
-
-          <div className="rounded-xl bg-slate-50 p-4">
-            <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Envelopes (Disponível vs. Orçado)
+              Disponível dos Envelopes
             </dt>
             <dd
               className={`mt-1 text-2xl font-bold tabular-nums ${deficitToneClass(dashboard.totalAvailableEnvelopes)}`}
@@ -172,9 +174,37 @@ export function DashboardPage({ service }: DashboardPageProps) {
             <p className="mt-1 text-xs text-slate-500">
               Orçado: {formatBRL(dashboard.totalPlannedEnvelopes)}
             </p>
-          </div>
+          </article>
 
-          <div className="rounded-xl bg-slate-50 p-4">
+          {/* Linha 2 (Plano) */}
+          <article
+            className="rounded-xl bg-slate-50 p-4"
+            data-testid="card-Receitas previstas"
+          >
+            <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Receitas previstas
+            </dt>
+            <dd className="mt-1 text-2xl font-bold tabular-nums text-slate-900">
+              {formatBRL(dashboard.totalPlannedIncome)}
+            </dd>
+          </article>
+
+          <article
+            className="rounded-xl bg-slate-50 p-4"
+            data-testid="card-Envelopes previstos"
+          >
+            <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Envelopes previstos
+            </dt>
+            <dd className="mt-1 text-2xl font-bold tabular-nums text-slate-900">
+              {formatBRL(dashboard.totalPlannedEnvelopes)}
+            </dd>
+          </article>
+
+          <article
+            className="rounded-xl bg-slate-50 p-4"
+            data-testid="card-Balanço Planejado"
+          >
             <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
               Balanço Planejado
             </dt>
@@ -183,8 +213,61 @@ export function DashboardPage({ service }: DashboardPageProps) {
             >
               {formatBRL(dashboard.plannedBalance)}
             </dd>
-          </div>
-        </dl>
+            <p className="mt-1 text-xs text-slate-500">
+              {dashboard.plannedBalance < 0
+                ? 'Envelopes previstos acima das receitas previstas.'
+                : dashboard.plannedBalance > 0
+                  ? 'Capacidade planejada de poupança.'
+                  : 'Receitas previstas iguais aos envelopes previstos.'}
+            </p>
+          </article>
+
+          {/* Linha 3 (Realizado) */}
+          <article
+            className="rounded-xl bg-emerald-50 p-4"
+            data-testid="card-Receitas realizadas"
+          >
+            <dt className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
+              Receitas realizadas
+            </dt>
+            <dd className="mt-1 text-2xl font-bold tabular-nums text-emerald-700">
+              {formatBRL(dashboard.totalRealizedIncome)}
+            </dd>
+          </article>
+
+          <article
+            className="rounded-xl bg-rose-50 p-4"
+            data-testid="card-Gastos realizados"
+          >
+            <dt className="text-xs font-semibold uppercase tracking-wide text-rose-700">
+              Gastos realizados
+            </dt>
+            <dd className="mt-1 text-2xl font-bold tabular-nums text-rose-700">
+              {formatBRL(dashboard.totalSpentEnvelopes)}
+            </dd>
+          </article>
+
+          <article
+            className="rounded-xl bg-slate-50 p-4"
+            data-testid="card-Balanço Realizado"
+          >
+            <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Balanço Realizado
+            </dt>
+            <dd
+              className={`mt-1 text-2xl font-bold tabular-nums ${signToneClass(dashboard.realizedBalance)}`}
+            >
+              {formatBRL(dashboard.realizedBalance)}
+            </dd>
+            <p className="mt-1 text-xs text-slate-500">
+              {dashboard.realizedBalance < 0
+                ? 'Gastos realizados acima das receitas realizadas.'
+                : dashboard.realizedBalance > 0
+                  ? 'Sobra real no período.'
+                  : 'Receitas realizadas iguais aos gastos realizados.'}
+            </p>
+          </article>
+        </section>
       </Disclosure>
 
       {/* Previsto × Realizado com Disclosure */}

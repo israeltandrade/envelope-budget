@@ -97,11 +97,7 @@ describe('DashboardPage (UI smoke)', () => {
     ])
   }
 
-  function card(label: string) {
-    return within(screen.getByText(label).closest('div') as HTMLElement)
-  }
-
-  it('shows the financial summary as a collapsible section', async () => {
+  it('shows the financial summary as a 3x3 card grid with period in header', async () => {
     seed()
     render(<DashboardPage service={service} />)
 
@@ -109,20 +105,57 @@ describe('DashboardPage (UI smoke)', () => {
       await screen.findByRole('heading', { level: 2, name: 'Dashboard' }),
     ).toBeInTheDocument()
 
-    // The financial summary is now in a collapsible section.
+    // Disclosure with id="financial-summary" and defaultOpen
     expect(
       screen.getByRole('heading', { name: 'Resumo financeiro' }),
     ).toBeInTheDocument()
 
-    // It starts expanded by default, showing the cards.
-    expect(
-      card('Saldo Atual Total').getByText(brl(30_000 + 40_000 - 60_000)),
-    ).toBeInTheDocument()
-    expect(
-      card('Folga vs. Saldo Mínimo').getByText(
-        brl(30_000 + 40_000 - 60_000 - 50_000),
-      ),
-    ).toBeInTheDocument()
+    // Verifica que o section está aberto (defaultOpen)
+    const details = screen
+      .getByRole('heading', { name: 'Resumo financeiro' })
+      .closest('details')
+    expect(details).toHaveAttribute('open')
+
+    // Período no header (hint do Disclosure)
+    expect(screen.getByText(/Período:/)).toBeInTheDocument()
+    expect(screen.getByText(/dezembro de 2026/i)).toBeInTheDocument()
+
+    // Grid 3x3 com 9 cartões
+    const section = await screen.findByRole('region', {
+      name: 'Resumo financeiro',
+    })
+
+    // 9 cartões no grid
+    const cards = await within(section).findAllByRole('article')
+    expect(cards).toHaveLength(9)
+
+    // Verifica os 9 labels dos cartões na ordem (dt é um term, não heading)
+    const expectedLabels = [
+      'Saldo Atual Total',
+      'Folga vs. Saldo Mínimo',
+      'Disponível dos Envelopes',
+      'Receitas previstas',
+      'Envelopes previstos',
+      'Balanço Planejado',
+      'Receitas realizadas',
+      'Gastos realizados',
+      'Balanço Realizado',
+    ]
+
+    expectedLabels.forEach((label) => {
+      expect(screen.getByTestId(`card-${label}`)).toBeInTheDocument()
+    })
+
+    // Verifica cores de fundo específicas
+    const realizedIncomeCard = screen.getByTestId('card-Receitas realizadas')
+    expect(realizedIncomeCard).toHaveClass('bg-emerald-50')
+
+    const spentCard = screen.getByTestId('card-Gastos realizados')
+    expect(spentCard).toHaveClass('bg-rose-50')
+
+    // Outros cards têm fundo cinza
+    const totalBalanceCard = screen.getByTestId('card-Saldo Atual Total')
+    expect(totalBalanceCard).toHaveClass('bg-slate-50')
   })
 
   it('collapses and expands the financial summary section', async () => {
@@ -302,6 +335,8 @@ describe('DashboardPage (UI smoke)', () => {
     expect(
       screen.getByText('Nenhum alerta: tudo dentro do plano.'),
     ).toBeInTheDocument()
-    expect(card('Saldo Atual Total').getByText(brl(0))).toBeInTheDocument()
+    expect(
+      within(screen.getByTestId('card-Saldo Atual Total')).getByText(brl(0)),
+    ).toBeInTheDocument()
   })
 })

@@ -190,21 +190,31 @@ Para cada classe do catálogo `AssetClass`, filtrando os ativos com o mesmo `ass
 ## 4. Experiência do Utilizador e Fluxos de Tela
 
 ### 4.1. Fluxo Inteligente de Novo Lançamento
-O formulário de lançamento exige a escolha explícita do **Tipo de Operação** (sem valor pré-selecionado) e adapta-se ao tipo escolhido no topo. Fonte, Envelope, Receita e Fonte de destino também começam vazios, com placeholder orientador que não pode ser selecionado como valor. Antes da escolha do Tipo, os campos consequentes (Envelope, Receita, Fonte de destino) nem aparecem. Campos obrigatórios são marcados com `*` e o rótulo fica vermelho quando a tentativa de registro falha; após registrar, o formulário volta ao estado inicial.
+O formulário de lançamento pede **Data** e **Tipo** na primeira linha (em ordem de tabulação), **Descrição** (opcional) e **Valor** na segunda linha, e os campos condicionais na terceira. O **Tipo** é obrigatório e não tem valor pré-selecionado.
+
+Quando **Tipo** está vazio, a terceira linha mostra o texto explicativo "Selecione o Tipo para completar o registro." e não aparecem os campos condicionais.
+
+**Campos condicionais por Tipo (Linha 3, lado a lado a partir do breakpoint `sm`):**
+
+1. **Tipo `Saída`:**
+   * Campos: `Fonte de Saldo` (obrigatório), `Envelope` (obrigatório).
+   * Ao salvar: subtrai `Valor` da `Fonte de Saldo` e soma `Valor` ao total gasto do `Envelope`.
+
+2. **Tipo `Entrada`:**
+   * Campos: `Fonte de Saldo` (obrigatório), `Receita` (obrigatório).
+   * Ao salvar: soma `Valor` na `Fonte de Saldo` e soma `Valor` ao total realizado da `Receita`.
+
+3. **Tipo `Transferência`:**
+   * Campos: `Fonte de Origem` (obrigatório), `Fonte de Destino` (obrigatório, exclui a origem já selecionada).
+   * Ao salvar: cria uma única transação do tipo `TRANSFER` que subtrai `Valor` da `Fonte de Origem` e soma `Valor` na `Fonte de Destino` simultaneamente, sem afetar receitas nem envelopes.
 
 Se a Fonte, Receita ou Envelope necessário ainda não existir, o próprio formulário oferece criá-lo num modal. O que já foi digitado é preservado e o novo item volta já selecionado no registro. Textos explicativos longos das telas ficam num ícone `i` ao lado do título, com o balão dividido frase a frase; o balão abre após uma breve pausa com o ponteiro sobre o ícone e também por clique. As opções de Tipo aparecem na ordem `Entrada`, `Saída`, `Transferência`.
 
+**Troca de Tipo:** preserva `Data`, `Descrição`, `Valor` e a `Fonte` selecionada; limpa sempre o segundo seletor (Envelope, Receita ou Fonte de Destino).
+
 Após registrar, a Movimentação já aparece no **Extrato**, logo abaixo do formulário. Toda Movimentação pode ser editada no Extrato; a edição permite trocar o Tipo, limpando a referência anterior (Envelope, Receita ou Fonte de destino) e pedindo a nova referência correspondente.
 
-1. **Tipo `Saída`:**
-   * Campos: `Valor` (numérico positivo), `Envelope` (obrigatório), `Fonte de Saldo` (obrigatório), `Data` (padrão: hoje), `Descrição` (opcional).
-   * Ao salvar: subtrai `Valor` da `Fonte de Saldo` e soma `Valor` ao total gasto do `Envelope`.
-2. **Tipo `Entrada`:**
-   * Campos: `Valor` (numérico positivo), `Receita` (obrigatório), `Fonte de Saldo` (obrigatório), `Data` (padrão: hoje), `Descrição` (opcional).
-   * Ao salvar: soma `Valor` na `Fonte de Saldo` e soma `Valor` ao total realizado da `Receita`.
-3. **Tipo `Transferência`:**
-   * Campos: `Valor` (numérico positivo), `Fonte de Origem` (obrigatório), `Fonte de Destino` (obrigatório, ocultando a fonte já escolhida na origem), `Data` (padrão: hoje), `Descrição` (opcional; sugestão automática: *"Transferência: [Origem] -> [Destino]"*).
-   * Ao salvar: cria uma única transação do tipo `TRANSFER` que subtrai `Valor` da `Origem` e soma `Valor` no `Destino` simultaneamente, sem afetar receitas nem envelopes.
+Campos obrigatórios são marcados com `*` e o rótulo fica vermelho quando a tentativa de registro falha; após registrar, o formulário volta ao estado inicial.
 
 ### 4.2. Telas Principais da Aplicação
 
@@ -231,11 +241,11 @@ As listas de Fontes de Saldo, Receitas, Envelopes, do Extrato e das Movimentaç�
    * **Receitas** e **Envelopes** (seções recolhíveis independentes): botões **Nova Receita** e **Novo Envelope** abrem modais dedicados (criação); "Editar" na linha abre o mesmo modal em modo edição. Formulários inline removidos.
    * Lista de Receitas: coluna "% do previsto" sinaliza **Excedente** em verde (esmeralda) quando Realizado ≥ Previsto e Previsto > 0; neutro "—" quando Previsto = 0; coluna **Ocasiões** com contador de movimentações do período.
    * Lista de Envelopes: mantém barra de progresso, contador de **Ocasiões**, valor previsto, valor gasto, saldo restante e estouro; **Estouro** em vermelho (rosa).
-   * **Itens arquivados** (seção recolhível, recolhida por padrão e ausente quando vazia): **lista única unificada** com colunas `FNT/REC/ENV` (pílula pastel característica), `Item`, `Movimentações` (histórico total de transações ativas vinculadas), `Ações`. Sem subgrupos separados; sem selo "Arquivada/Arquivado"; paginador numerado de 10 itens.
+   * **Itens arquivados** (seção recolhível, recolhida por padrão e ausente quando vazia): **lista única unificada** com colunas `Fonte / Origem`, `Vínculo / Destino` (pílula pastel característica), `Item`, `Movimentações` (histórico total de transações ativas vinculadas), `Ações`. Sem subgrupos separados; sem selo "Arquivada/Arquivado"; paginador numerado de 10 itens.
 
 3. **Movimentações:**
    * **Registrar Movimentação** (seção recolhível, expandida por padrão): Tipo, Valor, Data, Descrição e as referências do tipo; a Movimentação registrada aparece imediatamente no Extrato abaixo.
-   * **Extrato** (seção recolhível): filtros combináveis por período, fonte, tipo (`Entrada`, `Saída`, `Transferência`), categoria ou envelope, incorporados ao cartão da lista. A coluna **Saldo Atual** mostra o saldo corrente da Fonte. A lista é paginada no cliente: seletor de 10/20/50/100 registros por página (padrão 10, preferência persistida localmente), contagem "Mostrando X–Y de N" e navegação "Página X de Y" com primeira/anterior/próxima/última. Trocar filtro, ordenação ou tamanho de página volta à página 1; a rolagem interna volta ao topo. A página atual é sempre limitada à última válida.
+   * **Extrato** (seção recolhível): filtros combináveis por período, fonte, tipo (`Entrada`, `Saída`, `Transferência`), categoria ou envelope, incorporados ao cartão da lista. A coluna **Saldo Atual** mostra o saldo corrente da Fonte. A coluna **Fonte / Origem** mostra a Fonte onde a movimentação ocorre. A coluna **Vínculo / Destino** exibe um pill com a referência (Receita, Envelope ou Fonte de Destino) e, na Transferência, uma seta `→` antes do pill; o texto "para" está em `.sr-only` para leitores de tela. A lista é paginada no cliente: seletor de 10/20/50/100 registros por página (padrão 10, preferência persistida localmente), contagem "Mostrando X–Y de N" e navegação "Página X de Y" com primeira/anterior/próxima/última. Trocar filtro, ordenação ou tamanho de página volta à página 1; a rolagem interna volta ao topo. A página atual é sempre limitada à última válida.
    * **Movimentações arquivadas** (seção irmã do Extrato, recolhida por padrão e ausente quando vazia): cartão próprio, separado pelo mesmo afastamento vertical das demais seções, com as mesmas oito colunas (incluindo **Saldo Atual**), os mesmos filtros, ordenação, rolagem, seletor de registros por página e paginação. As duas listas são independentes — filtrar, ordenar ou paginar uma não altera a outra —, compartilhando apenas a preferência de registros por página. Oferece desarquivar e exclusão permanente em cascata, com a mesma confirmação e prévia de impacto.
    * Nas duas listas, a linha recebe tom de fundo pelo Tipo: Entrada (Receita) em esmeralda suave, Saída (Envelope) em rosa suave e Transferência em neutro; o rótulo do Tipo acompanha o tom e o realce de hover preserva o código de cor.
 

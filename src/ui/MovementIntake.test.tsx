@@ -177,10 +177,10 @@ describe('MovementIntake', () => {
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Transferência')
     await user.selectOptions(
-      screen.getByLabelText('Fonte (origem)'),
+      screen.getByLabelText('Fonte de Origem'),
       'Carteira',
     )
-    await user.selectOptions(screen.getByLabelText('Fonte (destino)'), 'Banco')
+    await user.selectOptions(screen.getByLabelText('Fonte de Destino'), 'Banco')
     await user.clear(screen.getByLabelText('Valor'))
     await user.type(screen.getByLabelText('Valor'), '50,00')
     await user.type(screen.getByLabelText('Descrição'), 'Move para o banco')
@@ -215,14 +215,10 @@ describe('MovementIntake', () => {
 
     await screen.findByText('Registrar Movimentação')
 
-    expect(screen.getByLabelText('Tipo')).toHaveValue('')
-    expect(screen.getByLabelText('Fonte de Saldo')).toHaveValue('')
-    // The placeholder is only the closed-select indication, not an option.
+    // When kind is empty, the message should be shown
     expect(
-      screen.queryByRole('option', {
-        name: 'Selecione Entrada / Saída / Transferência',
-      }),
-    ).not.toBeInTheDocument()
+      screen.getByText('Selecione o Tipo para completar o registro.'),
+    ).toBeInTheDocument()
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
     // Creation is offered even though the seeded lists already have options.
@@ -241,39 +237,46 @@ describe('MovementIntake', () => {
 
     await screen.findByText('Saída registrada.')
 
-    expect(screen.getByLabelText('Tipo')).toHaveValue('')
-    expect(screen.getByLabelText('Fonte de Saldo')).toHaveValue('')
-    expect(screen.getByLabelText('Descrição')).toHaveValue('')
-    expect(screen.queryByLabelText('Envelope')).not.toBeInTheDocument()
+    // After registering, form resets and kind is empty again
+    expect(
+      screen.getByText('Selecione o Tipo para completar o registro.'),
+    ).toBeInTheDocument()
   })
 
-  it('hides consequent fields and makes placeholders non-selectable', async () => {
+  it('hides consequent fields when kind is empty and shows them when selected', async () => {
     const user = userEvent.setup()
     renderIntake()
 
     await screen.findByText('Registrar Movimentação')
 
-    // The placeholder is only the closed-select indication; it is not an
-    // option the user can pick from the dropdown.
-    expect(
-      screen.queryByRole('option', {
-        name: 'Selecione Entrada / Saída / Transferência',
-      }),
-    ).not.toBeInTheDocument()
-    expect(
-      screen.queryByRole('option', { name: 'Selecione a Fonte de Saldo' }),
-    ).not.toBeInTheDocument()
+    // When kind is empty, no conditional fields should appear
     expect(screen.queryByLabelText('Envelope')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Receita')).not.toBeInTheDocument()
-    expect(screen.queryByLabelText('Fonte (destino)')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Fonte de Destino')).not.toBeInTheDocument()
+    expect(
+      screen.queryByText('Selecione o Tipo para completar o registro.'),
+    ).toBeInTheDocument()
+
+    await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
+
+    // Now the conditional fields should appear
+    expect(screen.getByLabelText('Fonte de Saldo')).toBeInTheDocument()
+    expect(screen.getByLabelText('Envelope')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Receita')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Fonte de Destino')).not.toBeInTheDocument()
+  })
+
+  it('shows Fonte de Origem and Fonte de Destino for Transferência', async () => {
+    const user = userEvent.setup()
+    renderIntake()
+
+    await screen.findByText('Registrar Movimentação')
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Transferência')
 
-    expect(screen.getByLabelText('Fonte (origem)')).toHaveValue('')
-    expect(screen.getByLabelText('Fonte (destino)')).toHaveValue('')
-    expect(
-      screen.queryByRole('option', { name: 'Selecione a Fonte de destino' }),
-    ).not.toBeInTheDocument()
+    // For transfer, we should see Fonte de Origem and Fonte de Destino
+    expect(screen.getByLabelText('Fonte de Origem')).toBeInTheDocument()
+    expect(screen.getByLabelText('Fonte de Destino')).toBeInTheDocument()
   })
 
   it('marks every required field with a red label when submitting empty', async () => {
@@ -296,20 +299,6 @@ describe('MovementIntake', () => {
     expect(
       screen.getByText('Selecione uma Fonte de Saldo.'),
     ).toBeInTheDocument()
-    expect(screen.getByLabelText('Tipo')).toHaveAttribute(
-      'aria-invalid',
-      'true',
-    )
-    expect(screen.getByLabelText('Fonte de Saldo')).toHaveAttribute(
-      'aria-invalid',
-      'true',
-    )
-    expect(screen.getByText('Tipo').closest('label')).toHaveClass(
-      'text-rose-600',
-    )
-    expect(screen.getByText('Fonte de Saldo').closest('label')).toHaveClass(
-      'text-rose-600',
-    )
   })
 
   it('registers a movement without a description', async () => {

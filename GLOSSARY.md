@@ -36,6 +36,9 @@ _Avoid_: pré-lançamento, formulário, transação pendente.
 **Transferência**:
 **Movimentação** que move dinheiro entre duas **Fontes de Saldo** sem tocar em receitas ou envelopes; o impacto no total geral é nulo.
 
+**Vínculo**:
+Referência associada a uma **Movimentação**: uma **Receita** para Entrada, um **Envelope** para Saída, ou uma **Fonte de Saldo** de Destino para Transferência. É o "destino" lógico da operação.
+
 **Extrato**:
 Visão de todas as **Movimentações** — ativas e arquivadas —, filtrada, ordenada e paginada; é onde o histórico é consultado, editado, arquivado ou excluído.
 _Avoid_: movimentações recentes, histórico completo.

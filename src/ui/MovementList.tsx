@@ -42,12 +42,43 @@ type MovementSortKey =
   | 'amount'
   | 'balance'
 
+/**
+ * Renders the Vínculo / Destino cell based on movement type.
+ * - Income: shows REC pill + receita name
+ * - Expense: shows ENV pill + envelope name
+ * - Transfer: shows arrow → + FNT pill + destination source name (with sr-only "para")
+ */
+function renderReferenceCell(
+  type: FinancialTransaction['type'],
+  ref: { label: string; name: string },
+): React.ReactNode {
+  if (ref.label === '') return ''
+
+  if (type === 'TRANSFER') {
+    return (
+      <>
+        <span aria-hidden="true">→</span>
+        <span className="sr-only">para</span>
+        <ReferencePill kind={ref.label as 'FNT'} />
+        <span className="ml-2">{ref.name}</span>
+      </>
+    )
+  }
+
+  return (
+    <>
+      <ReferencePill kind={ref.label as 'REC' | 'ENV'} />
+      <span className="ml-2">{ref.name}</span>
+    </>
+  )
+}
+
 const MOVEMENT_SORT_LABELS: Record<MovementSortKey, string> = {
   date: 'Data',
   description: 'Descrição',
   type: 'Tipo',
-  source: 'Fonte',
-  reference: 'FNT/REC/ENV',
+  source: 'Fonte / Origem',
+  reference: 'Vínculo / Destino',
   amount: 'Valor',
   balance: 'Saldo Atual',
 }
@@ -288,25 +319,25 @@ export function MovementList({
                   onToggle={handleSort}
                 />
                 <SortableHeader
-                  label="Descrição"
-                  sortKey="description"
-                  sort={sort}
-                  onToggle={handleSort}
-                />
-                <SortableHeader
                   label="Tipo"
                   sortKey="type"
                   sort={sort}
                   onToggle={handleSort}
                 />
                 <SortableHeader
-                  label="Fonte"
+                  label="Descrição"
+                  sortKey="description"
+                  sort={sort}
+                  onToggle={handleSort}
+                />
+                <SortableHeader
+                  label="Fonte / Origem"
                   sortKey="source"
                   sort={sort}
                   onToggle={handleSort}
                 />
                 <SortableHeader
-                  label="FNT/REC/ENV"
+                  label="Vínculo / Destino"
                   sortKey="reference"
                   sort={sort}
                   onToggle={handleSort}
@@ -372,8 +403,7 @@ export function MovementList({
                       {sourceLabel(movement)}
                     </td>
                     <td className="px-5 py-4 text-slate-600">
-                      {ref.label !== '' && <ReferencePill kind={ref.label} />}
-                      <span className="ml-2">{ref.name}</span>
+                      {renderReferenceCell(movement.type, ref)}
                     </td>
                     <td className="px-5 py-4 text-right tabular-nums text-slate-600">
                       {formatBRL(movement.amount)}

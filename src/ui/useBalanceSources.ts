@@ -42,16 +42,14 @@ export function useBalanceSources(
     refetch()
   })
 
-  const archiveConfirm = useConfirmAction<BalanceSource>(
-    async (source) => {
-      await service.archive(source.id)
-      setActionError(null)
-      if (dialog?.mode === 'edit' && dialog.source.id === source.id) {
-        setDialog(null)
-      }
-      refetch()
+  const archiveConfirm = useConfirmAction<BalanceSource>(async (source) => {
+    await service.archive(source.id)
+    setActionError(null)
+    if (dialog?.mode === 'edit' && dialog.source.id === source.id) {
+      setDialog(null)
     }
-  )
+    refetch()
+  })
 
   const activeSources = summaries.filter(({ source }) => !source.isArchived)
   const archivedSources = summaries.filter(({ source }) => source.isArchived)

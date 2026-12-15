@@ -224,7 +224,9 @@ describe('MovementsPage', () => {
       name: /Excluir permanentemente movimentação\?/,
     })
     await user.click(
-      within(deleteDialog).getByRole('button', { name: 'Excluir permanentemente' }),
+      within(deleteDialog).getByRole('button', {
+        name: 'Excluir permanentemente',
+      }),
     )
 
     await waitFor(() =>

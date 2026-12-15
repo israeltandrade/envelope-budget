@@ -94,27 +94,23 @@ export function PlanPage({
     refetch()
   })
 
-  const archiveIncomeConfirm = useConfirmAction<PlannedItem>(
-    async (item) => {
-      await service.archiveIncomeCategory(item.id)
-      setActionError(null)
-      if (dialog?.mode === 'edit' && dialog.item.id === item.id) {
-        setDialog(null)
-      }
-      refetch()
+  const archiveIncomeConfirm = useConfirmAction<PlannedItem>(async (item) => {
+    await service.archiveIncomeCategory(item.id)
+    setActionError(null)
+    if (dialog?.mode === 'edit' && dialog.item.id === item.id) {
+      setDialog(null)
     }
-  )
+    refetch()
+  })
 
-  const archiveEnvelopeConfirm = useConfirmAction<PlannedItem>(
-    async (item) => {
-      await service.archiveEnvelope(item.id)
-      setActionError(null)
-      if (dialog?.mode === 'edit' && dialog.item.id === item.id) {
-        setDialog(null)
-      }
-      refetch()
+  const archiveEnvelopeConfirm = useConfirmAction<PlannedItem>(async (item) => {
+    await service.archiveEnvelope(item.id)
+    setActionError(null)
+    if (dialog?.mode === 'edit' && dialog.item.id === item.id) {
+      setDialog(null)
     }
-  )
+    refetch()
+  })
 
   const createByKind: Record<
     ItemKind,

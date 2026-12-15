@@ -146,7 +146,8 @@ export function MovementList({
   const [sourceFilter, setSourceFilter] = useState<Filter>('all')
   const [categoryFilter, setCategoryFilter] = useState<Filter>('all')
   const [envelopeFilter, setEnvelopeFilter] = useState<Filter>('all')
-  const [destinationSourceFilter, setDestinationSourceFilter] = useState<Filter>('all')
+  const [destinationSourceFilter, setDestinationSourceFilter] =
+    useState<Filter>('all')
   const [periodFilter, setPeriodFilter] = useState<Filter>('all')
   const [descriptionFilter, setDescriptionFilter] = useState<string>('')
   const [minValueFilter, setMinValueFilter] = useState<string>('')
@@ -166,31 +167,31 @@ export function MovementList({
     // Keep only digits, comma, and period
     const normalized = input.replace(/[^\d,.]/g, '')
     if (!normalized) return null
-    
+
     // Find the last comma or period (decimal separator)
     const lastComma = normalized.lastIndexOf(',')
     const lastDot = normalized.lastIndexOf('.')
-    
+
     let value: number
     if (lastComma > lastDot) {
       // Brazilian format: comma is decimal separator
       const integerPart = normalized.slice(0, lastComma).replace(/\./g, '')
       const decimalPart = normalized.slice(lastComma + 1)
       // Pad or truncate decimal part to 2 digits
-      const decimalPadded = (decimalPart + '00').slice(0, 2)
+      const decimalPadded = `${decimalPart}00`.slice(0, 2)
       value = parseFloat(`${integerPart}.${decimalPadded}`)
     } else if (lastDot > lastComma) {
       // International format: period is decimal separator
       const integerPart = normalized.slice(0, lastDot).replace(/,/g, '')
       const decimalPart = normalized.slice(lastDot + 1)
-      const decimalPadded = (decimalPart + '00').slice(0, 2)
+      const decimalPadded = `${decimalPart}00`.slice(0, 2)
       value = parseFloat(`${integerPart}.${decimalPadded}`)
     } else {
       // No decimal separator - treat as whole number
       value = parseFloat(normalized.replace(/[.,]/g, ''))
     }
-    
-    return isNaN(value) ? null : Math.round(value * 100)
+
+    return Number.isNaN(value) ? null : Math.round(value * 100)
   }
 
   function matchesFilters(movement: FinancialTransaction): boolean {
@@ -203,7 +204,7 @@ export function MovementList({
     ) {
       return false
     }
-    
+
     if (typeFilter !== 'all' && movement.type !== typeFilter) {
       return false
     }
@@ -228,7 +229,7 @@ export function MovementList({
     if (periodFilter !== 'all' && !movement.date.startsWith(periodFilter)) {
       return false
     }
-    
+
     // Value filter (reactive - filters as you type)
     const amountInCents = movement.amount
     if (minValueFilter !== '') {
@@ -243,7 +244,7 @@ export function MovementList({
         return false
       }
     }
-    
+
     return true
   }
 
@@ -368,7 +369,7 @@ export function MovementList({
   const paginationLabel = 'Paginação do Extrato'
 
   // Check if any filter is active (for showing "Limpar filtros")
-  const hasAnyFilterActive = 
+  const hasAnyFilterActive =
     typeFilter !== 'all' ||
     sourceFilter !== 'all' ||
     categoryFilter !== 'all' ||
@@ -555,7 +556,7 @@ export function MovementList({
           >
             {filtersTitle}
           </h4>
-          
+
           {hasAnyFilterActive && (
             <button
               type="button"
@@ -565,7 +566,7 @@ export function MovementList({
               Limpar filtros
             </button>
           )}
-          
+
           <fieldset
             aria-labelledby={`${idPrefix}-filters-title`}
             className="mt-4 grid gap-4"
@@ -604,7 +605,7 @@ export function MovementList({
                 { value: 'TRANSFER', label: 'Transferência' },
               ])}
             </div>
-            
+
             {/* Linha 2: Fonte | Vínculo / Destino | Valor */}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {filterSelect(
@@ -669,7 +670,10 @@ export function MovementList({
                   </optgroup>
                   <optgroup label="Envelopes">
                     {envelopes.map((envelope) => (
-                      <option key={envelope.id} value={`envelope:${envelope.id}`}>
+                      <option
+                        key={envelope.id}
+                        value={`envelope:${envelope.id}`}
+                      >
                         {envelope.name}
                       </option>
                     ))}
@@ -686,11 +690,15 @@ export function MovementList({
                 </select>
               </div>
               <div>
-                <label className="mb-2 block text-xs font-medium text-slate-600">
+                <label
+                  htmlFor={`${idPrefix}-min-value`}
+                  className="mb-2 block text-xs font-medium text-slate-600"
+                >
                   Faixa de Valor
                 </label>
                 <div className="flex gap-2">
                   <input
+                    id={`${idPrefix}-min-value`}
                     type="text"
                     value={minValueFilter}
                     onChange={(event) => {

@@ -311,7 +311,9 @@ describe('MovementHistory (Extrato)', () => {
       name: /Excluir permanentemente movimentação\?/,
     })
     await user.click(
-      within(deleteDialog).getByRole('button', { name: 'Excluir permanentemente' }),
+      within(deleteDialog).getByRole('button', {
+        name: 'Excluir permanentemente',
+      }),
     )
 
     // Page 2 no longer exists: the list falls back to the last valid page.
@@ -338,11 +340,17 @@ describe('MovementHistory (Extrato)', () => {
     expect((await screen.findAllByText('Salário')).length).toBeGreaterThan(0)
 
     // Filter by Vínculo / Destino (Receita "Salário") - should still show the row
-    await user.selectOptions(screen.getByLabelText('Vínculo / Destino'), 'Salário')
+    await user.selectOptions(
+      screen.getByLabelText('Vínculo / Destino'),
+      'Salário',
+    )
     expect((await screen.findAllByText('Salário')).length).toBeGreaterThan(0)
 
     // Filter by Vínculo / Destino (Envelope "Mercado") - should hide the row
-    await user.selectOptions(screen.getByLabelText('Vínculo / Destino'), 'Mercado')
+    await user.selectOptions(
+      screen.getByLabelText('Vínculo / Destino'),
+      'Mercado',
+    )
     expect(
       await screen.findByText('Nenhuma Movimentação corresponde aos filtros.'),
     ).toBeInTheDocument()
@@ -404,7 +412,9 @@ describe('MovementHistory (Extrato)', () => {
     expect(deleteDialog).toBeInTheDocument()
 
     // Check dialog content
-    expect(within(deleteDialog).getAllByText(/Compras/).length).toBeGreaterThan(0)
+    expect(within(deleteDialog).getAllByText(/Compras/).length).toBeGreaterThan(
+      0,
+    )
     expect(
       within(deleteDialog).getByText(/Esta ação não pode ser desfeita/),
     ).toBeInTheDocument()

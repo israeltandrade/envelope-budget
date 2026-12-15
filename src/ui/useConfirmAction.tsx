@@ -49,9 +49,7 @@ export function useConfirmAction<T extends { id: string; name: string }>(
       await action(pendingAction.item)
       setPendingAction(null)
     } catch (e) {
-      setError(
-        e instanceof Error ? e.message : 'Falha ao executar a ação.',
-      )
+      setError(e instanceof Error ? e.message : 'Falha ao executar a ação.')
     } finally {
       setIsConfirming(false)
     }

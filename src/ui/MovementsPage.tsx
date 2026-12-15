@@ -43,8 +43,8 @@ export function MovementsPage({
             </p>
             <p>Não é preciso digitar sinal negativo.</p>
             <p>
-              O Extrato abaixo reúne o histórico completo, com filtros
-              e paginação.
+              O Extrato abaixo reúne o histórico completo, com filtros e
+              paginação.
             </p>
           </InfoHint>
         </div>

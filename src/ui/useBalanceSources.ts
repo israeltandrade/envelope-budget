@@ -8,6 +8,7 @@ import type { DeletionService } from '../application/deletion-service'
 import type { BalanceSource } from '../domain/balance-source'
 import { errorMessage } from './errors'
 import { useCascadeDelete } from './useCascadeDelete'
+import { useConfirmAction } from './useConfirmAction'
 import { useEntityList } from './useEntityList'
 
 export type BalanceSourceDialogState =
@@ -41,6 +42,15 @@ export function useBalanceSources(
     refetch()
   })
 
+  const archiveConfirm = useConfirmAction<BalanceSource>(async (source) => {
+    await service.archive(source.id)
+    setActionError(null)
+    if (dialog?.mode === 'edit' && dialog.source.id === source.id) {
+      setDialog(null)
+    }
+    refetch()
+  })
+
   const activeSources = summaries.filter(({ source }) => !source.isArchived)
   const archivedSources = summaries.filter(({ source }) => source.isArchived)
 
@@ -56,24 +66,11 @@ export function useBalanceSources(
     refetch()
   }
 
-  async function handleArchive(source: BalanceSource) {
-    const confirmed = window.confirm(
-      `Arquivar "${source.name}"? Ela sai da lista ativa, mas o histórico de Movimentações é preservado.`,
+  function handleArchive(source: BalanceSource) {
+    archiveConfirm.confirm(
+      source,
+      'Ela sai da lista ativa, mas o histórico de Movimentações é preservado.',
     )
-    if (!confirmed) {
-      return
-    }
-
-    try {
-      await service.archive(source.id)
-      setActionError(null)
-      if (dialog?.mode === 'edit' && dialog.source.id === source.id) {
-        setDialog(null)
-      }
-      refetch()
-    } catch (error) {
-      setActionError(errorMessage(error))
-    }
   }
 
   async function handleUnarchive(source: BalanceSource) {
@@ -109,5 +106,6 @@ export function useBalanceSources(
     handleUnarchive,
     handleRequestDelete,
     deletionDialog: deletion.dialog,
+    archiveConfirmDialog: archiveConfirm.dialog,
   }
 }

@@ -95,7 +95,7 @@ describe('useCascadeDelete', () => {
     expect(screen.getByRole('button', { name: 'Cancelar' })).toBeInTheDocument()
   })
 
-  it('re-throws preview failures so the page routes them to its banner', async () => {
+  it('allows deleting an active movement directly without requiring archive', async () => {
     const { service, transactions } = buildDeletionService()
     transactions.seed([
       makeTransaction({
@@ -115,10 +115,10 @@ describe('useCascadeDelete', () => {
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'Solicitar exclusão' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Arquive a Movimentação antes de excluí-la permanentemente.',
-    )
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    // Should open the confirmation dialog (no longer requires archive)
+    await screen.findByRole('dialog')
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('closes the dialog and calls onDeleted after a successful purge', async () => {

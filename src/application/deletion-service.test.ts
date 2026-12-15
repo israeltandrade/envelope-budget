@@ -183,12 +183,17 @@ describe('DeletionService', () => {
     expect(await transactions.listAll()).toHaveLength(3)
   })
 
-  it('refuses to permanently delete an active movement', async () => {
-    await expect(
-      service.preview({ kind: 'transaction', id: 'income-wallet' }),
-    ).rejects.toBeInstanceOf(ValidationError)
-    await expect(
-      service.preview({ kind: 'transaction', id: 'income-wallet' }),
-    ).rejects.toThrow(/Arquive a Movimentação/)
+  it('deletes an active movement directly without requiring archive first', async () => {
+    const impact = await service.preview({
+      kind: 'transaction',
+      id: 'income-wallet',
+    })
+
+    expect(impact.name).toBe('Salário na carteira')
+    expect(impact.transactions).toHaveLength(1)
+
+    await service.purge({ kind: 'transaction', id: 'income-wallet' })
+
+    expect(await transactions.listAll()).toHaveLength(3)
   })
 })

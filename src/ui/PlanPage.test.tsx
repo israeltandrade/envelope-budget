@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 import { BalanceSourcesService } from '../application/balance-sources-service'
 import { DeletionService } from '../application/deletion-service'
@@ -196,12 +196,21 @@ describe('PlanPage (UI smoke)', () => {
     expect(within(rowFor('Salário')).getByText('75%')).toBeInTheDocument()
     expect(within(rowFor('Vendas')).getByText('25%')).toBeInTheDocument()
 
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
     await user.click(
       within(rowFor('Vendas')).getByRole('button', { name: 'Arquivar' }),
     )
 
-    expect(confirmSpy).toHaveBeenCalled()
+    // Wait for the archive confirmation dialog
+    const archiveDialog = await screen.findByRole('dialog', {
+      name: /Arquivar "Vendas"\?/,
+    })
+    expect(archiveDialog).toBeInTheDocument()
+
+    // Confirm the archive action
+    await user.click(
+      within(archiveDialog).getByRole('button', { name: 'Arquivar' }),
+    )
+
     await screen.findByText(/Itens arquivados \(1\)/)
 
     await user.click(screen.getByText(/Itens arquivados \(1\)/))
@@ -224,8 +233,6 @@ describe('PlanPage (UI smoke)', () => {
     expect(
       within(rowFor('Vendas')).getByRole('button', { name: 'Editar' }),
     ).toBeInTheDocument()
-
-    confirmSpy.mockRestore()
   })
 
   it('shows an envelope with over-budget spending in red', async () => {

@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 import { BalanceSourcesService } from '../application/balance-sources-service'
 import { DeletionService } from '../application/deletion-service'
@@ -147,7 +147,7 @@ describe('MovementHistory (Extrato)', () => {
   }
 
   const activeRegion = () =>
-    screen.getByRole('region', { name: 'Movimentações ativas' })
+    screen.getByRole('region', { name: 'Movimentações' })
 
   const activeRows = () => within(activeRegion()).getAllByRole('row').slice(1)
 
@@ -187,8 +187,8 @@ describe('MovementHistory (Extrato)', () => {
     // Expected order: Data, Descrição, Tipo, Fonte / Origem, Vínculo / Destino, Valor, Saldo Atual, Ações
     expect(headerNames).toEqual([
       'Data',
-      'Tipo',
       'Descrição',
+      'Tipo',
       'Fonte / Origem',
       'Vínculo / Destino',
       'Valor',
@@ -290,11 +290,10 @@ describe('MovementHistory (Extrato)', () => {
     expect(await screen.findByLabelText('Por página')).toHaveValue('50')
   })
 
-  it('clamps an orphaned page after archiving its last row', async () => {
+  it('clamps an orphaned page after deleting its last row', async () => {
     await seedManyExpenses(11)
     renderHistory()
     const user = userEvent.setup()
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
 
     await screen.findByText(/Mostrando 1–10 de 11/)
     await user.click(screen.getByRole('button', { name: 'Próxima página' }))
@@ -303,7 +302,17 @@ describe('MovementHistory (Extrato)', () => {
     const [lastRow] = activeRows()
     await user.click(
       within(lastRow as HTMLTableRowElement).getByRole('button', {
-        name: 'Arquivar',
+        name: 'Excluir permanentemente',
+      }),
+    )
+
+    // Wait for the confirmation dialog (ConfirmDeleteDialog)
+    const deleteDialog = await screen.findByRole('dialog', {
+      name: /Excluir permanentemente movimentação\?/,
+    })
+    await user.click(
+      within(deleteDialog).getByRole('button', {
+        name: 'Excluir permanentemente',
       }),
     )
 
@@ -313,8 +322,6 @@ describe('MovementHistory (Extrato)', () => {
     )
     expect(screen.queryByText(/Página \d+ de \d+/)).not.toBeInTheDocument()
     expect(activeRows()).toHaveLength(10)
-
-    confirmSpy.mockRestore()
   })
 
   it('shows a distinct empty state with and without filters', async () => {
@@ -332,7 +339,18 @@ describe('MovementHistory (Extrato)', () => {
     // "Salário" names both the description and the Receita reference.
     expect((await screen.findAllByText('Salário')).length).toBeGreaterThan(0)
 
-    await user.selectOptions(screen.getByLabelText('Envelope'), 'Mercado')
+    // Filter by Vínculo / Destino (Receita "Salário") - should still show the row
+    await user.selectOptions(
+      screen.getByLabelText('Vínculo / Destino'),
+      'Salário',
+    )
+    expect((await screen.findAllByText('Salário')).length).toBeGreaterThan(0)
+
+    // Filter by Vínculo / Destino (Envelope "Mercado") - should hide the row
+    await user.selectOptions(
+      screen.getByLabelText('Vínculo / Destino'),
+      'Mercado',
+    )
     expect(
       await screen.findByText('Nenhuma Movimentação corresponde aos filtros.'),
     ).toBeInTheDocument()
@@ -371,154 +389,73 @@ describe('MovementHistory (Extrato)', () => {
     })
   })
 
-  it('archives and unarchives a movement in its own archived section', async () => {
+  it('deletes a movement directly and shows the confirmation dialog', async () => {
     await seedExpenses()
     renderHistory()
 
     const user = userEvent.setup()
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
-
-    // Archive
     const [firstPurchase] = await screen.findAllByText('Compras')
     const row = firstPurchase!.closest('tr')
     expect(row).not.toBeNull()
+
+    // Click delete button
     await user.click(
       within(row as HTMLTableRowElement).getByRole('button', {
-        name: 'Arquivar',
-      }),
-    )
-
-    // Wait for the archive to complete and the section to appear
-    await waitFor(() => {
-      expect(screen.queryByText(/Movimentações arquivadas/)).toBeInTheDocument()
-    })
-
-    // Open the archived section to see it again.
-    await user.click(await screen.findByText(/Movimentações arquivadas \(1\)/))
-
-    // The archived section is now visible.
-    await waitFor(() =>
-      expect(screen.findByText('Compras')).resolves.toBeInTheDocument(),
-    )
-
-    // Unarchive
-    const archivedRow = (await screen.findAllByText('Compras'))[0]!.closest(
-      'tr',
-    )
-    expect(archivedRow).not.toBeNull()
-    await user.click(
-      within(archivedRow as HTMLTableRowElement).getByRole('button', {
-        name: 'Desarquivar',
-      }),
-    )
-
-    // It comes back to the active table
-    await waitFor(() =>
-      expect(screen.findAllByText('Compras')).resolves.toHaveLength(1),
-    )
-
-    confirmSpy.mockRestore()
-  })
-
-  it('permanently deletes an archived movement after showing the cascade preview', async () => {
-    await seedExpenses()
-    renderHistory()
-
-    const user = userEvent.setup()
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
-    const [firstPurchase] = await screen.findAllByText('Compras')
-    const row = firstPurchase!.closest('tr') as HTMLTableRowElement
-
-    await user.click(within(row).getByRole('button', { name: 'Arquivar' }))
-    await user.click(await screen.findByText(/Movimentações arquivadas \(1\)/))
-
-    // The archived section is now visible.
-    await waitFor(() => expect(screen.getByText('Compras')).toBeInTheDocument())
-
-    const archivedRow = screen.getByText('Compras').closest('tr')
-    await user.click(
-      within(archivedRow!).getByRole('button', {
         name: 'Excluir permanentemente',
       }),
     )
 
-    const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getAllByText(/Compras/).length).toBeGreaterThan(0)
+    // Wait for the confirmation dialog (ConfirmDeleteDialog)
+    const deleteDialog = await screen.findByRole('dialog', {
+      name: /Excluir permanentemente movimentação\?/,
+    })
+    expect(deleteDialog).toBeInTheDocument()
+
+    // Check dialog content
+    expect(within(deleteDialog).getAllByText(/Compras/).length).toBeGreaterThan(
+      0,
+    )
     expect(
-      within(dialog).getByText(/Esta ação não pode ser desfeita/),
+      within(deleteDialog).getByText(/Esta ação não pode ser desfeita/),
     ).toBeInTheDocument()
 
+    // Confirm deletion
     await user.click(
-      within(dialog).getByRole('button', {
+      within(deleteDialog).getByRole('button', {
         name: 'Excluir permanentemente',
       }),
     )
 
+    // Wait for dialog to close and movement to be deleted
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     )
+
+    // Movement should be gone
     const remaining = await service.list({ includeArchived: true })
     expect(remaining.map((movement) => movement.description)).not.toContain(
       'Compras',
     )
-
-    confirmSpy.mockRestore()
   })
 
-  it('gives the archived list its own columns, filters and pagination', async () => {
+  it('filters work independently and reset pagination', async () => {
     await seedManyExpenses(15)
-    const all = await service.list({ includeArchived: false })
-    for (const movement of all.slice(0, 12)) {
-      await service.archive(movement.id)
-    }
-
     renderHistory()
     const user = userEvent.setup()
 
-    await screen.findByText(/Mostrando 1–10 de 12/)
-    await user.click(await screen.findByText(/Movimentações arquivadas \(12\)/))
+    await screen.findByText(/Mostrando 1–10 de 15/)
+    await user.click(screen.getByRole('button', { name: 'Próxima página' }))
+    expect(await screen.findByText(/Mostrando 11–15 de 15/)).toBeInTheDocument()
 
-    const archived = within(
-      screen.getByRole('region', { name: 'Movimentações arquivadas' }),
-    )
-
-    // Same columns as the active list, with new headers.
+    // Filter by Tipo
+    await user.selectOptions(screen.getByLabelText('Tipo'), 'Entrada')
     expect(
-      archived.getByRole('columnheader', { name: 'Fonte / Origem' }),
+      await screen.findByText('Nenhuma Movimentação corresponde aos filtros.'),
     ).toBeInTheDocument()
-    expect(
-      archived.getByRole('columnheader', { name: 'Vínculo / Destino' }),
-    ).toBeInTheDocument()
-    expect(
-      archived.getByRole('columnheader', { name: 'Saldo Atual' }),
-    ).toBeInTheDocument()
-    expect(archived.getByText(/Mostrando 1–10 de 12/)).toBeInTheDocument()
 
-    // Filtering the archived list does not touch the active one.
-    await user.selectOptions(archived.getByLabelText('Tipo'), 'Entrada')
-    expect(
-      await archived.findByText(
-        'Nenhuma Movimentação corresponde aos filtros.',
-      ),
-    ).toBeInTheDocument()
-    expect(screen.getByText(/Mostrando 1–3 de 3/)).toBeInTheDocument()
-  })
-
-  it('starts the archived list collapsed, with its own toggle', async () => {
-    await seedExpenses()
-    const [purchase] = await service.list({ includeArchived: false })
-    await service.archive(purchase!.id)
-
-    const { container } = renderHistory()
-    const title = await screen.findByText(/Movimentações arquivadas \(1\)/)
-    const details = title.closest('details')
-    expect(details).not.toBeNull()
-    expect(details).not.toHaveAttribute('open')
-
-    // It has its own toggle: "Mostrar" while collapsed.
-    expect(
-      within(container as HTMLElement).getAllByText('Mostrar').length,
-    ).toBeGreaterThan(0)
+    // Clear filter should reset to first page
+    await user.selectOptions(screen.getByLabelText('Tipo'), 'Todos')
+    expect(await screen.findByText(/Mostrando 1–10 de 15/)).toBeInTheDocument()
   })
 
   it('shows transfer reference as arrow + FNT pill + destination name in Vínculo / Destino column', async () => {

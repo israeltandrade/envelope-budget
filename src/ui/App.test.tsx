@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 import { BalanceSourcesService } from '../application/balance-sources-service'
 import { BackupService } from '../application/backup-service'
@@ -129,10 +129,19 @@ describe('App smoke (Fontes e Planejamento)', () => {
       within(sourceRow).getByText(brl(123_456 - 50_000)),
     ).toBeInTheDocument()
 
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
     await user.click(await screen.findByRole('button', { name: 'Arquivar' }))
 
-    expect(confirmSpy).toHaveBeenCalled()
+    // Wait for the archive confirmation dialog
+    const archiveDialog = await screen.findByRole('dialog', {
+      name: /Arquivar "Carteira"\?/,
+    })
+    expect(archiveDialog).toBeInTheDocument()
+
+    // Confirm the archive action
+    await user.click(
+      within(archiveDialog).getByRole('button', { name: 'Arquivar' }),
+    )
+
     await screen.findByText(/Nenhuma Fonte de Saldo ativa/)
 
     await user.click(await screen.findByText(/Itens arquivados \(1\)/))
@@ -148,8 +157,6 @@ describe('App smoke (Fontes e Planejamento)', () => {
     await screen.findByRole('button', { name: 'Editar' })
     expect(screen.getByRole('button', { name: 'Editar' })).toBeInTheDocument()
     expect(screen.queryByText(/Itens arquivados/)).not.toBeInTheDocument()
-
-    confirmSpy.mockRestore()
   })
 
   it('formats amounts on blur and adjusts excess decimals immediately', async () => {

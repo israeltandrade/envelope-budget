@@ -20,3 +20,10 @@ body {
 select option {
   color: var(--color-slate-900);
 }
+
+/* Placeholder and empty-state guidance options keep the muted tone and leave
+   breathing room on the right edge of the selector. */
+select option[data-placeholder='true'] {
+  color: var(--color-slate-400);
+  padding-right: 1rem;
+}

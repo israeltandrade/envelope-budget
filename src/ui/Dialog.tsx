@@ -15,6 +15,8 @@ interface DialogProps {
   isSubmitting?: boolean
   /** Additional className for the dialog panel */
   className?: string
+  /** If true, skips auto-focusing the first focusable element */
+  skipAutoFocus?: boolean
 }
 
 /**
@@ -34,6 +36,7 @@ export function Dialog({
   onClose,
   isSubmitting = false,
   className,
+  skipAutoFocus = false,
 }: DialogProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const previousActiveElement = useRef<HTMLElement | null>(null)
@@ -42,11 +45,17 @@ export function Dialog({
     // Save the previously focused element to restore on close
     previousActiveElement.current = document.activeElement as HTMLElement
 
-    // Focus the first focusable element in the dialog
-    const focusable = panelRef.current?.querySelector<HTMLElement>(
-      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-    )
-    focusable?.focus()
+    // Focus the dialog container for accessibility (or first focusable if not skipped)
+    if (!skipAutoFocus) {
+      // Focus the first focusable element in the dialog
+      const focusable = panelRef.current?.querySelector<HTMLElement>(
+        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+      )
+      focusable?.focus()
+    } else {
+      // Focus the panel itself for a cleaner initial state
+      panelRef.current?.focus()
+    }
 
     // Prevent body scroll while preserving scrollbar space to avoid page shift
     const scrollbarWidth =
@@ -87,7 +96,7 @@ export function Dialog({
       // Restore focus to the element that opened the dialog
       previousActiveElement.current?.focus()
     }
-  }, [isSubmitting, onClose])
+  }, [isSubmitting, onClose, skipAutoFocus])
 
   function handleBackdropClick(event: React.MouseEvent) {
     if (event.target === event.currentTarget && !isSubmitting) {
@@ -111,6 +120,7 @@ export function Dialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby={`${id}-title`}
+        tabIndex={-1}
         className={`w-full max-w-md rounded-2xl bg-white p-6 shadow-xl ${className ?? ''}`}
       >
         <h2

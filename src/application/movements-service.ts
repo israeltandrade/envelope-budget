@@ -207,7 +207,7 @@ export class MovementsService {
 
     const base = normalizeBase(input)
     const type = movementTypeOf(input)
-    const refs = await this.validateReferences(type, base, input)
+    const refs = await this.validateReferences(type, base, input, current)
 
     const updated: FinancialTransaction = {
       ...current,
@@ -234,6 +234,7 @@ export class MovementsService {
     type: FinancialTransaction['type'],
     base: ValidBase,
     input: MovementInput,
+    current: FinancialTransaction,
   ): Promise<Partial<FinancialTransaction>> {
     if (type === 'INCOME') {
       const category = await this.incomeCategories.findById(
@@ -242,7 +243,8 @@ export class MovementsService {
       if (category === undefined) {
         throw new NotFoundError('Receita não encontrada.')
       }
-      if (category.isArchived) {
+      // ADR-0009: an archived reference is accepted when the id sent matches the persisted one
+      if (category.isArchived && current.incomeCategoryId !== category.id) {
         throw new ValidationError('A Receita está arquivada.')
       }
       return { incomeCategoryId: category.id }
@@ -255,12 +257,14 @@ export class MovementsService {
       if (envelope === undefined) {
         throw new NotFoundError('Envelope não encontrado.')
       }
-      if (envelope.isArchived) {
+      // ADR-0009: an archived reference is accepted when the id sent matches the persisted one
+      if (envelope.isArchived && current.envelopeId !== envelope.id) {
         throw new ValidationError('O Envelope está arquivado.')
       }
       return { envelopeId: envelope.id }
     }
 
+    // Transfer: the destination must be an active source
     const destination = await this.findActiveSource(
       (input as TransferMovementInput).destinationSourceId ?? '',
     )

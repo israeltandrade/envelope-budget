@@ -287,4 +287,30 @@ describe('MovementsPage', () => {
     await user.click(within(details).getByText('Mostrar'))
     expect(details).toHaveAttribute('open')
   })
+
+  it('shows column headers in the correct order', async () => {
+    await service.createExpense({
+      amount: 4_000,
+      date: '2026-12-05',
+      description: 'Compras',
+      sourceId: 'carteira',
+      envelopeId: 'market',
+    })
+    renderPage()
+
+    const headers = await screen.findAllByRole('columnheader')
+    const headerNames = headers.map((h) => h.textContent?.trim())
+
+    // Expected order: Data, Tipo, Descrição, Fonte / Origem, Vínculo / Destino, Valor, Saldo Atual, Ações
+    expect(headerNames).toEqual([
+      'Data',
+      'Tipo',
+      'Descrição',
+      'Fonte / Origem',
+      'Vínculo / Destino',
+      'Valor',
+      'Saldo Atual',
+      'Ações',
+    ])
+  })
 })

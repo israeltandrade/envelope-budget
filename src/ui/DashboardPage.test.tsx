@@ -326,6 +326,101 @@ describe('DashboardPage (UI smoke)', () => {
     expect(section.getAllByText(brl(40_000))).toHaveLength(2)
   })
 
+  it('formats Previsto × Realizado percentages, applies the unified scale and respects the hide filter', async () => {
+    sourceRepository.seed([
+      makeSource({
+        id: 'carteira',
+        name: 'Carteira',
+        initialBalance: 0,
+        minimumBalance: 0,
+      }),
+    ])
+    incomeRepository.seed([
+      makeIncomeCategory({
+        id: 'salary',
+        name: 'Salário',
+        plannedAmount: 100_000,
+      }),
+      makeIncomeCategory({
+        id: 'zero',
+        name: 'Zerada',
+        plannedAmount: 50_000,
+      }),
+      makeIncomeCategory({
+        id: 'extra',
+        name: 'Extra',
+        plannedAmount: 0,
+      }),
+    ])
+    envelopeRepository.seed([
+      makeEnvelope({ id: 'market', name: 'Mercado', plannedAmount: 50_000 }),
+      makeEnvelope({ id: 'leisure', name: 'Lazer', plannedAmount: 10_000 }),
+    ])
+    transactionRepository.seed([
+      makeTransaction({
+        id: 't1',
+        type: 'INCOME',
+        sourceId: 'carteira',
+        incomeCategoryId: 'salary',
+        amount: 40_000,
+        date: '2026-12-05',
+      }),
+      makeTransaction({
+        id: 't2',
+        type: 'INCOME',
+        sourceId: 'carteira',
+        incomeCategoryId: 'extra',
+        amount: 5_000,
+        date: '2026-12-05',
+      }),
+      makeTransaction({
+        id: 't3',
+        type: 'EXPENSE',
+        sourceId: 'carteira',
+        envelopeId: 'market',
+        amount: 60_000,
+        date: '2026-12-06',
+      }),
+      makeTransaction({
+        id: 't4',
+        type: 'EXPENSE',
+        sourceId: 'carteira',
+        envelopeId: 'leisure',
+        amount: 5_000,
+        date: '2026-12-06',
+      }),
+    ])
+
+    const user = userEvent.setup()
+    render(<DashboardPage service={service} />)
+
+    const section = await screen.findByRole('region', {
+      name: /Previsto × Realizado/,
+    })
+    const scope = within(section)
+
+    // Default: "Ocultar sem realização" hides the zero-realized income.
+    expect(scope.queryByText('Zerada')).not.toBeInTheDocument()
+
+    expect(scope.getByText('40,0%')).toHaveClass('text-sky-500')
+    expect(scope.getByText('100,0%+')).toHaveClass('text-emerald-700')
+    expect(scope.getByText('120,0%')).toHaveClass('text-rose-600')
+    expect(scope.getByText('50,0%')).toHaveClass('text-amber-500')
+
+    const overPct = scope.getByText('120,0%')
+    const overFill = overPct.parentElement?.querySelector(
+      '[aria-hidden="true"]',
+    ) as HTMLElement
+    expect(overFill).toHaveClass('bg-rose-600')
+    expect(overFill).toHaveStyle({ width: '100%' })
+
+    await user.click(
+      scope.getByRole('checkbox', { name: 'Ocultar sem realização' }),
+    )
+    expect(scope.getByText('Zerada')).toBeInTheDocument()
+    expect(scope.getByText('0,0%')).toHaveClass('text-sky-500')
+  })
+
   it('shows a neutral empty state when there is no data yet', async () => {
     render(<DashboardPage service={service} />)
 

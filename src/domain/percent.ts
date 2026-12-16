@@ -1,5 +1,6 @@
 const percentFormatter = new Intl.NumberFormat('pt-BR', {
   style: 'percent',
+  minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 })
 

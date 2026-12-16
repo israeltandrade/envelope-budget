@@ -7,6 +7,7 @@ import { isExcedente } from '../core/plan'
 import { Disclosure } from './Disclosure'
 import { AllocationChart } from './AllocationChart'
 import { InfoHint } from './InfoHint'
+import { progressTone } from './progressTone'
 import { useEntityList } from './useEntityList'
 import { deficitToneClass, signToneClass } from './signTone'
 
@@ -22,67 +23,52 @@ interface ProgressBarProps {
 /**
  * Barra única de progresso percentual (realizado vs. previsto).
  * - Preenche até min(pct, 100%); o percentual exato é sempre exibido ao lado.
- * - Gradação da barra: azul claro até 50%, amarelo entre 50% e 75%, verde acima de 75%.
+ * - Escala única: < 50% azul, 50–75% amarelo, > 75–100% verde progressivo.
  * - Caso especial: Envelope acima de 100% fica vermelho (Estouro); Receita acima
- *   de 100% fica verde forte (Excedente é o espelho positivo do Estouro).
- * - Previsto === 0 com realizado > 0: barra cheia com "100%+" (realização sem previsão).
+ *   de 100% fica esmeralda escuro (Excedente é o espelho positivo do Estouro).
+ * - Previsto === 0 com realizado > 0: barra cheia com "100,0%+".
  * - Previsto === 0 e realizado === 0: barra vazia com "—".
  */
 function ProgressBar({ planned, realized, kind }: ProgressBarProps) {
-  const isIncome = kind === 'income'
-
   // Cálculo seguro do percentual (sem NaN/Infinity)
   let pct: number
   let displayPct: string
   let isOver = false
   let noPlanned = false
+  let noData = false
 
   if (planned === 0) {
     if (realized === 0) {
       pct = 0
       displayPct = '—'
+      noData = true
     } else {
       // Realizado sem previsão: indica realização sem base de comparação
       pct = 100
-      displayPct = '100%+'
+      displayPct = '100,0%+'
       isOver = true
       noPlanned = true
     }
   } else {
     pct = (Number(realized) / Number(planned)) * 100
-    // formatPercent aceita frações > 1 e produz o valor exato com "%"
-    // (ex.: 1.255 → "125,5%", 1.852 → "185,2%", 0.986 → "98,6%")
     displayPct = formatPercent(pct / 100)
     isOver = pct > 100
   }
 
   const fillWidth = `${Math.min(pct, 100)}%`
-
-  // Gradação da cor da barra pelo progresso; estouro tem caso especial por tipo
-  const barColorClass = isOver
-    ? isIncome
-      ? 'bg-emerald-600' // Excedente de Receita: meta cumprida/superada
-      : 'bg-rose-600' // Estouro de Envelope: gasto acima do orçamento
-    : pct > 75
-      ? 'bg-emerald-500' // Acima de 75%: próximo/na meta
-      : pct > 50
-        ? 'bg-amber-400' // Entre 50% e 75%: atenção
-        : 'bg-sky-400' // Até 50%: início do progresso
-
-  // Texto do percentual: neutro no fluxo normal; destaque quando sem previsão
-  // (o Estouro/Excedente já é comunicado pela cor da barra e pelo selo do título)
-  const pctTextClass = noPlanned
-    ? isIncome
-      ? 'text-emerald-700 font-bold'
-      : 'text-rose-600 font-bold'
-    : 'text-slate-600'
+  const tone = progressTone(pct, kind, isOver)
+  const pctTextClass = noData
+    ? 'text-slate-500'
+    : noPlanned
+      ? `${tone.text} font-bold`
+      : tone.text
 
   return (
     <div className="grid grid-cols-[1fr_auto] items-center gap-2 text-xs">
       <span className="h-2 overflow-hidden rounded-full bg-slate-200">
         <span
           aria-hidden="true"
-          className={`block h-full rounded-full ${barColorClass}`}
+          className={`block h-full rounded-full ${tone.bar}`}
           style={{ width: fillWidth }}
         />
       </span>

@@ -5,7 +5,11 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { BalanceSourcesService } from '../application/balance-sources-service'
 import { DeletionService } from '../application/deletion-service'
 import { PlanService } from '../application/plan-service'
-import { makeEnvelope, makeTransaction } from '../test/factories'
+import {
+  makeEnvelope,
+  makeIncomeCategory,
+  makeTransaction,
+} from '../test/factories'
 import {
   InMemoryBalanceSourceRepository,
   InMemoryPlannedItemRepository,
@@ -159,7 +163,7 @@ describe('PlanPage (UI smoke)', () => {
         .closest('tr') as HTMLTableRowElement,
     )
     expect(salaryRow.getByText(brl(400_000))).toBeInTheDocument()
-    expect(salaryRow.getByText('80%')).toBeInTheDocument()
+    expect(salaryRow.getByText('80,0%')).toBeInTheDocument()
     expect(salaryRow.getByText(brl(0))).toBeInTheDocument()
 
     const salesRow = within(
@@ -167,10 +171,10 @@ describe('PlanPage (UI smoke)', () => {
         .getByText('Vendas')
         .closest('tr') as HTMLTableRowElement,
     )
-    expect(salesRow.getByText('20%')).toBeInTheDocument()
+    expect(salesRow.getByText('20,0%')).toBeInTheDocument()
 
     const marketRow = within(rowFor('Mercado'))
-    expect(marketRow.getByText('100%')).toBeInTheDocument()
+    expect(marketRow.getByText('100,0%')).toBeInTheDocument()
 
     // Edit via dialog
     const user = userEvent.setup()
@@ -193,8 +197,8 @@ describe('PlanPage (UI smoke)', () => {
     })
 
     // Percentages should update after editing
-    expect(within(rowFor('Salário')).getByText('75%')).toBeInTheDocument()
-    expect(within(rowFor('Vendas')).getByText('25%')).toBeInTheDocument()
+    expect(within(rowFor('Salário')).getByText('75,0%')).toBeInTheDocument()
+    expect(within(rowFor('Vendas')).getByText('25,0%')).toBeInTheDocument()
 
     await user.click(
       within(rowFor('Vendas')).getByRole('button', { name: 'Arquivar' }),
@@ -288,8 +292,167 @@ describe('PlanPage (UI smoke)', () => {
     const rowScope = within(row.closest('tr') as HTMLTableRowElement)
 
     expect(rowScope.getByText(brl(7_000))).toBeInTheDocument()
-    expect(rowScope.getByText(brl(5_000 - 7_000))).toBeInTheDocument()
-    expect(rowScope.getByText(/Estouro de R\$/)).toHaveClass('text-rose-600')
+    expect(rowScope.getByText(brl(5_000))).toBeInTheDocument()
+
+    // Estouro: indicação única do excesso, sem saldo negativo nem selo repetido.
+    expect(rowScope.getByText(`Acima em ${brl(2_000)}`)).toHaveClass(
+      'text-rose-600',
+    )
+    expect(rowScope.queryByText('Estouro')).not.toBeInTheDocument()
+    expect(rowScope.queryByText(/Estouro de/)).not.toBeInTheDocument()
+
+    const pct = rowScope.getByText('140,0%')
+    expect(pct).toHaveClass('text-rose-600')
+    const fill = pct.parentElement?.querySelector(
+      '[aria-hidden="true"]',
+    ) as HTMLElement
+    expect(fill).toHaveClass('bg-rose-600')
+    expect(fill).toHaveStyle({ width: '100%' })
+  })
+
+  it('formats percentages with one decimal and handles zero and no-ceiling rows', async () => {
+    const income = new InMemoryPlannedItemRepository()
+    const envelopes = new InMemoryPlannedItemRepository()
+    const transactions = new InMemoryTransactionRepository()
+
+    income.seed([
+      makeIncomeCategory({
+        id: 'income-zero',
+        name: 'Receita zerada',
+        plannedAmount: 0,
+      }),
+      makeIncomeCategory({
+        id: 'income-no-base',
+        name: 'Receita sem base',
+        plannedAmount: 0,
+      }),
+      makeIncomeCategory({
+        id: 'income-partial',
+        name: 'Receita parcial',
+        plannedAmount: 10_000,
+      }),
+    ])
+    envelopes.seed([
+      makeEnvelope({
+        id: 'env-no-ceiling-zero',
+        name: 'Envelope sem teto zerado',
+        plannedAmount: 0,
+      }),
+      makeEnvelope({
+        id: 'env-no-ceiling-spent',
+        name: 'Envelope sem teto gasto',
+        plannedAmount: 0,
+      }),
+      makeEnvelope({
+        id: 'env-partial',
+        name: 'Envelope parcial',
+        plannedAmount: 10_000,
+      }),
+    ])
+    transactions.seed([
+      makeTransaction({
+        id: 'income-no-base-tx',
+        type: 'INCOME',
+        sourceId: 'source-1',
+        incomeCategoryId: 'income-no-base',
+        amount: 1_000,
+        date: '2026-12-05',
+      }),
+      makeTransaction({
+        id: 'income-partial-tx',
+        type: 'INCOME',
+        sourceId: 'source-1',
+        incomeCategoryId: 'income-partial',
+        amount: 2_000,
+        date: '2026-12-05',
+      }),
+      makeTransaction({
+        id: 'env-no-ceiling-spent-tx',
+        type: 'EXPENSE',
+        sourceId: 'source-1',
+        envelopeId: 'env-no-ceiling-spent',
+        amount: 500,
+        date: '2026-12-05',
+      }),
+      makeTransaction({
+        id: 'env-partial-tx',
+        type: 'EXPENSE',
+        sourceId: 'source-1',
+        envelopeId: 'env-partial',
+        amount: 2_000,
+        date: '2026-12-05',
+      }),
+    ])
+
+    const pageService = new PlanService(income, envelopes, transactions, {
+      generateId: () => 'unused',
+      now: () => new Date(2026, 11, 9),
+    })
+    const sourceRepository = new InMemoryBalanceSourceRepository()
+    const pageSourcesService = new BalanceSourcesService(
+      sourceRepository,
+      transactions,
+      { generateId: () => 'unused' },
+    )
+    const pageDeletionService = new DeletionService(
+      sourceRepository,
+      income,
+      envelopes,
+      transactions,
+      new InMemoryPurgeRepository(
+        sourceRepository,
+        income,
+        envelopes,
+        transactions,
+      ),
+    )
+
+    render(
+      <PlanPage
+        service={pageService}
+        sourcesService={pageSourcesService}
+        deletionService={pageDeletionService}
+      />,
+    )
+
+    const progressCell = async (name: string) => {
+      const row = (await screen.findByText(name)).closest('tr') as HTMLElement
+      return within(row.querySelectorAll('td')[5] as HTMLElement)
+    }
+
+    const zeroIncome = await progressCell('Receita zerada')
+    expect(zeroIncome.getByText('—')).toHaveClass('text-slate-500')
+
+    const noBaseIncome = await progressCell('Receita sem base')
+    const noBasePct = noBaseIncome.getByText('100,0%+')
+    expect(noBasePct).toHaveClass('text-emerald-700')
+    const noBaseFill = noBasePct.parentElement?.querySelector(
+      '[aria-hidden="true"]',
+    ) as HTMLElement
+    expect(noBaseFill).toHaveClass('bg-emerald-700')
+    expect(noBaseFill).toHaveStyle({ width: '100%' })
+
+    const partialIncome = await progressCell('Receita parcial')
+    expect(partialIncome.getByText('20,0%')).toHaveClass('text-sky-500')
+
+    const noCeilingZero = await progressCell('Envelope sem teto zerado')
+    expect(noCeilingZero.getByText('Sem teto')).toHaveClass('text-slate-500')
+
+    const noCeilingSpent = await progressCell('Envelope sem teto gasto')
+    expect(noCeilingSpent.getByText(`Acima em ${brl(500)}`)).toHaveClass(
+      'text-rose-600',
+    )
+    const noCeilingPct = noCeilingSpent.getByText('100,0%+')
+    expect(noCeilingPct).toHaveClass('text-rose-600')
+    const noCeilingFill = noCeilingPct.parentElement?.querySelector(
+      '[aria-hidden="true"]',
+    ) as HTMLElement
+    expect(noCeilingFill).toHaveClass('bg-rose-600')
+    expect(noCeilingFill).toHaveStyle({ width: '100%' })
+
+    const partialEnvelope = await progressCell('Envelope parcial')
+    expect(partialEnvelope.getByText(brl(8_000))).toBeInTheDocument()
+    expect(partialEnvelope.getByText('20,0%')).toHaveClass('text-sky-500')
   })
 
   it('shows a validation error for a duplicated name', async () => {

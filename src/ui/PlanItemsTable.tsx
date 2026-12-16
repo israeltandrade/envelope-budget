@@ -1,10 +1,10 @@
 import type { Cents } from '../domain/money'
 import { formatBRL } from '../domain/money'
 import { formatPercent } from '../domain/percent'
-import { isExcedente } from '../core/plan'
 import type { PlannedItem } from '../domain/plan'
 import { LIST_NATURAL_CLASS } from './listNatural'
 import { Pagination, PLAN_PAGE_SIZE } from './Pagination'
+import { progressTone } from './progressTone'
 import {
   SortableHeader,
   SortResetBar,
@@ -40,8 +40,8 @@ interface PlanItemsTableProps {
   onArchive?: (item: PlannedItem) => void
 }
 
-function progressWidth(share: number | null | undefined): string {
-  return `${Math.min(Math.max(share ?? 0, 0), 1) * 100}%`
+function progressWidth(pct: number): string {
+  return `${Math.min(Math.max(pct, 0), 100)}%`
 }
 
 type PlanSortKey =
@@ -223,49 +223,74 @@ export function PlanItemsTable({
   )
 }
 
+function ProgressMeter({
+  pct,
+  displayPct,
+  tone,
+}: {
+  pct: number
+  displayPct: string
+  tone: ReturnType<typeof progressTone>
+}) {
+  return (
+    <div className="ml-auto grid w-32 grid-cols-[1fr_auto] items-center gap-2 text-xs">
+      <span className="h-1.5 overflow-hidden rounded-full bg-slate-200">
+        <span
+          aria-hidden="true"
+          className={`block h-full rounded-full ${tone.bar}`}
+          style={{ width: progressWidth(pct) }}
+        />
+      </span>
+      <span className={`tabular-nums whitespace-nowrap ${tone.text}`}>
+        {displayPct}
+      </span>
+    </div>
+  )
+}
+
 function EnvelopeConsumption({ row }: { row: PlanTableRow }) {
   const remaining = row.remaining ?? 0
   const overBudget = row.overBudget ?? 0
-  const isUntouched = overBudget === 0 && row.realized === 0 && remaining === 0
-  const isEstouro = overBudget > 0
+  const consumedShare = row.consumedShare
+
+  // No planned ceiling: zero spending is discreet; spending without a ceiling is an Estouro.
+  if (consumedShare === null || consumedShare === undefined) {
+    if (row.realized === 0) {
+      return <span className="text-xs text-slate-500">Sem teto</span>
+    }
+    return (
+      <div className="space-y-1">
+        <div className="text-sm font-medium text-rose-600">
+          Acima em {formatBRL(overBudget)}
+        </div>
+        <ProgressMeter
+          pct={100}
+          displayPct="100,0%+"
+          tone={progressTone(100, 'envelope', true)}
+        />
+      </div>
+    )
+  }
+
+  const pct = consumedShare * 100
+  const isOver = overBudget > 0
 
   return (
     <div className="space-y-1">
-      <div className="flex items-center gap-2">
-        <span className={`font-medium ${signToneClass(remaining)}`}>
+      {isOver ? (
+        <div className="text-sm font-medium text-rose-600">
+          Acima em {formatBRL(overBudget)}
+        </div>
+      ) : (
+        <div className={`text-sm font-medium ${signToneClass(remaining)}`}>
           {formatBRL(remaining)}
-        </span>
-        {isEstouro && (
-          <span className="inline-flex items-center rounded bg-rose-100 px-1.5 py-0.5 text-xs font-semibold text-rose-700">
-            Estouro
-          </span>
-        )}
-      </div>
-      <div
-        className="ml-auto h-1.5 w-24 overflow-hidden rounded-full bg-slate-200"
-        aria-hidden="true"
-      >
-        <div
-          className={`h-full rounded-full ${
-            overBudget > 0 ? 'bg-rose-500' : 'bg-emerald-500'
-          }`}
-          style={{ width: progressWidth(row.consumedShare) }}
-        />
-      </div>
-      <p
-        className={`text-xs ${
-          overBudget > 0
-            ? 'font-medium text-rose-600'
-            : isUntouched
-              ? 'text-slate-500'
-              : 'text-emerald-600'
-        }`}
-      >
-        {row.consumedShare === null || row.consumedShare === undefined
-          ? 'Sem teto'
-          : `${formatPercent(row.consumedShare)} consumido`}
-        {overBudget > 0 ? ` · Estouro de ${formatBRL(overBudget)}` : ''}
-      </p>
+        </div>
+      )}
+      <ProgressMeter
+        pct={pct}
+        displayPct={formatPercent(consumedShare)}
+        tone={progressTone(pct, 'envelope', isOver)}
+      />
     </div>
   )
 }
@@ -274,28 +299,24 @@ function IncomeRealizedShare({ row }: { row: PlanTableRow }) {
   const realizedShare = row.realizedShare
 
   if (realizedShare === null || realizedShare === undefined) {
-    return <span className="text-slate-500">—</span>
+    if (row.realized === 0) {
+      return <span className="text-slate-500">—</span>
+    }
+    return (
+      <ProgressMeter
+        pct={100}
+        displayPct="100,0%+"
+        tone={progressTone(100, 'income', true)}
+      />
+    )
   }
 
-  const centsRealized = row.realized
-  const centsPlanned = row.item.plannedAmount
-  const isExcedenteRow = isExcedente(centsPlanned, centsRealized)
-  const abaixoThreshold =
-    realizedShare !== null && realizedShare !== undefined && realizedShare < 1
-
+  const pct = realizedShare * 100
   return (
-    <span
-      className={`font-medium ${
-        isExcedenteRow
-          ? 'text-emerald-600'
-          : abaixoThreshold
-            ? 'text-rose-600'
-            : 'text-slate-600'
-      }`}
-    >
-      {formatPercent(realizedShare)}
-      {isExcedenteRow && <span className="ml-1 text-xs">(Excedente)</span>}
-      {abaixoThreshold && <span className="ml-1 text-xs">(Abaixo)</span>}
-    </span>
+    <ProgressMeter
+      pct={pct}
+      displayPct={formatPercent(realizedShare)}
+      tone={progressTone(pct, 'income')}
+    />
   )
 }

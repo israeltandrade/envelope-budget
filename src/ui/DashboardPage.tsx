@@ -143,6 +143,9 @@ export function DashboardPage({ service }: DashboardPageProps) {
             >
               {formatBRL(dashboard.totalCurrentBalance)}
             </dd>
+            <p className="mt-1 text-xs text-slate-500">
+              Soma das Fontes de Saldo ativas
+            </p>
           </article>
 
           <article
@@ -157,6 +160,9 @@ export function DashboardPage({ service }: DashboardPageProps) {
             >
               {formatBRL(dashboard.totalFolga)}
             </dd>
+            <p className="mt-1 text-xs text-slate-500">
+              Margem acima da reserva mínima
+            </p>
           </article>
 
           <article
@@ -172,7 +178,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
               {formatBRL(dashboard.totalAvailableEnvelopes)}
             </dd>
             <p className="mt-1 text-xs text-slate-500">
-              Orçado: {formatBRL(dashboard.totalPlannedEnvelopes)}
+              Restante livre para alocar nos envelopes
             </p>
           </article>
 
@@ -187,6 +193,9 @@ export function DashboardPage({ service }: DashboardPageProps) {
             <dd className="mt-1 text-2xl font-bold tabular-nums text-slate-900">
               {formatBRL(dashboard.totalPlannedIncome)}
             </dd>
+            <p className="mt-1 text-xs text-slate-500">
+              Entradas planejadas para o período
+            </p>
           </article>
 
           <article
@@ -199,6 +208,9 @@ export function DashboardPage({ service }: DashboardPageProps) {
             <dd className="mt-1 text-2xl font-bold tabular-nums text-slate-900">
               {formatBRL(dashboard.totalPlannedEnvelopes)}
             </dd>
+            <p className="mt-1 text-xs text-slate-500">
+              Meta de alocação nos envelopes no período
+            </p>
           </article>
 
           <article
@@ -214,11 +226,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
               {formatBRL(dashboard.plannedBalance)}
             </dd>
             <p className="mt-1 text-xs text-slate-500">
-              {dashboard.plannedBalance < 0
-                ? 'Envelopes previstos acima das receitas previstas.'
-                : dashboard.plannedBalance > 0
-                  ? 'Capacidade planejada de poupança.'
-                  : 'Receitas previstas iguais aos envelopes previstos.'}
+              Capacidade planejada de poupança
             </p>
           </article>
 
@@ -233,6 +241,9 @@ export function DashboardPage({ service }: DashboardPageProps) {
             <dd className="mt-1 text-2xl font-bold tabular-nums text-emerald-700">
               {formatBRL(dashboard.totalRealizedIncome)}
             </dd>
+            <p className="mt-1 text-xs text-slate-500">
+              Entradas confirmadas no período
+            </p>
           </article>
 
           <article
@@ -245,6 +256,9 @@ export function DashboardPage({ service }: DashboardPageProps) {
             <dd className="mt-1 text-2xl font-bold tabular-nums text-rose-700">
               {formatBRL(dashboard.totalSpentEnvelopes)}
             </dd>
+            <p className="mt-1 text-xs text-slate-500">
+              Saídas efetivadas nos envelopes no período
+            </p>
           </article>
 
           <article
@@ -259,13 +273,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
             >
               {formatBRL(dashboard.realizedBalance)}
             </dd>
-            <p className="mt-1 text-xs text-slate-500">
-              {dashboard.realizedBalance < 0
-                ? 'Gastos realizados acima das receitas realizadas.'
-                : dashboard.realizedBalance > 0
-                  ? 'Sobra real no período.'
-                  : 'Receitas realizadas iguais aos gastos realizados.'}
-            </p>
+            <p className="mt-1 text-xs text-slate-500">Sobra real no período</p>
           </article>
         </section>
       </Disclosure>

@@ -548,7 +548,7 @@ export function MovementList({
 
   return (
     <>
-      <div className="border-b border-slate-200 px-5 pt-5 pb-4">
+      <div className="border-b border-slate-200 px-5 pt-5 pb-6">
         <div>
           <h4
             id={`${idPrefix}-filters-title`}

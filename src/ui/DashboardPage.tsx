@@ -273,9 +273,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
             >
               {formatBRL(dashboard.realizedBalance)}
             </dd>
-            <p className="mt-1 text-xs text-slate-500">
-              Sobra real no período
-            </p>
+            <p className="mt-1 text-xs text-slate-500">Sobra real no período</p>
           </article>
         </section>
       </Disclosure>

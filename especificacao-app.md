@@ -17,8 +17,9 @@ O aplicativo é um sistema integrado de **gestão financeira pessoal baseada no 
 3. **Prevenção de estados inválidos:** Divisões por zero, valores negativos em campos de valor, transferências para a mesma conta e metas de investimento que não somam `100%` são tratados nativamente pelas regras de domínio e pela interface.
 4. **Feedback visual imediato (Semântica de Cores):**
    * **Verde (Positivo/Saudável):** saldos acima do mínimo, envelopes com orçamento disponível, metas de receita atingidas — inclusive o **Excedente** de Receita, quando o realizado supera o previsto — e rentabilidade positiva.
-   * **Vermelho (Alerta/Negativo):** fontes abaixo da reserva mínima, envelopes estourados, receitas abaixo do previsto e rentabilidade negativa.
+   * **Vermelho (Alerta/Negativo):** fontes abaixo da reserva mínima, envelopes estourados, saldo negativo e rentabilidade negativa.
    * **Neutro/Informativo:** valores zerados, metas atingidas na exatidão (`0,00`) e indicadores de rebalanceamento.
+   * **Escala percentual e formatação:** percentuais de progresso/consumo são exibidos em pt-BR com 1 casa decimal (`20,0%`, `66,7%`, `98,6%`, `113,0%`) e seguem a escala única: azul abaixo de `50%`, amarelo de `50%` a `75%`, verde progressivo acima de `75%` até `100%`; acima de `100%`, Envelopes ficam vermelhos (**Estouro**) e Receitas em esmeralda escuro (**Excedente**), sempre com a barra limitada a `100%`. Sem previsão (`previsto = 0`) e com realizado > 0, exibe-se `100,0%+` com barra cheia e destaque correspondente.
 
 ---
 
@@ -226,21 +227,22 @@ As listas de Fontes de Saldo, Receitas, Envelopes, do Extrato e das Movimentaç�
 
 **Feedback visual de cores:**
 - **Verde (Excedente/Positivo/Saudável):** saldos acima do mínimo, envelopes com orçamento disponível, receitas acima do previsto (excedente) e rentabilidade positiva.
-- **Vermelho (Alerta/Negativo):** fontes abaixo da reserva mínima, envelopes estourados, saldo negativo e receitas abaixo do previsto.
+- **Vermelho (Alerta/Negativo):** fontes abaixo da reserva mínima, envelopes estourados e saldo negativo.
 - **Neutro/Informativo:** valores zerados, metas atingidas e indicadores de rebalanceamento.
+- **Escala percentual:** todas as barras/percentuais de progresso ou consumo usam 1 casa decimal em pt-BR e a gradação única descrita nos princípios: azul < 50%, amarelo 50–75%, verde progressivo > 75–100%; > 100% fica vermelho em Envelopes (barra a 100%) e esmeralda escuro em Receitas (barra a 100%).
 
 1. **Dashboard Executivo:**
    * **Resumo unificado 3×3** (seção recolhível, expandida por padrão): card com 9 cartões dispostos em grade 3×3 — *Caixa* (Saldo Atual Total), *Plano* (Balanço Planejado), *Realizado* (Balanço Realizado) — com título, dica curta e o ícone `i` antes solto ao lado do título da página. Cada linha horizontal representa uma dimensão: horizontal 1 = Caixa (fontes), horizontal 2 = Plano (receitas e envelopes previstos), horizontal 3 = Realizado (entradas e saídas efetivas).
    * **Período no header**: cabeçalho da tela exibe o período atual (mês corrente) como selector centralizado, permitindo navegação para períodos anteriores. As cores dos cartões seguem a semântica: **Verde** (Positivo/Saudável) para saldos acima do mínimo e balanços positivos; **Vermelho** (Alerta/Negativo) para sobras/negativas; **Neutro/Informativo** para valores zero ou metas atingidas.
-   * **Previsto × Realizado** (seção recolhível): uma linha de barras por Receita (Previsto × Realizado) e por Envelope (Previsto × Gasto), discriminando cada item ativo em vez de um bloco único, com destaque de estouro. Receita acima do previsto usa esmeralda no texto, no selo "(acima do previsto)" e na barra de Realizado; Envelope estourado continua rosa.
+   * **Previsto × Realizado** (seção recolhível): uma linha de barras única por Receita (Previsto × Realizado) e por Envelope (Previsto × Gasto), discriminando cada item ativo em vez de um bloco único, com destaque de estouro. O filtro global **"Ocultar sem realização"** (marcado por padrão) oculta itens com realizado/gasto zerado. Os percentuais usam 1 casa decimal em pt-BR e a escala única de cores; Receita acima do previsto usa esmeralda escuro, Envelope estourado usa rosa, e sem previsão com realizado > 0 exibe `100,0%+` com barra cheia.
    * **Alocação dos Envelopes** e **Alocação das Receitas** (seções recolhíveis): gráficos em rosca, o primeiro alternável entre *Previsto* e *Gasto*, o segundo entre *Previsto* e *Realizado*, cada um com legenda em coluna única de valor e percentual por item. O marcador de excedente da alocação das Receitas é esmeralda; o de estouro dos Envelopes é rosa.
    * **Alertas prioritários** (seção recolhível): lista rápida de envelopes estourados (`saldo_restante < 0`) e fontes abaixo do mínimo (`diferenca_saldo_minimo < 0`).
 
 2. **Fontes e Planejamento:**
    * **Fontes de Saldo** (seção recolhível): saldo inicial, saldo mínimo, saldo atual, distância ao saldo mínimo, **Movimentações vinculadas** (contagem total de transações que tocam a fonte, incluindo transferências), abaixo de uma frase curta; botão **Nova Fonte** abre modal dedicado (criação) e "Editar" na linha abre o mesmo modal em modo edição. A ação de criação fica em faixa própria dentro do corpo colapsável, abaixo do header e acima da lista — recolher a seção a esconde junto com o conteúdo. A lista é paginada (10 fixos), com paginador numerado e "Mostrando X–Y de N".
    * **Receitas** e **Envelopes** (seções recolhíveis independentes): botões **Nova Receita** e **Novo Envelope** abrem modais dedicados (criação); "Editar" na linha abre o mesmo modal em modo edição. Formulários inline removidos.
-   * Lista de Receitas: coluna "% do previsto" sinaliza **Excedente** em verde (esmeralda) quando Realizado ≥ Previsto e Previsto > 0; neutro "—" quando Previsto = 0; coluna **Ocasiões** com contador de movimentações do período.
-   * Lista de Envelopes: mantém barra de progresso, contador de **Ocasiões**, valor previsto, valor gasto, saldo restante e estouro; **Estouro** em vermelho (rosa).
+   * Lista de Receitas: coluna "% do previsto" exibe barra compacta e percentual com 1 casa decimal em pt-BR na escala única de cores — `—` discreto quando Previsto = 0 e Realizado = 0; `100,0%+` com barra cheia esmeralda quando Previsto = 0 e Realizado > 0; Realizado ≥ Previsto em esmeralda escuro (Excedente); coluna **Ocasiões** com contador de movimentações do período.
+   * Lista de Envelopes: célula **Consumo** compacta em duas linhas — valor restante (`Previsto − Gasto`) ou indicação única `Acima em R$ ...` no estouro, seguida da barra e do percentual com 1 casa decimal; barra limitada a `100%`, vermelha no estouro e na escala azul/amarelo/verde quando dentro do teto. Sem teto (`Previsto = 0`) e gasto zero exibe `Sem teto` discreto; sem teto com gasto > 0 exibe `Acima em R$ ...` e `100,0%+` com barra vermelha cheia. Mantém contador de **Ocasiões**, valor previsto e valor gasto.
    * **Itens arquivados** (seção recolhível, recolhida por padrão e ausente quando vazia): **lista única unificada** com colunas `Fonte / Origem`, `Vínculo / Destino` (pílula pastel característica), `Item`, `Movimentações` (histórico total de transações ativas vinculadas), `Ações`. Sem subgrupos separados; sem selo "Arquivada/Arquivado"; paginador numerado de 10 itens.
 
 3. **Movimentações:**

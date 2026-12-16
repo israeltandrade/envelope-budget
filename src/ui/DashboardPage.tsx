@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import type { DashboardService } from '../application/dashboard-service'
 import { formatBRL, type Cents } from '../domain/money'
 import { formatPeriodLabel } from '../domain/period'
+import { formatPercent } from '../domain/percent'
 import { isExcedente } from '../core/plan'
 import { Disclosure } from './Disclosure'
 import { AllocationChart } from './AllocationChart'
@@ -8,35 +10,85 @@ import { InfoHint } from './InfoHint'
 import { useEntityList } from './useEntityList'
 import { deficitToneClass, signToneClass } from './signTone'
 
-interface BarProps {
-  label: string
-  value: Cents
-  max: Cents
-  tone: 'planned' | 'ok' | 'bad'
+interface ProgressBarProps {
+  /** Valor previsto (orçamento/teto) */
+  planned: Cents
+  /** Valor realizado (gasto ou entrada realizada) */
+  realized: Cents
+  /** Tipo do item: 'income' (receita) ou 'envelope' */
+  kind: 'income' | 'envelope'
 }
 
-/** Plain horizontal bar (no chart library): value is always visible as text. */
-function Bar({ label, value, max, tone }: BarProps) {
-  const scale = max > 0 ? Number(value) / max : 0
-  const width = `${Math.min(Math.max(scale, 0), 1) * 100}%`
-  const toneClass =
-    tone === 'planned'
-      ? 'bg-slate-400'
-      : tone === 'bad'
-        ? 'bg-rose-500'
-        : 'bg-emerald-500'
+/**
+ * Barra única de progresso percentual (realizado vs. previsto).
+ * - Preenche até min(pct, 100%); o percentual exato é sempre exibido ao lado.
+ * - Gradação da barra: azul claro até 50%, amarelo entre 50% e 75%, verde acima de 75%.
+ * - Caso especial: Envelope acima de 100% fica vermelho (Estouro); Receita acima
+ *   de 100% fica verde forte (Excedente é o espelho positivo do Estouro).
+ * - Previsto === 0 com realizado > 0: barra cheia com "100%+" (realização sem previsão).
+ * - Previsto === 0 e realizado === 0: barra vazia com "—".
+ */
+function ProgressBar({ planned, realized, kind }: ProgressBarProps) {
+  const isIncome = kind === 'income'
+
+  // Cálculo seguro do percentual (sem NaN/Infinity)
+  let pct: number
+  let displayPct: string
+  let isOver = false
+  let noPlanned = false
+
+  if (planned === 0) {
+    if (realized === 0) {
+      pct = 0
+      displayPct = '—'
+    } else {
+      // Realizado sem previsão: indica realização sem base de comparação
+      pct = 100
+      displayPct = '100%+'
+      isOver = true
+      noPlanned = true
+    }
+  } else {
+    pct = (Number(realized) / Number(planned)) * 100
+    // formatPercent aceita frações > 1 e produz o valor exato com "%"
+    // (ex.: 1.255 → "125,5%", 1.852 → "185,2%", 0.986 → "98,6%")
+    displayPct = formatPercent(pct / 100)
+    isOver = pct > 100
+  }
+
+  const fillWidth = `${Math.min(pct, 100)}%`
+
+  // Gradação da cor da barra pelo progresso; estouro tem caso especial por tipo
+  const barColorClass = isOver
+    ? isIncome
+      ? 'bg-emerald-600' // Excedente de Receita: meta cumprida/superada
+      : 'bg-rose-600' // Estouro de Envelope: gasto acima do orçamento
+    : pct > 75
+      ? 'bg-emerald-500' // Acima de 75%: próximo/na meta
+      : pct > 50
+        ? 'bg-amber-400' // Entre 50% e 75%: atenção
+        : 'bg-sky-400' // Até 50%: início do progresso
+
+  // Texto do percentual: neutro no fluxo normal; destaque quando sem previsão
+  // (o Estouro/Excedente já é comunicado pela cor da barra e pelo selo do título)
+  const pctTextClass = noPlanned
+    ? isIncome
+      ? 'text-emerald-700 font-bold'
+      : 'text-rose-600 font-bold'
+    : 'text-slate-600'
 
   return (
-    <div className="grid grid-cols-[5rem_1fr_auto] items-center gap-2 text-xs">
-      <span className="text-slate-500">{label}</span>
+    <div className="grid grid-cols-[1fr_auto] items-center gap-2 text-xs">
       <span className="h-2 overflow-hidden rounded-full bg-slate-200">
         <span
           aria-hidden="true"
-          className={`block h-full rounded-full ${toneClass}`}
-          style={{ width }}
+          className={`block h-full rounded-full ${barColorClass}`}
+          style={{ width: fillWidth }}
         />
       </span>
-      <span className="tabular-nums text-slate-600">{formatBRL(value)}</span>
+      <span className={`tabular-nums ${pctTextClass} whitespace-nowrap`}>
+        {displayPct}
+      </span>
     </div>
   )
 }
@@ -46,6 +98,9 @@ interface DashboardPageProps {
 }
 
 export function DashboardPage({ service }: DashboardPageProps) {
+  // Estado do filtro "Ocultar sem realização" — deve vir antes de early returns
+  const [hideZeroRealized, setHideZeroRealized] = useState(true)
+
   const {
     data: summary,
     isLoading,
@@ -86,6 +141,14 @@ export function DashboardPage({ service }: DashboardPageProps) {
       dashboard.incomes.filter((i) => i.overPlanned).map((i) => i.incomeId),
     ),
   }
+
+  // Filtra e ordena alfabeticamente
+  const filteredIncomes = dashboard.incomes
+    .filter((income) => !hideZeroRealized || income.realized !== 0)
+    .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+  const filteredEnvelopes = dashboard.envelopes
+    .filter((envelope) => !hideZeroRealized || envelope.spent !== 0)
+    .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
 
   return (
     <div className="space-y-6">
@@ -283,6 +346,18 @@ export function DashboardPage({ service }: DashboardPageProps) {
         id="previsto-realizado"
         title="Previsto × Realizado"
         hint="Comparação entre valores planejados e realizados."
+        action={
+          <label className="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={hideZeroRealized}
+              onChange={(e) => setHideZeroRealized(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+              aria-label="Ocultar sem realização"
+            />
+            <span>Ocultar sem realização</span>
+          </label>
+        }
       >
         <div className="p-5">
           <div className="grid gap-6 lg:grid-cols-2">
@@ -291,46 +366,43 @@ export function DashboardPage({ service }: DashboardPageProps) {
                 Receitas
               </h4>
 
-              {dashboard.incomes.length === 0 ? (
+              {filteredIncomes.length === 0 ? (
                 <p className="mt-3 text-sm text-slate-500">
-                  Nenhuma Receita ativa neste período.
+                  {dashboard.incomes.length === 0
+                    ? 'Nenhuma Receita ativa neste período.'
+                    : hideZeroRealized
+                      ? 'Todas as receitas têm realizado zerado no período.'
+                      : 'Nenhuma Receita ativa neste período.'}
                 </p>
               ) : (
-                <div className="mt-3 space-y-4">
-                  {dashboard.incomes.map((income) => {
+                <div className="mt-3 space-y-5 max-h-[48rem] overflow-y-auto pr-1">
+                  {filteredIncomes.map((income) => {
                     const isOver = isExcedente(income.planned, income.realized)
                     return (
                       <div key={income.incomeId}>
                         <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
                           <span
-                            className={`font-medium ${isOver ? 'text-emerald-700 font-bold' : 'text-slate-900'}`}
+                            className={`font-medium truncate ${isOver ? 'text-emerald-700 font-bold' : 'text-slate-900'}`}
                           >
                             {income.name}
                             {isOver && (
-                              <span className="ml-2 text-xs text-emerald-700">
+                              <span className="ml-2 text-xs text-emerald-700 whitespace-nowrap">
                                 (acima do previsto)
                               </span>
                             )}
                           </span>
                           <span
-                            className={`tabular-nums ${isOver ? 'text-emerald-700 font-bold' : 'text-slate-500'}`}
+                            className={`tabular-nums whitespace-nowrap ${isOver ? 'text-emerald-700 font-bold' : 'text-slate-500'}`}
                           >
                             {formatBRL(income.realized)} de{' '}
                             {formatBRL(income.planned)}
                           </span>
                         </div>
-                        <div className="mt-1.5 space-y-1.5">
-                          <Bar
-                            label="Previsto"
-                            value={income.planned}
-                            max={Math.max(income.planned, income.realized, 1)}
-                            tone="planned"
-                          />
-                          <Bar
-                            label="Realizado"
-                            value={income.realized}
-                            max={Math.max(income.planned, income.realized, 1)}
-                            tone={isOver ? 'ok' : 'ok'}
+                        <div className="mt-1.5">
+                          <ProgressBar
+                            planned={income.planned}
+                            realized={income.realized}
+                            kind="income"
                           />
                         </div>
                       </div>
@@ -345,44 +417,41 @@ export function DashboardPage({ service }: DashboardPageProps) {
                 Envelopes
               </h4>
 
-              {dashboard.envelopes.length === 0 ? (
+              {filteredEnvelopes.length === 0 ? (
                 <p className="mt-3 text-sm text-slate-500">
-                  Nenhum Envelope ativo neste período.
+                  {dashboard.envelopes.length === 0
+                    ? 'Nenhum Envelope ativo neste período.'
+                    : hideZeroRealized
+                      ? 'Todos os envelopes têm gasto zerado no período.'
+                      : 'Nenhum Envelope ativo neste período.'}
                 </p>
               ) : (
-                <div className="mt-3 space-y-4">
-                  {dashboard.envelopes.map((envelope) => (
+                <div className="mt-3 space-y-5 max-h-[48rem] overflow-y-auto pr-1">
+                  {filteredEnvelopes.map((envelope) => (
                     <div key={envelope.envelopeId}>
                       <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
                         <span
-                          className={`font-medium ${envelope.overBudget ? 'text-rose-600 font-bold' : 'text-slate-900'}`}
+                          className={`font-medium truncate ${envelope.overBudget ? 'text-rose-600 font-bold' : 'text-slate-900'}`}
                         >
                           {envelope.name}
                           {envelope.overBudget && (
-                            <span className="ml-2 text-xs text-rose-600">
+                            <span className="ml-2 text-xs text-rose-600 whitespace-nowrap">
                               (acima do orçamento)
                             </span>
                           )}
                         </span>
                         <span
-                          className={`tabular-nums ${envelope.overBudget ? 'text-rose-600 font-bold' : 'text-slate-500'}`}
+                          className={`tabular-nums whitespace-nowrap ${envelope.overBudget ? 'text-rose-600 font-bold' : 'text-slate-500'}`}
                         >
                           {formatBRL(envelope.spent)} de{' '}
                           {formatBRL(envelope.planned)}
                         </span>
                       </div>
-                      <div className="mt-1.5 space-y-1.5">
-                        <Bar
-                          label="Previsto"
-                          value={envelope.planned}
-                          max={Math.max(envelope.planned, envelope.spent, 1)}
-                          tone="planned"
-                        />
-                        <Bar
-                          label="Gasto"
-                          value={envelope.spent}
-                          max={Math.max(envelope.planned, envelope.spent, 1)}
-                          tone={envelope.overBudget ? 'bad' : 'ok'}
+                      <div className="mt-1.5">
+                        <ProgressBar
+                          planned={envelope.planned}
+                          realized={envelope.spent}
+                          kind="envelope"
                         />
                       </div>
                     </div>

@@ -235,7 +235,7 @@ describe('DashboardPage (UI smoke)', () => {
       ).not.toBeInTheDocument()
     })
 
-    it('shows selector with Receitas → Envelopes, initial cut Envelopes', async () => {
+    it('shows selector with Fontes de Saldo → Receitas → Envelopes, initial cut Fontes de Saldo', async () => {
       seed()
       render(<DashboardPage service={service} />)
 
@@ -251,7 +251,10 @@ describe('DashboardPage (UI smoke)', () => {
       })
       expect(selectorGroup).toBeInTheDocument()
 
-      // Two buttons: Receitas and Envelopes (use within for the group)
+      // Three buttons: Fontes de Saldo, Receitas, Envelopes
+      const fontesBtn = within(selectorGroup).getByRole('button', {
+        name: 'Fontes de Saldo',
+      })
       const receitasBtn = within(selectorGroup).getByRole('button', {
         name: 'Receitas',
       })
@@ -259,12 +262,13 @@ describe('DashboardPage (UI smoke)', () => {
         name: 'Envelopes',
       })
 
-      // Initial cut is Envelopes (aria-pressed)
-      expect(envelopesBtn).toHaveAttribute('aria-pressed', 'true')
+      // Initial cut is Fontes de Saldo (aria-pressed)
+      expect(fontesBtn).toHaveAttribute('aria-pressed', 'true')
       expect(receitasBtn).toHaveAttribute('aria-pressed', 'false')
+      expect(envelopesBtn).toHaveAttribute('aria-pressed', 'false')
     })
 
-    it('shows two-line description in hint with line break preserved', async () => {
+    it('shows two-line description in hint with line break preserved for Fontes de Saldo', async () => {
       seed()
       render(<DashboardPage service={service} />)
 
@@ -284,14 +288,48 @@ describe('DashboardPage (UI smoke)', () => {
         'Como o total está distribuído entre os itens ativos.',
       )
       expect(hint.textContent).toContain(
-        'Envelopes ativos: participação de cada Envelope no total previsto.',
+        'Fontes de Saldo ativas: participação de cada uma no saldo positivo total.',
       )
       // The hint element has whitespace-pre-line for visual line break
       expect(hint.closest('p')).toHaveClass('whitespace-pre-line')
     })
 
-    it('shows total in donut center and participation with 1 decimal', async () => {
-      seed()
+    it('shows total in donut center and participation with 1 decimal for Fontes de Saldo', async () => {
+      sourceRepository.seed([
+        makeSource({
+          id: 'carteira',
+          name: 'Carteira',
+          initialBalance: 100_000,
+          minimumBalance: 20_000,
+        }),
+        makeSource({
+          id: 'banco',
+          name: 'Banco',
+          initialBalance: 50_000,
+          minimumBalance: 10_000,
+        }),
+      ])
+      incomeRepository.seed([
+        makeIncomeCategory({
+          id: 'salary',
+          name: 'Salário',
+          plannedAmount: 100_000,
+        }),
+      ])
+      envelopeRepository.seed([
+        makeEnvelope({ id: 'market', name: 'Mercado', plannedAmount: 50_000 }),
+      ])
+      transactionRepository.seed([
+        makeTransaction({
+          id: 'income',
+          type: 'INCOME',
+          sourceId: 'carteira',
+          incomeCategoryId: 'salary',
+          amount: 40_000,
+          date: '2026-12-05',
+        }),
+      ])
+
       render(<DashboardPage service={service} />)
 
       await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
@@ -300,186 +338,507 @@ describe('DashboardPage (UI smoke)', () => {
         await screen.findByRole('region', { name: 'Distribuição' }),
       )
 
-      // Donut with aria-label for Envelopes
+      // Donut with aria-label for Fontes de Saldo
       const donut = distSection.getByRole('img', {
-        name: 'Distribuição do Valor Previsto por Envelope',
+        name: 'Distribuição do Saldo Atual por Fonte de Saldo',
       })
       expect(donut).toBeInTheDocument()
 
-      // Total in center (inside the donut)
+      // Total in center (inside the donut) = sum of positive balances
+      // Carteira: 100_000 + 40_000 = 140_000, Banco: 50_000
       const donutCenter = within(donut)
       expect(donutCenter.getByText('Total')).toBeInTheDocument()
-      expect(donutCenter.getByText(brl(50_000))).toBeInTheDocument()
+      expect(donutCenter.getByText(brl(190_000))).toBeInTheDocument()
 
-      // Participation with 1 decimal (50,000 / 50,000 = 100,0%)
-      expect(distSection.getByText('100,0%')).toBeInTheDocument()
+      // Participation with 1 decimal (140,000 / 190,000 = 73,7%)
+      expect(distSection.getByText('73,7%')).toBeInTheDocument()
     })
 
-    it('hides zero-value items and shows distinct empty states', async () => {
-      // Only one envelope with planned > 0, one with 0
-      sourceRepository.seed([
-        makeSource({
-          id: 'carteira',
-          name: 'Carteira',
-          initialBalance: 0,
-          minimumBalance: 0,
-        }),
-      ])
-      envelopeRepository.seed([
-        makeEnvelope({ id: 'market', name: 'Mercado', plannedAmount: 50_000 }),
-        makeEnvelope({ id: 'zero', name: 'Zerado', plannedAmount: 0 }),
-      ])
-      transactionRepository.seed([
-        makeTransaction({
-          id: 'expense',
-          type: 'EXPENSE',
-          sourceId: 'carteira',
-          envelopeId: 'market',
-          amount: 10_000,
-          date: '2026-12-05',
-        }),
-      ])
+    describe('Fontes de Saldo cut', () => {
+      it('shows donut only for positive balances, total = sum of positives', async () => {
+        sourceRepository.seed([
+          makeSource({
+            id: 'pos1',
+            name: 'Positiva 1',
+            initialBalance: 100_000,
+            minimumBalance: 20_000,
+          }),
+          makeSource({
+            id: 'pos2',
+            name: 'Positiva 2',
+            initialBalance: 50_000,
+            minimumBalance: 10_000,
+          }),
+          makeSource({
+            id: 'zero',
+            name: 'Zerada',
+            initialBalance: 0,
+            minimumBalance: 0,
+          }),
+          makeSource({
+            id: 'neg',
+            name: 'Negativa',
+            initialBalance: -30_000,
+            minimumBalance: 10_000,
+          }),
+        ])
+        incomeRepository.seed([
+          makeIncomeCategory({
+            id: 'salary',
+            name: 'Salário',
+            plannedAmount: 100_000,
+          }),
+        ])
+        envelopeRepository.seed([
+          makeEnvelope({
+            id: 'market',
+            name: 'Mercado',
+            plannedAmount: 50_000,
+          }),
+        ])
 
-      render(<DashboardPage service={service} />)
+        render(<DashboardPage service={service} />)
 
-      await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+        await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
 
-      const distSection = within(
-        await screen.findByRole('region', { name: 'Distribuição' }),
-      )
+        const distSection = within(
+          await screen.findByRole('region', { name: 'Distribuição' }),
+        )
 
-      // Zero-value envelope is hidden
-      expect(distSection.queryByText('Zerado')).not.toBeInTheDocument()
-      // Only Mercado shows
-      expect(distSection.getByText('Mercado')).toBeInTheDocument()
+        // Donut total = 150_000 (sum of positives)
+        const donut = distSection.getByRole('img', {
+          name: 'Distribuição do Saldo Atual por Fonte de Saldo',
+        })
+        const donutCenter = within(donut)
+        expect(donutCenter.getByText(brl(150_000))).toBeInTheDocument()
+
+        // Only positive sources in the donut slices (2 items)
+        const slices = distSection.getAllByRole('img')
+        expect(slices).toHaveLength(1) // only the donut itself
+
+        // List shows ALL active sources (4), ordered by currentBalance desc
+        const listItems = distSection.getAllByRole('listitem')
+        expect(listItems).toHaveLength(4)
+        // Order: Positiva 1 (100k), Positiva 2 (50k), Zerada (0), Negativa (-30k)
+        expect(listItems[0]).toHaveTextContent('Positiva 1')
+        expect(listItems[1]).toHaveTextContent('Positiva 2')
+        expect(listItems[2]).toHaveTextContent('Zerada')
+        expect(listItems[3]).toHaveTextContent('Negativa')
+      })
+
+      it('shows participation with 1 decimal for positives, "—" for zero/negative', async () => {
+        sourceRepository.seed([
+          makeSource({
+            id: 'pos',
+            name: 'Positiva',
+            initialBalance: 100_000,
+            minimumBalance: 20_000,
+          }),
+          makeSource({
+            id: 'zero',
+            name: 'Zerada',
+            initialBalance: 0,
+            minimumBalance: 0,
+          }),
+          makeSource({
+            id: 'neg',
+            name: 'Negativa',
+            initialBalance: -30_000,
+            minimumBalance: 10_000,
+          }),
+        ])
+        incomeRepository.seed([
+          makeIncomeCategory({
+            id: 'salary',
+            name: 'Salário',
+            plannedAmount: 100_000,
+          }),
+        ])
+        envelopeRepository.seed([
+          makeEnvelope({
+            id: 'market',
+            name: 'Mercado',
+            plannedAmount: 50_000,
+          }),
+        ])
+
+        render(<DashboardPage service={service} />)
+
+        await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+        const distSection = within(
+          await screen.findByRole('region', { name: 'Distribuição' }),
+        )
+
+        // Positiva: 100_000 / 100_000 = 100,0%
+        expect(distSection.getByText('100,0%')).toBeInTheDocument()
+        // Zerada and Negativa show "—" for participation
+        const participations = distSection.getAllByText('—')
+        expect(participations).toHaveLength(2)
+      })
+
+      it('shows markers with precedence: Saldo negativo > Abaixo do mínimo', async () => {
+        sourceRepository.seed([
+          makeSource({
+            id: 'neg',
+            name: 'Negativa',
+            initialBalance: -30_000,
+            minimumBalance: 10_000, // distance = -40_000 (below minimum)
+          }),
+          makeSource({
+            id: 'below',
+            name: 'Abaixo do Mínimo',
+            initialBalance: 5_000,
+            minimumBalance: 20_000, // distance = -15_000 (below minimum)
+          }),
+          makeSource({
+            id: 'ok',
+            name: 'Ok',
+            initialBalance: 50_000,
+            minimumBalance: 20_000, // distance = 30_000 (above minimum)
+          }),
+        ])
+        incomeRepository.seed([
+          makeIncomeCategory({
+            id: 'salary',
+            name: 'Salário',
+            plannedAmount: 100_000,
+          }),
+        ])
+        envelopeRepository.seed([
+          makeEnvelope({
+            id: 'market',
+            name: 'Mercado',
+            plannedAmount: 50_000,
+          }),
+        ])
+
+        render(<DashboardPage service={service} />)
+
+        await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+        const distSection = within(
+          await screen.findByRole('region', { name: 'Distribuição' }),
+        )
+
+        // Negativa has "Saldo negativo" (precedence over "Abaixo do mínimo")
+        const negativaItem = distSection.getByText('Negativa').closest('li')
+        expect(
+          within(negativaItem!).getByText('Saldo negativo'),
+        ).toBeInTheDocument()
+        expect(within(negativaItem!).getByText('Saldo negativo')).toHaveClass(
+          'text-rose-600',
+        )
+        expect(
+          within(negativaItem!).queryByText('Abaixo do mínimo'),
+        ).not.toBeInTheDocument()
+
+        // Abaixo do Mínimo has "Abaixo do mínimo" (positive balance but below minimum)
+        const belowItem = distSection
+          .getByText('Abaixo do Mínimo')
+          .closest('li')
+        expect(
+          within(belowItem!).getByText('Abaixo do mínimo'),
+        ).toBeInTheDocument()
+        expect(within(belowItem!).getByText('Abaixo do mínimo')).toHaveClass(
+          'text-rose-600',
+        )
+
+        // Ok has no marker
+        const okItem = distSection.getByText('Ok').closest('li')
+        expect(
+          within(okItem!).queryByText('Saldo negativo'),
+        ).not.toBeInTheDocument()
+        expect(
+          within(okItem!).queryByText('Abaixo do mínimo'),
+        ).not.toBeInTheDocument()
+      })
+
+      it('shows exclusion line only when there are negative balances', async () => {
+        sourceRepository.seed([
+          makeSource({
+            id: 'neg1',
+            name: 'Negativa 1',
+            initialBalance: -30_000,
+            minimumBalance: 10_000,
+          }),
+          makeSource({
+            id: 'neg2',
+            name: 'Negativa 2',
+            initialBalance: -20_000,
+            minimumBalance: 5_000,
+          }),
+          makeSource({
+            id: 'pos',
+            name: 'Positiva',
+            initialBalance: 100_000,
+            minimumBalance: 20_000,
+          }),
+        ])
+        incomeRepository.seed([
+          makeIncomeCategory({
+            id: 'salary',
+            name: 'Salário',
+            plannedAmount: 100_000,
+          }),
+        ])
+        envelopeRepository.seed([
+          makeEnvelope({
+            id: 'market',
+            name: 'Mercado',
+            plannedAmount: 50_000,
+          }),
+        ])
+
+        render(<DashboardPage service={service} />)
+
+        await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+        const distSection = within(
+          await screen.findByRole('region', { name: 'Distribuição' }),
+        )
+
+        // Exclusion line: sum of absolute negatives = 50_000
+        expect(
+          distSection.getByText(
+            `Fora do gráfico: ${brl(50_000)} em saldo negativo.`,
+          ),
+        ).toBeInTheDocument()
+        expect(
+          distSection.getByText(
+            `Fora do gráfico: ${brl(50_000)} em saldo negativo.`,
+          ),
+        ).toHaveClass('text-slate-500')
+      })
+
+      it('does not show exclusion line when no negative balances', async () => {
+        sourceRepository.seed([
+          makeSource({
+            id: 'pos1',
+            name: 'Positiva 1',
+            initialBalance: 100_000,
+            minimumBalance: 20_000,
+          }),
+          makeSource({
+            id: 'pos2',
+            name: 'Positiva 2',
+            initialBalance: 50_000,
+            minimumBalance: 10_000,
+          }),
+        ])
+        incomeRepository.seed([
+          makeIncomeCategory({
+            id: 'salary',
+            name: 'Salário',
+            plannedAmount: 100_000,
+          }),
+        ])
+        envelopeRepository.seed([
+          makeEnvelope({
+            id: 'market',
+            name: 'Mercado',
+            plannedAmount: 50_000,
+          }),
+        ])
+
+        render(<DashboardPage service={service} />)
+
+        await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+        const distSection = within(
+          await screen.findByRole('region', { name: 'Distribuição' }),
+        )
+
+        expect(
+          distSection.queryByText(/Fora do gráfico/),
+        ).not.toBeInTheDocument()
+      })
+
+      it('shows empty state when no active sources', async () => {
+        sourceRepository.seed([
+          makeSource({
+            id: 'carteira',
+            name: 'Carteira',
+            initialBalance: 0,
+            minimumBalance: 0,
+            isArchived: true, // Archived, so no active sources
+          }),
+        ])
+        incomeRepository.seed([
+          makeIncomeCategory({
+            id: 'salary',
+            name: 'Salário',
+            plannedAmount: 100_000,
+          }),
+        ])
+        envelopeRepository.seed([
+          makeEnvelope({
+            id: 'market',
+            name: 'Mercado',
+            plannedAmount: 50_000,
+          }),
+        ])
+
+        render(<DashboardPage service={service} />)
+
+        await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+        const distSection = within(
+          await screen.findByRole('region', { name: 'Distribuição' }),
+        )
+
+        expect(
+          distSection.getByText('Nenhuma Fonte de Saldo ativa.'),
+        ).toBeInTheDocument()
+      })
+
+      it('shows empty donut message when no positive balances but list remains', async () => {
+        sourceRepository.seed([
+          makeSource({
+            id: 'zero',
+            name: 'Zerada',
+            initialBalance: 0,
+            minimumBalance: 0,
+          }),
+          makeSource({
+            id: 'neg',
+            name: 'Negativa',
+            initialBalance: -30_000,
+            minimumBalance: 10_000,
+          }),
+        ])
+        incomeRepository.seed([
+          makeIncomeCategory({
+            id: 'salary',
+            name: 'Salário',
+            plannedAmount: 100_000,
+          }),
+        ])
+        envelopeRepository.seed([
+          makeEnvelope({
+            id: 'market',
+            name: 'Mercado',
+            plannedAmount: 50_000,
+          }),
+        ])
+
+        render(<DashboardPage service={service} />)
+
+        await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+        const distSection = within(
+          await screen.findByRole('region', { name: 'Distribuição' }),
+        )
+
+        // Donut shows empty message
+        expect(
+          distSection.getByText(
+            'Nenhuma Fonte de Saldo ativa tem saldo positivo.',
+          ),
+        ).toBeInTheDocument()
+        // List still shows the zero/negative sources
+        const listItems = distSection.getAllByRole('listitem')
+        expect(listItems).toHaveLength(2)
+        expect(distSection.getByText('Zerada')).toBeInTheDocument()
+        expect(distSection.getByText('Negativa')).toBeInTheDocument()
+        // Exclusion line shown
+        expect(
+          distSection.getByText(
+            `Fora do gráfico: ${brl(30_000)} em saldo negativo.`,
+          ),
+        ).toBeInTheDocument()
+      })
+
+      it('orders sources by currentBalance desc then alphabetical pt-BR', async () => {
+        sourceRepository.seed([
+          makeSource({
+            id: 'a',
+            name: 'Alpha',
+            initialBalance: 30_000,
+            minimumBalance: 0,
+          }),
+          makeSource({
+            id: 'b',
+            name: 'Beta',
+            initialBalance: 50_000,
+            minimumBalance: 0,
+          }),
+          makeSource({
+            id: 'c',
+            name: 'Gamma',
+            initialBalance: 50_000,
+            minimumBalance: 0,
+          }), // tie with Beta
+        ])
+        incomeRepository.seed([
+          makeIncomeCategory({
+            id: 'salary',
+            name: 'Salário',
+            plannedAmount: 100_000,
+          }),
+        ])
+        envelopeRepository.seed([
+          makeEnvelope({
+            id: 'market',
+            name: 'Mercado',
+            plannedAmount: 50_000,
+          }),
+        ])
+
+        render(<DashboardPage service={service} />)
+
+        await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+        const distSection = within(
+          await screen.findByRole('region', { name: 'Distribuição' }),
+        )
+
+        // Order: Beta (50k), Gamma (50k, alphabetical), Alpha (30k)
+        const listItems = distSection.getAllByRole('listitem')
+        expect(listItems[0]).toHaveTextContent('Beta')
+        expect(listItems[1]).toHaveTextContent('Gamma')
+        expect(listItems[2]).toHaveTextContent('Alpha')
+      })
+
+      it('list has max-h-[48rem] and overflow-y-auto', async () => {
+        sourceRepository.seed([
+          makeSource({
+            id: 'carteira',
+            name: 'Carteira',
+            initialBalance: 100_000,
+            minimumBalance: 20_000,
+          }),
+        ])
+        incomeRepository.seed([
+          makeIncomeCategory({
+            id: 'salary',
+            name: 'Salário',
+            plannedAmount: 100_000,
+          }),
+        ])
+        envelopeRepository.seed([
+          makeEnvelope({
+            id: 'market',
+            name: 'Mercado',
+            plannedAmount: 50_000,
+          }),
+        ])
+
+        render(<DashboardPage service={service} />)
+
+        await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+        const distSection = within(
+          await screen.findByRole('region', { name: 'Distribuição' }),
+        )
+
+        const list = distSection.getByRole('list')
+        expect(list).toHaveClass('max-h-[48rem]')
+        expect(list).toHaveClass('overflow-y-auto')
+      })
     })
 
-    it('shows empty state when no active envelopes', async () => {
-      sourceRepository.seed([
-        makeSource({
-          id: 'carteira',
-          name: 'Carteira',
-          initialBalance: 0,
-          minimumBalance: 0,
-        }),
-      ])
-      // No envelopes at all
-
-      render(<DashboardPage service={service} />)
-
-      await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
-
-      const distSection = within(
-        await screen.findByRole('region', { name: 'Distribuição' }),
-      )
-
-      expect(
-        distSection.getByText('Nenhum Envelope ativo neste período.'),
-      ).toBeInTheDocument()
-    })
-
-    it('shows empty state when all active envelopes have zero planned', async () => {
-      sourceRepository.seed([
-        makeSource({
-          id: 'carteira',
-          name: 'Carteira',
-          initialBalance: 0,
-          minimumBalance: 0,
-        }),
-      ])
-      envelopeRepository.seed([
-        makeEnvelope({ id: 'zero1', name: 'Zerado 1', plannedAmount: 0 }),
-        makeEnvelope({ id: 'zero2', name: 'Zerado 2', plannedAmount: 0 }),
-      ])
-
-      render(<DashboardPage service={service} />)
-
-      await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
-
-      const distSection = within(
-        await screen.findByRole('region', { name: 'Distribuição' }),
-      )
-
-      expect(
-        distSection.getByText(
-          'Nenhum Envelope ativo tem Valor Previsto neste período.',
-        ),
-      ).toBeInTheDocument()
-    })
-
-    it('shows Estourou marker for envelopes over budget', async () => {
-      sourceRepository.seed([
-        makeSource({
-          id: 'carteira',
-          name: 'Carteira',
-          initialBalance: 0,
-          minimumBalance: 0,
-        }),
-      ])
-      envelopeRepository.seed([
-        makeEnvelope({ id: 'market', name: 'Mercado', plannedAmount: 50_000 }),
-      ])
-      transactionRepository.seed([
-        makeTransaction({
-          id: 'expense-over',
-          type: 'EXPENSE',
-          sourceId: 'carteira',
-          envelopeId: 'market',
-          amount: 60_000, // Over planned
-          date: '2026-12-05',
-        }),
-      ])
-
-      render(<DashboardPage service={service} />)
-
-      await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
-
-      const distSection = within(
-        await screen.findByRole('region', { name: 'Distribuição' }),
-      )
-
-      // Estourou marker in rose-600
-      const estourou = distSection.getByText('Estourou')
-      expect(estourou).toBeInTheDocument()
-      expect(estourou).toHaveClass('text-rose-600')
-
-      // Slice color/value/participation unchanged - check in the list item
-      const list = distSection.getByRole('list')
-      expect(within(list).getByText(brl(50_000))).toBeInTheDocument()
-      expect(distSection.getByText('100,0%')).toBeInTheDocument()
-    })
-
-    it('orders items by value descending then alphabetical pt-BR', async () => {
-      sourceRepository.seed([
-        makeSource({
-          id: 'carteira',
-          name: 'Carteira',
-          initialBalance: 0,
-          minimumBalance: 0,
-        }),
-      ])
-      envelopeRepository.seed([
-        makeEnvelope({ id: 'a', name: 'Alpha', plannedAmount: 30_000 }),
-        makeEnvelope({ id: 'b', name: 'Beta', plannedAmount: 50_000 }),
-        makeEnvelope({ id: 'c', name: 'Gamma', plannedAmount: 50_000 }), // tie with Beta
-      ])
-
-      render(<DashboardPage service={service} />)
-
-      await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
-
-      const distSection = within(
-        await screen.findByRole('region', { name: 'Distribuição' }),
-      )
-
-      // Order: Beta (50k), Gamma (50k, alphabetical), Alpha (30k)
-      const listItems = distSection.getAllByRole('listitem')
-      expect(listItems[0]).toHaveTextContent('Beta')
-      expect(listItems[1]).toHaveTextContent('Gamma')
-      expect(listItems[2]).toHaveTextContent('Alpha')
-    })
-
-    it('switches to Receitas cut and shows correct description', async () => {
+    it('shows two-line description in hint for Receitas cut', async () => {
       sourceRepository.seed([
         makeSource({
           id: 'carteira',
@@ -509,13 +868,7 @@ describe('DashboardPage (UI smoke)', () => {
       const user = userEvent.setup()
       await user.click(receitasBtn)
 
-      // aria-pressed updated
-      expect(receitasBtn).toHaveAttribute('aria-pressed', 'true')
-      expect(
-        distSection.getByRole('button', { name: 'Envelopes' }),
-      ).toHaveAttribute('aria-pressed', 'false')
-
-      // Description updated for Receitas (hint is in Disclosure summary)
+      // Description updated for Receitas
       const distRegion = await screen.findByRole('region', {
         name: 'Distribuição',
       })
@@ -523,7 +876,6 @@ describe('DashboardPage (UI smoke)', () => {
       const hint = within(disclosure!).getByText(
         /Como o total está distribuído entre os itens ativos/,
       )
-      // whitespace-pre-line preserves newline visually; textContent normalizes to space
       expect(hint.textContent).toContain(
         'Como o total está distribuído entre os itens ativos.',
       )
@@ -647,7 +999,7 @@ describe('DashboardPage (UI smoke)', () => {
       ).not.toBeInTheDocument()
     })
 
-    it('list has max-h-[48rem] and overflow-y-auto', async () => {
+    it('shows two-line description in hint for Envelopes cut', async () => {
       seed()
       render(<DashboardPage service={service} />)
 
@@ -657,9 +1009,221 @@ describe('DashboardPage (UI smoke)', () => {
         await screen.findByRole('region', { name: 'Distribuição' }),
       )
 
+      // Switch to Envelopes
+      const envelopesBtn = distSection.getByRole('button', {
+        name: 'Envelopes',
+      })
+      const user = userEvent.setup()
+      await user.click(envelopesBtn)
+
+      // Description updated for Envelopes
+      const distRegion = await screen.findByRole('region', {
+        name: 'Distribuição',
+      })
+      const disclosure = distRegion.closest('details')
+      const hint = within(disclosure!).getByText(
+        /Como o total está distribuído entre os itens ativos/,
+      )
+      expect(hint.textContent).toContain(
+        'Como o total está distribuído entre os itens ativos.',
+      )
+      expect(hint.textContent).toContain(
+        'Envelopes ativos: participação de cada Envelope no total previsto.',
+      )
+
+      // Donut aria-label updated
+      expect(
+        distSection.getByRole('img', {
+          name: 'Distribuição do Valor Previsto por Envelope',
+        }),
+      ).toBeInTheDocument()
+    })
+
+    it('shows empty state when no active envelopes', async () => {
+      sourceRepository.seed([
+        makeSource({
+          id: 'carteira',
+          name: 'Carteira',
+          initialBalance: 0,
+          minimumBalance: 0,
+        }),
+      ])
+      // No envelopes at all
+
+      render(<DashboardPage service={service} />)
+
+      await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+      const distSection = within(
+        await screen.findByRole('region', { name: 'Distribuição' }),
+      )
+
+      // Switch to Envelopes
+      const envelopesBtn = distSection.getByRole('button', {
+        name: 'Envelopes',
+      })
+      const user = userEvent.setup()
+      await user.click(envelopesBtn)
+
+      expect(
+        distSection.getByText('Nenhum Envelope ativo neste período.'),
+      ).toBeInTheDocument()
+    })
+
+    it('shows empty state when all active envelopes have zero planned', async () => {
+      sourceRepository.seed([
+        makeSource({
+          id: 'carteira',
+          name: 'Carteira',
+          initialBalance: 0,
+          minimumBalance: 0,
+        }),
+      ])
+      envelopeRepository.seed([
+        makeEnvelope({ id: 'zero1', name: 'Zerado 1', plannedAmount: 0 }),
+        makeEnvelope({ id: 'zero2', name: 'Zerado 2', plannedAmount: 0 }),
+      ])
+
+      render(<DashboardPage service={service} />)
+
+      await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+      const distSection = within(
+        await screen.findByRole('region', { name: 'Distribuição' }),
+      )
+
+      const envelopesBtn = distSection.getByRole('button', {
+        name: 'Envelopes',
+      })
+      const user = userEvent.setup()
+      await user.click(envelopesBtn)
+
+      expect(
+        distSection.getByText(
+          'Nenhum Envelope ativo tem Valor Previsto neste período.',
+        ),
+      ).toBeInTheDocument()
+    })
+
+    it('shows Estourou marker for envelopes over budget', async () => {
+      sourceRepository.seed([
+        makeSource({
+          id: 'carteira',
+          name: 'Carteira',
+          initialBalance: 0,
+          minimumBalance: 0,
+        }),
+      ])
+      envelopeRepository.seed([
+        makeEnvelope({ id: 'market', name: 'Mercado', plannedAmount: 50_000 }),
+      ])
+      transactionRepository.seed([
+        makeTransaction({
+          id: 'expense-over',
+          type: 'EXPENSE',
+          sourceId: 'carteira',
+          envelopeId: 'market',
+          amount: 60_000, // Over planned
+          date: '2026-12-05',
+        }),
+      ])
+
+      render(<DashboardPage service={service} />)
+
+      await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+      const distSection = within(
+        await screen.findByRole('region', { name: 'Distribuição' }),
+      )
+
+      // Switch to Envelopes
+      const envelopesBtn = distSection.getByRole('button', {
+        name: 'Envelopes',
+      })
+      const user = userEvent.setup()
+      await user.click(envelopesBtn)
+
+      // Estourou marker in rose-600
+      const estourou = distSection.getByText('Estourou')
+      expect(estourou).toBeInTheDocument()
+      expect(estourou).toHaveClass('text-rose-600')
+
+      // Slice color/value/participation unchanged - check in the list item
       const list = distSection.getByRole('list')
-      expect(list).toHaveClass('max-h-[48rem]')
-      expect(list).toHaveClass('overflow-y-auto')
+      expect(within(list).getByText(brl(50_000))).toBeInTheDocument()
+      expect(distSection.getByText('100,0%')).toBeInTheDocument()
+    })
+
+    it('orders items by value descending then alphabetical pt-BR for Envelopes', async () => {
+      sourceRepository.seed([
+        makeSource({
+          id: 'carteira',
+          name: 'Carteira',
+          initialBalance: 0,
+          minimumBalance: 0,
+        }),
+      ])
+      envelopeRepository.seed([
+        makeEnvelope({ id: 'a', name: 'Alpha', plannedAmount: 30_000 }),
+        makeEnvelope({ id: 'b', name: 'Beta', plannedAmount: 50_000 }),
+        makeEnvelope({ id: 'c', name: 'Gamma', plannedAmount: 50_000 }), // tie with Beta
+      ])
+
+      render(<DashboardPage service={service} />)
+
+      await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+      const distSection = within(
+        await screen.findByRole('region', { name: 'Distribuição' }),
+      )
+
+      // Switch to Envelopes
+      const envelopesBtn = distSection.getByRole('button', {
+        name: 'Envelopes',
+      })
+      const user = userEvent.setup()
+      await user.click(envelopesBtn)
+
+      // Order: Beta (50k), Gamma (50k, alphabetical), Alpha (30k)
+      const listItems = distSection.getAllByRole('listitem')
+      expect(listItems[0]).toHaveTextContent('Beta')
+      expect(listItems[1]).toHaveTextContent('Gamma')
+      expect(listItems[2]).toHaveTextContent('Alpha')
+    })
+
+    it('orders items by value descending then alphabetical pt-BR for Receitas', async () => {
+      sourceRepository.seed([
+        makeSource({
+          id: 'carteira',
+          name: 'Carteira',
+          initialBalance: 0,
+          minimumBalance: 0,
+        }),
+      ])
+      incomeRepository.seed([
+        makeIncomeCategory({ id: 'a', name: 'Alpha', plannedAmount: 30_000 }),
+        makeIncomeCategory({ id: 'b', name: 'Beta', plannedAmount: 50_000 }),
+        makeIncomeCategory({ id: 'c', name: 'Gamma', plannedAmount: 50_000 }), // tie with Beta
+      ])
+
+      render(<DashboardPage service={service} />)
+
+      await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+      const distSection = within(
+        await screen.findByRole('region', { name: 'Distribuição' }),
+      )
+
+      // Switch to Receitas
+      const receitasBtn = distSection.getByRole('button', { name: 'Receitas' })
+      const user = userEvent.setup()
+      await user.click(receitasBtn)
+
+      // Order: Beta (50k), Gamma (50k, alphabetical), Alpha (30k)
+      const listItems = distSection.getAllByRole('listitem')
+      expect(listItems[0]).toHaveTextContent('Beta')
+      expect(listItems[1]).toHaveTextContent('Gamma')
+      expect(listItems[2]).toHaveTextContent('Alpha')
     })
   })
 

@@ -535,54 +535,54 @@ export function DashboardPage({ service }: DashboardPageProps) {
         ariaLabel="Distribuição"
       >
         <div className="p-5">
-          {/* Seletor de recorte */}
-          <fieldset
-            aria-label="Recorte da distribuição"
-            className="inline-flex gap-1 rounded-lg bg-slate-100 p-1 mb-4 border-0"
-          >
-            <button
-              type="button"
-              aria-pressed={distributionCut === 'sources'}
-              onClick={() => setDistributionCut('sources')}
-              className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
-                distributionCut === 'sources'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Fontes de Saldo
-            </button>
-            <button
-              type="button"
-              aria-pressed={distributionCut === 'incomes'}
-              onClick={() => setDistributionCut('incomes')}
-              className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
-                distributionCut === 'incomes'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Receitas
-            </button>
-            <button
-              type="button"
-              aria-pressed={distributionCut === 'envelopes'}
-              onClick={() => setDistributionCut('envelopes')}
-              className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
-                distributionCut === 'envelopes'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Envelopes
-            </button>
-          </fieldset>
-
           <DistributionChart
             key={distributionCut}
             items={distributionItems}
             donutAriaLabel={distributionDonutAriaLabel}
             emptyMessage={distributionEmptyMessage}
+            controls={
+              <fieldset
+                aria-label="Recorte da distribuição"
+                className="inline-flex gap-1 rounded-lg bg-slate-100 p-1 border-0"
+              >
+                <button
+                  type="button"
+                  aria-pressed={distributionCut === 'sources'}
+                  onClick={() => setDistributionCut('sources')}
+                  className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+                    distributionCut === 'sources'
+                      ? 'bg-white text-slate-900 shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Fontes de Saldo
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={distributionCut === 'incomes'}
+                  onClick={() => setDistributionCut('incomes')}
+                  className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+                    distributionCut === 'incomes'
+                      ? 'bg-white text-slate-900 shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Receitas
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={distributionCut === 'envelopes'}
+                  onClick={() => setDistributionCut('envelopes')}
+                  className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+                    distributionCut === 'envelopes'
+                      ? 'bg-white text-slate-900 shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Envelopes
+                </button>
+              </fieldset>
+            }
           />
         </div>
       </Disclosure>

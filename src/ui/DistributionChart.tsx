@@ -15,17 +15,19 @@ export interface DistributionItem {
   markerClass?: string
 }
 
+// Vivid palette that never uses red or pink: those tones are reserved for
+// alerts (Estourou, Saldo negativo, Abaixo do mínimo).
 const DISTRIBUTION_COLORS = [
-  '#0f172a',
-  '#0ea5e9',
-  '#10b981',
-  '#f59e0b',
-  '#8b5cf6',
-  '#ec4899',
-  '#14b8a6',
-  '#f97316',
-  '#6366f1',
-  '#84cc16',
+  '#10b981', // emerald-500
+  '#0ea5e9', // sky-500
+  '#f59e0b', // amber-500
+  '#8b5cf6', // violet-500
+  '#06b6d4', // cyan-500
+  '#f97316', // orange-500
+  '#84cc16', // lime-500
+  '#6366f1', // indigo-500
+  '#14b8a6', // teal-500
+  '#eab308', // yellow-500
 ] as const
 
 interface DistributionSlice {
@@ -59,12 +61,15 @@ interface DistributionChartProps {
   donutAriaLabel: string
   /** Message shown when no items have positive value */
   emptyMessage: ReactNode
+  /** Optional controls (e.g. the cut selector) rendered above the donut, in the same grid. */
+  controls?: ReactNode
 }
 
 export function DistributionChart({
   items,
   donutAriaLabel,
   emptyMessage,
+  controls,
 }: DistributionChartProps) {
   const positiveTotal = items.reduce(
     (total, item) => total + Math.max(item.value, 0),
@@ -89,32 +94,38 @@ export function DistributionChart({
     usePagedRows(displayedItems, PLAN_PAGE_SIZE)
 
   return (
-    <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:gap-10">
-      {positiveTotal > 0 && slices.length > 0 ? (
-        <div
-          role="img"
-          aria-label={donutAriaLabel}
-          className="relative h-56 w-56 shrink-0 rounded-full"
-          style={{ background: gradient }}
-        >
-          <div className="absolute inset-8 flex flex-col items-center justify-center rounded-full bg-white text-center">
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-              Total
-            </span>
-            <span className="text-base font-bold tabular-nums text-slate-900">
-              {formatBRL(positiveTotal)}
-            </span>
+    <div className="grid grid-cols-1 gap-y-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-start sm:gap-x-10">
+      <div className="flex flex-col items-center gap-4 sm:col-start-1 sm:row-start-1">
+        {controls && (
+          <div className="self-start sm:self-center">{controls}</div>
+        )}
+
+        {positiveTotal > 0 && slices.length > 0 ? (
+          <div
+            role="img"
+            aria-label={donutAriaLabel}
+            className="relative h-56 w-56 shrink-0 rounded-full"
+            style={{ background: gradient }}
+          >
+            <div className="absolute inset-8 flex flex-col items-center justify-center rounded-full bg-white text-center">
+              <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                Total
+              </span>
+              <span className="text-base font-bold tabular-nums text-slate-900">
+                {formatBRL(positiveTotal)}
+              </span>
+            </div>
           </div>
-        </div>
-      ) : (
-        <p className="mt-4 text-sm text-slate-500 whitespace-pre-line">
-          {emptyMessage}
-        </p>
-      )}
+        ) : (
+          <p className="mt-4 text-sm text-slate-500 whitespace-pre-line">
+            {emptyMessage}
+          </p>
+        )}
+      </div>
 
       {displayedItems.length > 0 && (
-        <div className="min-w-0 flex-1">
-          <div className="grid grid-cols-[0.625rem_minmax(0,1fr)_auto_4rem] items-center gap-2 border-b border-slate-200 pb-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+        <div className="min-w-0 sm:col-start-2 sm:row-start-1 sm:pt-1.5">
+          <div className="grid grid-cols-[0.625rem_minmax(0,1fr)_auto_6rem] items-center gap-x-4 border-b border-slate-200 pb-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
             <span aria-hidden="true" />
             <span>ITEM</span>
             <span className="text-right">VALOR</span>
@@ -129,7 +140,7 @@ export function DistributionChart({
               return (
                 <li
                   key={item.id}
-                  className="grid grid-cols-[0.625rem_minmax(0,1fr)_auto_4rem] items-center gap-2 text-sm"
+                  className="grid grid-cols-[0.625rem_minmax(0,1fr)_auto_6rem] items-center gap-x-4 text-sm"
                 >
                   <span
                     aria-hidden="true"

@@ -665,7 +665,7 @@ describe('DashboardPage (UI smoke)', () => {
         ).toHaveClass('text-slate-500')
       })
 
-      it('keeps donut and list in the same flex container, with exclusion line below the list', async () => {
+      it('centers the donut under the selector and starts the list after it, with exclusion line below the list', async () => {
         sourceRepository.seed([
           makeSource({
             id: 'pos',
@@ -697,12 +697,46 @@ describe('DashboardPage (UI smoke)', () => {
           `Fora do gráfico: ${brl(30_000)} em saldo negativo.`,
         )
 
-        // Donut and the list column live in the same row container from sm
+        // Donut band and the list column share a two-column grid from sm
         const listColumn = list.parentElement!
-        const flexContainer = listColumn.parentElement!
-        expect(flexContainer).toHaveClass('flex', 'sm:flex-row')
-        expect(flexContainer).toContainElement(donut)
+        const gridContainer = listColumn.parentElement!
+        expect(gridContainer).toHaveClass(
+          'grid',
+          'sm:grid-cols-[auto_minmax(0,1fr)]',
+          'sm:gap-x-10',
+        )
+        expect(gridContainer).toContainElement(donut)
         expect(listColumn).not.toContainElement(donut)
+
+        // Selector and donut stack in the first column, donut centered in it
+        const selector = distSection.getByRole('group', {
+          name: 'Recorte da distribuição',
+        })
+        const donutColumn = selector.parentElement!.parentElement!
+        expect(gridContainer).toContainElement(donutColumn)
+        expect(donutColumn).toHaveClass(
+          'flex',
+          'flex-col',
+          'items-center',
+          'sm:col-start-1',
+          'sm:row-start-1',
+        )
+        expect(donutColumn).toContainElement(selector)
+        expect(selector.parentElement).toHaveClass(
+          'self-start',
+          'sm:self-center',
+        )
+
+        // List sits in the second column, starting at the selector row
+        expect(listColumn).toHaveClass(
+          'sm:col-start-2',
+          'sm:row-start-1',
+          'sm:pt-1.5',
+        )
+        expect(
+          selector.compareDocumentPosition(listColumn) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy()
 
         // Exclusion line stays inside the list column, after the <ul>
         expect(listColumn).toContainElement(exclusion)
@@ -811,6 +845,37 @@ describe('DashboardPage (UI smoke)', () => {
         expect(gradient).not.toContain(colorBeta)
         expect(colorAlpha).not.toBe(colorBeta)
         expect(colorGamma).not.toBe(colorBeta)
+      })
+
+      it('uses the vivid emerald, sky, amber, violet, cyan, orange palette without red or pink', async () => {
+        sourceRepository.seed([
+          makeSource({ id: 'a', name: 'Alpha', initialBalance: 100_000 }),
+          makeSource({ id: 'b', name: 'Beta', initialBalance: 80_000 }),
+          makeSource({ id: 'c', name: 'Gamma', initialBalance: 60_000 }),
+          makeSource({ id: 'd', name: 'Delta', initialBalance: 40_000 }),
+          makeSource({ id: 'e', name: 'Epsilon', initialBalance: 30_000 }),
+          makeSource({ id: 'f', name: 'Zeta', initialBalance: 20_000 }),
+        ])
+
+        render(<DashboardPage service={service} />)
+
+        await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+        const distSection = within(
+          await screen.findByRole('region', { name: 'Distribuição' }),
+        )
+
+        const listItems = distSection.getAllByRole('listitem')
+        const dotColor = (item: HTMLElement) =>
+          (item.querySelector('[aria-hidden="true"]') as HTMLElement).style
+            .backgroundColor
+
+        expect(dotColor(listItems[0]!)).toBe('rgb(16, 185, 129)') // emerald-500
+        expect(dotColor(listItems[1]!)).toBe('rgb(14, 165, 233)') // sky-500
+        expect(dotColor(listItems[2]!)).toBe('rgb(245, 158, 11)') // amber-500
+        expect(dotColor(listItems[3]!)).toBe('rgb(139, 92, 246)') // violet-500
+        expect(dotColor(listItems[4]!)).toBe('rgb(6, 182, 212)') // cyan-500
+        expect(dotColor(listItems[5]!)).toBe('rgb(249, 115, 22)') // orange-500
       })
 
       it('shows empty state when no active sources', async () => {
@@ -1018,6 +1083,20 @@ describe('DashboardPage (UI smoke)', () => {
             Node.DOCUMENT_POSITION_FOLLOWING,
         ).toBeTruthy()
       }
+
+      // Header and rows share the same spaced numeric columns
+      const headerRow = item.parentElement!
+      const firstRow = distSection.getAllByRole('listitem')[0]!
+      expect(headerRow).toHaveClass(
+        'grid-cols-[0.625rem_minmax(0,1fr)_auto_6rem]',
+        'gap-x-4',
+      )
+      expect(firstRow).toHaveClass(
+        'grid-cols-[0.625rem_minmax(0,1fr)_auto_6rem]',
+        'gap-x-4',
+      )
+      expect(value).toHaveClass('text-right')
+      expect(participation).toHaveClass('text-right')
     })
 
     it('paginates 10 items per page per cut and resets to page 1 when switching tabs', async () => {
@@ -1082,6 +1161,41 @@ describe('DashboardPage (UI smoke)', () => {
       expect(distSection.getAllByRole('listitem')).toHaveLength(10)
       expect(distSection.getByText('Mostrando 1–10 de 12')).toBeInTheDocument()
       expect(distSection.getByText('Receita 01')).toBeInTheDocument()
+    })
+
+    it('hides page navigation buttons when all items fit on a single page', async () => {
+      sourceRepository.seed(
+        Array.from({ length: 10 }, (_, index) =>
+          makeSource({
+            id: `src-${index + 1}`,
+            name: `Fonte ${String(index + 1).padStart(2, '0')}`,
+            initialBalance: 10_000,
+            minimumBalance: 0,
+          }),
+        ),
+      )
+
+      render(<DashboardPage service={service} />)
+
+      await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+      const distSection = within(
+        await screen.findByRole('region', { name: 'Distribuição' }),
+      )
+
+      expect(distSection.getAllByRole('listitem')).toHaveLength(10)
+      expect(distSection.getByText('Mostrando 1–10 de 10')).toBeInTheDocument()
+      expect(
+        distSection.queryByRole('navigation', {
+          name: 'Paginação da lista de Distribuição',
+        }),
+      ).not.toBeInTheDocument()
+      expect(
+        distSection.queryByRole('button', { name: 'Próxima página' }),
+      ).not.toBeInTheDocument()
+      expect(
+        distSection.queryByRole('button', { name: 'Página 1' }),
+      ).not.toBeInTheDocument()
     })
 
     it('shows two-line description in hint for Receitas cut', async () => {

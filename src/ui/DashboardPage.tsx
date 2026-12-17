@@ -5,7 +5,7 @@ import { formatPeriodLabel } from '../domain/period'
 import { formatPercent } from '../domain/percent'
 import { isExcedente } from '../core/plan'
 import { Disclosure } from './Disclosure'
-import { AllocationChart } from './AllocationChart'
+import { DistributionChart, type DistributionItem } from './DistributionChart'
 import { InfoHint } from './InfoHint'
 import { progressTone } from './progressTone'
 import { useEntityList } from './useEntityList'
@@ -86,6 +86,10 @@ interface DashboardPageProps {
 export function DashboardPage({ service }: DashboardPageProps) {
   // Estado do filtro "Ocultar sem realização" — deve vir antes de early returns
   const [hideZeroRealized, setHideZeroRealized] = useState(true)
+  // Estado do recorte da Distribuição — deve vir antes de early returns
+  const [distributionCut, setDistributionCut] = useState<
+    'envelopes' | 'incomes'
+  >('envelopes')
 
   const {
     data: summary,
@@ -128,13 +132,66 @@ export function DashboardPage({ service }: DashboardPageProps) {
     ),
   }
 
-  // Filtra e ordena alfabeticamente
+  // Filtra e ordena alfabeticamente (para Previsto × Realizado)
   const filteredIncomes = dashboard.incomes
     .filter((income) => !hideZeroRealized || income.realized !== 0)
     .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
   const filteredEnvelopes = dashboard.envelopes
     .filter((envelope) => !hideZeroRealized || envelope.spent !== 0)
     .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+
+  // Build distribution items for the active cut
+  const buildDistributionItems = (): DistributionItem[] => {
+    if (distributionCut === 'envelopes') {
+      const itemsWithValue = dashboard.envelopes
+        .filter((e) => e.planned > 0)
+        .map((e) => ({
+          id: e.envelopeId,
+          name: e.name,
+          value: e.planned,
+          marker: overItems.envelopes.has(e.envelopeId)
+            ? ('Estourou' as const)
+            : undefined,
+          markerClass: overItems.envelopes.has(e.envelopeId)
+            ? 'text-rose-600'
+            : undefined,
+        }))
+      // Sort by value desc, then name pt-BR
+      return itemsWithValue.sort(
+        (a, b) => b.value - a.value || a.name.localeCompare(b.name, 'pt-BR'),
+      )
+    } else {
+      const itemsWithValue = dashboard.incomes
+        .filter((i) => i.planned > 0)
+        .map((i) => ({
+          id: i.incomeId,
+          name: i.name,
+          value: i.planned,
+        }))
+      // Sort by value desc, then name pt-BR
+      return itemsWithValue.sort(
+        (a, b) => b.value - a.value || a.name.localeCompare(b.name, 'pt-BR'),
+      )
+    }
+  }
+
+  const distributionItems = buildDistributionItems()
+  const distributionTotal = distributionItems.reduce(
+    (sum, item) => sum + item.value,
+    0,
+  )
+  const distributionDonutAriaLabel =
+    distributionCut === 'envelopes'
+      ? 'Distribuição do Valor Previsto por Envelope'
+      : 'Distribuição do Valor Previsto por Receita'
+  const distributionEmptyMessage =
+    distributionCut === 'envelopes'
+      ? dashboard.envelopes.length === 0
+        ? 'Nenhum Envelope ativo neste período.'
+        : 'Nenhum Envelope ativo tem Valor Previsto neste período.'
+      : dashboard.incomes.length === 0
+        ? 'Nenhuma Receita ativa neste período.'
+        : 'Nenhuma Receita ativa tem Valor Previsto neste período.'
 
   return (
     <div className="space-y-6">
@@ -449,64 +506,56 @@ export function DashboardPage({ service }: DashboardPageProps) {
         </div>
       </Disclosure>
 
-      {/* Alocação dos Envelopes com Disclosure */}
+      {/* Distribuição com Disclosure */}
       <Disclosure
-        id="envelope-allocation"
-        title="Alocação dos Envelopes"
-        hint="Participação de cada Envelope no total planejado."
+        id="distribution"
+        title="Distribuição"
+        hint={
+          `Como o total está distribuído entre os itens ativos.\n` +
+          (distributionCut === 'envelopes'
+            ? 'Envelopes ativos: participação de cada Envelope no total previsto.'
+            : 'Receitas ativas: participação de cada Receita no total previsto.')
+        }
+        defaultOpen
+        ariaLabel="Distribuição"
       >
         <div className="p-5">
-          <AllocationChart
-            titleId="dashboard-allocation-title"
-            title="Alocação dos Envelopes"
-            description="Como o total está distribuído entre os Envelopes ativos."
-            items={dashboard.envelopes.map((envelope) => ({
-              id: envelope.envelopeId,
-              name: envelope.name,
-              planned: envelope.planned,
-              realized: envelope.spent,
-            }))}
-            labels={{ planned: 'Previsto', realized: 'Gasto' }}
-            empty={{
-              planned: 'Nenhum valor previsto nos Envelopes ativos.',
-              realized: 'Nenhum gasto registrado nos Envelopes ativos.',
-            }}
-            noun="Envelope"
-            plural="dos Envelopes"
-            realizedAriaNoun="gasta"
-            overItems={overItems.envelopes}
-            overLabel="Estourou"
-          />
-        </div>
-      </Disclosure>
+          {/* Seletor de recorte */}
+          <fieldset
+            aria-label="Recorte da distribuição"
+            className="inline-flex rounded-lg bg-slate-100 p-1 mb-4 border-0"
+          >
+            <button
+              type="button"
+              aria-pressed={distributionCut === 'incomes'}
+              onClick={() => setDistributionCut('incomes')}
+              className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+                distributionCut === 'incomes'
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Receitas
+            </button>
+            <button
+              type="button"
+              aria-pressed={distributionCut === 'envelopes'}
+              onClick={() => setDistributionCut('envelopes')}
+              className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+                distributionCut === 'envelopes'
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Envelopes
+            </button>
+          </fieldset>
 
-      {/* Alocação das Receitas com Disclosure */}
-      <Disclosure
-        id="income-allocation"
-        title="Alocação das Receitas"
-        hint="Participação de cada Receita no total planejado."
-      >
-        <div className="p-5">
-          <AllocationChart
-            titleId="dashboard-income-allocation-title"
-            title="Alocação das Receitas"
-            description="Como o total está distribuído entre as Receitas ativas."
-            items={dashboard.incomes.map((income) => ({
-              id: income.incomeId,
-              name: income.name,
-              planned: income.planned,
-              realized: income.realized,
-            }))}
-            labels={{ planned: 'Previsto', realized: 'Realizado' }}
-            empty={{
-              planned: 'Nenhum valor previsto nas Receitas ativas.',
-              realized: 'Nenhum valor realizado nas Receitas ativas.',
-            }}
-            noun="Receita"
-            plural="das Receitas"
-            realizedAriaNoun="realizada"
-            overItems={overItems.incomes}
-            overLabel="Acima do previsto"
+          <DistributionChart
+            items={distributionItems}
+            total={distributionTotal}
+            donutAriaLabel={distributionDonutAriaLabel}
+            emptyMessage={distributionEmptyMessage}
           />
         </div>
       </Disclosure>

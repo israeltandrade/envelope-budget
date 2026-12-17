@@ -31,8 +31,6 @@ interface DistributionSlice {
   name: string
   value: Cents
   color: string
-  marker?: ReactNode
-  markerClass?: string
 }
 
 function donutGradient(
@@ -53,94 +51,104 @@ function donutGradient(
 }
 
 interface DistributionChartProps {
-  /** Items already filtered (value > 0), sorted by value desc then name pt-BR */
+  /** Items displayed in the list (including non-positive values), already sorted by value desc then name pt-BR */
   items: readonly DistributionItem[]
-  /** Total of displayed items (sum of value) */
-  total: Cents
   /** ARIA label for the donut */
   donutAriaLabel: string
   /** Message shown when no items have positive value */
   emptyMessage: ReactNode
-  /** Maximum height for the list */
-  listMaxHeight?: string
-  /** Hide the list (only render the donut). Used for Fontes de Saldo cut where a custom list is rendered. */
-  hideList?: boolean
 }
 
 export function DistributionChart({
   items,
-  total,
   donutAriaLabel,
   emptyMessage,
-  listMaxHeight = 'max-h-[48rem]',
-  hideList = false,
 }: DistributionChartProps) {
-  const slices: DistributionSlice[] = items.map((item, index) => ({
-    id: item.id,
-    name: item.name,
-    value: item.value,
-    color: DISTRIBUTION_COLORS[index % DISTRIBUTION_COLORS.length]!,
-    marker: item.marker,
-    markerClass: item.markerClass,
-  }))
+  const positiveTotal = items.reduce(
+    (total, item) => total + Math.max(item.value, 0),
+    0,
+  )
+  const negativeTotal = items.reduce(
+    (total, item) => total + (item.value < 0 ? Math.abs(item.value) : 0),
+    0,
+  )
 
-  const gradient = donutGradient(slices, total)
+  // Color follows the position in the displayed list, so donut slices and
+  // list rows always match even when non-positive items are present.
+  const displayedItems = items.map((item, index) => ({
+    ...item,
+    color: DISTRIBUTION_COLORS[index % DISTRIBUTION_COLORS.length]!,
+  }))
+  const slices: DistributionSlice[] = displayedItems.filter(
+    (item) => item.value > 0,
+  )
+  const gradient = donutGradient(slices, positiveTotal)
 
   return (
     <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
-      {total > 0 && slices.length > 0 ? (
-        <>
-          <div
-            role="img"
-            aria-label={donutAriaLabel}
-            className="relative h-56 w-56 shrink-0 rounded-full"
-            style={{ background: gradient }}
-          >
-            <div className="absolute inset-8 flex flex-col items-center justify-center rounded-full bg-white text-center">
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                Total
-              </span>
-              <span className="text-base font-bold tabular-nums text-slate-900">
-                {formatBRL(total)}
-              </span>
-            </div>
+      {positiveTotal > 0 && slices.length > 0 ? (
+        <div
+          role="img"
+          aria-label={donutAriaLabel}
+          className="relative h-56 w-56 shrink-0 rounded-full"
+          style={{ background: gradient }}
+        >
+          <div className="absolute inset-8 flex flex-col items-center justify-center rounded-full bg-white text-center">
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+              Total
+            </span>
+            <span className="text-base font-bold tabular-nums text-slate-900">
+              {formatBRL(positiveTotal)}
+            </span>
           </div>
-          {!hideList && (
-            <ul className={`space-y-2 ${listMaxHeight} overflow-y-auto`}>
-              {slices.map((slice) => (
-                <li key={slice.id} className="flex items-center gap-2 text-sm">
-                  <span
-                    aria-hidden="true"
-                    className="h-2.5 w-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: slice.color }}
-                  />
-                  <span className="min-w-0 flex-1 truncate text-slate-700">
-                    {slice.name}
-                    {slice.marker && (
-                      <span
-                        className={`ml-2 text-xs ${slice.markerClass ?? ''}`}
-                      >
-                        {slice.marker}
-                      </span>
-                    )}
-                  </span>
-                  <span className="tabular-nums text-slate-600 whitespace-nowrap">
-                    {formatBRL(slice.value)}
-                  </span>
-                  <span className="w-16 text-right tabular-nums text-slate-500 whitespace-nowrap">
-                    {total > 0
-                      ? formatPercent(slice.value / total)
-                      : formatPercent(0)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
+        </div>
       ) : (
         <p className="mt-4 text-sm text-slate-500 whitespace-pre-line">
           {emptyMessage}
         </p>
+      )}
+
+      {displayedItems.length > 0 && (
+        <div className="min-w-0 flex-1">
+          <ul className="space-y-2 max-h-[48rem] overflow-y-auto">
+            {displayedItems.map((item) => {
+              const participation =
+                item.value > 0 && positiveTotal > 0
+                  ? formatPercent(item.value / positiveTotal)
+                  : '—'
+              return (
+                <li key={item.id} className="flex items-center gap-2 text-sm">
+                  <span
+                    aria-hidden="true"
+                    className="h-2.5 w-2.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: item.color }}
+                  />
+                  <span className="min-w-0 flex-1 truncate text-slate-700">
+                    {item.name}
+                    {item.marker && (
+                      <span
+                        className={`ml-2 text-xs ${item.markerClass ?? ''}`}
+                      >
+                        {item.marker}
+                      </span>
+                    )}
+                  </span>
+                  <span className="tabular-nums text-slate-600 whitespace-nowrap">
+                    {formatBRL(item.value)}
+                  </span>
+                  <span className="w-16 text-right tabular-nums text-slate-500 whitespace-nowrap">
+                    {participation}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+          {negativeTotal > 0 && (
+            <p className="text-sm text-slate-500 mt-2">
+              Fora do gráfico: {formatBRL(negativeTotal)} em saldo negativo.
+            </p>
+          )}
+        </div>
       )}
     </div>
   )

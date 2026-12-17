@@ -611,6 +611,53 @@ describe('DashboardPage (UI smoke)', () => {
         ).toHaveClass('text-slate-500')
       })
 
+      it('keeps donut and list in the same flex container, with exclusion line below the list', async () => {
+        sourceRepository.seed([
+          makeSource({
+            id: 'pos',
+            name: 'Positiva',
+            initialBalance: 100_000,
+            minimumBalance: 20_000,
+          }),
+          makeSource({
+            id: 'neg',
+            name: 'Negativa',
+            initialBalance: -30_000,
+            minimumBalance: 10_000,
+          }),
+        ])
+
+        render(<DashboardPage service={service} />)
+
+        await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+        const distSection = within(
+          await screen.findByRole('region', { name: 'Distribuição' }),
+        )
+
+        const donut = distSection.getByRole('img', {
+          name: 'Distribuição do Saldo Atual por Fonte de Saldo',
+        })
+        const list = distSection.getByRole('list')
+        const exclusion = distSection.getByText(
+          `Fora do gráfico: ${brl(30_000)} em saldo negativo.`,
+        )
+
+        // Donut and the list column live in the same row container from sm
+        const listColumn = list.parentElement!
+        const flexContainer = listColumn.parentElement!
+        expect(flexContainer).toHaveClass('flex', 'sm:flex-row')
+        expect(flexContainer).toContainElement(donut)
+        expect(listColumn).not.toContainElement(donut)
+
+        // Exclusion line stays inside the list column, after the <ul>
+        expect(listColumn).toContainElement(exclusion)
+        expect(
+          list.compareDocumentPosition(exclusion) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy()
+      })
+
       it('does not show exclusion line when no negative balances', async () => {
         sourceRepository.seed([
           makeSource({
@@ -652,6 +699,64 @@ describe('DashboardPage (UI smoke)', () => {
         expect(
           distSection.queryByText(/Fora do gráfico/),
         ).not.toBeInTheDocument()
+      })
+
+      it('uses the same color for each Fontes slice and its list row', async () => {
+        sourceRepository.seed([
+          makeSource({
+            id: 'a',
+            name: 'Alpha',
+            initialBalance: 100_000,
+            minimumBalance: 0,
+          }),
+          makeSource({
+            id: 'b',
+            name: 'Beta',
+            initialBalance: -50_000,
+            minimumBalance: 0,
+          }),
+          makeSource({
+            id: 'c',
+            name: 'Gamma',
+            initialBalance: 50_000,
+            minimumBalance: 0,
+          }),
+        ])
+
+        render(<DashboardPage service={service} />)
+
+        await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+        const distSection = within(
+          await screen.findByRole('region', { name: 'Distribuição' }),
+        )
+
+        const donut = distSection.getByRole('img', {
+          name: 'Distribuição do Saldo Atual por Fonte de Saldo',
+        })
+        const gradient = donut.style.background
+        expect(gradient).toContain('conic-gradient(')
+
+        const dotColor = (item: HTMLElement) => {
+          const dot = item.querySelector('[aria-hidden="true"]') as HTMLElement
+          return dot.style.backgroundColor
+        }
+
+        // Order desc: Alpha (+100k), Gamma (+50k), Beta (-50k)
+        const listItems = distSection.getAllByRole('listitem')
+        expect(listItems[0]).toHaveTextContent('Alpha')
+        expect(listItems[1]).toHaveTextContent('Gamma')
+        expect(listItems[2]).toHaveTextContent('Beta')
+
+        const colorAlpha = dotColor(listItems[0]!)
+        const colorGamma = dotColor(listItems[1]!)
+        const colorBeta = dotColor(listItems[2]!)
+
+        expect(gradient).toContain(colorAlpha)
+        expect(gradient).toContain(colorGamma)
+        expect(gradient).not.toContain(colorBeta)
+        expect(colorAlpha).not.toBe(colorBeta)
+        expect(colorGamma).not.toBe(colorBeta)
       })
 
       it('shows empty state when no active sources', async () => {

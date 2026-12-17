@@ -72,7 +72,11 @@ export function Disclosure({
                 </h3>
                 {titleAdornment}
               </div>
-              {hint && <p className="mt-1.5 text-sm text-slate-500">{hint}</p>}
+              {hint && (
+                <p className="mt-1.5 text-sm text-slate-500 whitespace-pre-line">
+                  {hint}
+                </p>
+              )}
             </div>
           </div>
           <div className="flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 transition group-hover:bg-slate-200 group-focus-within:ring-2 group-focus-within:ring-slate-400 shrink-0 min-w-[100px]">

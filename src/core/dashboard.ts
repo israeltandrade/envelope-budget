@@ -18,6 +18,18 @@ export interface SourceDeficitAlert {
   deficit: Cents
 }
 
+/** Item da Distribuição para **Fontes de Saldo** (recorte Fontes). */
+export interface BalanceSourceDistributionItem {
+  /** Identificador único da Fonte de Saldo. */
+  sourceId: string
+  /** Nome da Fonte de Saldo. */
+  name: string
+  /** **Saldo Atual** da Fonte de Saldo (pode ser zero ou negativo). */
+  currentBalance: Cents
+  /** Distância ao **Saldo Mínimo** (pode ser negativo). */
+  distanceToMinimum: Cents
+}
+
 /** Line of the "Previsto × Realizado" chart: one active Envelope. */
 export interface EnvelopeProgress {
   envelopeId: string
@@ -71,6 +83,11 @@ export interface DashboardSummary {
   envelopeOverages: EnvelopeOverageAlert[]
   /** **Fontes de Saldo** ativas abaixo do **Saldo Mínimo**, da mais grave à menos grave. */
   sourceDeficits: SourceDeficitAlert[]
+  /** **Fontes de Saldo** ativas (não arquivadas) para o recorte Fontes da Distribuição.
+   * Ordenadas por Saldo Atual decrescente (empate alfabético pt-BR).
+   * Inclui saldos positivos, zero e negativos.
+   */
+  sources: BalanceSourceDistributionItem[]
 }
 
 /**
@@ -121,6 +138,21 @@ export function summarizeDashboard(
       deficit: -summary.distanceToMinimum,
     }))
 
+  // Fontes de Saldo para o recorte Fontes da Distribuição
+  // Ordenadas por Saldo Atual decrescente (empate alfabético pt-BR)
+  const sources = activeSources
+    .map((summary) => ({
+      sourceId: summary.source.id,
+      name: summary.source.name,
+      currentBalance: summary.currentBalance,
+      distanceToMinimum: summary.distanceToMinimum,
+    }))
+    .sort(
+      (a, b) =>
+        b.currentBalance - a.currentBalance ||
+        a.name.localeCompare(b.name, 'pt-BR'),
+    )
+
   return {
     period: plan.period,
     totalCurrentBalance,
@@ -155,5 +187,6 @@ export function summarizeDashboard(
       })),
     envelopeOverages,
     sourceDeficits,
+    sources,
   }
 }

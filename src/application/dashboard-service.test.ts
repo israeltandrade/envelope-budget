@@ -15,6 +15,7 @@ import {
 import { BalanceSourcesService } from './balance-sources-service'
 import { DashboardService } from './dashboard-service'
 import { PlanService } from './plan-service'
+import type { BalanceSourceDistributionItem } from '../core/dashboard'
 
 describe('DashboardService (Seam A)', () => {
   let sources: InMemoryBalanceSourceRepository
@@ -124,6 +125,14 @@ describe('DashboardService (Seam A)', () => {
       ],
       sourceDeficits: [
         { sourceId: 'carteira', name: 'Carteira', deficit: 40_000 },
+      ],
+      sources: [
+        {
+          sourceId: 'carteira',
+          name: 'Carteira',
+          currentBalance: 10_000,
+          distanceToMinimum: -40_000,
+        },
       ],
     })
   })
@@ -320,5 +329,159 @@ describe('DashboardService (Seam A)', () => {
       'carteira',
       'banco',
     ])
+  })
+
+  describe('sources (Fontes de Saldo for Distribuição)', () => {
+    it('exposes active sources with currentBalance and distanceToMinimum ordered by currentBalance desc', async () => {
+      sources.seed([
+        makeSource({
+          id: 'carteira',
+          name: 'Carteira',
+          initialBalance: 100_000,
+          minimumBalance: 20_000,
+        }),
+        makeSource({
+          id: 'banco',
+          name: 'Banco',
+          initialBalance: 50_000,
+          minimumBalance: 10_000,
+        }),
+        makeSource({
+          id: 'pote',
+          name: 'Pote',
+          initialBalance: 30_000,
+          minimumBalance: 5_000,
+        }),
+      ])
+      incomeCategories.seed([
+        makeIncomeCategory({
+          id: 'salary',
+          name: 'Salário',
+          plannedAmount: 100_000,
+        }),
+      ])
+      envelopes.seed([
+        makeEnvelope({ id: 'market', name: 'Mercado', plannedAmount: 50_000 }),
+      ])
+      transactions.seed([
+        makeTransaction({
+          id: 'income',
+          type: 'INCOME',
+          sourceId: 'carteira',
+          incomeCategoryId: 'salary',
+          amount: 40_000,
+          date: '2026-12-05',
+        }),
+      ])
+
+      const dashboard = await service.getDashboard()
+
+      expect(dashboard.sources).toHaveLength(3)
+      // Carteira: 100_000 + 40_000 = 140_000, distance = 140_000 - 20_000 = 120_000
+      // Banco: 50_000, distance = 50_000 - 10_000 = 40_000
+      // Pote: 30_000, distance = 30_000 - 5_000 = 25_000
+      expect(
+        dashboard.sources.map((s: BalanceSourceDistributionItem) => s.sourceId),
+      ).toEqual(['carteira', 'banco', 'pote'])
+      expect(dashboard.sources[0]).toEqual({
+        sourceId: 'carteira',
+        name: 'Carteira',
+        currentBalance: 140_000,
+        distanceToMinimum: 120_000,
+      })
+      expect(dashboard.sources[1]).toEqual({
+        sourceId: 'banco',
+        name: 'Banco',
+        currentBalance: 50_000,
+        distanceToMinimum: 40_000,
+      })
+      expect(dashboard.sources[2]).toEqual({
+        sourceId: 'pote',
+        name: 'Pote',
+        currentBalance: 30_000,
+        distanceToMinimum: 25_000,
+      })
+    })
+
+    it('includes sources with zero or negative currentBalance', async () => {
+      sources.seed([
+        makeSource({
+          id: 'pos',
+          name: 'Positiva',
+          initialBalance: 100_000,
+          minimumBalance: 20_000,
+        }),
+        makeSource({
+          id: 'zero',
+          name: 'Zerada',
+          initialBalance: 0,
+          minimumBalance: 0,
+        }),
+        makeSource({
+          id: 'neg',
+          name: 'Negativa',
+          initialBalance: -50_000,
+          minimumBalance: 10_000,
+        }),
+      ])
+      incomeCategories.seed([
+        makeIncomeCategory({
+          id: 'salary',
+          name: 'Salário',
+          plannedAmount: 100_000,
+        }),
+      ])
+      envelopes.seed([
+        makeEnvelope({ id: 'market', name: 'Mercado', plannedAmount: 50_000 }),
+      ])
+
+      const dashboard = await service.getDashboard()
+
+      expect(dashboard.sources).toHaveLength(3)
+      expect(
+        dashboard.sources.map((s: BalanceSourceDistributionItem) => s.name),
+      ).toEqual(['Positiva', 'Zerada', 'Negativa'])
+      expect(
+        dashboard.sources.find((s) => s.sourceId === 'neg')!.currentBalance,
+      ).toBe(-50_000)
+      expect(
+        dashboard.sources.find((s) => s.sourceId === 'neg')!.distanceToMinimum,
+      ).toBe(-60_000)
+    })
+
+    it('excludes archived sources', async () => {
+      sources.seed([
+        makeSource({
+          id: 'carteira',
+          name: 'Carteira',
+          initialBalance: 100_000,
+          minimumBalance: 20_000,
+        }),
+        makeSource({
+          id: 'pote',
+          name: 'Pote',
+          initialBalance: 500_000,
+          minimumBalance: 0,
+          isArchived: true,
+        }),
+      ])
+      incomeCategories.seed([
+        makeIncomeCategory({
+          id: 'salary',
+          name: 'Salário',
+          plannedAmount: 100_000,
+        }),
+      ])
+      envelopes.seed([
+        makeEnvelope({ id: 'market', name: 'Mercado', plannedAmount: 50_000 }),
+      ])
+
+      const dashboard = await service.getDashboard()
+
+      expect(dashboard.sources).toHaveLength(1)
+      const firstSource = dashboard.sources[0]
+      expect(firstSource).toBeDefined()
+      expect(firstSource!.sourceId).toBe('carteira')
+    })
   })
 })

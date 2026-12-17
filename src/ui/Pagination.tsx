@@ -56,6 +56,8 @@ interface PaginationProps {
   onChange: (page: number) => void
   /** Optional controls rendered before the "Mostrando" summary. */
   leading?: ReactNode
+  /** Removes horizontal padding when embedded inside a column. */
+  compact?: boolean
 }
 
 const arrowClass =
@@ -123,6 +125,7 @@ export function Pagination({
   pageSize,
   onChange,
   leading,
+  compact = false,
 }: PaginationProps) {
   if (totalRows === 0) {
     return null
@@ -131,7 +134,9 @@ export function Pagination({
   const lastRow = Math.min(pageStart + pageSize, totalRows)
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-5 py-3 text-xs text-slate-600">
+    <div
+      className={`flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 ${compact ? 'px-0' : 'px-5'} py-3 text-xs text-slate-600`}
+    >
       <div className="flex flex-wrap items-center gap-2">
         {leading}
         <span className="ml-1 tabular-nums">

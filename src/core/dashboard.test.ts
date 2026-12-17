@@ -92,6 +92,7 @@ describe('dashboard core (Seam B)', () => {
       incomes: [],
       envelopeOverages: [],
       sourceDeficits: [],
+      sources: [],
     })
   })
 
@@ -382,5 +383,210 @@ describe('dashboard core (Seam B)', () => {
     expect(dashboard.totalSpentEnvelopes).toBe(230_000)
     // realizedBalance: renda realizada - gastos realizados (600_000 - 230_000 = 370_000)
     expect(dashboard.realizedBalance).toBe(370_000)
+  })
+
+  describe('sources (Fontes de Saldo for Distribuição)', () => {
+    it('includes active sources with currentBalance and distanceToMinimum', () => {
+      const sources = [
+        source({
+          id: 'carteira',
+          name: 'Carteira',
+          initialBalance: 100_000,
+          minimumBalance: 20_000,
+        }),
+        source({
+          id: 'banco',
+          name: 'Banco',
+          initialBalance: 50_000,
+          minimumBalance: 10_000,
+        }),
+      ]
+      const movements: FinancialTransaction[] = []
+      const planSummary = summarizeBudgetPlan(plan())
+
+      const dashboard = summarizeDashboard(
+        sources.map((s) => summarizeSource(s, movements)),
+        planSummary,
+      )
+
+      expect(dashboard.sources).toHaveLength(2)
+      expect(dashboard.sources[0]).toEqual({
+        sourceId: 'carteira',
+        name: 'Carteira',
+        currentBalance: 100_000,
+        distanceToMinimum: 80_000,
+      })
+      expect(dashboard.sources[1]).toEqual({
+        sourceId: 'banco',
+        name: 'Banco',
+        currentBalance: 50_000,
+        distanceToMinimum: 40_000,
+      })
+    })
+
+    it('orders sources by currentBalance desc then name pt-BR', () => {
+      const sources = [
+        source({
+          id: 'a',
+          name: 'Alpha',
+          initialBalance: 30_000,
+          minimumBalance: 0,
+        }),
+        source({
+          id: 'b',
+          name: 'Beta',
+          initialBalance: 50_000,
+          minimumBalance: 0,
+        }),
+        source({
+          id: 'c',
+          name: 'Gamma',
+          initialBalance: 50_000,
+          minimumBalance: 0,
+        }), // tie with Beta
+      ]
+      const movements: FinancialTransaction[] = []
+      const planSummary = summarizeBudgetPlan(plan())
+
+      const dashboard = summarizeDashboard(
+        sources.map((s) => summarizeSource(s, movements)),
+        planSummary,
+      )
+
+      // Order: Beta (50k), Gamma (50k, alphabetical), Alpha (30k)
+      expect(dashboard.sources.map((s) => s.name)).toEqual([
+        'Beta',
+        'Gamma',
+        'Alpha',
+      ])
+    })
+
+    it('includes sources with zero or negative currentBalance', () => {
+      const sources = [
+        source({
+          id: 'pos',
+          name: 'Positiva',
+          initialBalance: 100_000,
+          minimumBalance: 20_000,
+        }),
+        source({
+          id: 'zero',
+          name: 'Zerada',
+          initialBalance: 0,
+          minimumBalance: 0,
+        }),
+        source({
+          id: 'neg',
+          name: 'Negativa',
+          initialBalance: -50_000,
+          minimumBalance: 10_000,
+        }),
+      ]
+      const movements: FinancialTransaction[] = []
+      const planSummary = summarizeBudgetPlan(plan())
+
+      const dashboard = summarizeDashboard(
+        sources.map((s) => summarizeSource(s, movements)),
+        planSummary,
+      )
+
+      expect(dashboard.sources).toHaveLength(3)
+      expect(dashboard.sources.map((s) => s.name)).toEqual([
+        'Positiva',
+        'Zerada',
+        'Negativa',
+      ])
+      expect(
+        dashboard.sources.find((s) => s.sourceId === 'pos')!.currentBalance,
+      ).toBe(100_000)
+      expect(
+        dashboard.sources.find((s) => s.sourceId === 'zero')!.currentBalance,
+      ).toBe(0)
+      expect(
+        dashboard.sources.find((s) => s.sourceId === 'neg')!.currentBalance,
+      ).toBe(-50_000)
+      expect(
+        dashboard.sources.find((s) => s.sourceId === 'neg')!.distanceToMinimum,
+      ).toBe(-60_000)
+    })
+
+    it('excludes archived sources', () => {
+      const sources = [
+        source({
+          id: 'carteira',
+          name: 'Carteira',
+          initialBalance: 100_000,
+          minimumBalance: 20_000,
+        }),
+        source({
+          id: 'pote',
+          name: 'Pote',
+          initialBalance: 500_000,
+          minimumBalance: 0,
+          isArchived: true,
+        }),
+      ]
+      const movements: FinancialTransaction[] = []
+      const planSummary = summarizeBudgetPlan(plan())
+
+      const dashboard = summarizeDashboard(
+        sources.map((s) => summarizeSource(s, movements)),
+        planSummary,
+      )
+
+      expect(dashboard.sources).toHaveLength(1)
+      const firstSource = dashboard.sources[0]
+      expect(firstSource).toBeDefined()
+      expect(firstSource!.sourceId).toBe('carteira')
+    })
+
+    it('reflects movements in currentBalance and distanceToMinimum', () => {
+      const sources = [
+        source({
+          id: 'carteira',
+          name: 'Carteira',
+          initialBalance: 100_000,
+          minimumBalance: 20_000,
+        }),
+        source({
+          id: 'banco',
+          name: 'Banco',
+          initialBalance: 0,
+          minimumBalance: 30_000,
+        }),
+      ]
+      const movements = [
+        movement({ sourceId: 'carteira', amount: 50_000 }), // income to carteira
+        movement({ sourceId: 'banco', amount: 80_000 }), // income to banco
+      ]
+      const planSummary = summarizeBudgetPlan(plan())
+
+      const dashboard = summarizeDashboard(
+        sources.map((s) => summarizeSource(s, movements)),
+        planSummary,
+      )
+
+      // Carteira: 100_000 + 50_000 = 150_000, distance = 150_000 - 20_000 = 130_000
+      // Banco: 0 + 80_000 = 80_000, distance = 80_000 - 30_000 = 50_000
+      expect(dashboard.sources).toHaveLength(2)
+      expect(dashboard.sources[0]).toEqual({
+        sourceId: 'carteira',
+        name: 'Carteira',
+        currentBalance: 150_000,
+        distanceToMinimum: 130_000,
+      })
+      expect(dashboard.sources[1]).toEqual({
+        sourceId: 'banco',
+        name: 'Banco',
+        currentBalance: 80_000,
+        distanceToMinimum: 50_000,
+      })
+    })
+
+    it('empty when no active sources', () => {
+      const planSummary = summarizeBudgetPlan(plan())
+      const dashboard = summarizeDashboard([], planSummary)
+      expect(dashboard.sources).toEqual([])
+    })
   })
 })

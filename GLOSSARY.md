@@ -15,6 +15,10 @@ Saldo de abertura de uma **Fonte de Saldo** no início do acompanhamento.
 Piso de segurança desejado de uma **Fonte de Saldo**; ficar abaixo dele é um alerta, não um erro.
 _Avoid_: reserva, buffer.
 
+**Saldo Atual**:
+Saldo corrente de uma **Fonte de Saldo** — o **Saldo Inicial** mais o efeito líquido das **Movimentações**.
+_Avoid_: saldo, total da conta.
+
 **Folga**:
 Distância do saldo atual de uma **Fonte de Saldo** em relação ao seu **Saldo Mínimo**; positiva é folga acima do piso, negativa é déficit.
 _Avoid_: folga financeira.
@@ -101,6 +105,16 @@ _Avoid_: exclusão.
 **Exclusão permanente**:
 Remoção física e irreversível de um item **já arquivado** e, em cascata, das **Movimentações** que dependem dele. A confirmação sempre mostra a prévia dos registros afetados.
 _Avoid_: delete, purge.
+
+## Distribuição
+
+**Distribuição**:
+Visão de composição de um recorte do domínio — **Envelopes** por **Valor Previsto**, **Receitas** por **Valor Previsto** ou **Fontes de Saldo** por **Saldo Atual** — em que cada item ativo aparece com sua **Participação** no total.
+_Avoid_: alocação (reservado a investimentos), composição.
+
+**Participação**:
+Fração de um item no total do recorte em que aparece: o **Valor Previsto** total dos **Envelopes** ou das **Receitas**, ou o saldo positivo total das **Fontes de Saldo**.
+_Avoid_: fatia, percentual de alocação.
 
 ## Investimentos
 

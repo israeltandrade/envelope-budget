@@ -10,6 +10,7 @@ import { InfoHint } from './InfoHint'
 import { progressTone } from './progressTone'
 import { useEntityList } from './useEntityList'
 import { deficitToneClass, signToneClass } from './signTone'
+import type { BalanceSourceDistributionItem } from '../core/dashboard'
 
 interface ProgressBarProps {
   /** Valor previsto (orçamento/teto) */
@@ -79,6 +80,128 @@ function ProgressBar({ planned, realized, kind }: ProgressBarProps) {
   )
 }
 
+/**
+ * Detailed list for Fontes de Saldo distribution cut.
+ * Shows ALL active sources ordered by currentBalance desc (tie pt-BR).
+ * - Positive balances: show participation % (1 decimal)
+ * - Zero/negative balances: show participation as "—"
+ * - Markers: "Saldo negativo" (currentBalance < 0, takes precedence)
+ *   then "Abaixo do mínimo" (distanceToMinimum < 0)
+ * - Exclusion line: "Fora do gráfico: R$ X em saldo negativo." when any negative
+ */
+interface SourcesDistributionListProps {
+  dashboard: {
+    sources: BalanceSourceDistributionItem[]
+  }
+  distributionTotal: Cents
+}
+
+function SourcesDistributionList({
+  dashboard,
+  distributionTotal,
+}: SourcesDistributionListProps) {
+  const { sources } = dashboard
+  const negativeSources = sources.filter((s) => s.currentBalance < 0)
+  const hasNegativeBalances = negativeSources.length > 0
+  const sumNegativeAbs = negativeSources.reduce(
+    (sum, s) => sum + Math.abs(s.currentBalance),
+    0,
+  )
+
+  // All active sources, ordered by currentBalance desc then name pt-BR
+  const sortedSources = [...sources].sort(
+    (a, b) =>
+      b.currentBalance - a.currentBalance ||
+      a.name.localeCompare(b.name, 'pt-BR'),
+  )
+
+  if (sources.length === 0) {
+    return (
+      <p className="mt-4 text-sm text-slate-500 whitespace-pre-line">
+        Nenhuma Fonte de Saldo ativa.
+      </p>
+    )
+  }
+
+  return (
+    <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
+      {/* The donut is already rendered by DistributionChart, we just need the list */}
+      <ul className="space-y-2 max-h-[48rem] overflow-y-auto">
+        {sortedSources.map((source, index) => {
+          const isNegative = source.currentBalance < 0
+          const isBelowMinimum = source.distanceToMinimum < 0
+          const showNegativeMarker = isNegative
+          const showBelowMinimumMarker = !isNegative && isBelowMinimum
+
+          // Participation: only for positive balances
+          const participation =
+            source.currentBalance > 0 && distributionTotal > 0
+              ? formatPercent(source.currentBalance / distributionTotal)
+              : '—'
+
+          // Marker with precedence: "Saldo negativo" > "Abaixo do mínimo"
+          let marker: React.ReactNode | undefined
+          let markerClass: string | undefined
+          if (showNegativeMarker) {
+            marker = 'Saldo negativo'
+            markerClass = 'text-rose-600'
+          } else if (showBelowMinimumMarker) {
+            marker = 'Abaixo do mínimo'
+            markerClass = 'text-rose-600'
+          }
+
+          // Color based on position in sorted list (same as DistributionChart)
+          const DISTRIBUTION_COLORS = [
+            '#0f172a',
+            '#0ea5e9',
+            '#10b981',
+            '#f59e0b',
+            '#8b5cf6',
+            '#ec4899',
+            '#14b8a6',
+            '#f97316',
+            '#6366f1',
+            '#84cc16',
+          ] as const
+          const color = DISTRIBUTION_COLORS[index % DISTRIBUTION_COLORS.length]!
+
+          return (
+            <li
+              key={source.sourceId}
+              className="flex items-center gap-2 text-sm"
+            >
+              <span
+                aria-hidden="true"
+                className="h-2.5 w-2.5 shrink-0 rounded-full"
+                style={{ backgroundColor: color }}
+              />
+              <span className="min-w-0 flex-1 truncate text-slate-700">
+                {source.name}
+                {marker && (
+                  <span className={`ml-2 text-xs ${markerClass}`}>
+                    {marker}
+                  </span>
+                )}
+              </span>
+              <span className="tabular-nums text-slate-600 whitespace-nowrap">
+                {formatBRL(source.currentBalance)}
+              </span>
+              <span className="w-16 text-right tabular-nums text-slate-500 whitespace-nowrap">
+                {participation}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+      {hasNegativeBalances && (
+        <p className="text-sm text-slate-500 mt-2">
+          Fora do gráfico: {formatBRL(sumNegativeAbs)} em saldo negativo.
+        </p>
+      )}
+    </div>
+  )
+}
+
 interface DashboardPageProps {
   service: DashboardService
 }
@@ -87,9 +210,10 @@ export function DashboardPage({ service }: DashboardPageProps) {
   // Estado do filtro "Ocultar sem realização" — deve vir antes de early returns
   const [hideZeroRealized, setHideZeroRealized] = useState(true)
   // Estado do recorte da Distribuição — deve vir antes de early returns
+  // Ordem final: Fontes de Saldo → Receitas → Envelopes (Fontes é o padrão)
   const [distributionCut, setDistributionCut] = useState<
-    'envelopes' | 'incomes'
-  >('envelopes')
+    'sources' | 'incomes' | 'envelopes'
+  >('sources')
 
   const {
     data: summary,
@@ -142,7 +266,25 @@ export function DashboardPage({ service }: DashboardPageProps) {
 
   // Build distribution items for the active cut
   const buildDistributionItems = (): DistributionItem[] => {
-    if (distributionCut === 'envelopes') {
+    if (distributionCut === 'sources') {
+      // Fontes de Saldo: only positive currentBalance generates a slice
+      const sources =
+        (
+          dashboard as typeof dashboard & {
+            sources: BalanceSourceDistributionItem[]
+          }
+        ).sources ?? []
+      const positiveSources = sources.filter((s) => s.currentBalance > 0)
+      return positiveSources
+        .map((s) => ({
+          id: s.sourceId,
+          name: s.name,
+          value: s.currentBalance,
+        }))
+        .sort(
+          (a, b) => b.value - a.value || a.name.localeCompare(b.name, 'pt-BR'),
+        )
+    } else if (distributionCut === 'envelopes') {
       const itemsWithValue = dashboard.envelopes
         .filter((e) => e.planned > 0)
         .map((e) => ({
@@ -181,17 +323,27 @@ export function DashboardPage({ service }: DashboardPageProps) {
     0,
   )
   const distributionDonutAriaLabel =
-    distributionCut === 'envelopes'
-      ? 'Distribuição do Valor Previsto por Envelope'
-      : 'Distribuição do Valor Previsto por Receita'
+    distributionCut === 'sources'
+      ? 'Distribuição do Saldo Atual por Fonte de Saldo'
+      : distributionCut === 'envelopes'
+        ? 'Distribuição do Valor Previsto por Envelope'
+        : 'Distribuição do Valor Previsto por Receita'
   const distributionEmptyMessage =
-    distributionCut === 'envelopes'
-      ? dashboard.envelopes.length === 0
-        ? 'Nenhum Envelope ativo neste período.'
-        : 'Nenhum Envelope ativo tem Valor Previsto neste período.'
-      : dashboard.incomes.length === 0
-        ? 'Nenhuma Receita ativa neste período.'
-        : 'Nenhuma Receita ativa tem Valor Previsto neste período.'
+    distributionCut === 'sources'
+      ? (
+          dashboard as typeof dashboard & {
+            sources: BalanceSourceDistributionItem[]
+          }
+        ).sources?.length === 0
+        ? 'Nenhuma Fonte de Saldo ativa.'
+        : 'Nenhuma Fonte de Saldo ativa tem saldo positivo.'
+      : distributionCut === 'envelopes'
+        ? dashboard.envelopes.length === 0
+          ? 'Nenhum Envelope ativo neste período.'
+          : 'Nenhum Envelope ativo tem Valor Previsto neste período.'
+        : dashboard.incomes.length === 0
+          ? 'Nenhuma Receita ativa neste período.'
+          : 'Nenhuma Receita ativa tem Valor Previsto neste período.'
 
   return (
     <div className="space-y-6">
@@ -512,9 +664,11 @@ export function DashboardPage({ service }: DashboardPageProps) {
         title="Distribuição"
         hint={
           `Como o total está distribuído entre os itens ativos.\n` +
-          (distributionCut === 'envelopes'
-            ? 'Envelopes ativos: participação de cada Envelope no total previsto.'
-            : 'Receitas ativas: participação de cada Receita no total previsto.')
+          (distributionCut === 'sources'
+            ? 'Fontes de Saldo ativas: participação de cada uma no saldo positivo total.'
+            : distributionCut === 'envelopes'
+              ? 'Envelopes ativos: participação de cada Envelope no total previsto.'
+              : 'Receitas ativas: participação de cada Receita no total previsto.')
         }
         defaultOpen
         ariaLabel="Distribuição"
@@ -525,6 +679,18 @@ export function DashboardPage({ service }: DashboardPageProps) {
             aria-label="Recorte da distribuição"
             className="inline-flex rounded-lg bg-slate-100 p-1 mb-4 border-0"
           >
+            <button
+              type="button"
+              aria-pressed={distributionCut === 'sources'}
+              onClick={() => setDistributionCut('sources')}
+              className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+                distributionCut === 'sources'
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Fontes de Saldo
+            </button>
             <button
               type="button"
               aria-pressed={distributionCut === 'incomes'}
@@ -551,12 +717,38 @@ export function DashboardPage({ service }: DashboardPageProps) {
             </button>
           </fieldset>
 
-          <DistributionChart
-            items={distributionItems}
-            total={distributionTotal}
-            donutAriaLabel={distributionDonutAriaLabel}
-            emptyMessage={distributionEmptyMessage}
-          />
+          {distributionCut === 'sources' ? (
+            <>
+              <DistributionChart
+                items={distributionItems}
+                total={distributionTotal}
+                donutAriaLabel={distributionDonutAriaLabel}
+                emptyMessage={distributionEmptyMessage}
+                hideList
+              />
+              {(
+                dashboard as typeof dashboard & {
+                  sources: BalanceSourceDistributionItem[]
+                }
+              ).sources?.length ? (
+                <SourcesDistributionList
+                  dashboard={
+                    dashboard as typeof dashboard & {
+                      sources: BalanceSourceDistributionItem[]
+                    }
+                  }
+                  distributionTotal={distributionTotal}
+                />
+              ) : null}
+            </>
+          ) : (
+            <DistributionChart
+              items={distributionItems}
+              total={distributionTotal}
+              donutAriaLabel={distributionDonutAriaLabel}
+              emptyMessage={distributionEmptyMessage}
+            />
+          )}
         </div>
       </Disclosure>
 

@@ -416,17 +416,70 @@ describe('DashboardPage (UI smoke)', () => {
         const slices = distSection.getAllByRole('img')
         expect(slices).toHaveLength(1) // only the donut itself
 
-        // List shows ALL active sources (4), ordered by currentBalance desc
+        // List hides zero-balance sources and shows the rest, ordered by currentBalance desc
         const listItems = distSection.getAllByRole('listitem')
-        expect(listItems).toHaveLength(4)
-        // Order: Positiva 1 (100k), Positiva 2 (50k), Zerada (0), Negativa (-30k)
+        expect(listItems).toHaveLength(3)
+        // Order: Positiva 1 (100k), Positiva 2 (50k), Negativa (-30k)
         expect(listItems[0]).toHaveTextContent('Positiva 1')
         expect(listItems[1]).toHaveTextContent('Positiva 2')
-        expect(listItems[2]).toHaveTextContent('Zerada')
-        expect(listItems[3]).toHaveTextContent('Negativa')
+        expect(listItems[2]).toHaveTextContent('Negativa')
       })
 
-      it('shows participation with 1 decimal for positives, "—" for zero/negative', async () => {
+      it('hides zero-balance sources from list and donut, keeping positive and negative', async () => {
+        sourceRepository.seed([
+          makeSource({
+            id: 'pos',
+            name: 'Positiva',
+            initialBalance: 100_000,
+            minimumBalance: 20_000,
+          }),
+          makeSource({
+            id: 'zero',
+            name: 'Zerada',
+            initialBalance: 0,
+            minimumBalance: 0,
+          }),
+          makeSource({
+            id: 'neg',
+            name: 'Negativa',
+            initialBalance: -30_000,
+            minimumBalance: 10_000,
+          }),
+        ])
+        incomeRepository.seed([
+          makeIncomeCategory({
+            id: 'salary',
+            name: 'Salário',
+            plannedAmount: 100_000,
+          }),
+        ])
+        envelopeRepository.seed([
+          makeEnvelope({
+            id: 'market',
+            name: 'Mercado',
+            plannedAmount: 50_000,
+          }),
+        ])
+
+        render(<DashboardPage service={service} />)
+
+        await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+        const distSection = within(
+          await screen.findByRole('region', { name: 'Distribuição' }),
+        )
+
+        expect(distSection.queryByText('Zerada')).not.toBeInTheDocument()
+        expect(distSection.getByText('Positiva')).toBeInTheDocument()
+        expect(distSection.getByText('Negativa')).toBeInTheDocument()
+        expect(
+          distSection.getByText(
+            `Fora do gráfico: ${brl(30_000)} em saldo negativo.`,
+          ),
+        ).toBeInTheDocument()
+      })
+
+      it('shows participation with 1 decimal for positives, "—" for negative', async () => {
         sourceRepository.seed([
           makeSource({
             id: 'pos',
@@ -472,9 +525,10 @@ describe('DashboardPage (UI smoke)', () => {
 
         // Positiva: 100_000 / 100_000 = 100,0%
         expect(distSection.getByText('100,0%')).toBeInTheDocument()
-        // Zerada and Negativa show "—" for participation
+        // Zerada é ocultada; só a Negativa mostra "—" para participação
+        expect(distSection.queryByText('Zerada')).not.toBeInTheDocument()
         const participations = distSection.getAllByText('—')
-        expect(participations).toHaveLength(2)
+        expect(participations).toHaveLength(1)
       })
 
       it('shows markers with precedence: Saldo negativo > Abaixo do mínimo', async () => {
@@ -841,10 +895,10 @@ describe('DashboardPage (UI smoke)', () => {
             'Nenhuma Fonte de Saldo ativa tem saldo positivo.',
           ),
         ).toBeInTheDocument()
-        // List still shows the zero/negative sources
+        // Zero-balance sources are hidden; remaining list shows only the negative source
         const listItems = distSection.getAllByRole('listitem')
-        expect(listItems).toHaveLength(2)
-        expect(distSection.getByText('Zerada')).toBeInTheDocument()
+        expect(listItems).toHaveLength(1)
+        expect(distSection.queryByText('Zerada')).not.toBeInTheDocument()
         expect(distSection.getByText('Negativa')).toBeInTheDocument()
         // Exclusion line shown
         expect(
@@ -941,6 +995,93 @@ describe('DashboardPage (UI smoke)', () => {
         expect(list).toHaveClass('max-h-[48rem]')
         expect(list).toHaveClass('overflow-y-auto')
       })
+    })
+
+    it('shows column header ITEM/VALOR/PARTICIPAÇÃO above the list when there are rows', async () => {
+      seed()
+      render(<DashboardPage service={service} />)
+
+      await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+      const distSection = within(
+        await screen.findByRole('region', { name: 'Distribuição' }),
+      )
+
+      const item = distSection.getByText('ITEM')
+      const value = distSection.getByText('VALOR')
+      const participation = distSection.getByText('PARTICIPAÇÃO')
+      const list = distSection.getByRole('list')
+
+      for (const header of [item, value, participation]) {
+        expect(
+          header.compareDocumentPosition(list) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy()
+      }
+    })
+
+    it('paginates 10 items per page per cut and resets to page 1 when switching tabs', async () => {
+      sourceRepository.seed(
+        Array.from({ length: 12 }, (_, index) =>
+          makeSource({
+            id: `src-${index + 1}`,
+            name: `Fonte ${String(index + 1).padStart(2, '0')}`,
+            initialBalance: 10_000,
+            minimumBalance: 0,
+          }),
+        ),
+      )
+      incomeRepository.seed(
+        Array.from({ length: 12 }, (_, index) =>
+          makeIncomeCategory({
+            id: `inc-${index + 1}`,
+            name: `Receita ${String(index + 1).padStart(2, '0')}`,
+            plannedAmount: 10_000,
+          }),
+        ),
+      )
+
+      const user = userEvent.setup()
+      render(<DashboardPage service={service} />)
+
+      await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+      const distSection = within(
+        await screen.findByRole('region', { name: 'Distribuição' }),
+      )
+
+      // Page 1: 10 rows, summary counts all 12 items
+      expect(distSection.getAllByRole('listitem')).toHaveLength(10)
+      expect(distSection.getByText('Mostrando 1–10 de 12')).toBeInTheDocument()
+      expect(distSection.getByText('Fonte 01')).toBeInTheDocument()
+      expect(distSection.queryByText('Fonte 11')).not.toBeInTheDocument()
+
+      // Next page shows the remaining 2 rows
+      await user.click(
+        distSection.getByRole('button', { name: 'Próxima página' }),
+      )
+      expect(distSection.getAllByRole('listitem')).toHaveLength(2)
+      expect(distSection.getByText('Mostrando 11–12 de 12')).toBeInTheDocument()
+      expect(distSection.getByText('Fonte 11')).toBeInTheDocument()
+      expect(distSection.queryByText('Fonte 01')).not.toBeInTheDocument()
+
+      // Previous page returns to page 1
+      await user.click(
+        distSection.getByRole('button', { name: 'Página anterior' }),
+      )
+      expect(distSection.getAllByRole('listitem')).toHaveLength(10)
+      expect(distSection.getByText('Mostrando 1–10 de 12')).toBeInTheDocument()
+
+      // Go to page 2 again, then switch tab: page resets to 1
+      await user.click(
+        distSection.getByRole('button', { name: 'Próxima página' }),
+      )
+      expect(distSection.getByText('Mostrando 11–12 de 12')).toBeInTheDocument()
+
+      await user.click(distSection.getByRole('button', { name: 'Receitas' }))
+      expect(distSection.getAllByRole('listitem')).toHaveLength(10)
+      expect(distSection.getByText('Mostrando 1–10 de 12')).toBeInTheDocument()
+      expect(distSection.getByText('Receita 01')).toBeInTheDocument()
     })
 
     it('shows two-line description in hint for Receitas cut', async () => {

@@ -142,8 +142,9 @@ export function DashboardPage({ service }: DashboardPageProps) {
   // Build distribution items for the active cut
   const buildDistributionItems = (): DistributionItem[] => {
     if (distributionCut === 'sources') {
-      // All active Fontes; non-positive balances stay in the list but not in the donut
+      // Active Fontes with non-zero balance; negatives stay in the list but not in the donut
       return dashboard.sources
+        .filter((source) => source.currentBalance !== 0)
         .map((source) => {
           const isNegative = source.currentBalance < 0
           const isBelowMinimum = source.distanceToMinimum < 0
@@ -537,13 +538,13 @@ export function DashboardPage({ service }: DashboardPageProps) {
           {/* Seletor de recorte */}
           <fieldset
             aria-label="Recorte da distribuição"
-            className="inline-flex rounded-lg bg-slate-100 p-1 mb-4 border-0"
+            className="inline-flex gap-1 rounded-lg bg-slate-100 p-1 mb-4 border-0"
           >
             <button
               type="button"
               aria-pressed={distributionCut === 'sources'}
               onClick={() => setDistributionCut('sources')}
-              className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+              className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
                 distributionCut === 'sources'
                   ? 'bg-white text-slate-900 shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
@@ -555,7 +556,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
               type="button"
               aria-pressed={distributionCut === 'incomes'}
               onClick={() => setDistributionCut('incomes')}
-              className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+              className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
                 distributionCut === 'incomes'
                   ? 'bg-white text-slate-900 shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
@@ -567,7 +568,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
               type="button"
               aria-pressed={distributionCut === 'envelopes'}
               onClick={() => setDistributionCut('envelopes')}
-              className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+              className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
                 distributionCut === 'envelopes'
                   ? 'bg-white text-slate-900 shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
@@ -578,6 +579,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
           </fieldset>
 
           <DistributionChart
+            key={distributionCut}
             items={distributionItems}
             donutAriaLabel={distributionDonutAriaLabel}
             emptyMessage={distributionEmptyMessage}

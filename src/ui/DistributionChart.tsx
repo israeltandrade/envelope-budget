@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 
 import { formatBRL, type Cents } from '../domain/money'
 import { formatPercent } from '../domain/percent'
+import { Pagination, PLAN_PAGE_SIZE } from './Pagination'
+import { usePagedRows } from './usePagedRows'
 
 export interface DistributionItem {
   id: string
@@ -83,9 +85,11 @@ export function DistributionChart({
     (item) => item.value > 0,
   )
   const gradient = donutGradient(slices, positiveTotal)
+  const { pageRows, currentPage, totalPages, pageStart, setPage } =
+    usePagedRows(displayedItems, PLAN_PAGE_SIZE)
 
   return (
-    <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
+    <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:gap-10">
       {positiveTotal > 0 && slices.length > 0 ? (
         <div
           role="img"
@@ -110,20 +114,29 @@ export function DistributionChart({
 
       {displayedItems.length > 0 && (
         <div className="min-w-0 flex-1">
-          <ul className="space-y-2 max-h-[48rem] overflow-y-auto">
-            {displayedItems.map((item) => {
+          <div className="grid grid-cols-[0.625rem_minmax(0,1fr)_auto_4rem] items-center gap-2 border-b border-slate-200 pb-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+            <span aria-hidden="true" />
+            <span>ITEM</span>
+            <span className="text-right">VALOR</span>
+            <span className="text-right">PARTICIPAÇÃO</span>
+          </div>
+          <ul className="space-y-2 max-h-[48rem] overflow-y-auto pt-2">
+            {pageRows.map((item) => {
               const participation =
                 item.value > 0 && positiveTotal > 0
                   ? formatPercent(item.value / positiveTotal)
                   : '—'
               return (
-                <li key={item.id} className="flex items-center gap-2 text-sm">
+                <li
+                  key={item.id}
+                  className="grid grid-cols-[0.625rem_minmax(0,1fr)_auto_4rem] items-center gap-2 text-sm"
+                >
                   <span
                     aria-hidden="true"
                     className="h-2.5 w-2.5 shrink-0 rounded-full"
                     style={{ backgroundColor: item.color }}
                   />
-                  <span className="min-w-0 flex-1 truncate text-slate-700">
+                  <span className="min-w-0 truncate text-slate-700">
                     {item.name}
                     {item.marker && (
                       <span
@@ -133,10 +146,10 @@ export function DistributionChart({
                       </span>
                     )}
                   </span>
-                  <span className="tabular-nums text-slate-600 whitespace-nowrap">
+                  <span className="text-right tabular-nums text-slate-600 whitespace-nowrap">
                     {formatBRL(item.value)}
                   </span>
-                  <span className="w-16 text-right tabular-nums text-slate-500 whitespace-nowrap">
+                  <span className="text-right tabular-nums text-slate-500 whitespace-nowrap">
                     {participation}
                   </span>
                 </li>
@@ -148,6 +161,16 @@ export function DistributionChart({
               Fora do gráfico: {formatBRL(negativeTotal)} em saldo negativo.
             </p>
           )}
+          <Pagination
+            compact
+            label="Paginação da lista de Distribuição"
+            page={currentPage}
+            totalPages={totalPages}
+            totalRows={displayedItems.length}
+            pageStart={pageStart}
+            pageSize={PLAN_PAGE_SIZE}
+            onChange={setPage}
+          />
         </div>
       )}
     </div>

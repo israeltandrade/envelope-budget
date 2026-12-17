@@ -63,6 +63,8 @@ interface DistributionChartProps {
   emptyMessage: ReactNode
   /** Maximum height for the list */
   listMaxHeight?: string
+  /** Hide the list (only render the donut). Used for Fontes de Saldo cut where a custom list is rendered. */
+  hideList?: boolean
 }
 
 export function DistributionChart({
@@ -71,6 +73,7 @@ export function DistributionChart({
   donutAriaLabel,
   emptyMessage,
   listMaxHeight = 'max-h-[48rem]',
+  hideList = false,
 }: DistributionChartProps) {
   const slices: DistributionSlice[] = items.map((item, index) => ({
     id: item.id,
@@ -102,33 +105,37 @@ export function DistributionChart({
               </span>
             </div>
           </div>
-          <ul className={`space-y-2 ${listMaxHeight} overflow-y-auto`}>
-            {slices.map((slice) => (
-              <li key={slice.id} className="flex items-center gap-2 text-sm">
-                <span
-                  aria-hidden="true"
-                  className="h-2.5 w-2.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: slice.color }}
-                />
-                <span className="min-w-0 flex-1 truncate text-slate-700">
-                  {slice.name}
-                  {slice.marker && (
-                    <span className={`ml-2 text-xs ${slice.markerClass ?? ''}`}>
-                      {slice.marker}
-                    </span>
-                  )}
-                </span>
-                <span className="tabular-nums text-slate-600 whitespace-nowrap">
-                  {formatBRL(slice.value)}
-                </span>
-                <span className="w-16 text-right tabular-nums text-slate-500 whitespace-nowrap">
-                  {total > 0
-                    ? formatPercent(slice.value / total)
-                    : formatPercent(0)}
-                </span>
-              </li>
-            ))}
-          </ul>
+          {!hideList && (
+            <ul className={`space-y-2 ${listMaxHeight} overflow-y-auto`}>
+              {slices.map((slice) => (
+                <li key={slice.id} className="flex items-center gap-2 text-sm">
+                  <span
+                    aria-hidden="true"
+                    className="h-2.5 w-2.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: slice.color }}
+                  />
+                  <span className="min-w-0 flex-1 truncate text-slate-700">
+                    {slice.name}
+                    {slice.marker && (
+                      <span
+                        className={`ml-2 text-xs ${slice.markerClass ?? ''}`}
+                      >
+                        {slice.marker}
+                      </span>
+                    )}
+                  </span>
+                  <span className="tabular-nums text-slate-600 whitespace-nowrap">
+                    {formatBRL(slice.value)}
+                  </span>
+                  <span className="w-16 text-right tabular-nums text-slate-500 whitespace-nowrap">
+                    {total > 0
+                      ? formatPercent(slice.value / total)
+                      : formatPercent(0)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </>
       ) : (
         <p className="mt-4 text-sm text-slate-500 whitespace-pre-line">

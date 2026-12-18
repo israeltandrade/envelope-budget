@@ -306,7 +306,6 @@ describe('BackupRestoreModal', () => {
     renderModal()
 
     // Click the overlay (the fixed inset-0 div) — target the backdrop behind the dialog
-    const backdrop = screen.getByTestId('modal-backdrop')
     // If no test-id, click the overlay via container
     await user.click(screen.getByRole('dialog').parentElement!)
 
@@ -324,10 +323,14 @@ describe('BackupRestoreModal', () => {
 
     // Tab forward through all buttons
     await user.tab()
-    expect(screen.getByRole('button', { name: 'Baixar backup atual' })).toHaveFocus()
+    expect(
+      screen.getByRole('button', { name: 'Baixar backup atual' }),
+    ).toHaveFocus()
 
     await user.tab()
-    expect(screen.getByRole('button', { name: 'Restaurar e substituir' })).toHaveFocus()
+    expect(
+      screen.getByRole('button', { name: 'Restaurar e substituir' }),
+    ).toHaveFocus()
 
     // Tab again should wrap to first
     await user.tab()
@@ -343,6 +346,8 @@ describe('BackupRestoreModal', () => {
 
     // Shift+Tab from first should wrap to last
     await user.tab({ shift: true })
-    expect(screen.getByRole('button', { name: 'Restaurar e substituir' })).toHaveFocus()
+    expect(
+      screen.getByRole('button', { name: 'Restaurar e substituir' }),
+    ).toHaveFocus()
   })
 })

@@ -230,9 +230,15 @@ describe('BackupPage (UI smoke)', () => {
         />,
       )
 
-      const exportJsonBtn = screen.getByRole('button', { name: 'Exportar JSON' })
-      const importJsonBtn = screen.getByRole('button', { name: 'Importar JSON' })
-      const csvButtons = screen.getAllByRole('button', { name: /Fontes de Saldo|Receitas|Envelopes|Movimentações/ })
+      const exportJsonBtn = screen.getByRole('button', {
+        name: 'Exportar JSON',
+      })
+      const importJsonBtn = screen.getByRole('button', {
+        name: 'Importar JSON',
+      })
+      const csvButtons = screen.getAllByRole('button', {
+        name: /Fontes de Saldo|Receitas|Envelopes|Movimentações/,
+      })
 
       // Click export JSON - starts async operation
       await user.click(exportJsonBtn)
@@ -240,7 +246,9 @@ describe('BackupPage (UI smoke)', () => {
       // All action buttons should be disabled while isBusy is true
       expect(exportJsonBtn).toBeDisabled()
       expect(importJsonBtn).toBeDisabled()
-      csvButtons.forEach((btn) => expect(btn).toBeDisabled())
+      for (const btn of csvButtons) {
+        expect(btn).toBeDisabled()
+      }
 
       // Resolve the export
       resolveExport!('{}')
@@ -249,7 +257,9 @@ describe('BackupPage (UI smoke)', () => {
       // Buttons should be enabled again after completion
       expect(exportJsonBtn).not.toBeDisabled()
       expect(importJsonBtn).not.toBeDisabled()
-      csvButtons.forEach((btn) => expect(btn).not.toBeDisabled())
+      for (const btn of csvButtons) {
+        expect(btn).not.toBeDisabled()
+      }
     })
 
     it('disables all action buttons while exportCsv is running', async () => {
@@ -270,9 +280,15 @@ describe('BackupPage (UI smoke)', () => {
         />,
       )
 
-      const exportJsonBtn = screen.getByRole('button', { name: 'Exportar JSON' })
-      const importJsonBtn = screen.getByRole('button', { name: 'Importar JSON' })
-      const csvButtons = screen.getAllByRole('button', { name: /Fontes de Saldo|Receitas|Envelopes|Movimentações/ })
+      const exportJsonBtn = screen.getByRole('button', {
+        name: 'Exportar JSON',
+      })
+      const importJsonBtn = screen.getByRole('button', {
+        name: 'Importar JSON',
+      })
+      const csvButtons = screen.getAllByRole('button', {
+        name: /Fontes de Saldo|Receitas|Envelopes|Movimentações/,
+      })
 
       // Click first CSV button - starts async operation
       await user.click(screen.getByRole('button', { name: 'Fontes de Saldo' }))
@@ -280,7 +296,9 @@ describe('BackupPage (UI smoke)', () => {
       // All action buttons should be disabled while isBusy is true
       expect(exportJsonBtn).toBeDisabled()
       expect(importJsonBtn).toBeDisabled()
-      csvButtons.forEach((btn) => expect(btn).toBeDisabled())
+      for (const btn of csvButtons) {
+        expect(btn).toBeDisabled()
+      }
 
       // Resolve the export
       resolveExport!('id,name\n1,test')
@@ -289,12 +307,14 @@ describe('BackupPage (UI smoke)', () => {
       // Buttons should be enabled again after completion
       expect(exportJsonBtn).not.toBeDisabled()
       expect(importJsonBtn).not.toBeDisabled()
-      csvButtons.forEach((btn) => expect(btn).not.toBeDisabled())
+      for (const btn of csvButtons) {
+        expect(btn).not.toBeDisabled()
+      }
     })
 
     it('disables all main page action buttons while restore is running (handleRestoreConfirm)', async () => {
       const user = userEvent.setup()
-      let resolveRestore: (value: void) => void
+      let resolveRestore: (value: undefined) => void
       const pendingRestore = new Promise<void>((resolve) => {
         resolveRestore = resolve
       })
@@ -311,8 +331,18 @@ describe('BackupPage (UI smoke)', () => {
           metadata: {
             schemaVersion: 1,
             exportedAt: new Date().toISOString(),
-            counts: { balanceSources: 0, incomeCategories: 0, expenseEnvelopes: 0, transactions: 0 },
-            archivedCounts: { balanceSources: 0, incomeCategories: 0, expenseEnvelopes: 0, transactions: 0 },
+            counts: {
+              balanceSources: 0,
+              incomeCategories: 0,
+              expenseEnvelopes: 0,
+              transactions: 0,
+            },
+            archivedCounts: {
+              balanceSources: 0,
+              incomeCategories: 0,
+              expenseEnvelopes: 0,
+              transactions: 0,
+            },
             dateRange: { earliest: null, latest: null },
           },
           warning: '',
@@ -327,17 +357,37 @@ describe('BackupPage (UI smoke)', () => {
         />,
       )
 
-      const exportJsonBtn = screen.getByRole('button', { name: 'Exportar JSON' })
-      const importJsonBtn = screen.getByRole('button', { name: 'Importar JSON' })
-      const csvButtons = screen.getAllByRole('button', { name: /Fontes de Saldo|Receitas|Envelopes|Movimentações/ })
+      const exportJsonBtn = screen.getByRole('button', {
+        name: 'Exportar JSON',
+      })
+      const importJsonBtn = screen.getByRole('button', {
+        name: 'Importar JSON',
+      })
+      const csvButtons = screen.getAllByRole('button', {
+        name: /Fontes de Saldo|Receitas|Envelopes|Movimentações/,
+      })
 
       // Upload a valid backup file to open the modal
-      const file = new File([JSON.stringify({ schemaVersion: 1, balanceSources: [], incomeCategories: [], expenseEnvelopes: [], transactions: [] })], 'backup.json', { type: 'application/json' })
+      const file = new File(
+        [
+          JSON.stringify({
+            schemaVersion: 1,
+            balanceSources: [],
+            incomeCategories: [],
+            expenseEnvelopes: [],
+            transactions: [],
+          }),
+        ],
+        'backup.json',
+        { type: 'application/json' },
+      )
       await user.upload(screen.getByLabelText('Arquivo de backup JSON'), file)
 
       // Modal should be open
       const dialog = await screen.findByRole('dialog')
-      const confirmBtn = within(dialog).getByRole('button', { name: 'Restaurar e substituir' })
+      const confirmBtn = within(dialog).getByRole('button', {
+        name: 'Restaurar e substituir',
+      })
 
       // Click confirm - starts async restore (modal closes first, then isBusy becomes true)
       await user.click(confirmBtn)
@@ -348,16 +398,20 @@ describe('BackupPage (UI smoke)', () => {
       // All action buttons in main page should be disabled while isBusy is true
       expect(exportJsonBtn).toBeDisabled()
       expect(importJsonBtn).toBeDisabled()
-      csvButtons.forEach((btn) => expect(btn).toBeDisabled())
+      for (const btn of csvButtons) {
+        expect(btn).toBeDisabled()
+      }
 
       // Resolve the restore
-      resolveRestore!()
+      resolveRestore!(undefined)
       await screen.findByText(/Backup importado/)
 
       // Buttons should be enabled again after completion
       expect(exportJsonBtn).not.toBeDisabled()
       expect(importJsonBtn).not.toBeDisabled()
-      csvButtons.forEach((btn) => expect(btn).not.toBeDisabled())
+      for (const btn of csvButtons) {
+        expect(btn).not.toBeDisabled()
+      }
     })
 
     it('shows notice message while isBusy is true (role=status not blocked)', async () => {
@@ -383,7 +437,7 @@ describe('BackupPage (UI smoke)', () => {
 
       // Resolve the export first - notice is set after await but before finally
       resolveExport!('{}')
-      
+
       // Wait for notice to appear (it's set while isBusy is still true)
       const notice = await screen.findByRole('status')
       expect(notice).toHaveTextContent('Backup JSON exportado.')
@@ -416,8 +470,8 @@ describe('BackupPage (UI smoke)', () => {
       await user.click(screen.getByRole('button', { name: 'Exportar JSON' }))
 
       // Resolve the export with error first - error is set in catch while isBusy is still true
-      resolveExport!()
-      
+      resolveExport!('{}')
+
       // Wait for error to appear (it's set while isBusy is still true)
       const alert = await screen.findByRole('alert')
       expect(alert).toHaveTextContent('Falha ao exportar')
@@ -436,7 +490,7 @@ describe('BackupPage (UI smoke)', () => {
 
       // First, create a pending restore (modal open) without starting a busy operation
       const spyService = {
-        exportJson: vi.fn().mockResolvedValue('{}'),
+        exportJson: vi.fn(() => pendingExport),
         readBackup: vi.fn().mockReturnValue({
           balanceSources: [],
           incomeCategories: [],
@@ -447,8 +501,18 @@ describe('BackupPage (UI smoke)', () => {
           metadata: {
             schemaVersion: 1,
             exportedAt: new Date().toISOString(),
-            counts: { balanceSources: 0, incomeCategories: 0, expenseEnvelopes: 0, transactions: 0 },
-            archivedCounts: { balanceSources: 0, incomeCategories: 0, expenseEnvelopes: 0, transactions: 0 },
+            counts: {
+              balanceSources: 0,
+              incomeCategories: 0,
+              expenseEnvelopes: 0,
+              transactions: 0,
+            },
+            archivedCounts: {
+              balanceSources: 0,
+              incomeCategories: 0,
+              expenseEnvelopes: 0,
+              transactions: 0,
+            },
             dateRange: { earliest: null, latest: null },
           },
           warning: '',
@@ -464,7 +528,19 @@ describe('BackupPage (UI smoke)', () => {
       )
 
       // Upload a valid backup file to open the modal
-      const file = new File([JSON.stringify({ schemaVersion: 1, balanceSources: [], incomeCategories: [], expenseEnvelopes: [], transactions: [] })], 'backup.json', { type: 'application/json' })
+      const file = new File(
+        [
+          JSON.stringify({
+            schemaVersion: 1,
+            balanceSources: [],
+            incomeCategories: [],
+            expenseEnvelopes: [],
+            transactions: [],
+          }),
+        ],
+        'backup.json',
+        { type: 'application/json' },
+      )
       await user.upload(screen.getByLabelText('Arquivo de backup JSON'), file)
 
       // Modal should be open
@@ -476,7 +552,7 @@ describe('BackupPage (UI smoke)', () => {
       const pendingExport = new Promise<string>((resolve) => {
         resolveExport = resolve
       })
-      spyService.exportJson.mockImplementation(() => pendingExport)
+      spyService.exportJson = vi.fn(() => pendingExport)
 
       await user.click(screen.getByRole('button', { name: 'Exportar JSON' }))
 
@@ -485,8 +561,12 @@ describe('BackupPage (UI smoke)', () => {
 
       // Modal buttons should be disabled because isBusy is true (passed as prop)
       const cancelBtn = within(dialog).getByRole('button', { name: 'Cancelar' })
-      const downloadCurrentBtn = within(dialog).getByRole('button', { name: 'Baixar backup atual' })
-      const confirmBtn = within(dialog).getByRole('button', { name: 'Restaurar e substituir' })
+      const downloadCurrentBtn = within(dialog).getByRole('button', {
+        name: 'Baixar backup atual',
+      })
+      const confirmBtn = within(dialog).getByRole('button', {
+        name: 'Restaurar e substituir',
+      })
       expect(cancelBtn).toBeDisabled()
       expect(downloadCurrentBtn).toBeDisabled()
       expect(confirmBtn).toBeDisabled()

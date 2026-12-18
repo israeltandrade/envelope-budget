@@ -124,10 +124,12 @@ export function BackupRestoreModal({
   }
 
   return (
-    <div
+    <button
       data-testid="modal-backdrop"
+      type="button"
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
       onClick={onCancel}
+      aria-label="Fechar modal de confirmação de restauração"
     >
       <div
         ref={dialogRef}
@@ -223,6 +225,6 @@ export function BackupRestoreModal({
           </button>
         </div>
       </div>
-    </div>
+    </button>
   )
 }

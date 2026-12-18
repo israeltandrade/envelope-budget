@@ -248,8 +248,8 @@ export function BackupPage({
           Backup completo (JSON)
         </h3>
         <p className="mt-1.5 text-sm text-slate-500">
-          Versão do arquivo: {BACKUP_SCHEMA_VERSION}. Importar substitui todos os dados atuais; o
-          histórico anterior fica no arquivo exportado.
+          Versão do arquivo: {BACKUP_SCHEMA_VERSION}. Importar substitui todos
+          os dados atuais; o histórico anterior fica no arquivo exportado.
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
           <button

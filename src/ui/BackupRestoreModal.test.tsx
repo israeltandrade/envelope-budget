@@ -146,6 +146,9 @@ describe('BackupRestoreModal', () => {
     expect(
       screen.queryByLabelText('Resumo do backup importado'),
     ).not.toBeInTheDocument()
+    // Largura/respiro do modal: max-w-xl com p-8, para as duas linhas do
+    // lead (text-balance) equilibrarem sem quebras órfãs apertadas.
+    expect(screen.getByRole('dialog')).toHaveClass('max-w-xl', 'p-8')
   })
 
   it('shows the key-value resumo when a summary is provided', () => {
@@ -171,6 +174,18 @@ describe('BackupRestoreModal', () => {
     )
     // sampleData has no archived items -> no "Arquivados" line.
     expect(screen.queryByText(/Arquivados:/)).not.toBeInTheDocument()
+
+    // Grelha chave-valor alinhada à esquerda: coluna de rótulo com largura
+    // fixa (w-36 shrink-0, text-slate-500), coluna de valor text-left e
+    // tokens de contagem whitespace-nowrap (a quebra nunca separa contagem
+    // de unidade, ex. "12" / "Envelopes").
+    const geradoLabel = screen.getByText('Gerado em:')
+    expect(geradoLabel).toHaveClass('w-36', 'shrink-0', 'text-slate-500')
+    expect(geradoLabel.closest('div')!.querySelector('dd')).toHaveClass(
+      'text-left',
+    )
+    expect(screen.getByText('1 Envelopes')).toHaveClass('whitespace-nowrap')
+    expect(screen.getByText('1 Movimentações')).toHaveClass('whitespace-nowrap')
   })
 
   it('renders three buttons in correct order: Cancelar, Baixar backup atual, Restaurar e substituir', () => {
@@ -194,8 +209,14 @@ describe('BackupRestoreModal', () => {
     expect(buttons[0]).toHaveTextContent('Cancelar')
     expect(buttons[1]).toHaveTextContent('Baixar backup atual')
     expect(buttons[2]).toHaveTextContent('Restaurar e substituir')
-    // Cancelar é ghost: sem classe de borda.
+    // Cancelar é ghost: sem classe de borda; texto e hover neutros (D7).
     expect(buttons[0]!.className).not.toContain('border')
+    expect(buttons[0]).toHaveClass('text-slate-600', 'hover:bg-slate-100')
+    // Baixar backup atual permanece outline slate; Restaurar e substituir
+    // permanece sólido rose-600 sem borda.
+    expect(buttons[1]).toHaveClass('border-slate-300')
+    expect(buttons[2]).toHaveClass('bg-rose-600')
+    expect(buttons[2]!.className).not.toContain('border')
   })
 
   it('downloads the current backup JSON with correct filename and content', async () => {
@@ -410,11 +431,14 @@ describe('BackupRestoreModal', () => {
 
       renderModal({ summary, filename: 'backup.json' })
 
-      expect(
-        screen.getByText(
-          'Se quiser manter uma cópia dos dados atuais, baixe o backup atual antes de confirmar.',
-        ),
-      ).toBeInTheDocument()
+      const banner = screen.getByText(
+        'Se quiser manter uma cópia dos dados atuais, baixe o backup atual antes de confirmar.',
+      )
+      expect(banner).toBeInTheDocument()
+      // Largura total do container interno do modal: o banner é filho direto
+      // do diálogo, NÃO recuado dentro da caixa slate do resumo.
+      expect(banner.closest('section')).toBeNull()
+      expect(banner.parentElement).toHaveAttribute('role', 'dialog')
     })
 
     it('T4: "Arquivados: N" ausente quando o total é zero', () => {
@@ -473,6 +497,11 @@ describe('BackupRestoreModal', () => {
       // como dt/dd dentro do dl (dt "Arquivados:", dd com o total).
       const archivedRow = screen.getByText('Arquivados:').closest('div')!
       expect(archivedRow).toHaveTextContent('2')
+      // O destaque discreto fica apenas no valor da linha Arquivados.
+      expect(within(archivedRow).getByText('2')).toHaveClass(
+        'font-medium',
+        'text-amber-700',
+      )
       // O banner rose do escape hatch é incondicional sempre que há resumo.
       expect(
         screen.getByText(

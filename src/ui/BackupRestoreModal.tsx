@@ -21,25 +21,35 @@ function totalOf(counts: {
 }
 
 /**
- * The "Conteúdo" key-value value: one phrase per entity, and the
- * Movimentações segment carries the `(de dd/mm/aaaa a dd/mm/aaaa)` interval
- * only when there are Movimentações in the file (otherwise `0 Movimentações`).
+ * The "Conteúdo" key-value value: one phrase per entity, with the
+ * Movimentações date interval `(de dd/mm/aaaa a dd/mm/aaaa)` only when there
+ * are Movimentações in the file (otherwise `0 Movimentações`). Every
+ * count+unit token is `whitespace-nowrap` so a line wrap can never split a
+ * count from its unit (e.g. "12" / "Envelopes"): wraps happen only at the
+ * " · " separators and before the date interval.
  */
-function contentBreakdown(metadata: BackupMetadata): string {
+function contentBreakdown(metadata: BackupMetadata): ReactNode {
   const { counts, dateRange } = metadata
   const mov = counts.transactions
-  const movSegment =
+  const interval =
     mov > 0 && dateRange.earliest !== null && dateRange.latest !== null
-      ? `${mov} Movimentações (de ${formatDateLabel(dateRange.earliest)} a ${formatDateLabel(
-          dateRange.latest,
-        )})`
-      : `${mov} Movimentações`
-  return [
-    `${counts.balanceSources} Fontes de Saldo`,
-    `${counts.incomeCategories} Receitas`,
-    `${counts.expenseEnvelopes} Envelopes`,
-    movSegment,
-  ].join(' · ')
+      ? ` (de ${formatDateLabel(dateRange.earliest)} a ${formatDateLabel(dateRange.latest)})`
+      : null
+  const nowrap = (text: string) => (
+    <span className="whitespace-nowrap">{text}</span>
+  )
+  return (
+    <>
+      {nowrap(`${counts.balanceSources} Fontes de Saldo`)}
+      {' · '}
+      {nowrap(`${counts.incomeCategories} Receitas`)}
+      {' · '}
+      {nowrap(`${counts.expenseEnvelopes} Envelopes`)}
+      {' · '}
+      {nowrap(`${mov} Movimentações`)}
+      {interval}
+    </>
+  )
 }
 
 interface BackupRestoreModalProps {
@@ -212,7 +222,7 @@ export function BackupRestoreModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="backup-restore-modal-title"
-        className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
+        className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-8 shadow-xl"
         onClick={(event) => event.stopPropagation()}
         onKeyDown={handleKeyDown}
       >
@@ -223,37 +233,41 @@ export function BackupRestoreModal({
           Restaurar backup?
         </h2>
 
-        <p className="mt-3 text-sm text-slate-600">
+        <p className="mt-3 text-balance text-sm text-slate-600">
           Esta operação substituirá todos os dados atuais do dispositivo pelos
           dados contidos no arquivo.
         </p>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-balance text-sm text-slate-600">
           A ação não poderá ser desfeita.
         </p>
 
         {summary !== undefined && (
-          <section
-            aria-label="Resumo do backup importado"
-            className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-700"
-          >
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Resumo do backup importado
-            </p>
-            <dl className="mt-2 space-y-1">
-              {resumoRows.map(({ label, value }) => (
-                <div
-                  key={label}
-                  className="grid grid-cols-[8.5rem_1fr] gap-x-3"
-                >
-                  <dt className="text-slate-500">{label}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
-            </dl>
+          <>
+            <section
+              aria-label="Resumo do backup importado"
+              className="mt-4 rounded-xl bg-slate-50 p-4 text-left text-sm text-slate-700"
+            >
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Resumo do backup importado
+              </p>
+              <dl className="mt-2 space-y-1">
+                {resumoRows.map(({ label, value }) => (
+                  <div
+                    key={label}
+                    className="flex items-baseline gap-x-3 text-left"
+                  >
+                    <dt className="w-36 shrink-0 text-slate-500">{label}</dt>
+                    <dd className="min-w-0 text-left">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+            {/* Full width of the modal's inner container: a direct child of
+                the padded dialog, not inset inside the slate summary box. */}
             <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
               {summary.warning}
             </div>
-          </section>
+          </>
         )}
 
         {error !== null && (

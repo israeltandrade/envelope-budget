@@ -182,4 +182,133 @@ describe('BackupService (Seam A)', () => {
       }
     })
   })
+
+  describe('getRestoreSummary', () => {
+    it('returns RestoreSummary with metadata and warning for valid backup', () => {
+      const json = validJson()
+      const summary = service.getRestoreSummary(json)
+
+      expect(summary.metadata.schemaVersion).toBe(BACKUP_SCHEMA_VERSION)
+      expect(summary.metadata.exportedAt).toBe('2026-12-10T18:00:00.000Z')
+      expect(summary.metadata.counts.balanceSources).toBe(1)
+      expect(summary.metadata.counts.incomeCategories).toBe(1)
+      expect(summary.metadata.counts.expenseEnvelopes).toBe(1)
+      expect(summary.metadata.counts.transactions).toBe(1)
+      expect(summary.metadata.archivedCounts.balanceSources).toBe(0)
+      expect(summary.metadata.archivedCounts.incomeCategories).toBe(0)
+      expect(summary.metadata.archivedCounts.expenseEnvelopes).toBe(0)
+      expect(summary.metadata.archivedCounts.transactions).toBe(0)
+      expect(summary.metadata.dateRange.earliest).toBe('2026-12-09')
+      expect(summary.metadata.dateRange.latest).toBe('2026-12-09')
+      expect(summary.metadata.isEmpty).toBe(false)
+      expect(summary.warning).toBe(
+        'Esta operação substituirá todos os dados atuais pelo conteúdo do backup. A ação é irreversível.',
+      )
+    })
+
+    it('includes archived counts in metadata', () => {
+      const json = validJson({
+        balanceSources: [
+          {
+            id: 'src-1',
+            name: 'Carteira',
+            initialBalance: 100_000,
+            minimumBalance: 20_000,
+            isArchived: false,
+          },
+          {
+            id: 'src-2',
+            name: 'Antiga',
+            initialBalance: 50_000,
+            minimumBalance: 10_000,
+            isArchived: true,
+          },
+        ],
+        incomeCategories: [
+          {
+            id: 'cat-1',
+            name: 'Salário',
+            plannedAmount: 300_000,
+            isArchived: false,
+          },
+          {
+            id: 'cat-2',
+            name: 'Freelance',
+            plannedAmount: 50_000,
+            isArchived: true,
+          },
+        ],
+        expenseEnvelopes: [
+          {
+            id: 'env-1',
+            name: 'Mercado',
+            plannedAmount: 150_000,
+            isArchived: false,
+          },
+          {
+            id: 'env-2',
+            name: 'Transporte',
+            plannedAmount: 80_000,
+            isArchived: true,
+          },
+        ],
+        transactions: [
+          {
+            id: 'tx-1',
+            date: '2026-12-09',
+            description: 'Supermercado',
+            type: 'EXPENSE',
+            amount: 25_000,
+            sourceId: 'src-1',
+            envelopeId: 'env-1',
+            isArchived: false,
+          },
+          {
+            id: 'tx-2',
+            date: '2026-12-08',
+            description: 'Antiga',
+            type: 'EXPENSE',
+            amount: 10_000,
+            sourceId: 'src-1',
+            envelopeId: 'env-1',
+            isArchived: true,
+          },
+        ],
+      })
+      const summary = service.getRestoreSummary(json)
+
+      expect(summary.metadata.archivedCounts.balanceSources).toBe(1)
+      expect(summary.metadata.archivedCounts.incomeCategories).toBe(1)
+      expect(summary.metadata.archivedCounts.expenseEnvelopes).toBe(1)
+      expect(summary.metadata.archivedCounts.transactions).toBe(1)
+      expect(summary.metadata.dateRange.earliest).toBe('2026-12-08')
+      expect(summary.metadata.dateRange.latest).toBe('2026-12-09')
+    })
+
+    it('throws ValidationError for invalid JSON', () => {
+      expect(() => service.getRestoreSummary('not valid json')).toThrow(
+        ValidationError,
+      )
+    })
+
+    it('throws ValidationError for invalid schema version', () => {
+      const json = validJson({ schemaVersion: 2 })
+      expect(() => service.getRestoreSummary(json)).toThrow(ValidationError)
+    })
+
+    it('throws ValidationError for missing required fields', () => {
+      const json = JSON.stringify({
+        schemaVersion: BACKUP_SCHEMA_VERSION,
+        // missing exportedAt and entities
+      })
+      expect(() => service.getRestoreSummary(json)).toThrow(ValidationError)
+    })
+
+    it('uses parseBackupJson internally for validation', () => {
+      // The method should validate by calling parseBackupJson internally
+      // We verify this by ensuring invalid backups are rejected
+      const json = validJson({ schemaVersion: 999 })
+      expect(() => service.getRestoreSummary(json)).toThrow(ValidationError)
+    })
+  })
 })

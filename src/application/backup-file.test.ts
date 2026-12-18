@@ -9,8 +9,99 @@ import {
   csvHeaders,
   jsonAllowedFields,
   serializeBackup,
+  getBackupMetadata,
 } from './backup-file'
 import { parseBackupJson } from './backup-schema'
+
+function sampleData(): BackupData {
+  return {
+    balanceSources: [
+      {
+        id: 'src-1',
+        name: 'Carteira',
+        initialBalance: 100_000,
+        minimumBalance: 20_000,
+        isArchived: false,
+      },
+      {
+        id: 'src-2',
+        name: 'Banco',
+        initialBalance: 50_000,
+        minimumBalance: 10_000,
+        isArchived: true,
+      },
+    ],
+    incomeCategories: [
+      {
+        id: 'cat-1',
+        name: 'Salário',
+        plannedAmount: 300_000,
+        isArchived: false,
+      },
+      {
+        id: 'cat-2',
+        name: 'Freelance',
+        plannedAmount: 50_000,
+        isArchived: true,
+      },
+    ],
+    expenseEnvelopes: [
+      {
+        id: 'env-1',
+        name: 'Mercado',
+        plannedAmount: 150_000,
+        isArchived: false,
+      },
+      {
+        id: 'env-2',
+        name: 'Transporte',
+        plannedAmount: 80_000,
+        isArchived: true,
+      },
+    ],
+    transactions: [
+      {
+        id: 'tx-1',
+        date: '2026-12-09',
+        description: 'Supermercado',
+        type: 'EXPENSE',
+        amount: 25_000,
+        sourceId: 'src-1',
+        envelopeId: 'env-1',
+        isArchived: false,
+      },
+      {
+        id: 'tx-2',
+        date: '2026-12-10',
+        description: 'Salário dezembro',
+        type: 'INCOME',
+        amount: 300_000,
+        sourceId: 'src-1',
+        incomeCategoryId: 'cat-1',
+        isArchived: false,
+      },
+      {
+        id: 'tx-3',
+        date: '2026-12-08',
+        description: 'Transferência antiga',
+        type: 'TRANSFER',
+        amount: 10_000,
+        sourceId: 'src-1',
+        destinationSourceId: 'src-2',
+        isArchived: true,
+      },
+    ],
+  }
+}
+
+function validJson(overrides: Record<string, unknown> = {}): string {
+  return JSON.stringify({
+    schemaVersion: BACKUP_SCHEMA_VERSION,
+    exportedAt: '2026-12-10T18:00:00.000Z',
+    ...sampleData(),
+    ...overrides,
+  })
+}
 
 describe('backup-file (single source of truth for the field set)', () => {
   it('uses the canonical fields verbatim as the CSV headers', () => {
@@ -97,5 +188,67 @@ describe('backup-file (single source of truth for the field set)', () => {
     expect(Object.keys(JSON.parse(serializeBackup(data, 'x'))).sort()).toEqual(
       [...ROOT_KEYS].sort(),
     )
+  })
+})
+
+describe('getBackupMetadata', () => {
+  it('extracts metadata from a valid backup JSON', () => {
+    const json = validJson()
+    const meta = getBackupMetadata(json)
+
+    expect(meta.schemaVersion).toBe(BACKUP_SCHEMA_VERSION)
+    expect(meta.exportedAt).toBe('2026-12-10T18:00:00.000Z')
+    expect(meta.counts.balanceSources).toBe(2)
+    expect(meta.counts.incomeCategories).toBe(2)
+    expect(meta.counts.expenseEnvelopes).toBe(2)
+    expect(meta.counts.transactions).toBe(3)
+    expect(meta.archivedCounts.balanceSources).toBe(1)
+    expect(meta.archivedCounts.incomeCategories).toBe(1)
+    expect(meta.archivedCounts.expenseEnvelopes).toBe(1)
+    expect(meta.archivedCounts.transactions).toBe(1)
+    expect(meta.dateRange.earliest).toBe('2026-12-08')
+    expect(meta.dateRange.latest).toBe('2026-12-10')
+    expect(meta.isEmpty).toBe(false)
+  })
+
+  it('returns isEmpty true when all entity arrays are empty', () => {
+    const emptyJson = JSON.stringify({
+      schemaVersion: BACKUP_SCHEMA_VERSION,
+      exportedAt: '2026-12-10T18:00:00.000Z',
+      balanceSources: [],
+      incomeCategories: [],
+      expenseEnvelopes: [],
+      transactions: [],
+    })
+    const meta = getBackupMetadata(emptyJson)
+
+    expect(meta.isEmpty).toBe(true)
+    expect(meta.counts.balanceSources).toBe(0)
+    expect(meta.counts.incomeCategories).toBe(0)
+    expect(meta.counts.expenseEnvelopes).toBe(0)
+    expect(meta.counts.transactions).toBe(0)
+    expect(meta.archivedCounts.balanceSources).toBe(0)
+    expect(meta.archivedCounts.incomeCategories).toBe(0)
+    expect(meta.archivedCounts.expenseEnvelopes).toBe(0)
+    expect(meta.archivedCounts.transactions).toBe(0)
+    expect(meta.dateRange.earliest).toBeNull()
+    expect(meta.dateRange.latest).toBeNull()
+  })
+
+  it('throws ValidationError for invalid JSON', () => {
+    expect(() => getBackupMetadata('not valid json')).toThrow()
+  })
+
+  it('throws ValidationError for invalid schema', () => {
+    const json = validJson({ schemaVersion: 2 })
+    expect(() => getBackupMetadata(json)).toThrow()
+  })
+
+  it('throws ValidationError for missing required fields', () => {
+    const json = JSON.stringify({
+      schemaVersion: BACKUP_SCHEMA_VERSION,
+      // missing exportedAt and entities
+    })
+    expect(() => getBackupMetadata(json)).toThrow()
   })
 })

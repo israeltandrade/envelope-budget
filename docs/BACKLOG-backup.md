@@ -158,11 +158,13 @@ Gerado automaticamente baseado na especificação completa de refatoração e ev
 
 **Acceptance Criteria:**
 1. Exportar JSON = ação primária (solid)
-2. Importar JSON = secundário (outline/attention)
+2. Importar JSON = secundário (outline neutro em slate — sem âmbar)
 3. Importar nunca compete visualmente com Export
 4. Visual com export > import > csv
 
 > Importação é destrutiva - separar visualmente comunica o risco
+
+> **Nota (#60/#61):** o sinal de risco migrou do botão âmbar para o modal. "Importar JSON" segue outline neutro em slate (borda `slate-300`, texto `slate-700`, hover `slate-100`), sem qualquer classe âmbar. O aviso de substituição total e a dica de escape hatch ("baixar o backup atual antes de confirmar") agora moram no modal "Restaurar backup?".
 
 **Bloqueia:** Nenhum
 

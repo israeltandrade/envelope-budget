@@ -202,7 +202,7 @@ describe('BackupService (Seam A)', () => {
       expect(summary.metadata.dateRange.latest).toBe('2026-12-09')
       expect(summary.metadata.isEmpty).toBe(false)
       expect(summary.warning).toBe(
-        'Esta operação substituirá todos os dados atuais pelo conteúdo do backup. A ação é irreversível.',
+        'Se quiser manter uma cópia dos dados atuais, baixe o backup atual antes de confirmar.',
       )
     })
 

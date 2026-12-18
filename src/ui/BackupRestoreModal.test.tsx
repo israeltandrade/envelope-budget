@@ -2,13 +2,30 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 
-import { BackupService } from '../application/backup-service'
+import {
+  BackupService,
+  type RestoreSummary,
+} from '../application/backup-service'
 import { BACKUP_SCHEMA_VERSION } from '../application/backup-schema'
 import type { BackupData } from '../application/ports'
 import { isoDate } from '../domain/period'
 import { InMemoryBackupRepository } from '../test/in-memory-repositories'
 import { BackupRestoreModal } from './BackupRestoreModal'
-import type { DownloadOptions } from './BackupPage'
+import { formatDateTimeLocal, type DownloadOptions } from './BackupPage'
+
+const EXPORTED_AT = '2026-12-10T18:00:00.000Z'
+
+function summaryFrom(
+  data: BackupData,
+  overrides: Record<string, unknown> = {},
+) {
+  return JSON.stringify({
+    schemaVersion: BACKUP_SCHEMA_VERSION,
+    exportedAt: EXPORTED_AT,
+    ...data,
+    ...overrides,
+  })
+}
 
 function sampleData(): BackupData {
   return {
@@ -72,6 +89,8 @@ describe('BackupRestoreModal', () => {
     props: Partial<{
       isOpen: boolean
       isBusy: boolean
+      summary: RestoreSummary
+      filename: string
     }> = {},
   ) {
     return render(
@@ -80,6 +99,8 @@ describe('BackupRestoreModal', () => {
         download={(options) => downloads.push(options)}
         isOpen={props.isOpen ?? true}
         isBusy={props.isBusy ?? false}
+        summary={props.summary}
+        filename={props.filename}
         onCancel={onCancel}
         onConfirm={onConfirm}
       />,
@@ -92,49 +113,48 @@ describe('BackupRestoreModal', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('shows the confirmation title and warning text', () => {
+  it('shows the confirmation title and two-line lead', () => {
     renderModal()
 
     expect(
       screen.getByRole('heading', { name: 'Restaurar backup?' }),
     ).toBeInTheDocument()
-    const warning = screen
-      .getByText(/Importar o backup substituirá/)
-      .closest('p')
-    expect(warning).toBeInTheDocument()
-    expect(warning).toHaveTextContent(/substituirá TODOS os dados atuais/)
-    expect(warning).toHaveTextContent(/baixar um backup do estado atual/)
+    expect(
+      screen.getByText(
+        'Esta operação substituirá todos os dados atuais do dispositivo pelos dados contidos no arquivo.',
+      ),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('A ação não poderá ser desfeita.'),
+    ).toBeInTheDocument()
     // No dry-run preview without a summary.
     expect(
       screen.queryByLabelText('Resumo do backup importado'),
     ).not.toBeInTheDocument()
   })
 
-  it('shows the dry-run preview when a summary is provided', () => {
-    const json = JSON.stringify({
-      schemaVersion: BACKUP_SCHEMA_VERSION,
-      ...sampleData(),
-    })
-    const summary = service.getRestoreSummary(json)
+  it('shows the key-value resumo when a summary is provided', () => {
+    const summary = service.getRestoreSummary(summaryFrom(sampleData()))
 
-    render(
-      <BackupRestoreModal
-        service={service}
-        download={(options) => downloads.push(options)}
-        isOpen={true}
-        isBusy={false}
-        summary={summary}
-        onCancel={onCancel}
-        onConfirm={onConfirm}
-      />,
-    )
+    renderModal({ summary, filename: 'backup.json' })
 
     const preview = screen.getByLabelText('Resumo do backup importado')
-    expect(preview).toHaveTextContent('4 itens no total, 0 arquivados')
+    expect(preview).toHaveTextContent('Arquivo:')
+    expect(preview).toHaveTextContent('backup.json')
+    expect(preview).toHaveTextContent('Gerado em:')
     expect(preview).toHaveTextContent(
-      'Movimentações de 09/12/2026 a 09/12/2026',
+      formatDateTimeLocal(new Date(EXPORTED_AT)),
     )
-    expect(preview).toHaveTextContent(/substituirá todos os dados atuais/)
+    expect(preview).toHaveTextContent('Versão do schema:')
+    // Conteúdo: one phrase per entity, with the Movimentações interval (W > 0).
+    expect(preview).toHaveTextContent('1 Fontes de Saldo')
+    expect(preview).toHaveTextContent('1 Receitas')
+    expect(preview).toHaveTextContent('1 Envelopes')
+    expect(preview).toHaveTextContent(
+      '1 Movimentações (de 09/12/2026 a 09/12/2026)',
+    )
+    // sampleData has no archived items -> no "Arquivados" line.
+    expect(screen.queryByText(/Arquivados:/)).not.toBeInTheDocument()
   })
 
   it('renders three buttons in correct order: Cancelar, Baixar backup atual, Restaurar e substituir', () => {
@@ -149,15 +169,17 @@ describe('BackupRestoreModal', () => {
     expect(buttons[2]).toHaveTextContent('Restaurar e substituir')
   })
 
-  it('download button has the same outline style as Cancelar', () => {
+  it('T5: hierarquia de botões e Cancelar ghost (sem borda)', () => {
     renderModal()
 
     const dialog = screen.getByRole('dialog')
     const buttons = within(dialog).getAllByRole('button')
-    const cancelBtn = buttons[0]!
-    const downloadBtn = buttons[1]!
-
-    expect(downloadBtn.className).toBe(cancelBtn.className)
+    // Ordem: Cancelar → Baixar backup atual → Restaurar e substituir.
+    expect(buttons[0]).toHaveTextContent('Cancelar')
+    expect(buttons[1]).toHaveTextContent('Baixar backup atual')
+    expect(buttons[2]).toHaveTextContent('Restaurar e substituir')
+    // Cancelar é ghost: sem classe de borda.
+    expect(buttons[0]!.className).not.toContain('border')
   })
 
   it('downloads the current backup JSON with correct filename and content', async () => {
@@ -349,5 +371,107 @@ describe('BackupRestoreModal', () => {
     expect(
       screen.getByRole('button', { name: 'Restaurar e substituir' }),
     ).toHaveFocus()
+  })
+
+  describe('UI/UX (T1, T2, T4)', () => {
+    it('T1: lead em linhas separadas e sem o texto antigo (TODOS)', () => {
+      renderModal()
+
+      expect(
+        screen.getByText(
+          'Esta operação substituirá todos os dados atuais do dispositivo pelos dados contidos no arquivo.',
+        ),
+      ).toBeInTheDocument()
+      expect(
+        screen.getByText('A ação não poderá ser desfeita.'),
+      ).toBeInTheDocument()
+      // The old phrasing ("Importar o backup substituirá TODOS…") is gone.
+      expect(screen.queryByText(/TODOS/)).not.toBeInTheDocument()
+    })
+
+    it('T2: banner de escape hatch presente sempre que há resumo (mesmo sem arquivados)', () => {
+      const summary = service.getRestoreSummary(summaryFrom(sampleData()))
+
+      renderModal({ summary, filename: 'backup.json' })
+
+      expect(
+        screen.getByText(
+          'Se quiser manter uma cópia dos dados atuais, baixe o backup atual antes de confirmar.',
+        ),
+      ).toBeInTheDocument()
+    })
+
+    it('T4: "Arquivados: N" ausente quando o total é zero', () => {
+      const summary = service.getRestoreSummary(summaryFrom(sampleData()))
+
+      renderModal({ summary, filename: 'backup.json' })
+
+      expect(screen.queryByText(/Arquivados:/)).not.toBeInTheDocument()
+    })
+
+    it('T4: "Arquivados: N" presente com o total quando há itens arquivados', () => {
+      const data: BackupData = {
+        ...sampleData(),
+        incomeCategories: [
+          {
+            id: 'cat-1',
+            name: 'Salário',
+            plannedAmount: 300_000,
+            isArchived: false,
+          },
+          {
+            id: 'cat-2',
+            name: 'Freelance',
+            plannedAmount: 50_000,
+            isArchived: true,
+          },
+        ],
+        transactions: [
+          {
+            id: 'tx-1',
+            date: '2026-12-09',
+            description: 'Supermercado',
+            type: 'EXPENSE',
+            amount: 25_000,
+            sourceId: 'src-1',
+            envelopeId: 'env-1',
+            isArchived: false,
+          },
+          {
+            id: 'tx-2',
+            date: '2026-12-08',
+            description: 'Antiga',
+            type: 'EXPENSE',
+            amount: 10_000,
+            sourceId: 'src-1',
+            envelopeId: 'env-1',
+            isArchived: true,
+          },
+        ],
+      }
+      const summary = service.getRestoreSummary(summaryFrom(data))
+
+      renderModal({ summary, filename: 'backup.json' })
+
+      // 1 arquivada em incomeCategories + 1 arquivada em transactions = 2.
+      expect(screen.getByText('Arquivados: 2')).toBeInTheDocument()
+    })
+
+    it('T4: "0 Movimentações" sem intervalo quando não há movimentações', () => {
+      const empty: BackupData = {
+        balanceSources: [],
+        incomeCategories: [],
+        expenseEnvelopes: [],
+        transactions: [],
+      }
+      const summary = service.getRestoreSummary(summaryFrom(empty))
+
+      renderModal({ summary, filename: 'backup.json' })
+
+      const preview = screen.getByLabelText('Resumo do backup importado')
+      expect(preview).toHaveTextContent('0 Movimentações')
+      expect(preview).not.toHaveTextContent('(de ')
+      expect(preview).not.toHaveTextContent('Arquivados:')
+    })
   })
 })

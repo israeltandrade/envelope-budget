@@ -4,9 +4,14 @@ import type {
   BackupService,
   RestoreSummary,
 } from '../application/backup-service'
+import type { BackupMetadata } from '../application/backup-file'
 import { formatDateLabel, isoDate } from '../domain/period'
 import { errorMessage } from './errors'
-import { downloadTextFile, type DownloadOptions } from './BackupPage'
+import {
+  downloadTextFile,
+  formatDateTimeLocal,
+  type DownloadOptions,
+} from './BackupPage'
 
 /** Sum of one entity's counts, e.g. the total number of items in the file. */
 function totalOf(counts: {
@@ -16,6 +21,28 @@ function totalOf(counts: {
   transactions: number
 }): number {
   return Object.values(counts).reduce((total, count) => total + count, 0)
+}
+
+/**
+ * The "Conteúdo" key-value value: one phrase per entity, and the
+ * Movimentações segment carries the `(de dd/mm/aaaa a dd/mm/aaaa)` interval
+ * only when there are Movimentações in the file (otherwise `0 Movimentações`).
+ */
+function contentBreakdown(metadata: BackupMetadata): string {
+  const { counts, dateRange } = metadata
+  const mov = counts.transactions
+  const movSegment =
+    mov > 0 && dateRange.earliest !== null && dateRange.latest !== null
+      ? `${mov} Movimentações (de ${formatDateLabel(dateRange.earliest)} a ${formatDateLabel(
+          dateRange.latest,
+        )})`
+      : `${mov} Movimentações`
+  return [
+    `${counts.balanceSources} Fontes de Saldo`,
+    `${counts.incomeCategories} Receitas`,
+    `${counts.expenseEnvelopes} Envelopes`,
+    movSegment,
+  ].join(' · ')
 }
 
 interface BackupRestoreModalProps {
@@ -30,6 +57,11 @@ interface BackupRestoreModalProps {
    * shows the content summary before the user commits to the replace.
    */
   summary?: RestoreSummary
+  /**
+   * The selected file's name, shown in the "Arquivo:" key-value row so the
+   * user can confirm the restore's origin before the destructive replace.
+   */
+  filename?: string
   onCancel: () => void
   /** Confirms the destructive replace of the current data. */
   onConfirm: () => void
@@ -46,6 +78,7 @@ export function BackupRestoreModal({
   isOpen,
   isBusy,
   summary,
+  filename,
   onCancel,
   onConfirm,
 }: BackupRestoreModalProps) {
@@ -123,6 +156,9 @@ export function BackupRestoreModal({
     }
   }
 
+  const archivedTotal =
+    summary !== undefined ? totalOf(summary.metadata.archivedCounts) : 0
+
   return (
     <button
       data-testid="modal-backdrop"
@@ -148,9 +184,11 @@ export function BackupRestoreModal({
         </h2>
 
         <p className="mt-3 text-sm text-slate-600">
-          Importar o backup substituirá <strong>TODOS</strong> os dados atuais.
-          Antes de prosseguir, você pode baixar um backup do estado atual — a
-          restauração não pode ser desfeita.
+          Esta operação substituirá todos os dados atuais do dispositivo pelos
+          dados contidos no arquivo.
+        </p>
+        <p className="mt-2 text-sm text-slate-600">
+          A ação não poderá ser desfeita.
         </p>
 
         {summary !== undefined && (
@@ -161,30 +199,34 @@ export function BackupRestoreModal({
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
               Resumo do backup importado
             </p>
-            <ul className="mt-2 space-y-1">
-              <li>
-                Gerado em{' '}
-                {new Date(summary.metadata.exportedAt).toLocaleString('pt-BR')}
-              </li>
-              <li>Versão do arquivo: {summary.metadata.schemaVersion}</li>
-              <li>
-                {totalOf(summary.metadata.counts)} itens no total,{' '}
-                {totalOf(summary.metadata.archivedCounts)} arquivados
-              </li>
-              {summary.metadata.dateRange.earliest !== null &&
-              summary.metadata.dateRange.latest !== null ? (
-                <li>
-                  Movimentações de{' '}
-                  {formatDateLabel(summary.metadata.dateRange.earliest)} a{' '}
-                  {formatDateLabel(summary.metadata.dateRange.latest)}
-                </li>
-              ) : (
-                <li>Sem movimentações no backup.</li>
-              )}
-            </ul>
-            <p className="mt-3 text-xs font-medium text-amber-700">
+            <dl className="mt-2 space-y-1">
+              <div className="grid grid-cols-[8.5rem_1fr] gap-x-3">
+                <dt className="text-slate-500">Arquivo:</dt>
+                <dd className="break-all">{filename}</dd>
+              </div>
+              <div className="grid grid-cols-[8.5rem_1fr] gap-x-3">
+                <dt className="text-slate-500">Gerado em:</dt>
+                <dd>
+                  {formatDateTimeLocal(new Date(summary.metadata.exportedAt))}
+                </dd>
+              </div>
+              <div className="grid grid-cols-[8.5rem_1fr] gap-x-3">
+                <dt className="text-slate-500">Conteúdo:</dt>
+                <dd>{contentBreakdown(summary.metadata)}</dd>
+              </div>
+              <div className="grid grid-cols-[8.5rem_1fr] gap-x-3">
+                <dt className="text-slate-500">Versão do schema:</dt>
+                <dd>{summary.metadata.schemaVersion}</dd>
+              </div>
+            </dl>
+            {archivedTotal > 0 && (
+              <p className="mt-2 text-xs font-medium text-amber-700">
+                Arquivados: {archivedTotal}
+              </p>
+            )}
+            <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
               {summary.warning}
-            </p>
+            </div>
           </section>
         )}
 
@@ -203,7 +245,7 @@ export function BackupRestoreModal({
             type="button"
             onClick={onCancel}
             disabled={isBusy}
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
           >
             Cancelar
           </button>

@@ -1,10 +1,14 @@
 import { type ChangeEvent, useRef, useState } from 'react'
 
-import type { BackupService } from '../application/backup-service'
+import type {
+  BackupService,
+  RestoreSummary,
+} from '../application/backup-service'
 import type { BackupData } from '../application/ports'
 import type { EntityKind } from '../application/ports'
 import { isoDate } from '../domain/period'
 import { errorMessage } from './errors'
+import { BackupRestoreModal } from './BackupRestoreModal'
 import { InfoHint } from './InfoHint'
 import { useTransientWarning } from './useTransientWarning'
 
@@ -38,9 +42,6 @@ const CSV_ENTITIES: readonly { kind: EntityKind; label: string }[] = [
   { kind: 'transactions', label: 'Movimentações' },
 ]
 
-const IMPORT_CONFIRM_MESSAGE =
-  'Isso substituirá TODOS os dados atuais. Continuar?'
-
 interface BackupPageProps {
   service: BackupService
   /** Injected for tests; the real browser download is the default. */
@@ -55,6 +56,14 @@ export function BackupPage({
   const [notice, setNotice] = useTransientWarning()
   const [error, setError] = useState<string | null>(null)
   const [isBusy, setIsBusy] = useState(false)
+  /**
+   * The pending import, awaiting the modal gate. Current data stays
+   * untouched until confirmation (Q10).
+   */
+  const [pendingRestore, setPendingRestore] = useState<{
+    data: BackupData
+    summary: RestoreSummary
+  } | null>(null)
 
   async function exportJson() {
     setIsBusy(true)
@@ -76,7 +85,8 @@ export function BackupPage({
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
-    // Reset so the same file can be selected again.
+    // Reset so the same file can be selected again, even after the modal
+    // gate is cancelled.
     event.target.value = ''
     if (file === undefined) {
       return
@@ -87,24 +97,40 @@ export function BackupPage({
   async function importFile(file: File) {
     setError(null)
 
-    // 1) Validate before asking for confirmation (Q10).
+    // 1) Validate the file and build the dry-run preview before opening
+    // the gate (Q10). Invalid files stop here with an alert; the modal
+    // is never shown for them.
     let data: BackupData
+    let summary: RestoreSummary
     try {
-      data = service.readBackup(await file.text())
+      const json = await file.text()
+      data = service.readBackup(json)
+      summary = service.getRestoreSummary(json)
     } catch (err) {
       setError(errorMessage(err))
       return
     }
 
-    // 2) Confirm the destructive replace.
-    if (!window.confirm(IMPORT_CONFIRM_MESSAGE)) {
+    // 2) Open the gate; cancel/close keeps the current data intact.
+    setPendingRestore({ data, summary })
+  }
+
+  function handleRestoreCancel() {
+    // Cancel or close: nothing is persisted, current data is untouched.
+    setPendingRestore(null)
+  }
+
+  async function handleRestoreConfirm() {
+    const pending = pendingRestore
+    setPendingRestore(null)
+    if (pending === null) {
       return
     }
 
-    // 3) Persist: transactional wipe+load.
+    // 3) Persist: transactional wipe+load, blocked while isBusy.
     setIsBusy(true)
     try {
-      await service.restoreBackup(data)
+      await service.restoreBackup(pending.data)
       setNotice('Backup importado: todos os dados foram substituídos.')
     } catch (err) {
       setError(errorMessage(err))
@@ -238,6 +264,16 @@ export function BackupPage({
           ))}
         </div>
       </section>
+
+      <BackupRestoreModal
+        service={service}
+        download={download}
+        isOpen={pendingRestore !== null}
+        isBusy={isBusy}
+        summary={pendingRestore?.summary}
+        onCancel={handleRestoreCancel}
+        onConfirm={() => void handleRestoreConfirm()}
+      />
     </div>
   )
 }

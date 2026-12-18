@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 
 import { BackupService } from '../application/backup-service'
 import { BACKUP_SCHEMA_VERSION } from '../application/backup-schema'
@@ -56,8 +56,8 @@ describe('BackupRestoreModal', () => {
   let repository: InMemoryBackupRepository
   let service: BackupService
   let downloads: DownloadOptions[]
-  let onCancel: ReturnType<typeof vi.fn>
-  let onConfirm: ReturnType<typeof vi.fn>
+  let onCancel: Mock<() => void>
+  let onConfirm: Mock<() => void>
 
   beforeEach(() => {
     repository = new InMemoryBackupRepository()
@@ -104,6 +104,37 @@ describe('BackupRestoreModal', () => {
     expect(warning).toBeInTheDocument()
     expect(warning).toHaveTextContent(/substituirá TODOS os dados atuais/)
     expect(warning).toHaveTextContent(/baixar um backup do estado atual/)
+    // No dry-run preview without a summary.
+    expect(
+      screen.queryByLabelText('Resumo do backup importado'),
+    ).not.toBeInTheDocument()
+  })
+
+  it('shows the dry-run preview when a summary is provided', () => {
+    const json = JSON.stringify({
+      schemaVersion: BACKUP_SCHEMA_VERSION,
+      ...sampleData(),
+    })
+    const summary = service.getRestoreSummary(json)
+
+    render(
+      <BackupRestoreModal
+        service={service}
+        download={(options) => downloads.push(options)}
+        isOpen={true}
+        isBusy={false}
+        summary={summary}
+        onCancel={onCancel}
+        onConfirm={onConfirm}
+      />,
+    )
+
+    const preview = screen.getByLabelText('Resumo do backup importado')
+    expect(preview).toHaveTextContent('4 itens no total, 0 arquivados')
+    expect(preview).toHaveTextContent(
+      'Movimentações de 09/12/2026 a 09/12/2026',
+    )
+    expect(preview).toHaveTextContent(/substituirá todos os dados atuais/)
   })
 
   it('renders three buttons in correct order: Cancelar, Baixar backup atual, Restaurar e substituir', () => {

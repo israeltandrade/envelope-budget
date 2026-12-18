@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -100,9 +100,9 @@ describe('BackupPage (UI smoke)', () => {
     ).toBeInTheDocument()
   })
 
-  it('imports a valid backup after confirmation and replaces all data', async () => {
+  it('imports a valid backup through the restore modal and replaces all data', async () => {
     const user = userEvent.setup()
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const confirmSpy = vi.spyOn(window, 'confirm')
     const view = renderPage()
 
     const empty: BackupData = {
@@ -116,16 +116,23 @@ describe('BackupPage (UI smoke)', () => {
     })
     await user.upload(fileInput(view.container), file)
 
-    expect(confirmSpy).toHaveBeenCalledWith(
-      'Isso substituirá TODOS os dados atuais. Continuar?',
+    // The gate opens with a dry-run preview; no native confirm() anymore.
+    const dialog = await screen.findByRole('dialog')
+    expect(
+      within(dialog).getByText('Resumo do backup importado'),
+    ).toBeInTheDocument()
+    expect(confirmSpy).not.toHaveBeenCalled()
+
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Restaurar e substituir' }),
     )
+
     expect(await screen.findByText(/Backup importado/)).toBeInTheDocument()
     expect(await repository.exportAll()).toEqual(empty)
   })
 
-  it('aborts the import when confirmation is declined', async () => {
+  it('downloads the current backup from the modal gate without restoring', async () => {
     const user = userEvent.setup()
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
     const view = renderPage()
 
     const file = new File([backupFile(sampleData())], 'backup.json', {
@@ -133,12 +140,39 @@ describe('BackupPage (UI smoke)', () => {
     })
     await user.upload(fileInput(view.container), file)
 
-    expect(confirmSpy).toHaveBeenCalled()
+    const dialog = await screen.findByRole('dialog')
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Baixar backup atual' }),
+    )
+
+    await waitFor(() => expect(downloads).toHaveLength(1))
+    expect(downloads[0]).toBeDefined()
+    expect(downloads[0]!.filename).toBe(
+      `envelope-budget-backup-${isoDate()}.json`,
+    )
+    // The gate stays open and the current data is untouched.
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    expect(await repository.exportAll()).toEqual(sampleData())
+  })
+
+  it('aborts the import when the modal is cancelled', async () => {
+    const user = userEvent.setup()
+    const view = renderPage()
+
+    const file = new File([backupFile(sampleData())], 'backup.json', {
+      type: 'application/json',
+    })
+    await user.upload(fileInput(view.container), file)
+
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.queryByText(/Backup importado/)).not.toBeInTheDocument()
     expect(await repository.exportAll()).toEqual(sampleData())
   })
 
-  it('rejects an invalid backup without confirming', async () => {
+  it('rejects an invalid backup without opening the modal', async () => {
     const user = userEvent.setup()
     const confirmSpy = vi.spyOn(window, 'confirm')
     const view = renderPage()
@@ -151,6 +185,7 @@ describe('BackupPage (UI smoke)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       /Backup inválido/,
     )
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(confirmSpy).not.toHaveBeenCalled()
     expect(await repository.exportAll()).toEqual(sampleData())
   })

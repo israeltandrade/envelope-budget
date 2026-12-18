@@ -21,33 +21,29 @@ function totalOf(counts: {
 }
 
 /**
- * The "Conteúdo" key-value value: one phrase per entity, with the
- * Movimentações date interval `(de dd/mm/aaaa a dd/mm/aaaa)` only when there
- * are Movimentações in the file (otherwise `0 Movimentações`). Every
- * count+unit token is `whitespace-nowrap` so a line wrap can never split a
- * count from its unit (e.g. "12" / "Envelopes"): wraps happen only at the
- * " · " separators and before the date interval.
+ * The "Conteúdo" key-value value: one line per entity count, plus a
+ * `Período:` line with the Movimentações date range only when there are
+ * Movimentações in the file (omitted when `0 Movimentações`). Every count
+ * is `whitespace-nowrap` so a wrap can never split a count from its unit
+ * (e.g. "12" / "Envelopes").
  */
 function contentBreakdown(metadata: BackupMetadata): ReactNode {
   const { counts, dateRange } = metadata
   const mov = counts.transactions
-  const interval =
+  const period =
     mov > 0 && dateRange.earliest !== null && dateRange.latest !== null
-      ? ` (de ${formatDateLabel(dateRange.earliest)} a ${formatDateLabel(dateRange.latest)})`
+      ? `Período: ${formatDateLabel(dateRange.earliest)} a ${formatDateLabel(dateRange.latest)}`
       : null
-  const nowrap = (text: string) => (
-    <span className="whitespace-nowrap">{text}</span>
+  const line = (text: string) => (
+    <span className="block whitespace-nowrap">{text}</span>
   )
   return (
     <>
-      {nowrap(`${counts.balanceSources} Fontes de Saldo`)}
-      {' · '}
-      {nowrap(`${counts.incomeCategories} Receitas`)}
-      {' · '}
-      {nowrap(`${counts.expenseEnvelopes} Envelopes`)}
-      {' · '}
-      {nowrap(`${mov} Movimentações`)}
-      {interval}
+      {line(`${counts.balanceSources} Fontes de Saldo`)}
+      {line(`${counts.incomeCategories} Receitas`)}
+      {line(`${counts.expenseEnvelopes} Envelopes`)}
+      {line(`${mov} Movimentações`)}
+      {period !== null && <span className="block">{period}</span>}
     </>
   )
 }
@@ -191,10 +187,6 @@ export function BackupRestoreModal({
             label: 'Conteúdo:',
             value: contentBreakdown(summary.metadata),
           },
-          {
-            label: 'Versão do schema:',
-            value: summary.metadata.schemaVersion,
-          },
           ...(archivedTotal > 0
             ? [
                 {
@@ -222,7 +214,7 @@ export function BackupRestoreModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="backup-restore-modal-title"
-        className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-8 shadow-xl"
+        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-8 shadow-xl"
         onClick={(event) => event.stopPropagation()}
         onKeyDown={handleKeyDown}
       >
@@ -233,11 +225,11 @@ export function BackupRestoreModal({
           Restaurar backup?
         </h2>
 
-        <p className="mt-3 text-balance text-sm text-slate-600">
+        <p className="mt-3 text-left text-pretty text-sm text-slate-600">
           Esta operação substituirá todos os dados atuais do dispositivo pelos
           dados contidos no arquivo.
         </p>
-        <p className="mt-2 text-balance text-sm text-slate-600">
+        <p className="mt-2 text-left text-pretty text-sm text-slate-600">
           A ação não poderá ser desfeita.
         </p>
 
@@ -264,7 +256,7 @@ export function BackupRestoreModal({
             </section>
             {/* Full width of the modal's inner container: a direct child of
                 the padded dialog, not inset inside the slate summary box. */}
-            <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
+            <div className="mt-3 rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-700">
               {summary.warning}
             </div>
           </>

@@ -146,9 +146,14 @@ describe('BackupRestoreModal', () => {
     expect(
       screen.queryByLabelText('Resumo do backup importado'),
     ).not.toBeInTheDocument()
-    // Largura/respiro do modal: max-w-xl com p-8, para as duas linhas do
-    // lead (text-balance) equilibrarem sem quebras órfãs apertadas.
-    expect(screen.getByRole('dialog')).toHaveClass('max-w-xl', 'p-8')
+    // Largura/respiro do modal: max-w-2xl com p-8; lead alinhado à
+    // esquerda (text-left, text-pretty) acompanhando o bloco de resumo.
+    expect(screen.getByRole('dialog')).toHaveClass('max-w-2xl', 'p-8')
+    expect(
+      screen.getByText(
+        'Esta operação substituirá todos os dados atuais do dispositivo pelos dados contidos no arquivo.',
+      ),
+    ).toHaveClass('text-left', 'text-pretty')
   })
 
   it('shows the key-value resumo when a summary is provided', () => {
@@ -164,28 +169,35 @@ describe('BackupRestoreModal', () => {
     // 15:00 em America/Sao_Paulo, UTC-3 sem horário de verão) — NÃO usa o
     // helper de produção, para a asserção não ser tautológica.
     expect(preview).toHaveTextContent('10/12/2026 às 15:00')
-    expect(preview).toHaveTextContent('Versão do schema:')
-    // Conteúdo: one phrase per entity, with the Movimentações interval (W > 0).
+    // A versão do schema NÃO aparece na UI do modal: a validação de
+    // compatibilidade fica no fluxo de leitura/importação.
+    expect(preview).not.toHaveTextContent('Versão do schema')
+    // Conteúdo: um item por linha, com a linha de Período (W > 0).
     expect(preview).toHaveTextContent('1 Fontes de Saldo')
     expect(preview).toHaveTextContent('1 Receitas')
     expect(preview).toHaveTextContent('1 Envelopes')
-    expect(preview).toHaveTextContent(
-      '1 Movimentações (de 09/12/2026 a 09/12/2026)',
-    )
+    expect(preview).toHaveTextContent('1 Movimentações')
+    expect(preview).toHaveTextContent('Período: 09/12/2026 a 09/12/2026')
     // sampleData has no archived items -> no "Arquivados" line.
     expect(screen.queryByText(/Arquivados:/)).not.toBeInTheDocument()
 
     // Grelha chave-valor alinhada à esquerda: coluna de rótulo com largura
     // fixa (w-36 shrink-0, text-slate-500), coluna de valor text-left e
-    // tokens de contagem whitespace-nowrap (a quebra nunca separa contagem
-    // de unidade, ex. "12" / "Envelopes").
+    // tokens de contagem em linha própria (block) e whitespace-nowrap (a
+    // quebra nunca separa contagem de unidade, ex. "12" / "Envelopes").
     const geradoLabel = screen.getByText('Gerado em:')
     expect(geradoLabel).toHaveClass('w-36', 'shrink-0', 'text-slate-500')
     expect(geradoLabel.closest('div')!.querySelector('dd')).toHaveClass(
       'text-left',
     )
-    expect(screen.getByText('1 Envelopes')).toHaveClass('whitespace-nowrap')
-    expect(screen.getByText('1 Movimentações')).toHaveClass('whitespace-nowrap')
+    expect(screen.getByText('1 Envelopes')).toHaveClass(
+      'block',
+      'whitespace-nowrap',
+    )
+    expect(screen.getByText('1 Movimentações')).toHaveClass(
+      'block',
+      'whitespace-nowrap',
+    )
   })
 
   it('renders three buttons in correct order: Cancelar, Baixar backup atual, Restaurar e substituir', () => {
@@ -432,7 +444,7 @@ describe('BackupRestoreModal', () => {
       renderModal({ summary, filename: 'backup.json' })
 
       const banner = screen.getByText(
-        'Se quiser manter uma cópia dos dados atuais, baixe o backup atual antes de confirmar.',
+        'Para guardar o estado atual, baixe o backup antes.',
       )
       expect(banner).toBeInTheDocument()
       // Largura total do container interno do modal: o banner é filho direto
@@ -504,9 +516,7 @@ describe('BackupRestoreModal', () => {
       )
       // O banner rose do escape hatch é incondicional sempre que há resumo.
       expect(
-        screen.getByText(
-          'Se quiser manter uma cópia dos dados atuais, baixe o backup atual antes de confirmar.',
-        ),
+        screen.getByText('Para guardar o estado atual, baixe o backup antes.'),
       ).toBeInTheDocument()
     })
 
@@ -523,6 +533,8 @@ describe('BackupRestoreModal', () => {
 
       const preview = screen.getByLabelText('Resumo do backup importado')
       expect(preview).toHaveTextContent('0 Movimentações')
+      // Sem movimentações: a linha de Período é omitida.
+      expect(preview).not.toHaveTextContent('Período:')
       expect(preview).not.toHaveTextContent('(de ')
       expect(preview).not.toHaveTextContent('Arquivados:')
     })

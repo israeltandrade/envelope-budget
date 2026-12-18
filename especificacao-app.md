@@ -301,14 +301,13 @@ O fluxo de importação é em três etapas, desenhado para evitar perda acidenta
    - Se qualquer validação falha, o arquivo é rejeitado com mensagem de erro clara; o modal de confirmação **não** é aberto.
 
 2. **Prévia de restauração (modal de confirmação)**: após validação bem-sucedida, abre-se o modal "Restaurar backup?" apresentando:
-    - **Texto introdutório em linhas separadas**: "Esta operação substituirá todos os dados atuais do dispositivo pelos dados contidos no arquivo." e "A ação não poderá ser desfeita." (a frase antiga "Importar o backup substituirá TODOS os dados atuais…" foi removida).
+    - **Texto introdutório em linhas separadas, alinhado à esquerda** (acompanhando o bloco de resumo): "Esta operação substituirá todos os dados atuais do dispositivo pelos dados contidos no arquivo." e "A ação não poderá ser desfeita." (a frase antiga "Importar o backup substituirá TODOS os dados atuais…" foi removida).
     - **Resumo do backup importado** (extraído via `getRestoreSummary`), em bloco chave-valor alinhado à esquerda:
       - `Arquivo:` o nome do arquivo selecionado, sem truncamento.
       - `Gerado em:` a data/hora de geração (`exportedAt`, ISO 8601) formatada em `dd/mm/aaaa às HH:mm` no fuso local — o mesmo helper e padrão da linha "Última exportação" no cabeçalho da aba.
-      - `Conteúdo:` quebra por entidade (`X Fontes de Saldo · Y Receitas · Z Envelopes · W Movimentações`); quando `W > 0`, o segmento de Movimentações inclui o intervalo `(de dd/mm/aaaa a dd/mm/aaaa)`; quando `W = 0`, exibe `0 Movimentações` sem intervalo.
-      - `Versão do schema:` a versão do arquivo (`schemaVersion`) — o metadado técnico mora no resumo do modal, não no card.
+      - `Conteúdo:` um item por linha — `X Fontes de Saldo`, `Y Receitas`, `Z Envelopes`, `W Movimentações` — e, quando `W > 0`, uma linha adicional `Período: dd/mm/aaaa a dd/mm/aaaa` com o intervalo das Movimentações; quando `W = 0`, exibe `0 Movimentações` e omite a linha de período. A versão do arquivo (`schemaVersion`) não aparece na UI do modal: a validação de compatibilidade fica no fluxo de leitura/importação.
       - `Arquivados: N`: linha discreta (`N` = soma dos contadores de arquivados), exibida somente quando `N > 0`.
-    - **Banner de atenção (tom rose suave, isolado abaixo do resumo)**: usa o `warning` de `getRestoreSummary` — "Se quiser manter uma cópia dos dados atuais, baixe o backup atual antes de confirmar." — sugerido sempre que houver resumo, sem duplicar o texto introdutório.
+    - **Banner de atenção (tom rose suave, isolado abaixo do resumo, em largura total)**: usa o `warning` de `getRestoreSummary` — "Para guardar o estado atual, baixe o backup antes." — exibido sempre que houver resumo, sem duplicar o texto introdutório.
     - **Botão "Baixar backup atual"** (outline secundário): permite baixar um JSON do estado atual *antes* de confirmar, servindo como escape hatch (BACKUP-05). O download usa a mesma exportação JSON completa.
     - **Hierarquia de botões**: "Cancelar" (discreto/ghost, sem borda — fecha o modal, dados atuais intactos), "Baixar backup atual" (outline secundário em slate), "Restaurar e substituir" (destrutivo sóbrio, sólido sem borda pesada). `Esc` e clique no backdrop cancelam sem efeitos colaterais; `focus trap` mantido; nada de `window.confirm()`.
 

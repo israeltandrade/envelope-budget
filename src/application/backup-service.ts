@@ -66,8 +66,7 @@ export class BackupService {
 
     return {
       metadata,
-      warning:
-        'Se quiser manter uma cópia dos dados atuais, baixe o backup atual antes de confirmar.',
+      warning: 'Para guardar o estado atual, baixe o backup antes.',
     }
   }
 

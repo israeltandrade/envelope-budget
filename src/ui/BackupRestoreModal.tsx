@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import type {
   BackupService,
@@ -51,6 +51,56 @@ export function BackupRestoreModal({
 }: BackupRestoreModalProps) {
   const [isDownloading, setIsDownloading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const cancelBtnRef = useRef<HTMLButtonElement>(null)
+
+  // Focus the Cancel button when the modal opens.
+  useEffect(() => {
+    if (isOpen) {
+      cancelBtnRef.current?.focus()
+    }
+  }, [isOpen])
+
+  const handleKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLDivElement>) => {
+      // Escape cancels without side effects.
+      if (event.key === 'Escape') {
+        event.stopPropagation()
+        onCancel()
+        return
+      }
+
+      // Focus trap: Tab / Shift+Tab cycle within the modal.
+      if (event.key === 'Tab') {
+        const container = dialogRef.current
+        if (!container) return
+
+        const focusables = container.querySelectorAll<HTMLElement>(
+          'button:not(disabled), [href], input:not(disabled)',
+        )
+        if (focusables.length === 0) return
+
+        const first = focusables[0]
+        const last = focusables[focusables.length - 1]
+        if (!first || !last) return
+
+        const active = document.activeElement
+
+        if (event.shiftKey) {
+          if (active === first) {
+            event.preventDefault()
+            last.focus()
+          }
+        } else {
+          if (active === last) {
+            event.preventDefault()
+            first.focus()
+          }
+        }
+      }
+    },
+    [onCancel],
+  )
 
   if (!isOpen) {
     return null
@@ -74,12 +124,19 @@ export function BackupRestoreModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+    <div
+      data-testid="modal-backdrop"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+      onClick={onCancel}
+    >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="backup-restore-modal-title"
         className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
+        onClick={(event) => event.stopPropagation()}
+        onKeyDown={handleKeyDown}
       >
         <h2
           id="backup-restore-modal-title"
@@ -140,6 +197,7 @@ export function BackupRestoreModal({
 
         <div className="mt-6 flex flex-wrap justify-end gap-3">
           <button
+            ref={cancelBtnRef}
             type="button"
             onClick={onCancel}
             disabled={isBusy}

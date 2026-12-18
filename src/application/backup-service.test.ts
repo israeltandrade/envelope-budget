@@ -202,7 +202,7 @@ describe('BackupService (Seam A)', () => {
       expect(summary.metadata.dateRange.latest).toBe('2026-12-09')
       expect(summary.metadata.isEmpty).toBe(false)
       expect(summary.warning).toBe(
-        'Para guardar o estado atual, baixe o backup antes.',
+        'Para guardar o estado atual, baixe o backup antes de confirmar.',
       )
     })
 

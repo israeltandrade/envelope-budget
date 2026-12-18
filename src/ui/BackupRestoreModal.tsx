@@ -248,7 +248,7 @@ export function BackupRestoreModal({
                     key={label}
                     className="flex items-baseline gap-x-3 text-left"
                   >
-                    <dt className="w-36 shrink-0 text-slate-500">{label}</dt>
+                    <dt className="w-28 shrink-0 text-slate-500">{label}</dt>
                     <dd className="min-w-0 text-left">{value}</dd>
                   </div>
                 ))}
@@ -256,7 +256,7 @@ export function BackupRestoreModal({
             </section>
             {/* Full width of the modal's inner container: a direct child of
                 the padded dialog, not inset inside the slate summary box. */}
-            <div className="mt-3 rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-700">
+            <div className="mt-3 rounded-lg bg-rose-50 px-4 py-3 text-center text-sm text-rose-700">
               {summary.warning}
             </div>
           </>

@@ -186,7 +186,7 @@ describe('BackupRestoreModal', () => {
     // tokens de contagem em linha própria (block) e whitespace-nowrap (a
     // quebra nunca separa contagem de unidade, ex. "12" / "Envelopes").
     const geradoLabel = screen.getByText('Gerado em:')
-    expect(geradoLabel).toHaveClass('w-36', 'shrink-0', 'text-slate-500')
+    expect(geradoLabel).toHaveClass('w-28', 'shrink-0', 'text-slate-500')
     expect(geradoLabel.closest('div')!.querySelector('dd')).toHaveClass(
       'text-left',
     )
@@ -444,13 +444,15 @@ describe('BackupRestoreModal', () => {
       renderModal({ summary, filename: 'backup.json' })
 
       const banner = screen.getByText(
-        'Para guardar o estado atual, baixe o backup antes.',
+        'Para guardar o estado atual, baixe o backup antes de confirmar.',
       )
       expect(banner).toBeInTheDocument()
       // Largura total do container interno do modal: o banner é filho direto
-      // do diálogo, NÃO recuado dentro da caixa slate do resumo.
+      // do diálogo, NÃO recuado dentro da caixa slate do resumo. Tom rose
+      // suave com texto centralizado e respiro (px-4/py-3).
       expect(banner.closest('section')).toBeNull()
       expect(banner.parentElement).toHaveAttribute('role', 'dialog')
+      expect(banner).toHaveClass('text-center')
     })
 
     it('T4: "Arquivados: N" ausente quando o total é zero', () => {
@@ -516,7 +518,9 @@ describe('BackupRestoreModal', () => {
       )
       // O banner rose do escape hatch é incondicional sempre que há resumo.
       expect(
-        screen.getByText('Para guardar o estado atual, baixe o backup antes.'),
+        screen.getByText(
+          'Para guardar o estado atual, baixe o backup antes de confirmar.',
+        ),
       ).toBeInTheDocument()
     })
 

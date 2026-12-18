@@ -415,6 +415,26 @@ describe('DashboardPage (UI smoke)', () => {
       expect(hint.textContent).not.toMatch(/envelope/i)
     })
 
+    it('shows only the sources category in singular in the summary hint', async () => {
+      sourceRepository.seed([
+        makeSource({
+          id: 'carteira',
+          name: 'Carteira',
+          initialBalance: 30_000,
+          minimumBalance: 50_000,
+        }),
+      ])
+      render(<DashboardPage service={service} />)
+
+      await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+      const hint = within(alertsSummary()).getByText(
+        '1 fonte abaixo do mínimo.',
+      )
+      expect(hint).toBeInTheDocument()
+      expect(hint.textContent).not.toMatch(/envelope/i)
+    })
+
     it('shows category titles with counts in rose-700', async () => {
       seedMixedAlerts()
       render(<DashboardPage service={service} />)
@@ -442,7 +462,10 @@ describe('DashboardPage (UI smoke)', () => {
       const segment = alertsSection()
       const listItems = within(segment).getAllByRole('listitem')
 
-      // Ordem: mais grave ao menos grave (Lazer 25k > Mercado 10k), depois fontes
+      // Agrupamento por categoria, preservando a ordem do core: Envelopes
+      // estourados primeiro, do mais grave ao menos grave (Lazer antes de
+      // Mercado), e em seguida Fontes abaixo do mínimo, também do mais grave
+      // ao menos grave.
       expect(listItems).toHaveLength(3)
       expect(listItems[0]).toHaveTextContent(
         `Lazer — ${brl(25_000)} acima do orçamento`,

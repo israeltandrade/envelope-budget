@@ -1,9 +1,22 @@
 import { useState } from 'react'
 
-import type { BackupService } from '../application/backup-service'
-import { isoDate } from '../domain/period'
+import type {
+  BackupService,
+  RestoreSummary,
+} from '../application/backup-service'
+import { formatDateLabel, isoDate } from '../domain/period'
 import { errorMessage } from './errors'
 import { downloadTextFile, type DownloadOptions } from './BackupPage'
+
+/** Sum of one entity's counts, e.g. the total number of items in the file. */
+function totalOf(counts: {
+  balanceSources: number
+  incomeCategories: number
+  expenseEnvelopes: number
+  transactions: number
+}): number {
+  return Object.values(counts).reduce((total, count) => total + count, 0)
+}
 
 interface BackupRestoreModalProps {
   service: BackupService
@@ -12,6 +25,11 @@ interface BackupRestoreModalProps {
   isOpen: boolean
   /** True while a database read/write is running; blocks every action. */
   isBusy: boolean
+  /**
+   * Dry-run preview of the imported file (BACKUP-04). When present the gate
+   * shows the content summary before the user commits to the replace.
+   */
+  summary?: RestoreSummary
   onCancel: () => void
   /** Confirms the destructive replace of the current data. */
   onConfirm: () => void
@@ -27,6 +45,7 @@ export function BackupRestoreModal({
   download = downloadTextFile,
   isOpen,
   isBusy,
+  summary,
   onCancel,
   onConfirm,
 }: BackupRestoreModalProps) {
@@ -74,6 +93,41 @@ export function BackupRestoreModal({
           Antes de prosseguir, você pode baixar um backup do estado atual — a
           restauração não pode ser desfeita.
         </p>
+
+        {summary !== undefined && (
+          <section
+            aria-label="Resumo do backup importado"
+            className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-700"
+          >
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Resumo do backup importado
+            </p>
+            <ul className="mt-2 space-y-1">
+              <li>
+                Gerado em{' '}
+                {new Date(summary.metadata.exportedAt).toLocaleString('pt-BR')}
+              </li>
+              <li>Versão do arquivo: {summary.metadata.schemaVersion}</li>
+              <li>
+                {totalOf(summary.metadata.counts)} itens no total,{' '}
+                {totalOf(summary.metadata.archivedCounts)} arquivados
+              </li>
+              {summary.metadata.dateRange.earliest !== null &&
+              summary.metadata.dateRange.latest !== null ? (
+                <li>
+                  Movimentações de{' '}
+                  {formatDateLabel(summary.metadata.dateRange.earliest)} a{' '}
+                  {formatDateLabel(summary.metadata.dateRange.latest)}
+                </li>
+              ) : (
+                <li>Sem movimentações no backup.</li>
+              )}
+            </ul>
+            <p className="mt-3 text-xs font-medium text-amber-700">
+              {summary.warning}
+            </p>
+          </section>
+        )}
 
         {error !== null && (
           <p

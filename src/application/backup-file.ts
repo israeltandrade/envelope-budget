@@ -1,4 +1,4 @@
-import type { BackupData, EntityKind } from './ports'
+import type { BackupData } from './ports'
 import { parseBackupJson } from './backup-schema'
 import {
   BACKUP_SCHEMA_VERSION,
@@ -106,8 +106,8 @@ export function getBackupMetadata(json: string): BackupMetadata {
   // Compute date range from transactions
   const dates = data.transactions.map((t) => t.date).sort()
   const dateRange = {
-    earliest: dates.length > 0 ? dates[0] : null,
-    latest: dates.length > 0 ? dates[dates.length - 1] : null,
+    earliest: dates.length > 0 ? (dates[0] ?? null) : null,
+    latest: dates.length > 0 ? (dates[dates.length - 1] ?? null) : null,
   }
 
   const isEmpty =

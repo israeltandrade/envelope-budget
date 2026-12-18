@@ -511,6 +511,48 @@ describe('DashboardPage (UI smoke)', () => {
       )
     })
 
+    it('shows budget and minimum references discreetly at the end of each alert line', async () => {
+      seedMixedAlerts()
+      render(<DashboardPage service={service} />)
+
+      await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+      const listItems = within(alertsSection()).getAllByRole('listitem')
+
+      const leisureItem = listItems[0]!
+      expect(leisureItem).toHaveTextContent(
+        `Lazer — ${brl(25_000)} acima do orçamento (orçamento: ${brl(10_000)})`,
+      )
+      const leisureReference = within(leisureItem).getByText(
+        `(orçamento: ${brl(10_000)})`,
+      )
+      expect(leisureReference).toHaveClass('text-xs', 'text-slate-500')
+      expect(within(leisureItem).getByText(brl(25_000))).toHaveClass(
+        'text-rose-700',
+        'font-semibold',
+        'tabular-nums',
+      )
+
+      const marketItem = listItems[1]!
+      expect(
+        within(marketItem).getByText(`(orçamento: ${brl(50_000)})`),
+      ).toHaveClass('text-xs', 'text-slate-500')
+
+      const sourceItem = listItems[2]!
+      expect(sourceItem).toHaveTextContent(
+        `Carteira — ${brl(45_000)} abaixo do mínimo (mínimo: ${brl(50_000)})`,
+      )
+      const sourceReference = within(sourceItem).getByText(
+        `(mínimo: ${brl(50_000)})`,
+      )
+      expect(sourceReference).toHaveClass('text-xs', 'text-slate-500')
+      expect(within(sourceItem).getByText(brl(45_000))).toHaveClass(
+        'text-rose-700',
+        'font-semibold',
+        'tabular-nums',
+      )
+    })
+
     it('remains collapsible through the Disclosure toggle', async () => {
       seedMixedAlerts()
       const user = userEvent.setup()

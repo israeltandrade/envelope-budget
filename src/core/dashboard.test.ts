@@ -299,8 +299,18 @@ describe('dashboard core (Seam B)', () => {
     // The archived "Antigo" envelope is over its ceiling too, but archived
     // items stay out of the alerts.
     expect(dashboard.envelopeOverages).toEqual([
-      { envelopeId: 'rent', name: 'Aluguel', overBudget: 20_000 },
-      { envelopeId: 'health', name: 'Saúde', overBudget: 10_000 },
+      {
+        envelopeId: 'rent',
+        name: 'Aluguel',
+        plannedAmount: 0,
+        overBudget: 20_000,
+      },
+      {
+        envelopeId: 'health',
+        name: 'Saúde',
+        plannedAmount: 50_000,
+        overBudget: 10_000,
+      },
     ])
   })
 
@@ -336,8 +346,18 @@ describe('dashboard core (Seam B)', () => {
     )
 
     expect(dashboard.sourceDeficits).toEqual([
-      { sourceId: 'banco', name: 'Banco', deficit: 30_000 },
-      { sourceId: 'carteira', name: 'Carteira', deficit: 10_000 },
+      {
+        sourceId: 'banco',
+        name: 'Banco',
+        minimumBalance: 30_000,
+        deficit: 30_000,
+      },
+      {
+        sourceId: 'carteira',
+        name: 'Carteira',
+        minimumBalance: 20_000,
+        deficit: 10_000,
+      },
     ])
   })
 

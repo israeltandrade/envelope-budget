@@ -121,10 +121,20 @@ describe('DashboardService (Seam A)', () => {
         },
       ],
       envelopeOverages: [
-        { envelopeId: 'market', name: 'Mercado', overBudget: 10_000 },
+        {
+          envelopeId: 'market',
+          name: 'Mercado',
+          plannedAmount: 50_000,
+          overBudget: 10_000,
+        },
       ],
       sourceDeficits: [
-        { sourceId: 'carteira', name: 'Carteira', deficit: 40_000 },
+        {
+          sourceId: 'carteira',
+          name: 'Carteira',
+          minimumBalance: 50_000,
+          deficit: 40_000,
+        },
       ],
       sources: [
         {
@@ -177,7 +187,12 @@ describe('DashboardService (Seam A)', () => {
     expect(dashboard.envelopeOverages).toEqual([])
     // -10_000 − 50_000 (Saldo Mínimo) = -60_000
     expect(dashboard.sourceDeficits).toEqual([
-      { sourceId: 'carteira', name: 'Carteira', deficit: 60_000 },
+      {
+        sourceId: 'carteira',
+        name: 'Carteira',
+        minimumBalance: 50_000,
+        deficit: 60_000,
+      },
     ])
   })
 
@@ -228,7 +243,12 @@ describe('DashboardService (Seam A)', () => {
     expect(dashboard.envelopeOverages).toEqual([])
     // Carteira: -69_000 - 50_000 (Saldo Mínimo) = -119_000
     expect(dashboard.sourceDeficits).toEqual([
-      { sourceId: 'carteira', name: 'Carteira', deficit: 119_000 },
+      {
+        sourceId: 'carteira',
+        name: 'Carteira',
+        minimumBalance: 50_000,
+        deficit: 119_000,
+      },
     ])
   })
 

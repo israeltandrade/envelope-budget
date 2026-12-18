@@ -7,7 +7,8 @@ import { BACKUP_SCHEMA_VERSION } from '../application/backup-schema'
 import type { BackupData } from '../application/ports'
 import { isoDate } from '../domain/period'
 import { InMemoryBackupRepository } from '../test/in-memory-repositories'
-import { BackupPage, type DownloadOptions } from './BackupPage'
+import type { DownloadOptions } from './download'
+import { BackupPage } from './BackupPage'
 
 function sampleData(): BackupData {
   return {
@@ -586,13 +587,17 @@ describe('BackupPage (UI smoke)', () => {
   })
 
   describe('UI/UX (T5, T6)', () => {
-    it('T5: "Importar JSON" sem classe âmbar (padrão neutro slate)', () => {
+    it('T5: "Importar JSON" sem classe âmbar (padrão neutro slate) e tooltip de atenção', () => {
       renderPage()
 
       const importBtn = screen.getByRole('button', { name: 'Importar JSON' })
       // O sinal de risco migrou para o modal; o botão fica neutro.
       expect(importBtn.className).not.toContain('amber')
-      expect(importBtn.title ?? '').toBe('')
+      // Tooltip restaurado: o aviso destrutivo fica a um hover de distância.
+      expect(importBtn).toHaveAttribute(
+        'title',
+        'Atenção: importar substitui todos os dados atuais',
+      )
     })
 
     it('T6: card JSON com 2 frases (uma por linha) e sem "Versão do arquivo"', () => {

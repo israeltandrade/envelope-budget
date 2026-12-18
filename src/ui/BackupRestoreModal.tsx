@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import type {
   BackupService,
@@ -6,12 +6,9 @@ import type {
 } from '../application/backup-service'
 import type { BackupMetadata } from '../application/backup-file'
 import { formatDateLabel, isoDate } from '../domain/period'
+import { downloadTextFile, type DownloadOptions } from './download'
 import { errorMessage } from './errors'
-import {
-  downloadTextFile,
-  formatDateTimeLocal,
-  type DownloadOptions,
-} from './BackupPage'
+import { formatDateTimeLocal } from './format'
 
 /** Sum of one entity's counts, e.g. the total number of items in the file. */
 function totalOf(counts: {
@@ -159,6 +156,49 @@ export function BackupRestoreModal({
   const archivedTotal =
     summary !== undefined ? totalOf(summary.metadata.archivedCounts) : 0
 
+  /**
+   * The "Resumo do backup importado" key-value rows. Optional rows appear
+   * only when they have a value: "Arquivo:" needs a filename (the prop is
+   * optional) and "Arquivados:" only when the file has archived items.
+   */
+  const resumoRows: { label: string; value: ReactNode }[] =
+    summary === undefined
+      ? []
+      : [
+          ...(filename
+            ? [
+                {
+                  label: 'Arquivo:',
+                  value: <span className="break-all">{filename}</span>,
+                },
+              ]
+            : []),
+          {
+            label: 'Gerado em:',
+            value: formatDateTimeLocal(new Date(summary.metadata.exportedAt)),
+          },
+          {
+            label: 'Conteúdo:',
+            value: contentBreakdown(summary.metadata),
+          },
+          {
+            label: 'Versão do schema:',
+            value: summary.metadata.schemaVersion,
+          },
+          ...(archivedTotal > 0
+            ? [
+                {
+                  label: 'Arquivados:',
+                  value: (
+                    <span className="font-medium text-amber-700">
+                      {archivedTotal}
+                    </span>
+                  ),
+                },
+              ]
+            : []),
+        ]
+
   return (
     <button
       data-testid="modal-backdrop"
@@ -200,30 +240,16 @@ export function BackupRestoreModal({
               Resumo do backup importado
             </p>
             <dl className="mt-2 space-y-1">
-              <div className="grid grid-cols-[8.5rem_1fr] gap-x-3">
-                <dt className="text-slate-500">Arquivo:</dt>
-                <dd className="break-all">{filename}</dd>
-              </div>
-              <div className="grid grid-cols-[8.5rem_1fr] gap-x-3">
-                <dt className="text-slate-500">Gerado em:</dt>
-                <dd>
-                  {formatDateTimeLocal(new Date(summary.metadata.exportedAt))}
-                </dd>
-              </div>
-              <div className="grid grid-cols-[8.5rem_1fr] gap-x-3">
-                <dt className="text-slate-500">Conteúdo:</dt>
-                <dd>{contentBreakdown(summary.metadata)}</dd>
-              </div>
-              <div className="grid grid-cols-[8.5rem_1fr] gap-x-3">
-                <dt className="text-slate-500">Versão do schema:</dt>
-                <dd>{summary.metadata.schemaVersion}</dd>
-              </div>
+              {resumoRows.map(({ label, value }) => (
+                <div
+                  key={label}
+                  className="grid grid-cols-[8.5rem_1fr] gap-x-3"
+                >
+                  <dt className="text-slate-500">{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
             </dl>
-            {archivedTotal > 0 && (
-              <p className="mt-2 text-xs font-medium text-amber-700">
-                Arquivados: {archivedTotal}
-              </p>
-            )}
             <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
               {summary.warning}
             </div>

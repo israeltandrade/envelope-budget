@@ -15,8 +15,8 @@ import {
   makeTransaction,
 } from '../test/factories'
 import { EnvelopeBudgetDatabase } from './database'
-import { DexieBackupRepository } from './dexie-backup-repository'
 import {
+  DexieBackupRepository,
   DexieBalanceSourceRepository,
   DexieExpenseEnvelopeRepository,
   DexieIncomeCategoryRepository,

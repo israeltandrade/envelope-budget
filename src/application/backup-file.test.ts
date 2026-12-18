@@ -239,8 +239,8 @@ describe('getBackupMetadata', () => {
     expect(() => getBackupMetadata('not valid json')).toThrow()
   })
 
-  it('throws ValidationError for invalid schema', () => {
-    const json = validJson({ schemaVersion: 2 })
+  it('throws ValidationError for invalid schema (future version)', () => {
+    const json = validJson({ schemaVersion: 3 })
     expect(() => getBackupMetadata(json)).toThrow()
   })
 

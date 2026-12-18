@@ -291,8 +291,8 @@ describe('BackupService (Seam A)', () => {
       )
     })
 
-    it('throws ValidationError for invalid schema version', () => {
-      const json = validJson({ schemaVersion: 2 })
+    it('throws ValidationError for invalid schema version (future version)', () => {
+      const json = validJson({ schemaVersion: 3 })
       expect(() => service.getRestoreSummary(json)).toThrow(ValidationError)
     })
 

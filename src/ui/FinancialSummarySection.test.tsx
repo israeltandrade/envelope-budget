@@ -2,6 +2,9 @@ import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { FinancialSummarySection } from './FinancialSummarySection'
 import type { DashboardSummary } from '../core/dashboard'
+import { formatBRL } from '../domain/money'
+
+const brl = (cents: number) => formatBRL(cents).replace(/\u00a0/g, ' ')
 
 function makeSummary(
   overrides: Partial<DashboardSummary> = {},
@@ -141,14 +144,14 @@ describe('FinancialSummarySection', () => {
     // Card 1: Receitas previstas
     const card1 = screen.getByText('Receitas previstas').closest('article')!
     expect(card1).toBeInTheDocument()
-    expect(within(card1).getByText('R$ 5.000,00')).toBeInTheDocument()
+    expect(within(card1).getByText(brl(500_000))).toBeInTheDocument()
     // 8 cards have "Período: 2026-12", 1 (Fontes) has "Total ativo: ..."
     expect(screen.getAllByText('Período: 2026-12')).toHaveLength(8)
     expect(screen.getByText('Total ativo: 230000')).toBeInTheDocument()
 
     // Card 5: Gasto realizado (rose tone)
     const card5 = screen.getByText('Gasto realizado').closest('article')!
-    expect(within(card5).getByText('R$ 1.000,00')).toBeInTheDocument()
+    expect(within(card5).getByText(brl(100_000))).toBeInTheDocument()
     expect(card5).toHaveClass('bg-rose-50')
   })
 

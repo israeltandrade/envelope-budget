@@ -12,6 +12,25 @@ import { BackupRestoreModal } from './BackupRestoreModal'
 import { InfoHint } from './InfoHint'
 import { useTransientWarning } from './useTransientWarning'
 
+const LAST_EXPORT_KEY = 'envelope-budget.lastExport'
+const LAST_RESTORE_KEY = 'envelope-budget.lastRestore'
+
+function readLastExport(): string | null {
+  return localStorage.getItem(LAST_EXPORT_KEY)
+}
+
+function writeLastExport(): void {
+  localStorage.setItem(LAST_EXPORT_KEY, new Date().toLocaleString('pt-BR'))
+}
+
+function readLastRestore(): string | null {
+  return localStorage.getItem(LAST_RESTORE_KEY)
+}
+
+function writeLastRestore(): void {
+  localStorage.setItem(LAST_RESTORE_KEY, new Date().toLocaleString('pt-BR'))
+}
+
 export interface DownloadOptions {
   filename: string
   content: string
@@ -75,6 +94,7 @@ export function BackupPage({
         content: json,
         mimeType: 'application/json',
       })
+      writeLastExport()
       setNotice('Backup JSON exportado.')
     } catch (err) {
       setError(errorMessage(err))
@@ -131,6 +151,7 @@ export function BackupPage({
     setIsBusy(true)
     try {
       await service.restoreBackup(pending.data)
+      writeLastRestore()
       setNotice('Backup importado: todos os dados foram substituídos.')
     } catch (err) {
       setError(errorMessage(err))
@@ -158,6 +179,9 @@ export function BackupPage({
     }
   }
 
+  const lastExport = readLastExport()
+  const lastRestore = readLastRestore()
+
   return (
     <div className="space-y-6">
       <div>
@@ -174,6 +198,12 @@ export function BackupPage({
             <p>A exportação CSV também é completa: um arquivo por grupo.</p>
           </InfoHint>
         </div>
+        {(lastExport || lastRestore) && (
+          <div className="mt-2 flex flex-wrap gap-4 text-sm text-slate-500">
+            {lastExport && <span>Última exportação: {lastExport}</span>}
+            {lastRestore && <span>Última restauração: {lastRestore}</span>}
+          </div>
+        )}
       </div>
 
       {error !== null && (

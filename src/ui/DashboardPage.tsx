@@ -156,6 +156,55 @@ const DISTRIBUTION_CUTS: Record<DistributionCut, DistributionCutConfig> = {
   },
 }
 
+function formatAlertCount(
+  count: number,
+  singular: string,
+  plural: string,
+): string {
+  return `${count} ${count === 1 ? singular : plural}`
+}
+
+interface AlertCategorySummaryConfig {
+  count: number
+  singular: string
+  plural: string
+}
+
+function buildAlertSummary(
+  categories: readonly AlertCategorySummaryConfig[],
+): string | undefined {
+  const parts = categories
+    .filter((category) => category.count > 0)
+    .map((category) =>
+      formatAlertCount(category.count, category.singular, category.plural),
+    )
+  return parts.length > 0 ? `${parts.join(' · ')}.` : undefined
+}
+
+interface AlertItemProps {
+  name: string
+  value: string
+  description: string
+}
+
+function AlertItem({ name, value, description }: AlertItemProps) {
+  return (
+    <li className="flex items-center gap-2 text-sm text-slate-600">
+      <span
+        aria-hidden="true"
+        className="h-2 w-2 shrink-0 rounded-full bg-rose-700"
+      />
+      <span>
+        <span className="text-slate-700">{name}</span> —{' '}
+        <span className="font-semibold tabular-nums text-rose-700">
+          {value}
+        </span>{' '}
+        <span className="text-slate-600">{description}</span>
+      </span>
+    </li>
+  )
+}
+
 export function DashboardPage({ service }: DashboardPageProps) {
   const [hideZeroRealized, setHideZeroRealized] = useState(true)
   const [distributionCut, setDistributionCut] =
@@ -195,30 +244,18 @@ export function DashboardPage({ service }: DashboardPageProps) {
   const sourceDeficitsCount = dashboard.sourceDeficits.length
   const totalAlerts = envelopeOveragesCount + sourceDeficitsCount
   const hasAlerts = totalAlerts > 0
-
-  const alertSummaryParts: string[] = []
-  if (envelopeOveragesCount > 0) {
-    alertSummaryParts.push(
-      `${envelopeOveragesCount} ${
-        envelopeOveragesCount === 1
-          ? 'envelope estourado'
-          : 'envelopes estourados'
-      }`,
-    )
-  }
-  if (sourceDeficitsCount > 0) {
-    alertSummaryParts.push(
-      `${sourceDeficitsCount} ${
-        sourceDeficitsCount === 1
-          ? 'fonte abaixo do mínimo'
-          : 'fontes abaixo do mínimo'
-      }`,
-    )
-  }
-  const alertSummary =
-    alertSummaryParts.length > 0
-      ? `${alertSummaryParts.join(' · ')}.`
-      : undefined
+  const alertSummary = buildAlertSummary([
+    {
+      count: envelopeOveragesCount,
+      singular: 'envelope estourado',
+      plural: 'envelopes estourados',
+    },
+    {
+      count: sourceDeficitsCount,
+      singular: 'fonte abaixo do mínimo',
+      plural: 'fontes abaixo do mínimo',
+    },
+  ])
 
   // Previsto × Realizado: filter and sort
   const filteredIncomes = dashboard.incomes
@@ -390,8 +427,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
                 : 'bg-slate-100 text-slate-600'
             }`}
           >
-            {totalAlerts}{' '}
-            {totalAlerts === 1 ? 'alerta ativo' : 'alertas ativos'}
+            {formatAlertCount(totalAlerts, 'alerta ativo', 'alertas ativos')}
           </span>
         }
       >
@@ -402,61 +438,37 @@ export function DashboardPage({ service }: DashboardPageProps) {
             </p>
           ) : (
             <div className="mt-3 space-y-4">
-              {dashboard.envelopeOverages.length > 0 && (
+              {envelopeOveragesCount > 0 && (
                 <div>
                   <h4 className="text-sm font-semibold uppercase tracking-wide text-rose-700">
                     Envelopes estourados ({envelopeOveragesCount})
                   </h4>
                   <ul className="mt-2 space-y-1">
                     {dashboard.envelopeOverages.map((alert) => (
-                      <li
+                      <AlertItem
                         key={alert.envelopeId}
-                        className="flex items-center gap-2 text-sm text-slate-600"
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="h-2 w-2 shrink-0 rounded-full bg-rose-700"
-                        />
-                        <span>
-                          <span className="text-slate-700">{alert.name}</span> —{' '}
-                          <span className="font-semibold tabular-nums text-rose-700">
-                            {formatBRL(alert.overBudget)}
-                          </span>{' '}
-                          <span className="text-slate-600">
-                            acima do orçamento
-                          </span>
-                        </span>
-                      </li>
+                        name={alert.name}
+                        value={formatBRL(alert.overBudget)}
+                        description="acima do orçamento"
+                      />
                     ))}
                   </ul>
                 </div>
               )}
 
-              {dashboard.sourceDeficits.length > 0 && (
+              {sourceDeficitsCount > 0 && (
                 <div>
                   <h4 className="text-sm font-semibold uppercase tracking-wide text-rose-700">
                     Fontes abaixo do mínimo ({sourceDeficitsCount})
                   </h4>
                   <ul className="mt-2 space-y-1">
                     {dashboard.sourceDeficits.map((alert) => (
-                      <li
+                      <AlertItem
                         key={alert.sourceId}
-                        className="flex items-center gap-2 text-sm text-slate-600"
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="h-2 w-2 shrink-0 rounded-full bg-rose-700"
-                        />
-                        <span>
-                          <span className="text-slate-700">{alert.name}</span> —{' '}
-                          <span className="font-semibold tabular-nums text-rose-700">
-                            {formatBRL(alert.deficit)}
-                          </span>{' '}
-                          <span className="text-slate-600">
-                            abaixo do mínimo
-                          </span>
-                        </span>
-                      </li>
+                        name={alert.name}
+                        value={formatBRL(alert.deficit)}
+                        description="abaixo do mínimo"
+                      />
                     ))}
                   </ul>
                 </div>

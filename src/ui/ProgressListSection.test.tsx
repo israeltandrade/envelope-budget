@@ -1,6 +1,9 @@
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { ProgressListSection } from './ProgressListSection'
+import { formatBRL } from '../domain/money'
+
+const brl = (cents: number) => formatBRL(cents).replace(/\u00a0/g, ' ')
 
 describe('ProgressListSection', () => {
   const baseItems = [
@@ -48,7 +51,7 @@ describe('ProgressListSection', () => {
 
     // Detalhe em texto continua visível
     const alpha = screen.getByText('Alpha').closest('li')!
-    expect(alpha).toHaveTextContent('R$ 600,00 de R$ 1.000,00')
+    expect(alpha).toHaveTextContent(`${brl(60_000)} de ${brl(100_000)}`)
   })
 
   it('usa escala única para Envelopes e marca estouro em rosa', () => {

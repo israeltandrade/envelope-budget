@@ -191,8 +191,34 @@ export function DashboardPage({ service }: DashboardPageProps) {
     return null
   }
 
-  const hasAlerts =
-    dashboard.envelopeOverages.length > 0 || dashboard.sourceDeficits.length > 0
+  const envelopeOveragesCount = dashboard.envelopeOverages.length
+  const sourceDeficitsCount = dashboard.sourceDeficits.length
+  const totalAlerts = envelopeOveragesCount + sourceDeficitsCount
+  const hasAlerts = totalAlerts > 0
+
+  const alertSummaryParts: string[] = []
+  if (envelopeOveragesCount > 0) {
+    alertSummaryParts.push(
+      `${envelopeOveragesCount} ${
+        envelopeOveragesCount === 1
+          ? 'envelope estourado'
+          : 'envelopes estourados'
+      }`,
+    )
+  }
+  if (sourceDeficitsCount > 0) {
+    alertSummaryParts.push(
+      `${sourceDeficitsCount} ${
+        sourceDeficitsCount === 1
+          ? 'fonte abaixo do mínimo'
+          : 'fontes abaixo do mínimo'
+      }`,
+    )
+  }
+  const alertSummary =
+    alertSummaryParts.length > 0
+      ? `${alertSummaryParts.join(' · ')}.`
+      : undefined
 
   // Previsto × Realizado: filter and sort
   const filteredIncomes = dashboard.incomes
@@ -355,7 +381,19 @@ export function DashboardPage({ service }: DashboardPageProps) {
       <Disclosure
         id="alerts"
         title="Alertas prioritários"
-        hint="Envelopes estourados e Fontes abaixo do mínimo."
+        hint={alertSummary}
+        titleAdornment={
+          <span
+            className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${
+              hasAlerts
+                ? 'bg-rose-50 text-rose-800'
+                : 'bg-slate-100 text-slate-600'
+            }`}
+          >
+            {totalAlerts}{' '}
+            {totalAlerts === 1 ? 'alerta ativo' : 'alertas ativos'}
+          </span>
+        }
       >
         <div className="p-5">
           {!hasAlerts ? (
@@ -367,19 +405,27 @@ export function DashboardPage({ service }: DashboardPageProps) {
               {dashboard.envelopeOverages.length > 0 && (
                 <div>
                   <h4 className="text-sm font-semibold uppercase tracking-wide text-rose-700">
-                    Envelopes estourados
+                    Envelopes estourados ({envelopeOveragesCount})
                   </h4>
                   <ul className="mt-2 space-y-1">
                     {dashboard.envelopeOverages.map((alert) => (
                       <li
                         key={alert.envelopeId}
-                        className="text-sm text-rose-700"
+                        className="flex items-center gap-2 text-sm text-slate-600"
                       >
-                        {alert.name} —{' '}
-                        <span className="font-semibold tabular-nums">
-                          {formatBRL(alert.overBudget)}
-                        </span>{' '}
-                        acima do orçamento
+                        <span
+                          aria-hidden="true"
+                          className="h-2 w-2 shrink-0 rounded-full bg-rose-700"
+                        />
+                        <span>
+                          <span className="text-slate-700">{alert.name}</span> —{' '}
+                          <span className="font-semibold tabular-nums text-rose-700">
+                            {formatBRL(alert.overBudget)}
+                          </span>{' '}
+                          <span className="text-slate-600">
+                            acima do orçamento
+                          </span>
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -389,19 +435,27 @@ export function DashboardPage({ service }: DashboardPageProps) {
               {dashboard.sourceDeficits.length > 0 && (
                 <div>
                   <h4 className="text-sm font-semibold uppercase tracking-wide text-rose-700">
-                    Fontes abaixo do mínimo
+                    Fontes abaixo do mínimo ({sourceDeficitsCount})
                   </h4>
                   <ul className="mt-2 space-y-1">
                     {dashboard.sourceDeficits.map((alert) => (
                       <li
                         key={alert.sourceId}
-                        className="text-sm text-rose-700"
+                        className="flex items-center gap-2 text-sm text-slate-600"
                       >
-                        {alert.name} —{' '}
-                        <span className="font-semibold tabular-nums">
-                          {formatBRL(alert.deficit)}
-                        </span>{' '}
-                        abaixo do mínimo
+                        <span
+                          aria-hidden="true"
+                          className="h-2 w-2 shrink-0 rounded-full bg-rose-700"
+                        />
+                        <span>
+                          <span className="text-slate-700">{alert.name}</span> —{' '}
+                          <span className="font-semibold tabular-nums text-rose-700">
+                            {formatBRL(alert.deficit)}
+                          </span>{' '}
+                          <span className="text-slate-600">
+                            abaixo do mínimo
+                          </span>
+                        </span>
                       </li>
                     ))}
                   </ul>

@@ -1,4 +1,4 @@
-import type { BackupData } from './ports'
+import type { BackupData, EntityKind } from './ports'
 import { parseBackupJson } from './backup-schema'
 import {
   BACKUP_SCHEMA_VERSION,

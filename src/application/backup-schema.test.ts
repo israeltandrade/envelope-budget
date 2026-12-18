@@ -65,7 +65,7 @@ describe('backup schema (Seam A)', () => {
   })
 
   it('exposes the current schema version for the export side', () => {
-    expect(BACKUP_SCHEMA_VERSION).toBe(1)
+    expect(BACKUP_SCHEMA_VERSION).toBe(2)
   })
 
   it('accepts a backup with empty arrays and no optional fields', () => {
@@ -95,23 +95,34 @@ describe('backup schema (Seam A)', () => {
     expect(() => parseBackupJson(text)).toThrow(ValidationError)
   })
 
-  it('rejects an unknown schema version', () => {
-    const backup = { ...validBackup(), schemaVersion: 2 }
+  it('rejects a schema version higher than the current one', () => {
+    const backup = { ...validBackup(), schemaVersion: 3 }
 
     expect(() => parseBackupJson(JSON.stringify(backup))).toThrow(
-      /'schemaVersion' 2 não é suportado/,
+      /'schemaVersion' 3 não é suportado \(versão máxima suportada: 2\)/,
     )
   })
 
-  it('rejects a missing or mistyped schema version', () => {
+  it('accepts a v1 backup and migrates it to current version', () => {
+    const v1Backup = { ...validBackup(), schemaVersion: 1 }
+
+    const data = parseBackupJson(JSON.stringify(v1Backup))
+
+    expect(data.balanceSources).toHaveLength(1)
+    expect(data.incomeCategories).toHaveLength(1)
+    expect(data.expenseEnvelopes).toHaveLength(1)
+    expect(data.transactions).toHaveLength(1)
+  })
+
+  it('rejects a missing or non-integer schema version', () => {
     const { schemaVersion: _omitted, ...withoutVersion } = validBackup()
 
     expect(() => parseBackupJson(JSON.stringify(withoutVersion))).toThrow(
-      /'schemaVersion' deve ser o número 1/,
+      /'schemaVersion' deve ser um número inteiro/,
     )
     expect(() =>
       parseBackupJson(JSON.stringify({ ...validBackup(), schemaVersion: '1' })),
-    ).toThrow(/'schemaVersion' deve ser o número 1/)
+    ).toThrow(/'schemaVersion' deve ser um número inteiro/)
   })
 
   it('rejects unknown root fields', () => {

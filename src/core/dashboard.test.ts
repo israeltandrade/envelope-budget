@@ -365,6 +365,25 @@ describe('dashboard core (Seam B)', () => {
     ])
   })
 
+  it('reports a negative Saldo Atual with a positive deficit magnitude below the minimum', () => {
+    const summary = summarizeSource(
+      source({ initialBalance: 0, minimumBalance: 50_000 }),
+      [movement({ type: 'EXPENSE', amount: 20_000 })],
+    )
+
+    const dashboard = summarizeDashboard([summary], summarizeBudgetPlan(plan()))
+
+    expect(dashboard.sourceDeficits).toEqual([
+      {
+        sourceId: 'carteira',
+        name: 'Carteira',
+        currentBalance: -20_000,
+        minimumBalance: 50_000,
+        deficit: 70_000,
+      },
+    ])
+  })
+
   it('reports a total deficit when every source is below its minimum', () => {
     const dashboard = summarizeDashboard(
       [

@@ -488,35 +488,59 @@ describe('DashboardPage (UI smoke)', () => {
       expect(within(leisureItem).getByText('Lazer')).toHaveClass(
         'text-slate-700',
       )
-      expect(within(leisureItem).getByText('gasto:')).toHaveClass(
-        'text-slate-600',
-      )
-      expect(within(leisureItem).getByText(brl(35_000))).toHaveClass(
-        'text-slate-600',
+      expect(
+        within(leisureItem).getByText(`gasto: ${brl(35_000)}`),
+      ).toHaveClass(
+        'bg-rose-50',
+        'text-rose-800',
+        'border',
+        'border-rose-200',
+        'rounded-full',
+        'px-2',
+        'py-0.5',
+        'tabular-nums',
       )
       expect(
         within(leisureItem).getByText(`${brl(25_000)} acima do previsto`),
       ).toHaveClass('text-rose-700', 'font-semibold', 'tabular-nums')
-      expect(
-        within(leisureItem).getByText(`(valor previsto: ${brl(10_000)})`),
-      ).toHaveClass('text-xs', 'text-slate-600')
+      const leisureReference = within(leisureItem).getByText(
+        `(valor previsto: ${brl(10_000)})`,
+      )
+      expect(leisureReference).toHaveClass(
+        'text-sm',
+        'text-slate-600',
+        'opacity-100',
+      )
+      expect(leisureReference).not.toHaveClass('text-xs')
 
       const sourceItem = listItems[2]!
       expect(within(sourceItem).getByText('Carteira')).toHaveClass(
         'text-slate-700',
       )
-      expect(within(sourceItem).getByText('saldo atual:')).toHaveClass(
-        'text-slate-600',
-      )
-      expect(within(sourceItem).getByText(brl(5_000))).toHaveClass(
-        'text-slate-600',
+      expect(
+        within(sourceItem).getByText(`saldo atual: ${brl(5_000)}`),
+      ).toHaveClass(
+        'bg-rose-50',
+        'text-rose-800',
+        'border',
+        'border-rose-200',
+        'rounded-full',
+        'px-2',
+        'py-0.5',
+        'tabular-nums',
       )
       expect(
         within(sourceItem).getByText(`${brl(45_000)} abaixo do mínimo`),
       ).toHaveClass('text-rose-700', 'font-semibold', 'tabular-nums')
-      expect(
-        within(sourceItem).getByText(`(saldo mínimo: ${brl(50_000)})`),
-      ).toHaveClass('text-xs', 'text-slate-600')
+      const sourceReference = within(sourceItem).getByText(
+        `(saldo mínimo: ${brl(50_000)})`,
+      )
+      expect(sourceReference).toHaveClass(
+        'text-sm',
+        'text-slate-600',
+        'opacity-100',
+      )
+      expect(sourceReference).not.toHaveClass('text-xs')
     })
 
     it('keeps the negative sign only on a negative saldo atual and not on the deficit', async () => {
@@ -552,6 +576,23 @@ describe('DashboardPage (UI smoke)', () => {
         `Carteira — saldo atual: ${brl(-20_000)} · ${brl(70_000)} abaixo do mínimo (saldo mínimo: ${brl(50_000)})`,
       )
       expect(listItems[0]!.textContent).not.toContain(`-${brl(70_000)}`)
+
+      const saldoPill = within(listItems[0]!).getByText(
+        `saldo atual: ${brl(-20_000)}`,
+      )
+      expect(saldoPill).toHaveClass(
+        'bg-rose-50',
+        'text-rose-800',
+        'border',
+        'border-rose-200',
+        'rounded-full',
+        'px-2',
+        'py-0.5',
+        'tabular-nums',
+      )
+      expect(
+        within(listItems[0]!).getByText(`${brl(70_000)} abaixo do mínimo`),
+      ).toHaveClass('text-rose-700', 'font-semibold', 'tabular-nums')
     })
 
     it('remains collapsible through the Disclosure toggle', async () => {

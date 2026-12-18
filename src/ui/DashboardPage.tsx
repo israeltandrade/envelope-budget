@@ -207,13 +207,14 @@ function AlertItem({
       <span className="min-w-0">
         <span className="text-slate-700">{name}</span>
         {' — '}
-        <span className="text-slate-600">{primaryLabel}:</span>{' '}
-        <span className="text-slate-600">{primaryValue}</span>
+        <span className="bg-rose-50 text-rose-800 border border-rose-200 rounded-full px-2 py-0.5 tabular-nums">
+          {primaryLabel}: {primaryValue}
+        </span>
         {' · '}
         <span className="font-semibold tabular-nums text-rose-700">
           {difference} {differenceDescription}
         </span>{' '}
-        <span className="text-xs text-slate-600">{reference}</span>
+        <span className="text-sm text-slate-600 opacity-100">{reference}</span>
       </span>
     </li>
   )

@@ -30,6 +30,25 @@ export interface BalanceSourceDistributionItem {
   distanceToMinimum: Cents
 }
 
+/** Item unificado da **Distribuição** (qualquer recorte). */
+export interface DistributionItem {
+  /** Identificador único do item. */
+  id: string
+  /** Nome do item. */
+  name: string
+  /** Valor bruto (positivo para fatia no donut; zero/negativo apenas na lista). */
+  value: Cents
+  /** **Participação** no total do recorte (0–100, 1 casa decimal). */
+  participation: number
+  /** Marcador semântico para a UI. */
+  marker: 'negative' | 'below-minimum' | 'overflow' | 'none'
+  /** Se `true`, o item entra na rosca (valor > 0 no recorte ativo). */
+  inDonut: boolean
+}
+
+/** Recorte da Distribuição. */
+export type DistributionCut = 'sources' | 'envelopes' | 'incomes'
+
 /** Line of the "Previsto × Realizado" chart: one active Envelope. */
 export interface EnvelopeProgress {
   envelopeId: string
@@ -189,4 +208,101 @@ export function summarizeDashboard(
     sourceDeficits,
     sources,
   }
+}
+
+/**
+ * Gera os itens da **Distribuição** para um recorte (Fontes/Envelopes/Receitas).
+ * Núcleo puro (ADR-0002): sem React, sem I/O, só cálculo.
+ *
+ * @param sources Fontes de Saldo já ordenadas (currentBalance desc, name pt-BR)
+ * @param envelopes Envelopes ativos do plano (planned, spent, overBudget)
+ * @param incomes Receitas ativas do plano (planned, realized, overPlanned)
+ * @param cut Recorte ativo: 'sources' | 'envelopes' | 'incomes'
+ * @returns Itens de Distribuição prontos para UI (donut + lista)
+ */
+export function summarizeDistribution(
+  sources: readonly BalanceSourceDistributionItem[],
+  envelopes: readonly EnvelopeProgress[],
+  incomes: readonly IncomeProgress[],
+  cut: DistributionCut,
+): readonly DistributionItem[] {
+  const items: DistributionItem[] = []
+
+  if (cut === 'sources') {
+    const positiveSources = sources.filter((s) => s.currentBalance > 0)
+    const totalPositive = positiveSources.reduce(
+      (sum, s) => sum + s.currentBalance,
+      0,
+    )
+
+    // Itens no donut (saldos positivos). Abaixo do mínimo ainda entra no donut,
+    // mas recebe o marcador discreto na lista.
+    for (const s of positiveSources) {
+      const participation =
+        totalPositive > 0 ? (s.currentBalance / totalPositive) * 100 : 0
+      items.push({
+        id: s.sourceId,
+        name: s.name,
+        value: s.currentBalance,
+        participation: Math.round(participation * 10) / 10,
+        marker: s.distanceToMinimum < 0 ? 'below-minimum' : 'none',
+        inDonut: true,
+      })
+    }
+
+    // Itens apenas na lista (saldos negativos — zeros ocultados PR #54)
+    const negativeSources = sources.filter((s) => s.currentBalance < 0)
+    for (const s of negativeSources) {
+      items.push({
+        id: s.sourceId,
+        name: s.name,
+        value: s.currentBalance,
+        participation: 0,
+        marker: 'negative',
+        inDonut: false,
+      })
+    }
+  } else if (cut === 'envelopes') {
+    const plannedEnvelopes = envelopes.filter((e) => e.planned > 0)
+    const totalPlanned = plannedEnvelopes.reduce((sum, e) => sum + e.planned, 0)
+
+    for (const e of plannedEnvelopes) {
+      const participation =
+        totalPlanned > 0 ? (e.planned / totalPlanned) * 100 : 0
+      const marker: DistributionItem['marker'] = e.overBudget
+        ? 'overflow'
+        : 'none'
+      items.push({
+        id: e.envelopeId,
+        name: e.name,
+        value: e.planned,
+        participation: Math.round(participation * 10) / 10,
+        marker,
+        inDonut: true,
+      })
+    }
+    // envelopes com planned === 0 são omitidos completamente
+  } else if (cut === 'incomes') {
+    const plannedIncomes = incomes.filter((i) => i.planned > 0)
+    const totalPlanned = plannedIncomes.reduce((sum, i) => sum + i.planned, 0)
+
+    for (const i of plannedIncomes) {
+      const participation =
+        totalPlanned > 0 ? (i.planned / totalPlanned) * 100 : 0
+      items.push({
+        id: i.incomeId,
+        name: i.name,
+        value: i.planned,
+        participation: Math.round(participation * 10) / 10,
+        marker: 'none',
+        inDonut: true,
+      })
+    }
+    // receitas com planned === 0 são omitidas completamente
+  }
+
+  // Ordenação estável: valor decrescente, empate alfabético pt-BR.
+  return [...items].sort(
+    (a, b) => b.value - a.value || a.name.localeCompare(b.name, 'pt-BR'),
+  )
 }

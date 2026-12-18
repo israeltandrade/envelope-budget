@@ -1,100 +1,171 @@
 import { useState } from 'react'
 import type { DashboardService } from '../application/dashboard-service'
-import { formatBRL, type Cents } from '../domain/money'
+import type { DashboardSummary } from '../core/dashboard'
+import {
+  summarizeDistribution,
+  type DistributionItem as CoreDistributionItem,
+} from '../core/dashboard'
+import { formatBRL } from '../domain/money'
 import { formatPeriodLabel } from '../domain/period'
-import { formatPercent } from '../domain/percent'
-import { isExcedente } from '../core/plan'
 import { Disclosure } from './Disclosure'
 import { DistributionChart, type DistributionItem } from './DistributionChart'
+import {
+  FinancialSummarySection,
+  type SummaryCardSpec,
+} from './FinancialSummarySection'
 import { InfoHint } from './InfoHint'
-import { progressTone } from './progressTone'
+import { ProgressListSection } from './ProgressListSection'
 import { useEntityList } from './useEntityList'
 import { deficitToneClass, signToneClass } from './signTone'
-
-function sortByValueDescThenName(
-  a: DistributionItem,
-  b: DistributionItem,
-): number {
-  return b.value - a.value || a.name.localeCompare(b.name, 'pt-BR')
-}
-
-interface ProgressBarProps {
-  /** Valor previsto (orçamento/teto) */
-  planned: Cents
-  /** Valor realizado (gasto ou entrada realizada) */
-  realized: Cents
-  /** Tipo do item: 'income' (receita) ou 'envelope' */
-  kind: 'income' | 'envelope'
-}
-
-/**
- * Barra única de progresso percentual (realizado vs. previsto).
- * - Preenche até min(pct, 100%); o percentual exato é sempre exibido ao lado.
- * - Escala única: < 50% azul, 50–75% amarelo, > 75–100% verde progressivo.
- * - Caso especial: Envelope acima de 100% fica vermelho (Estouro); Receita acima
- *   de 100% fica esmeralda escuro (Excedente é o espelho positivo do Estouro).
- * - Previsto === 0 com realizado > 0: barra cheia com "100,0%+".
- * - Previsto === 0 e realizado === 0: barra vazia com "—".
- */
-function ProgressBar({ planned, realized, kind }: ProgressBarProps) {
-  // Cálculo seguro do percentual (sem NaN/Infinity)
-  let pct: number
-  let displayPct: string
-  let isOver = false
-  let noPlanned = false
-  let noData = false
-
-  if (planned === 0) {
-    if (realized === 0) {
-      pct = 0
-      displayPct = '—'
-      noData = true
-    } else {
-      // Realizado sem previsão: indica realização sem base de comparação
-      pct = 100
-      displayPct = '100,0%+'
-      isOver = true
-      noPlanned = true
-    }
-  } else {
-    pct = (Number(realized) / Number(planned)) * 100
-    displayPct = formatPercent(pct / 100)
-    isOver = pct > 100
-  }
-
-  const fillWidth = `${Math.min(pct, 100)}%`
-  const tone = progressTone(pct, kind, isOver)
-  const pctTextClass = noData
-    ? 'text-slate-500'
-    : noPlanned
-      ? `${tone.text} font-bold`
-      : tone.text
-
-  return (
-    <div className="grid grid-cols-[1fr_auto] items-center gap-2 text-xs">
-      <span className="h-2 overflow-hidden rounded-full bg-slate-200">
-        <span
-          aria-hidden="true"
-          className={`block h-full rounded-full ${tone.bar}`}
-          style={{ width: fillWidth }}
-        />
-      </span>
-      <span className={`tabular-nums ${pctTextClass} whitespace-nowrap`}>
-        {displayPct}
-      </span>
-    </div>
-  )
-}
 
 interface DashboardPageProps {
   service: DashboardService
 }
 
+const SUMMARY_SPECS: readonly SummaryCardSpec[] = [
+  {
+    key: 'totalCurrentBalance',
+    label: 'Saldo Atual Total',
+    value: (s: DashboardSummary) => s.totalCurrentBalance,
+    toneClass: (s: DashboardSummary) => signToneClass(s.totalCurrentBalance),
+    bgClass: 'bg-slate-50',
+    description: () => 'Soma das Fontes de Saldo ativas',
+  },
+  {
+    key: 'totalFolga',
+    label: 'Folga vs. Saldo Mínimo',
+    value: (s: DashboardSummary) => s.totalFolga,
+    toneClass: (s: DashboardSummary) => deficitToneClass(s.totalFolga),
+    bgClass: 'bg-slate-50',
+    description: () => 'Margem acima da reserva mínima',
+  },
+  {
+    key: 'totalAvailableEnvelopes',
+    label: 'Disponível dos Envelopes',
+    value: (s: DashboardSummary) => s.totalAvailableEnvelopes,
+    toneClass: (s: DashboardSummary) =>
+      deficitToneClass(s.totalAvailableEnvelopes),
+    bgClass: 'bg-slate-50',
+    description: () => 'Restante livre para alocar nos envelopes',
+  },
+  {
+    key: 'totalPlannedIncome',
+    label: 'Receitas previstas',
+    value: (s: DashboardSummary) => s.totalPlannedIncome,
+    toneClass: () => 'text-slate-900',
+    bgClass: 'bg-slate-50',
+    description: () => 'Entradas planejadas para o período',
+  },
+  {
+    key: 'totalPlannedEnvelopes',
+    label: 'Envelopes previstos',
+    value: (s: DashboardSummary) => s.totalPlannedEnvelopes,
+    toneClass: () => 'text-slate-900',
+    bgClass: 'bg-slate-50',
+    description: () => 'Meta de alocação nos envelopes no período',
+  },
+  {
+    key: 'plannedBalance',
+    label: 'Balanço Planejado',
+    value: (s: DashboardSummary) => s.plannedBalance,
+    toneClass: (s: DashboardSummary) => signToneClass(s.plannedBalance),
+    bgClass: 'bg-slate-50',
+    description: () => 'Capacidade planejada de poupança',
+  },
+  {
+    key: 'totalRealizedIncome',
+    label: 'Receitas realizadas',
+    value: (s: DashboardSummary) => s.totalRealizedIncome,
+    toneClass: () => 'text-emerald-700',
+    bgClass: 'bg-emerald-50',
+    description: () => 'Entradas confirmadas no período',
+  },
+  {
+    key: 'totalSpentEnvelopes',
+    label: 'Gastos realizados',
+    value: (s: DashboardSummary) => s.totalSpentEnvelopes,
+    toneClass: () => 'text-rose-700',
+    bgClass: 'bg-rose-50',
+    description: () => 'Saídas efetivadas nos envelopes no período',
+  },
+  {
+    key: 'realizedBalance',
+    label: 'Balanço Realizado',
+    value: (s: DashboardSummary) => s.realizedBalance,
+    toneClass: (s: DashboardSummary) => signToneClass(s.realizedBalance),
+    bgClass: 'bg-slate-50',
+    description: () => 'Sobra real no período',
+  },
+] as const
+
+function mapCoreToUiItems(
+  coreItems: readonly CoreDistributionItem[],
+): DistributionItem[] {
+  return coreItems.map((item) => {
+    let marker: string | undefined
+    let markerClass: string | undefined
+
+    if (item.marker === 'negative') {
+      marker = 'Saldo negativo'
+      markerClass = 'text-rose-600'
+    } else if (item.marker === 'below-minimum') {
+      marker = 'Abaixo do mínimo'
+      markerClass = 'text-rose-600'
+    } else if (item.marker === 'overflow') {
+      marker = 'Estourou'
+      markerClass = 'text-rose-600'
+    }
+
+    return {
+      id: item.id,
+      name: item.name,
+      value: item.value,
+      marker,
+      markerClass,
+    }
+  })
+}
+
+function getDistributionHint(cut: 'sources' | 'envelopes' | 'incomes'): string {
+  return (
+    'Como o total está distribuído entre os itens ativos.\n' +
+    (cut === 'sources'
+      ? 'Fontes de Saldo ativas: participação de cada uma no saldo positivo total.'
+      : cut === 'envelopes'
+        ? 'Envelopes ativos: participação de cada Envelope no total previsto.'
+        : 'Receitas ativas: participação de cada Receita no total previsto.')
+  )
+}
+
+function getEmptyMessage(
+  cut: 'sources' | 'envelopes' | 'incomes',
+  dashboard: DashboardSummary,
+): string {
+  if (cut === 'sources') {
+    return dashboard.sources.length === 0
+      ? 'Nenhuma Fonte de Saldo ativa.'
+      : 'Nenhuma Fonte de Saldo ativa tem saldo positivo.'
+  }
+  if (cut === 'envelopes') {
+    return dashboard.envelopes.length === 0
+      ? 'Nenhum Envelope ativo neste período.'
+      : 'Nenhum Envelope ativo tem Valor Previsto neste período.'
+  }
+  return dashboard.incomes.length === 0
+    ? 'Nenhuma Receita ativa neste período.'
+    : 'Nenhuma Receita ativa tem Valor Previsto neste período.'
+}
+
+function getDonutAriaLabel(cut: 'sources' | 'envelopes' | 'incomes'): string {
+  return cut === 'sources'
+    ? 'Distribuição do Saldo Atual por Fonte de Saldo'
+    : cut === 'envelopes'
+      ? 'Distribuição do Valor Previsto por Envelope'
+      : 'Distribuição do Valor Previsto por Receita'
+}
+
 export function DashboardPage({ service }: DashboardPageProps) {
-  // Estado do filtro "Ocultar sem realização" — deve vir antes de early returns
   const [hideZeroRealized, setHideZeroRealized] = useState(true)
-  // Estado do recorte da Distribuição — deve vir antes de early returns
-  // Ordem final: Fontes de Saldo → Receitas → Envelopes (Fontes é o padrão)
   const [distributionCut, setDistributionCut] = useState<
     'sources' | 'incomes' | 'envelopes'
   >('sources')
@@ -131,7 +202,8 @@ export function DashboardPage({ service }: DashboardPageProps) {
 
   const hasAlerts =
     dashboard.envelopeOverages.length > 0 || dashboard.sourceDeficits.length > 0
-  // Filtra e ordena alfabeticamente (para Previsto × Realizado)
+
+  // Previsto × Realizado: filter and sort
   const filteredIncomes = dashboard.incomes
     .filter((income) => !hideZeroRealized || income.realized !== 0)
     .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
@@ -139,72 +211,14 @@ export function DashboardPage({ service }: DashboardPageProps) {
     .filter((envelope) => !hideZeroRealized || envelope.spent !== 0)
     .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
 
-  // Build distribution items for the active cut
-  const buildDistributionItems = (): DistributionItem[] => {
-    if (distributionCut === 'sources') {
-      // Active Fontes with non-zero balance; negatives stay in the list but not in the donut
-      return dashboard.sources
-        .filter((source) => source.currentBalance !== 0)
-        .map((source) => {
-          const isNegative = source.currentBalance < 0
-          const isBelowMinimum = source.distanceToMinimum < 0
-          let marker: string | undefined
-          if (isNegative) {
-            marker = 'Saldo negativo'
-          } else if (isBelowMinimum) {
-            marker = 'Abaixo do mínimo'
-          }
-          return {
-            id: source.sourceId,
-            name: source.name,
-            value: source.currentBalance,
-            marker,
-            markerClass: marker ? 'text-rose-600' : undefined,
-          }
-        })
-        .sort(sortByValueDescThenName)
-    }
-    if (distributionCut === 'envelopes') {
-      return dashboard.envelopes
-        .filter((e) => e.planned > 0)
-        .map((e) => ({
-          id: e.envelopeId,
-          name: e.name,
-          value: e.planned,
-          marker: e.overBudget ? 'Estourou' : undefined,
-          markerClass: e.overBudget ? 'text-rose-600' : undefined,
-        }))
-        .sort(sortByValueDescThenName)
-    }
-    return dashboard.incomes
-      .filter((i) => i.planned > 0)
-      .map((i) => ({
-        id: i.incomeId,
-        name: i.name,
-        value: i.planned,
-      }))
-      .sort(sortByValueDescThenName)
-  }
-
-  const distributionItems = buildDistributionItems()
-  const distributionDonutAriaLabel =
-    distributionCut === 'sources'
-      ? 'Distribuição do Saldo Atual por Fonte de Saldo'
-      : distributionCut === 'envelopes'
-        ? 'Distribuição do Valor Previsto por Envelope'
-        : 'Distribuição do Valor Previsto por Receita'
-  const distributionEmptyMessage =
-    distributionCut === 'sources'
-      ? dashboard.sources.length === 0
-        ? 'Nenhuma Fonte de Saldo ativa.'
-        : 'Nenhuma Fonte de Saldo ativa tem saldo positivo.'
-      : distributionCut === 'envelopes'
-        ? dashboard.envelopes.length === 0
-          ? 'Nenhum Envelope ativo neste período.'
-          : 'Nenhum Envelope ativo tem Valor Previsto neste período.'
-        : dashboard.incomes.length === 0
-          ? 'Nenhuma Receita ativa neste período.'
-          : 'Nenhuma Receita ativa tem Valor Previsto neste período.'
+  // Distribution items from core (pure calculation)
+  const coreDistributionItems = summarizeDistribution(
+    dashboard.sources,
+    dashboard.envelopes,
+    dashboard.incomes,
+    distributionCut,
+  )
+  const distributionItems = mapCoreToUiItems(coreDistributionItems)
 
   return (
     <div className="space-y-6">
@@ -214,7 +228,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
         </h2>
       </div>
 
-      {/* Resumo financeiro como seção recolhível com grid 3x3 */}
+      {/* Resumo financeiro — FinancialSummarySection */}
       <Disclosure
         id="financial-summary"
         title="Resumo financeiro"
@@ -245,159 +259,10 @@ export function DashboardPage({ service }: DashboardPageProps) {
           </InfoHint>
         }
       >
-        <section
-          aria-label="Resumo financeiro"
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 p-5"
-        >
-          {/* Linha 1 (Caixa) */}
-          <article
-            className="rounded-xl bg-slate-50 p-4"
-            data-testid="card-Saldo Atual Total"
-          >
-            <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Saldo Atual Total
-            </dt>
-            <dd
-              className={`mt-1 text-2xl font-bold tabular-nums ${signToneClass(dashboard.totalCurrentBalance)}`}
-            >
-              {formatBRL(dashboard.totalCurrentBalance)}
-            </dd>
-            <p className="mt-1 text-xs text-slate-500">
-              Soma das Fontes de Saldo ativas
-            </p>
-          </article>
-
-          <article
-            className="rounded-xl bg-slate-50 p-4"
-            data-testid="card-Folga vs. Saldo Mínimo"
-          >
-            <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Folga vs. Saldo Mínimo
-            </dt>
-            <dd
-              className={`mt-1 text-2xl font-bold tabular-nums ${deficitToneClass(dashboard.totalFolga)}`}
-            >
-              {formatBRL(dashboard.totalFolga)}
-            </dd>
-            <p className="mt-1 text-xs text-slate-500">
-              Margem acima da reserva mínima
-            </p>
-          </article>
-
-          <article
-            className="rounded-xl bg-slate-50 p-4"
-            data-testid="card-Disponível dos Envelopes"
-          >
-            <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Disponível dos Envelopes
-            </dt>
-            <dd
-              className={`mt-1 text-2xl font-bold tabular-nums ${deficitToneClass(dashboard.totalAvailableEnvelopes)}`}
-            >
-              {formatBRL(dashboard.totalAvailableEnvelopes)}
-            </dd>
-            <p className="mt-1 text-xs text-slate-500">
-              Restante livre para alocar nos envelopes
-            </p>
-          </article>
-
-          {/* Linha 2 (Plano) */}
-          <article
-            className="rounded-xl bg-slate-50 p-4"
-            data-testid="card-Receitas previstas"
-          >
-            <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Receitas previstas
-            </dt>
-            <dd className="mt-1 text-2xl font-bold tabular-nums text-slate-900">
-              {formatBRL(dashboard.totalPlannedIncome)}
-            </dd>
-            <p className="mt-1 text-xs text-slate-500">
-              Entradas planejadas para o período
-            </p>
-          </article>
-
-          <article
-            className="rounded-xl bg-slate-50 p-4"
-            data-testid="card-Envelopes previstos"
-          >
-            <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Envelopes previstos
-            </dt>
-            <dd className="mt-1 text-2xl font-bold tabular-nums text-slate-900">
-              {formatBRL(dashboard.totalPlannedEnvelopes)}
-            </dd>
-            <p className="mt-1 text-xs text-slate-500">
-              Meta de alocação nos envelopes no período
-            </p>
-          </article>
-
-          <article
-            className="rounded-xl bg-slate-50 p-4"
-            data-testid="card-Balanço Planejado"
-          >
-            <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Balanço Planejado
-            </dt>
-            <dd
-              className={`mt-1 text-2xl font-bold tabular-nums ${signToneClass(dashboard.plannedBalance)}`}
-            >
-              {formatBRL(dashboard.plannedBalance)}
-            </dd>
-            <p className="mt-1 text-xs text-slate-500">
-              Capacidade planejada de poupança
-            </p>
-          </article>
-
-          {/* Linha 3 (Realizado) */}
-          <article
-            className="rounded-xl bg-emerald-50 p-4"
-            data-testid="card-Receitas realizadas"
-          >
-            <dt className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
-              Receitas realizadas
-            </dt>
-            <dd className="mt-1 text-2xl font-bold tabular-nums text-emerald-700">
-              {formatBRL(dashboard.totalRealizedIncome)}
-            </dd>
-            <p className="mt-1 text-xs text-slate-500">
-              Entradas confirmadas no período
-            </p>
-          </article>
-
-          <article
-            className="rounded-xl bg-rose-50 p-4"
-            data-testid="card-Gastos realizados"
-          >
-            <dt className="text-xs font-semibold uppercase tracking-wide text-rose-700">
-              Gastos realizados
-            </dt>
-            <dd className="mt-1 text-2xl font-bold tabular-nums text-rose-700">
-              {formatBRL(dashboard.totalSpentEnvelopes)}
-            </dd>
-            <p className="mt-1 text-xs text-slate-500">
-              Saídas efetivadas nos envelopes no período
-            </p>
-          </article>
-
-          <article
-            className="rounded-xl bg-slate-50 p-4"
-            data-testid="card-Balanço Realizado"
-          >
-            <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Balanço Realizado
-            </dt>
-            <dd
-              className={`mt-1 text-2xl font-bold tabular-nums ${signToneClass(dashboard.realizedBalance)}`}
-            >
-              {formatBRL(dashboard.realizedBalance)}
-            </dd>
-            <p className="mt-1 text-xs text-slate-500">Sobra real no período</p>
-          </article>
-        </section>
+        <FinancialSummarySection summary={dashboard} specs={SUMMARY_SPECS} />
       </Disclosure>
 
-      {/* Previsto × Realizado com Disclosure */}
+      {/* Previsto × Realizado — ProgressListSection */}
       <Disclosure
         id="previsto-realizado"
         title="Previsto × Realizado"
@@ -417,120 +282,45 @@ export function DashboardPage({ service }: DashboardPageProps) {
       >
         <div className="p-5">
           <div className="grid gap-6 lg:grid-cols-2">
-            <div>
-              <h4 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
-                Receitas
-              </h4>
-
-              {filteredIncomes.length === 0 ? (
-                <p className="mt-3 text-sm text-slate-500">
-                  {dashboard.incomes.length === 0
-                    ? 'Nenhuma Receita ativa neste período.'
-                    : hideZeroRealized
-                      ? 'Todas as receitas têm realizado zerado no período.'
-                      : 'Nenhuma Receita ativa neste período.'}
-                </p>
-              ) : (
-                <div className="mt-3 space-y-5 max-h-[48rem] overflow-y-auto pr-1">
-                  {filteredIncomes.map((income) => {
-                    const isOver = isExcedente(income.planned, income.realized)
-                    return (
-                      <div key={income.incomeId}>
-                        <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-                          <span
-                            className={`font-medium truncate ${isOver ? 'text-emerald-700 font-bold' : 'text-slate-900'}`}
-                          >
-                            {income.name}
-                            {isOver && (
-                              <span className="ml-2 text-xs text-emerald-700 whitespace-nowrap">
-                                (acima do previsto)
-                              </span>
-                            )}
-                          </span>
-                          <span
-                            className={`tabular-nums whitespace-nowrap ${isOver ? 'text-emerald-700 font-bold' : 'text-slate-500'}`}
-                          >
-                            {formatBRL(income.realized)} de{' '}
-                            {formatBRL(income.planned)}
-                          </span>
-                        </div>
-                        <div className="mt-1.5">
-                          <ProgressBar
-                            planned={income.planned}
-                            realized={income.realized}
-                            kind="income"
-                          />
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
-            </div>
-
-            <div>
-              <h4 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
-                Envelopes
-              </h4>
-
-              {filteredEnvelopes.length === 0 ? (
-                <p className="mt-3 text-sm text-slate-500">
-                  {dashboard.envelopes.length === 0
-                    ? 'Nenhum Envelope ativo neste período.'
-                    : hideZeroRealized
-                      ? 'Todos os envelopes têm gasto zerado no período.'
-                      : 'Nenhum Envelope ativo neste período.'}
-                </p>
-              ) : (
-                <div className="mt-3 space-y-5 max-h-[48rem] overflow-y-auto pr-1">
-                  {filteredEnvelopes.map((envelope) => (
-                    <div key={envelope.envelopeId}>
-                      <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-                        <span
-                          className={`font-medium truncate ${envelope.overBudget ? 'text-rose-600 font-bold' : 'text-slate-900'}`}
-                        >
-                          {envelope.name}
-                          {envelope.overBudget && (
-                            <span className="ml-2 text-xs text-rose-600 whitespace-nowrap">
-                              (acima do orçamento)
-                            </span>
-                          )}
-                        </span>
-                        <span
-                          className={`tabular-nums whitespace-nowrap ${envelope.overBudget ? 'text-rose-600 font-bold' : 'text-slate-500'}`}
-                        >
-                          {formatBRL(envelope.spent)} de{' '}
-                          {formatBRL(envelope.planned)}
-                        </span>
-                      </div>
-                      <div className="mt-1.5">
-                        <ProgressBar
-                          planned={envelope.planned}
-                          realized={envelope.spent}
-                          kind="envelope"
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+            <ProgressListSection
+              title="Receitas"
+              items={filteredIncomes.map((i) => ({
+                id: i.incomeId,
+                name: i.name,
+                planned: i.planned,
+                realized: i.realized,
+              }))}
+              hideZeroPlanned={false}
+              emptyMessage={
+                dashboard.incomes.length === 0 || !hideZeroRealized
+                  ? 'Nenhuma Receita ativa neste período.'
+                  : 'Todas as receitas têm realizado zerado no período.'
+              }
+            />
+            <ProgressListSection
+              title="Envelopes"
+              items={filteredEnvelopes.map((e) => ({
+                id: e.envelopeId,
+                name: e.name,
+                planned: e.planned,
+                realized: e.spent,
+              }))}
+              hideZeroPlanned={false}
+              emptyMessage={
+                dashboard.envelopes.length === 0 || !hideZeroRealized
+                  ? 'Nenhum Envelope ativo neste período.'
+                  : 'Todos os envelopes têm gasto zerado no período.'
+              }
+            />
           </div>
         </div>
       </Disclosure>
 
-      {/* Distribuição com Disclosure */}
+      {/* Distribuição — DistributionChart with core data */}
       <Disclosure
         id="distribution"
         title="Distribuição"
-        hint={
-          `Como o total está distribuído entre os itens ativos.\n` +
-          (distributionCut === 'sources'
-            ? 'Fontes de Saldo ativas: participação de cada uma no saldo positivo total.'
-            : distributionCut === 'envelopes'
-              ? 'Envelopes ativos: participação de cada Envelope no total previsto.'
-              : 'Receitas ativas: participação de cada Receita no total previsto.')
-        }
+        hint={getDistributionHint(distributionCut)}
         defaultOpen
         ariaLabel="Distribuição"
       >
@@ -538,8 +328,8 @@ export function DashboardPage({ service }: DashboardPageProps) {
           <DistributionChart
             key={distributionCut}
             items={distributionItems}
-            donutAriaLabel={distributionDonutAriaLabel}
-            emptyMessage={distributionEmptyMessage}
+            donutAriaLabel={getDonutAriaLabel(distributionCut)}
+            emptyMessage={getEmptyMessage(distributionCut, dashboard)}
             controls={
               <fieldset
                 aria-label="Recorte da distribuição"
@@ -587,7 +377,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
         </div>
       </Disclosure>
 
-      {/* Alertas prioritários com Disclosure */}
+      {/* Alertas prioritários */}
       <Disclosure
         id="alerts"
         title="Alertas prioritários"

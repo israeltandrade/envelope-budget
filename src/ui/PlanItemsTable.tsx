@@ -4,7 +4,7 @@ import { formatPercent } from '../domain/percent'
 import type { PlannedItem } from '../domain/plan'
 import { LIST_NATURAL_CLASS } from './listNatural'
 import { Pagination, PLAN_PAGE_SIZE } from './Pagination'
-import { progressTone } from './progressTone'
+import { ProgressBar } from './ProgressBar'
 import {
   SortableHeader,
   SortResetBar,
@@ -38,10 +38,6 @@ interface PlanItemsTableProps {
   emptyMessage: string
   onEdit?: (item: PlannedItem) => void
   onArchive?: (item: PlannedItem) => void
-}
-
-function progressWidth(pct: number): string {
-  return `${Math.min(Math.max(pct, 0), 100)}%`
 }
 
 type PlanSortKey =
@@ -180,9 +176,67 @@ export function PlanItemsTable({
                   </td>
                   <td className="px-5 py-4 text-right tabular-nums">
                     {variant === 'envelope' ? (
-                      <EnvelopeConsumption row={row} />
+                      row.consumedShare === null ||
+                      row.consumedShare === undefined ? (
+                        row.realized === 0 ? (
+                          <span className="text-xs text-slate-500">
+                            Sem teto
+                          </span>
+                        ) : (
+                          <div className="space-y-1">
+                            <div className="text-sm font-medium text-rose-600">
+                              Acima em{' '}
+                              {formatBRL(row.overBudget ?? row.realized)}
+                            </div>
+                            <ProgressBar
+                              planned={item.plannedAmount}
+                              realized={row.realized}
+                              kind="consumption"
+                              className="ml-auto w-32"
+                            />
+                          </div>
+                        )
+                      ) : (
+                        <div className="space-y-1">
+                          {row.overBudget !== undefined &&
+                          row.overBudget > 0 ? (
+                            <div className="text-sm font-medium text-rose-600">
+                              Acima em {formatBRL(row.overBudget)}
+                            </div>
+                          ) : (
+                            <div
+                              className={`text-sm font-medium ${signToneClass(row.remaining ?? 0)}`}
+                            >
+                              {formatBRL(row.remaining ?? 0)}
+                            </div>
+                          )}
+                          <ProgressBar
+                            planned={item.plannedAmount}
+                            realized={row.realized}
+                            kind="consumption"
+                            className="ml-auto w-32"
+                          />
+                        </div>
+                      )
+                    ) : row.realizedShare === null ||
+                      row.realizedShare === undefined ? (
+                      row.realized === 0 ? (
+                        <span className="text-slate-500">—</span>
+                      ) : (
+                        <ProgressBar
+                          planned={item.plannedAmount}
+                          realized={row.realized}
+                          kind="realized"
+                          className="ml-auto w-32"
+                        />
+                      )
                     ) : (
-                      <IncomeRealizedShare row={row} />
+                      <ProgressBar
+                        planned={item.plannedAmount}
+                        realized={row.realized}
+                        kind="realized"
+                        className="ml-auto w-32"
+                      />
                     )}
                   </td>
                   <td className="px-5 py-4">
@@ -220,103 +274,5 @@ export function PlanItemsTable({
         onChange={setPage}
       />
     </>
-  )
-}
-
-function ProgressMeter({
-  pct,
-  displayPct,
-  tone,
-}: {
-  pct: number
-  displayPct: string
-  tone: ReturnType<typeof progressTone>
-}) {
-  return (
-    <div className="ml-auto grid w-32 grid-cols-[1fr_auto] items-center gap-2 text-xs">
-      <span className="h-1.5 overflow-hidden rounded-full bg-slate-200">
-        <span
-          aria-hidden="true"
-          className={`block h-full rounded-full ${tone.bar}`}
-          style={{ width: progressWidth(pct) }}
-        />
-      </span>
-      <span className={`tabular-nums whitespace-nowrap ${tone.text}`}>
-        {displayPct}
-      </span>
-    </div>
-  )
-}
-
-function EnvelopeConsumption({ row }: { row: PlanTableRow }) {
-  const remaining = row.remaining ?? 0
-  const overBudget = row.overBudget ?? 0
-  const consumedShare = row.consumedShare
-
-  // No planned ceiling: zero spending is discreet; spending without a ceiling is an Estouro.
-  if (consumedShare === null || consumedShare === undefined) {
-    if (row.realized === 0) {
-      return <span className="text-xs text-slate-500">Sem teto</span>
-    }
-    return (
-      <div className="space-y-1">
-        <div className="text-sm font-medium text-rose-600">
-          Acima em {formatBRL(overBudget)}
-        </div>
-        <ProgressMeter
-          pct={100}
-          displayPct="100,0%+"
-          tone={progressTone(100, 'envelope', true)}
-        />
-      </div>
-    )
-  }
-
-  const pct = consumedShare * 100
-  const isOver = overBudget > 0
-
-  return (
-    <div className="space-y-1">
-      {isOver ? (
-        <div className="text-sm font-medium text-rose-600">
-          Acima em {formatBRL(overBudget)}
-        </div>
-      ) : (
-        <div className={`text-sm font-medium ${signToneClass(remaining)}`}>
-          {formatBRL(remaining)}
-        </div>
-      )}
-      <ProgressMeter
-        pct={pct}
-        displayPct={formatPercent(consumedShare)}
-        tone={progressTone(pct, 'envelope', isOver)}
-      />
-    </div>
-  )
-}
-
-function IncomeRealizedShare({ row }: { row: PlanTableRow }) {
-  const realizedShare = row.realizedShare
-
-  if (realizedShare === null || realizedShare === undefined) {
-    if (row.realized === 0) {
-      return <span className="text-slate-500">—</span>
-    }
-    return (
-      <ProgressMeter
-        pct={100}
-        displayPct="100,0%+"
-        tone={progressTone(100, 'income', true)}
-      />
-    )
-  }
-
-  const pct = realizedShare * 100
-  return (
-    <ProgressMeter
-      pct={pct}
-      displayPct={formatPercent(realizedShare)}
-      tone={progressTone(pct, 'income')}
-    />
   )
 }

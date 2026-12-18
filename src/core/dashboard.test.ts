@@ -7,7 +7,7 @@ import type {
 import type { ExpenseEnvelope, IncomeCategory } from '../domain/plan'
 import { summarizeSource } from './balance'
 import { summarizeBudgetPlan } from './plan'
-import { summarizeDashboard } from './dashboard'
+import { summarizeDashboard, summarizeDistribution } from './dashboard'
 
 function source(overrides: Partial<BalanceSource> = {}): BalanceSource {
   return {
@@ -588,5 +588,253 @@ describe('dashboard core (Seam B)', () => {
       const dashboard = summarizeDashboard([], planSummary)
       expect(dashboard.sources).toEqual([])
     })
+  })
+})
+
+describe('summarizeDistribution (Seam B — Distribuição)', () => {
+  const baseSources = [
+    source({
+      id: 'carteira',
+      name: 'Carteira',
+      initialBalance: 150_000,
+      minimumBalance: 20_000,
+    }),
+    source({
+      id: 'banco',
+      name: 'Banco',
+      initialBalance: 80_000,
+      minimumBalance: 30_000,
+    }),
+    source({ id: 'pote', name: 'Pote', initialBalance: 0, minimumBalance: 0 }),
+    source({
+      id: 'neg',
+      name: 'Negativa',
+      initialBalance: -50_000,
+      minimumBalance: 10_000,
+    }),
+  ]
+  const basePlan = plan({
+    incomeCategories: [
+      incomeCategory({ id: 'salary', name: 'Salário', plannedAmount: 500_000 }),
+      incomeCategory({ id: 'help', name: 'Ajuda', plannedAmount: 100_000 }),
+      incomeCategory({ id: 'zero', name: 'Zerada', plannedAmount: 0 }),
+    ],
+    envelopes: [
+      envelope({ id: 'market', name: 'Mercado', plannedAmount: 300_000 }),
+      envelope({ id: 'health', name: 'Saúde', plannedAmount: 200_000 }),
+      envelope({ id: 'zero', name: 'Zerado', plannedAmount: 0 }),
+    ],
+  })
+  const movements = [
+    movement({ sourceId: 'carteira', amount: 50_000 }),
+    movement({ sourceId: 'banco', amount: 20_000 }),
+    movement({
+      sourceId: 'outra',
+      incomeCategoryId: 'salary',
+      amount: 450_000,
+    }),
+    movement({
+      sourceId: 'carteira',
+      type: 'EXPENSE',
+      envelopeId: 'market',
+      amount: 50_000,
+    }),
+    movement({
+      sourceId: 'banco',
+      type: 'EXPENSE',
+      envelopeId: 'health',
+      amount: 30_000,
+    }), // estouro: health planned=200k, spent=30k -> not over, wait. need spent > planned for over
+  ]
+
+  function makeDashboard() {
+    const sourceSummaries = baseSources.map((s) =>
+      summarizeSource(s, movements),
+    )
+    const planSummary = summarizeBudgetPlan(basePlan, movements)
+    return summarizeDashboard(sourceSummaries, planSummary)
+  }
+
+  it('cut=sources — includes only positive balances in donut, negatives and below-minimum in list, zeros hidden', () => {
+    const dash = makeDashboard()
+    const items = summarizeDistribution(
+      dash.sources,
+      dash.envelopes,
+      dash.incomes,
+      'sources',
+    )
+
+    // Só saldos positivos entram no donut
+    const inDonut = items.filter((i) => i.inDonut)
+    const donutNames = inDonut.map((i) => i.name).sort()
+    expect(donutNames).toEqual(['Banco', 'Carteira'])
+    const carteira = inDonut.find((i) => i.name === 'Carteira')!
+    const banco = inDonut.find((i) => i.name === 'Banco')!
+    // Carteira: 150k initial + 50k income - 50k expense = 150k
+    // Banco: 80k initial + 20k income - 30k expense = 70k
+    // Total = 220k
+    expect(carteira.value).toBe(150_000)
+    expect(banco.value).toBe(70_000)
+    expect(carteira.participation).toBeCloseTo(68.2, 1) // 150/220 * 100
+    expect(banco.participation).toBeCloseTo(31.8, 1) // 70/220 * 100
+    inDonut.forEach((i) => {
+      expect(i.marker).toBe('none')
+    })
+
+    // Negativos e below-minimum ficam na lista (zeros ocultados), participation 0, marker
+    const inList = items.filter((i) => !i.inDonut)
+    const listNames = inList.map((i) => i.name).sort()
+    // Only Negativa (negative) should be in list; Pote has zero balance and distanceToMinimum=0
+    expect(listNames).toEqual(['Negativa'])
+    inList.forEach((i) => {
+      expect(i.participation).toBe(0)
+    })
+    // Negativa: initialBalance=-50k, min=10k -> distanceToMinimum=-60k -> 'negative'
+    expect(inList.find((i) => i.name === 'Negativa')!.marker).toBe('negative')
+  })
+
+  it('cut=sources — "Fora do gráfico" line when any negative balance', () => {
+    const dash = makeDashboard()
+    const items = summarizeDistribution(
+      dash.sources,
+      dash.envelopes,
+      dash.incomes,
+      'sources',
+    )
+    const hasNegative = items.some((i) => i.marker === 'negative')
+    expect(hasNegative).toBe(true)
+  })
+
+  it('cut=envelopes — only planned>0 in donut, zero hidden, overflow marker', () => {
+    // Create a dashboard with health envelope having small planned amount so 30k expense makes it over budget
+    const sourceSummaries = baseSources.map((s) =>
+      summarizeSource(s, movements),
+    )
+    const planWithSmallHealth = plan({
+      incomeCategories: basePlan.incomeCategories,
+      envelopes: [
+        envelope({ id: 'market', name: 'Mercado', plannedAmount: 300_000 }),
+        envelope({ id: 'health', name: 'Saúde', plannedAmount: 20_000 }), // small so 30k expense = over budget
+        envelope({ id: 'zero', name: 'Zerado', plannedAmount: 0 }),
+      ],
+    })
+    const planSummary = summarizeBudgetPlan(planWithSmallHealth, movements)
+    const dash = summarizeDashboard(sourceSummaries, planSummary)
+
+    const items = summarizeDistribution(
+      dash.sources,
+      dash.envelopes,
+      dash.incomes,
+      'envelopes',
+    )
+
+    const inDonut = items.filter((i) => i.inDonut)
+    expect(inDonut.map((i) => i.name)).toEqual(['Mercado', 'Saúde'])
+    expect(inDonut[0]!.value).toBe(300_000)
+    expect(inDonut[1]!.value).toBe(20_000)
+    expect(inDonut[0]!.participation).toBeCloseTo(93.8, 1) // 300/320 * 100
+    expect(inDonut[1]!.participation).toBeCloseTo(6.3, 1) // 20/320 * 100
+    expect(inDonut.find((i) => i.name === 'Mercado')!.marker).toBe('none')
+    expect(inDonut.find((i) => i.name === 'Saúde')!.marker).toBe('overflow') // 30k > 20k
+
+    // Zero hidden entirely
+    const allNames = items.map((i) => i.name)
+    expect(allNames).not.toContain('Zerado')
+  })
+
+  it('cut=incomes — only planned>0 in donut, zero hidden, no marker', () => {
+    const dash = makeDashboard()
+    const items = summarizeDistribution(
+      dash.sources,
+      dash.envelopes,
+      dash.incomes,
+      'incomes',
+    )
+
+    const inDonut = items.filter((i) => i.inDonut)
+    expect(inDonut.map((i) => i.name)).toEqual(['Salário', 'Ajuda'])
+    expect(inDonut[0]!.value).toBe(500_000)
+    expect(inDonut[1]!.value).toBe(100_000)
+    expect(inDonut[0]!.participation).toBeCloseTo(83.3, 1)
+    expect(inDonut[1]!.participation).toBeCloseTo(16.7, 1)
+    inDonut.forEach((i) => {
+      expect(i.marker).toBe('none')
+    })
+
+    // Zero hidden
+    const allNames = items.map((i) => i.name)
+    expect(allNames).not.toContain('Zerada')
+  })
+
+  it('participation sums to ~100 (no artificial adjustment)', () => {
+    const dash = makeDashboard()
+    const sourcesItems = summarizeDistribution(
+      dash.sources,
+      dash.envelopes,
+      dash.incomes,
+      'sources',
+    )
+    const envelopesItems = summarizeDistribution(
+      dash.sources,
+      dash.envelopes,
+      dash.incomes,
+      'envelopes',
+    )
+    const incomesItems = summarizeDistribution(
+      dash.sources,
+      dash.envelopes,
+      dash.incomes,
+      'incomes',
+    )
+
+    const sumSources = sourcesItems
+      .filter((i) => i.inDonut)
+      .reduce((s, i) => s + i.participation, 0)
+    const sumEnvelopes = envelopesItems
+      .filter((i) => i.inDonut)
+      .reduce((s, i) => s + i.participation, 0)
+    const sumIncomes = incomesItems
+      .filter((i) => i.inDonut)
+      .reduce((s, i) => s + i.participation, 0)
+
+    expect(sumSources).toBeCloseTo(100, 1)
+    expect(sumEnvelopes).toBeCloseTo(100, 1)
+    expect(sumIncomes).toBeCloseTo(100, 1)
+  })
+
+  it('ordering by value desc then name pt-BR', () => {
+    // Tie on value, alphabetical pt-BR
+    const sources = [
+      source({
+        id: 'a',
+        name: 'Alpha',
+        initialBalance: 100_000,
+        minimumBalance: 0,
+      }),
+      source({
+        id: 'b',
+        name: 'Beta',
+        initialBalance: 100_000,
+        minimumBalance: 0,
+      }),
+      source({
+        id: 'c',
+        name: 'Gama',
+        initialBalance: 50_000,
+        minimumBalance: 0,
+      }),
+    ]
+    const sourceSummaries = sources.map((s) => summarizeSource(s, []))
+    const planSummary = summarizeBudgetPlan(plan())
+    const dash = summarizeDashboard(sourceSummaries, planSummary)
+
+    const items = summarizeDistribution(
+      dash.sources,
+      dash.envelopes,
+      dash.incomes,
+      'sources',
+    )
+    const inDonut = items.filter((i) => i.inDonut).map((i) => i.name)
+    expect(inDonut).toEqual(['Alpha', 'Beta', 'Gama']) // Alpha < Beta pt-BR, both 100k
   })
 })

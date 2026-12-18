@@ -11,7 +11,7 @@ import {
   ENTITY_FIELDS,
   ROOT_KEYS,
   jsonAllowedFields,
-} from './backup-file'
+} from './backup-constants'
 
 // Re-exported so existing importers keep a stable path.
 export { BACKUP_SCHEMA_VERSION }

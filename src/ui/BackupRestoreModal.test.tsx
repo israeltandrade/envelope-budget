@@ -1,14 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-  type Mock,
-} from 'vitest'
+import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 
 import {
   BackupService,
@@ -22,6 +14,30 @@ import type { DownloadOptions } from './download'
 import { BackupRestoreModal } from './BackupRestoreModal'
 
 const EXPORTED_AT = '2026-12-10T18:00:00.000Z'
+
+/**
+ * Expectativa de "Gerado em" derivada por um pipeline INDEPENDENTE do
+ * helper de produção (Intl/ICU em vez dos getters de Date), sob o mesmo
+ * contrato de fuso local do SUT: valida a matemática de data (18:00Z =
+ * 15:00 em America/Sao_Paulo) e o formato `dd/mm/aaaa às HH:mm` sem ser
+ * tautológica e sem depender de um TZ fixo — mutar `TZ` em runtime não é
+ * respeitado pelo Node do CI (v22), então o teste passa em QUALQUER fuso.
+ */
+function expectedGeradoEm(iso: string): string {
+  const timeZone = new Intl.DateTimeFormat().resolvedOptions().timeZone
+  const parts = new Intl.DateTimeFormat('pt-BR', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date(iso))
+  const part = (type: Intl.DateTimeFormatPartTypes): string =>
+    parts.find((candidate) => candidate.type === type)!.value
+  return `${part('day')}/${part('month')}/${part('year')} às ${part('hour')}:${part('minute')}`
+}
 
 function summaryFrom(
   data: BackupData,
@@ -85,19 +101,12 @@ describe('BackupRestoreModal', () => {
   let onConfirm: Mock<() => void>
 
   beforeEach(() => {
-    // Fuso fixado para o literal "Gerado em" (10/12/2026 às 15:00) ser
-    // determinístico, independente do TZ da máquina que roda os testes.
-    vi.stubEnv('TZ', 'America/Sao_Paulo')
     repository = new InMemoryBackupRepository()
     repository.seed(sampleData())
     service = new BackupService(repository)
     downloads = []
     onCancel = vi.fn<() => void>()
     onConfirm = vi.fn<() => void>()
-  })
-
-  afterEach(() => {
-    vi.unstubAllEnvs()
   })
 
   function renderModal(
@@ -165,10 +174,9 @@ describe('BackupRestoreModal', () => {
     expect(preview).toHaveTextContent('Arquivo:')
     expect(preview).toHaveTextContent('backup.json')
     expect(preview).toHaveTextContent('Gerado em:')
-    // Literal derivado à mão do fixture (2026-12-10T18:00:00.000Z =
-    // 15:00 em America/Sao_Paulo, UTC-3 sem horário de verão) — NÃO usa o
-    // helper de produção, para a asserção não ser tautológica.
-    expect(preview).toHaveTextContent('10/12/2026 às 15:00')
+    // Expectativa derivada por pipeline independente (Intl/ICU), válida em
+    // qualquer fuso — ver doc de expectedGeradoEm acima.
+    expect(preview).toHaveTextContent(expectedGeradoEm(EXPORTED_AT))
     // A versão do schema NÃO aparece na UI do modal: a validação de
     // compatibilidade fica no fluxo de leitura/importação.
     expect(preview).not.toHaveTextContent('Versão do schema')

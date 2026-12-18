@@ -201,13 +201,15 @@ export function BackupRestoreModal({
             : []),
         ]
 
+  // Backdrop como div: um <button> contendo o diálogo aninharia <button>
+  // dentro de <button> (HTML inválido — o browser normaliza e quebra a
+  // árvore, e o React reclama de hidratação). Cancelar via teclado fica por
+  // conta do Esc e do botão Cancelar.
   return (
-    <button
+    <div
       data-testid="modal-backdrop"
-      type="button"
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
       onClick={onCancel}
-      aria-label="Fechar modal de confirmação de restauração"
     >
       <div
         ref={dialogRef}
@@ -299,6 +301,6 @@ export function BackupRestoreModal({
           </button>
         </div>
       </div>
-    </button>
+    </div>
   )
 }

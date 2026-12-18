@@ -1,6 +1,14 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type Mock,
+} from 'vitest'
 
 import {
   BackupService,
@@ -10,8 +18,8 @@ import { BACKUP_SCHEMA_VERSION } from '../application/backup-schema'
 import type { BackupData } from '../application/ports'
 import { isoDate } from '../domain/period'
 import { InMemoryBackupRepository } from '../test/in-memory-repositories'
+import type { DownloadOptions } from './download'
 import { BackupRestoreModal } from './BackupRestoreModal'
-import { formatDateTimeLocal, type DownloadOptions } from './BackupPage'
 
 const EXPORTED_AT = '2026-12-10T18:00:00.000Z'
 
@@ -77,12 +85,19 @@ describe('BackupRestoreModal', () => {
   let onConfirm: Mock<() => void>
 
   beforeEach(() => {
+    // Fuso fixado para o literal "Gerado em" (10/12/2026 às 15:00) ser
+    // determinístico, independente do TZ da máquina que roda os testes.
+    vi.stubEnv('TZ', 'America/Sao_Paulo')
     repository = new InMemoryBackupRepository()
     repository.seed(sampleData())
     service = new BackupService(repository)
     downloads = []
     onCancel = vi.fn<() => void>()
     onConfirm = vi.fn<() => void>()
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
   })
 
   function renderModal(
@@ -142,9 +157,10 @@ describe('BackupRestoreModal', () => {
     expect(preview).toHaveTextContent('Arquivo:')
     expect(preview).toHaveTextContent('backup.json')
     expect(preview).toHaveTextContent('Gerado em:')
-    expect(preview).toHaveTextContent(
-      formatDateTimeLocal(new Date(EXPORTED_AT)),
-    )
+    // Literal derivado à mão do fixture (2026-12-10T18:00:00.000Z =
+    // 15:00 em America/Sao_Paulo, UTC-3 sem horário de verão) — NÃO usa o
+    // helper de produção, para a asserção não ser tautológica.
+    expect(preview).toHaveTextContent('10/12/2026 às 15:00')
     expect(preview).toHaveTextContent('Versão do schema:')
     // Conteúdo: one phrase per entity, with the Movimentações interval (W > 0).
     expect(preview).toHaveTextContent('1 Fontes de Saldo')
@@ -453,8 +469,16 @@ describe('BackupRestoreModal', () => {
 
       renderModal({ summary, filename: 'backup.json' })
 
-      // 1 arquivada em incomeCategories + 1 arquivada em transactions = 2.
-      expect(screen.getByText('Arquivados: 2')).toBeInTheDocument()
+      // 1 arquivada em incomeCategories + 1 arquivada em transactions = 2,
+      // como dt/dd dentro do dl (dt "Arquivados:", dd com o total).
+      const archivedRow = screen.getByText('Arquivados:').closest('div')!
+      expect(archivedRow).toHaveTextContent('2')
+      // O banner rose do escape hatch é incondicional sempre que há resumo.
+      expect(
+        screen.getByText(
+          'Se quiser manter uma cópia dos dados atuais, baixe o backup atual antes de confirmar.',
+        ),
+      ).toBeInTheDocument()
     })
 
     it('T4: "0 Movimentações" sem intervalo quando não há movimentações', () => {

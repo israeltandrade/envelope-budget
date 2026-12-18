@@ -7,27 +7,15 @@ import type {
 import type { BackupData } from '../application/ports'
 import type { EntityKind } from '../application/ports'
 import { isoDate } from '../domain/period'
+import { downloadTextFile, type DownloadOptions } from './download'
 import { errorMessage } from './errors'
+import { formatDateTimeLocal } from './format'
 import { BackupRestoreModal } from './BackupRestoreModal'
 import { InfoHint } from './InfoHint'
 import { useTransientWarning } from './useTransientWarning'
 
 const LAST_EXPORT_KEY = 'envelope-budget.lastExport'
 const LAST_RESTORE_KEY = 'envelope-budget.lastRestore'
-
-/**
- * Produces a `dd/mm/aaaa às HH:mm` string (no seconds, pt-BR convention).
- * Used for the "Última exportação/restauração" display (BACKUP-11) and the
- * modal's "Gerado em" key-value row, so both read the same date language.
- */
-export function formatDateTimeLocal(date: Date = new Date()): string {
-  const dd = String(date.getDate()).padStart(2, '0')
-  const mm = String(date.getMonth() + 1).padStart(2, '0')
-  const yyyy = date.getFullYear()
-  const hh = String(date.getHours()).padStart(2, '0')
-  const min = String(date.getMinutes()).padStart(2, '0')
-  return `${dd}/${mm}/${yyyy} às ${hh}:${min}`
-}
 
 function readLastExport(): string | null {
   return localStorage.getItem(LAST_EXPORT_KEY)
@@ -43,29 +31,6 @@ function readLastRestore(): string | null {
 
 function writeLastRestore(): void {
   localStorage.setItem(LAST_RESTORE_KEY, formatDateTimeLocal())
-}
-
-export interface DownloadOptions {
-  filename: string
-  content: string
-  mimeType: string
-}
-
-/** Browser download at the UI edge: a Blob URL and a temporary anchor. */
-export function downloadTextFile({
-  filename,
-  content,
-  mimeType,
-}: DownloadOptions): void {
-  const blob = new Blob([content], { type: mimeType })
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = filename
-  document.body.appendChild(anchor)
-  anchor.click()
-  anchor.remove()
-  URL.revokeObjectURL(url)
 }
 
 const CSV_ENTITIES: readonly { kind: EntityKind; label: string }[] = [
@@ -268,6 +233,7 @@ export function BackupPage({
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={isBusy}
+            title="Atenção: importar substitui todos os dados atuais"
             className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
           >
             Importar JSON

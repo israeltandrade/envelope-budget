@@ -8,6 +8,8 @@ export interface EnvelopeOverageAlert {
   name: string
   /** **Valor Previsto** do **Envelope** (teto orçado). */
   plannedAmount: Cents
+  /** **Gasto** realizado no **Envelope** no **Período**. */
+  spent: Cents
   /** Quanto o **Gasto** ultrapassou o **Valor Previsto** (nunca negativo). */
   overBudget: Cents
 }
@@ -16,6 +18,8 @@ export interface EnvelopeOverageAlert {
 export interface SourceDeficitAlert {
   sourceId: string
   name: string
+  /** **Saldo Atual** da **Fonte de Saldo** (pode ser zero ou negativo). */
+  currentBalance: Cents
   /** **Saldo Mínimo** desejado da **Fonte de Saldo**. */
   minimumBalance: Cents
   /** Quanto o saldo atual fica abaixo do **Saldo Mínimo** (déficit, nunca negativo). */
@@ -146,6 +150,7 @@ export function summarizeDashboard(
       envelopeId: line.item.id,
       name: line.item.name,
       plannedAmount: line.item.plannedAmount,
+      spent: line.spent,
       overBudget: line.overBudget,
     }))
 
@@ -159,6 +164,7 @@ export function summarizeDashboard(
     .map((summary) => ({
       sourceId: summary.source.id,
       name: summary.source.name,
+      currentBalance: summary.currentBalance,
       minimumBalance: summary.source.minimumBalance,
       deficit: -summary.distanceToMinimum,
     }))

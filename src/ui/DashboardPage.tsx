@@ -183,25 +183,37 @@ function buildAlertSummary(
 
 interface AlertItemProps {
   name: string
-  value: string
-  description: string
+  primaryLabel: string
+  primaryValue: string
+  difference: string
+  differenceDescription: string
   reference: string
 }
 
-function AlertItem({ name, value, description, reference }: AlertItemProps) {
+function AlertItem({
+  name,
+  primaryLabel,
+  primaryValue,
+  difference,
+  differenceDescription,
+  reference,
+}: AlertItemProps) {
   return (
-    <li className="flex items-center gap-2 text-sm text-slate-600">
+    <li className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
       <span
         aria-hidden="true"
         className="h-2 w-2 shrink-0 rounded-full bg-rose-700"
       />
       <span className="min-w-0">
-        <span className="text-slate-700">{name}</span> —{' '}
+        <span className="text-slate-700">{name}</span>
+        {' — '}
+        <span className="text-slate-600">{primaryLabel}:</span>{' '}
+        <span className="text-slate-600">{primaryValue}</span>
+        {' · '}
         <span className="font-semibold tabular-nums text-rose-700">
-          {value}
+          {difference} {differenceDescription}
         </span>{' '}
-        <span className="text-slate-600">{description}</span>{' '}
-        <span className="text-xs text-slate-500">{reference}</span>
+        <span className="text-xs text-slate-600">{reference}</span>
       </span>
     </li>
   )
@@ -450,9 +462,11 @@ export function DashboardPage({ service }: DashboardPageProps) {
                       <AlertItem
                         key={alert.envelopeId}
                         name={alert.name}
-                        value={formatBRL(alert.overBudget)}
-                        description="acima do orçamento"
-                        reference={`(orçamento: ${formatBRL(alert.plannedAmount)})`}
+                        primaryLabel="gasto"
+                        primaryValue={formatBRL(alert.spent)}
+                        difference={formatBRL(alert.overBudget)}
+                        differenceDescription="acima do previsto"
+                        reference={`(valor previsto: ${formatBRL(alert.plannedAmount)})`}
                       />
                     ))}
                   </ul>
@@ -469,9 +483,11 @@ export function DashboardPage({ service }: DashboardPageProps) {
                       <AlertItem
                         key={alert.sourceId}
                         name={alert.name}
-                        value={formatBRL(alert.deficit)}
-                        description="abaixo do mínimo"
-                        reference={`(mínimo: ${formatBRL(alert.minimumBalance)})`}
+                        primaryLabel="saldo atual"
+                        primaryValue={formatBRL(alert.currentBalance)}
+                        difference={formatBRL(alert.deficit)}
+                        differenceDescription="abaixo do mínimo"
+                        reference={`(saldo mínimo: ${formatBRL(alert.minimumBalance)})`}
                       />
                     ))}
                   </ul>

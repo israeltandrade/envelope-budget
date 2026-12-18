@@ -453,7 +453,7 @@ describe('DashboardPage (UI smoke)', () => {
       expect(sourcesTitle).toHaveClass('text-rose-700')
     })
 
-    it('renders each alert with a decorative dot, neutral context and a highlighted deviation value', async () => {
+    it('renders each alert line with current figures, neutral context and a highlighted difference', async () => {
       seedMixedAlerts()
       render(<DashboardPage service={service} />)
 
@@ -468,89 +468,90 @@ describe('DashboardPage (UI smoke)', () => {
       // ao menos grave.
       expect(listItems).toHaveLength(3)
       expect(listItems[0]).toHaveTextContent(
-        `Lazer — ${brl(25_000)} acima do orçamento`,
+        `Lazer — gasto: ${brl(35_000)} · ${brl(25_000)} acima do previsto (valor previsto: ${brl(10_000)})`,
       )
       expect(listItems[1]).toHaveTextContent(
-        `Mercado — ${brl(10_000)} acima do orçamento`,
+        `Mercado — gasto: ${brl(60_000)} · ${brl(10_000)} acima do previsto (valor previsto: ${brl(50_000)})`,
       )
       expect(listItems[2]).toHaveTextContent(
-        `Carteira — ${brl(45_000)} abaixo do mínimo`,
+        `Carteira — saldo atual: ${brl(5_000)} · ${brl(45_000)} abaixo do mínimo (saldo mínimo: ${brl(50_000)})`,
       )
 
       for (const item of listItems) {
         const dot = item.querySelector('[aria-hidden="true"]')
         expect(dot).toBeInTheDocument()
         expect(dot).toHaveClass('bg-rose-700')
-        expect(item).toHaveClass('text-slate-600')
+        expect(item).toHaveClass('text-slate-600', 'flex-wrap')
       }
 
       const leisureItem = listItems[0]!
       expect(within(leisureItem).getByText('Lazer')).toHaveClass(
         'text-slate-700',
       )
-      expect(within(leisureItem).getByText('acima do orçamento')).toHaveClass(
+      expect(within(leisureItem).getByText('gasto:')).toHaveClass(
         'text-slate-600',
       )
-      expect(within(leisureItem).getByText(brl(25_000))).toHaveClass(
-        'text-rose-700',
-        'font-semibold',
-        'tabular-nums',
+      expect(within(leisureItem).getByText(brl(35_000))).toHaveClass(
+        'text-slate-600',
       )
+      expect(
+        within(leisureItem).getByText(`${brl(25_000)} acima do previsto`),
+      ).toHaveClass('text-rose-700', 'font-semibold', 'tabular-nums')
+      expect(
+        within(leisureItem).getByText(`(valor previsto: ${brl(10_000)})`),
+      ).toHaveClass('text-xs', 'text-slate-600')
 
       const sourceItem = listItems[2]!
       expect(within(sourceItem).getByText('Carteira')).toHaveClass(
         'text-slate-700',
       )
-      expect(within(sourceItem).getByText('abaixo do mínimo')).toHaveClass(
+      expect(within(sourceItem).getByText('saldo atual:')).toHaveClass(
         'text-slate-600',
       )
-      expect(within(sourceItem).getByText(brl(45_000))).toHaveClass(
-        'text-rose-700',
-        'font-semibold',
-        'tabular-nums',
+      expect(within(sourceItem).getByText(brl(5_000))).toHaveClass(
+        'text-slate-600',
       )
+      expect(
+        within(sourceItem).getByText(`${brl(45_000)} abaixo do mínimo`),
+      ).toHaveClass('text-rose-700', 'font-semibold', 'tabular-nums')
+      expect(
+        within(sourceItem).getByText(`(saldo mínimo: ${brl(50_000)})`),
+      ).toHaveClass('text-xs', 'text-slate-600')
     })
 
-    it('shows budget and minimum references discreetly at the end of each alert line', async () => {
-      seedMixedAlerts()
+    it('keeps the negative sign only on a negative saldo atual and not on the deficit', async () => {
+      sourceRepository.seed([
+        makeSource({
+          id: 'carteira',
+          name: 'Carteira',
+          initialBalance: 0,
+          minimumBalance: 50_000,
+        }),
+      ])
+      envelopeRepository.seed([
+        makeEnvelope({ id: 'market', name: 'Mercado', plannedAmount: 100_000 }),
+      ])
+      transactionRepository.seed([
+        makeTransaction({
+          id: 'expense-market',
+          type: 'EXPENSE',
+          sourceId: 'carteira',
+          envelopeId: 'market',
+          amount: 20_000,
+          date: '2026-12-06',
+        }),
+      ])
+
       render(<DashboardPage service={service} />)
 
       await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
 
       const listItems = within(alertsSection()).getAllByRole('listitem')
-
-      const leisureItem = listItems[0]!
-      expect(leisureItem).toHaveTextContent(
-        `Lazer — ${brl(25_000)} acima do orçamento (orçamento: ${brl(10_000)})`,
+      expect(listItems).toHaveLength(1)
+      expect(listItems[0]).toHaveTextContent(
+        `Carteira — saldo atual: ${brl(-20_000)} · ${brl(70_000)} abaixo do mínimo (saldo mínimo: ${brl(50_000)})`,
       )
-      const leisureReference = within(leisureItem).getByText(
-        `(orçamento: ${brl(10_000)})`,
-      )
-      expect(leisureReference).toHaveClass('text-xs', 'text-slate-500')
-      expect(within(leisureItem).getByText(brl(25_000))).toHaveClass(
-        'text-rose-700',
-        'font-semibold',
-        'tabular-nums',
-      )
-
-      const marketItem = listItems[1]!
-      expect(
-        within(marketItem).getByText(`(orçamento: ${brl(50_000)})`),
-      ).toHaveClass('text-xs', 'text-slate-500')
-
-      const sourceItem = listItems[2]!
-      expect(sourceItem).toHaveTextContent(
-        `Carteira — ${brl(45_000)} abaixo do mínimo (mínimo: ${brl(50_000)})`,
-      )
-      const sourceReference = within(sourceItem).getByText(
-        `(mínimo: ${brl(50_000)})`,
-      )
-      expect(sourceReference).toHaveClass('text-xs', 'text-slate-500')
-      expect(within(sourceItem).getByText(brl(45_000))).toHaveClass(
-        'text-rose-700',
-        'font-semibold',
-        'tabular-nums',
-      )
+      expect(listItems[0]!.textContent).not.toContain(`-${brl(70_000)}`)
     })
 
     it('remains collapsible through the Disclosure toggle', async () => {

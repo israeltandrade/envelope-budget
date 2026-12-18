@@ -125,6 +125,7 @@ describe('DashboardService (Seam A)', () => {
           envelopeId: 'market',
           name: 'Mercado',
           plannedAmount: 50_000,
+          spent: 60_000,
           overBudget: 10_000,
         },
       ],
@@ -132,6 +133,7 @@ describe('DashboardService (Seam A)', () => {
         {
           sourceId: 'carteira',
           name: 'Carteira',
+          currentBalance: 10_000,
           minimumBalance: 50_000,
           deficit: 40_000,
         },
@@ -190,6 +192,7 @@ describe('DashboardService (Seam A)', () => {
       {
         sourceId: 'carteira',
         name: 'Carteira',
+        currentBalance: -10_000,
         minimumBalance: 50_000,
         deficit: 60_000,
       },
@@ -246,6 +249,7 @@ describe('DashboardService (Seam A)', () => {
       {
         sourceId: 'carteira',
         name: 'Carteira',
+        currentBalance: -69_000,
         minimumBalance: 50_000,
         deficit: 119_000,
       },

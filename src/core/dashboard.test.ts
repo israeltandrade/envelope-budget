@@ -303,12 +303,14 @@ describe('dashboard core (Seam B)', () => {
         envelopeId: 'rent',
         name: 'Aluguel',
         plannedAmount: 0,
+        spent: 20_000,
         overBudget: 20_000,
       },
       {
         envelopeId: 'health',
         name: 'Saúde',
         plannedAmount: 50_000,
+        spent: 60_000,
         overBudget: 10_000,
       },
     ])
@@ -349,12 +351,14 @@ describe('dashboard core (Seam B)', () => {
       {
         sourceId: 'banco',
         name: 'Banco',
+        currentBalance: 0,
         minimumBalance: 30_000,
         deficit: 30_000,
       },
       {
         sourceId: 'carteira',
         name: 'Carteira',
+        currentBalance: 10_000,
         minimumBalance: 20_000,
         deficit: 10_000,
       },

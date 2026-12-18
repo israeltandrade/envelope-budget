@@ -4,30 +4,18 @@ import type {
   BackupService,
   RestoreSummary,
 } from '../application/backup-service'
-import { BACKUP_SCHEMA_VERSION } from '../application/backup-schema'
 import type { BackupData } from '../application/ports'
 import type { EntityKind } from '../application/ports'
 import { isoDate } from '../domain/period'
+import { downloadTextFile, type DownloadOptions } from './download'
 import { errorMessage } from './errors'
+import { formatDateTimeLocal } from './format'
 import { BackupRestoreModal } from './BackupRestoreModal'
 import { InfoHint } from './InfoHint'
 import { useTransientWarning } from './useTransientWarning'
 
 const LAST_EXPORT_KEY = 'envelope-budget.lastExport'
 const LAST_RESTORE_KEY = 'envelope-budget.lastRestore'
-
-/**
- * Produces a `dd/mm/aaaa às HH:mm` string (no seconds, pt-BR convention).
- * Used for the "Última exportação/restauração" display (BACKUP-11).
- */
-function formatDateTimeLocal(date: Date = new Date()): string {
-  const dd = String(date.getDate()).padStart(2, '0')
-  const mm = String(date.getMonth() + 1).padStart(2, '0')
-  const yyyy = date.getFullYear()
-  const hh = String(date.getHours()).padStart(2, '0')
-  const min = String(date.getMinutes()).padStart(2, '0')
-  return `${dd}/${mm}/${yyyy} às ${hh}:${min}`
-}
 
 function readLastExport(): string | null {
   return localStorage.getItem(LAST_EXPORT_KEY)
@@ -43,29 +31,6 @@ function readLastRestore(): string | null {
 
 function writeLastRestore(): void {
   localStorage.setItem(LAST_RESTORE_KEY, formatDateTimeLocal())
-}
-
-export interface DownloadOptions {
-  filename: string
-  content: string
-  mimeType: string
-}
-
-/** Browser download at the UI edge: a Blob URL and a temporary anchor. */
-export function downloadTextFile({
-  filename,
-  content,
-  mimeType,
-}: DownloadOptions): void {
-  const blob = new Blob([content], { type: mimeType })
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = filename
-  document.body.appendChild(anchor)
-  anchor.click()
-  anchor.remove()
-  URL.revokeObjectURL(url)
 }
 
 const CSV_ENTITIES: readonly { kind: EntityKind; label: string }[] = [
@@ -91,11 +56,13 @@ export function BackupPage({
   const [isBusy, setIsBusy] = useState(false)
   /**
    * The pending import, awaiting the modal gate. Current data stays
-   * untouched until confirmation (Q10).
+   * untouched until confirmation (Q10). The selected file's name travels
+   * alongside so the modal can show it in the "Arquivo:" key-value row.
    */
   const [pendingRestore, setPendingRestore] = useState<{
     data: BackupData
     summary: RestoreSummary
+    filename: string
   } | null>(null)
 
   async function exportJson() {
@@ -146,7 +113,7 @@ export function BackupPage({
     }
 
     // 2) Open the gate; cancel/close keeps the current data intact.
-    setPendingRestore({ data, summary })
+    setPendingRestore({ data, summary, filename: file.name })
   }
 
   function handleRestoreCancel() {
@@ -248,8 +215,10 @@ export function BackupPage({
           Backup completo (JSON)
         </h3>
         <p className="mt-1.5 text-sm text-slate-500">
-          Versão do arquivo: {BACKUP_SCHEMA_VERSION}. Importar substitui todos
-          os dados atuais; o histórico anterior fica no arquivo exportado.
+          Exportar salva todo o estado da aplicação em um arquivo.
+          <br />
+          Importar substitui todos os dados atuais por um arquivo de backup
+          previamente salvo.
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
           <button
@@ -264,8 +233,8 @@ export function BackupPage({
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={isBusy}
-            className="rounded-lg border-2 border-amber-300 bg-white px-3 py-2 text-sm font-semibold text-amber-800 transition hover:bg-amber-50 disabled:opacity-50"
             title="Atenção: importar substitui todos os dados atuais"
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
           >
             Importar JSON
           </button>
@@ -291,9 +260,10 @@ export function BackupPage({
           Exportar CSV
         </h3>
         <p className="mt-1.5 text-sm text-slate-500">
-          Um arquivo por grupo, com todos os itens — inclusive arquivados —
-          compatível com planilhas (RFC 4180). CSV não restaura dados — use o
-          backup JSON para isso.
+          Um arquivo por grupo, com todos os registros, inclusive arquivados.
+          <br />
+          Compatível com planilhas, valores em centavos.
+          <br />O CSV não restaura dados.
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
           {CSV_ENTITIES.map(({ kind, label }) => (
@@ -316,6 +286,7 @@ export function BackupPage({
         isOpen={pendingRestore !== null}
         isBusy={isBusy}
         summary={pendingRestore?.summary}
+        filename={pendingRestore?.filename}
         onCancel={handleRestoreCancel}
         onConfirm={() => void handleRestoreConfirm()}
       />

@@ -67,7 +67,7 @@ export class BackupService {
     return {
       metadata,
       warning:
-        'Esta operação substituirá todos os dados atuais pelo conteúdo do backup. A ação é irreversível.',
+        'Para guardar o estado atual, baixe o backup antes de confirmar.',
     }
   }
 

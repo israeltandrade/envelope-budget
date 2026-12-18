@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import type {
   BackupService,
   RestoreSummary,
 } from '../application/backup-service'
+import type { BackupMetadata } from '../application/backup-file'
 import { formatDateLabel, isoDate } from '../domain/period'
+import { downloadTextFile, type DownloadOptions } from './download'
 import { errorMessage } from './errors'
-import { downloadTextFile, type DownloadOptions } from './BackupPage'
+import { formatDateTimeLocal } from './format'
 
 /** Sum of one entity's counts, e.g. the total number of items in the file. */
 function totalOf(counts: {
@@ -16,6 +18,34 @@ function totalOf(counts: {
   transactions: number
 }): number {
   return Object.values(counts).reduce((total, count) => total + count, 0)
+}
+
+/**
+ * The "Conteúdo" key-value value: one line per entity count, plus a
+ * `Período:` line with the Movimentações date range only when there are
+ * Movimentações in the file (omitted when `0 Movimentações`). Every count
+ * is `whitespace-nowrap` so a wrap can never split a count from its unit
+ * (e.g. "12" / "Envelopes").
+ */
+function contentBreakdown(metadata: BackupMetadata): ReactNode {
+  const { counts, dateRange } = metadata
+  const mov = counts.transactions
+  const period =
+    mov > 0 && dateRange.earliest !== null && dateRange.latest !== null
+      ? `Período: ${formatDateLabel(dateRange.earliest)} a ${formatDateLabel(dateRange.latest)}`
+      : null
+  const line = (text: string) => (
+    <span className="block whitespace-nowrap">{text}</span>
+  )
+  return (
+    <>
+      {line(`${counts.balanceSources} Fontes de Saldo`)}
+      {line(`${counts.incomeCategories} Receitas`)}
+      {line(`${counts.expenseEnvelopes} Envelopes`)}
+      {line(`${mov} Movimentações`)}
+      {period !== null && <span className="block">{period}</span>}
+    </>
+  )
 }
 
 interface BackupRestoreModalProps {
@@ -30,6 +60,11 @@ interface BackupRestoreModalProps {
    * shows the content summary before the user commits to the replace.
    */
   summary?: RestoreSummary
+  /**
+   * The selected file's name, shown in the "Arquivo:" key-value row so the
+   * user can confirm the restore's origin before the destructive replace.
+   */
+  filename?: string
   onCancel: () => void
   /** Confirms the destructive replace of the current data. */
   onConfirm: () => void
@@ -46,6 +81,7 @@ export function BackupRestoreModal({
   isOpen,
   isBusy,
   summary,
+  filename,
   onCancel,
   onConfirm,
 }: BackupRestoreModalProps) {
@@ -123,21 +159,71 @@ export function BackupRestoreModal({
     }
   }
 
+  const archivedTotal =
+    summary !== undefined ? totalOf(summary.metadata.archivedCounts) : 0
+
+  /**
+   * The "Resumo do backup importado" key-value rows. Optional rows appear
+   * only when they have a value: "Arquivo:" needs a filename (the prop is
+   * optional) and "Arquivados:" only when the file has archived items.
+   */
+  const resumoRows: { label: string; value: ReactNode }[] =
+    summary === undefined
+      ? []
+      : [
+          ...(filename
+            ? [
+                {
+                  label: 'Arquivo:',
+                  value: <span className="break-all">{filename}</span>,
+                },
+              ]
+            : []),
+          {
+            label: 'Gerado em:',
+            value: formatDateTimeLocal(new Date(summary.metadata.exportedAt)),
+          },
+          {
+            label: 'Conteúdo:',
+            value: contentBreakdown(summary.metadata),
+          },
+          ...(archivedTotal > 0
+            ? [
+                {
+                  label: 'Arquivados:',
+                  value: (
+                    <span className="font-medium text-amber-700">
+                      {archivedTotal}
+                    </span>
+                  ),
+                },
+              ]
+            : []),
+        ]
+
+  // O backdrop é um botão IRMÃO (posicionado atrás do diálogo) — nunca
+  // ancestral: um <button> contendo o diálogo aninharia <button> dentro de
+  // <button> (HTML inválido — o browser normaliza e quebra a árvore — e o
+  // React reclama de hidratação). Cancelar via teclado fica por conta do
+  // Esc e do botão Cancelar; o diálogo é relative para empilhar acima do
+  // botão absoluto.
   return (
-    <button
+    <div
       data-testid="modal-backdrop"
-      type="button"
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
-      onClick={onCancel}
-      aria-label="Fechar modal de confirmação de restauração"
     >
+      <button
+        type="button"
+        className="absolute inset-0 cursor-default"
+        aria-label="Fechar modal de confirmação de restauração"
+        onClick={onCancel}
+      />
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="backup-restore-modal-title"
-        className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
-        onClick={(event) => event.stopPropagation()}
+        className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-8 shadow-xl"
         onKeyDown={handleKeyDown}
       >
         <h2
@@ -147,45 +233,41 @@ export function BackupRestoreModal({
           Restaurar backup?
         </h2>
 
-        <p className="mt-3 text-sm text-slate-600">
-          Importar o backup substituirá <strong>TODOS</strong> os dados atuais.
-          Antes de prosseguir, você pode baixar um backup do estado atual — a
-          restauração não pode ser desfeita.
+        <p className="mt-3 text-left text-pretty text-sm text-slate-600">
+          Esta operação substituirá todos os dados atuais do dispositivo pelos
+          dados contidos no arquivo.
+        </p>
+        <p className="mt-2 text-left text-pretty text-sm text-slate-600">
+          A ação não poderá ser desfeita.
         </p>
 
         {summary !== undefined && (
-          <section
-            aria-label="Resumo do backup importado"
-            className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-700"
-          >
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Resumo do backup importado
-            </p>
-            <ul className="mt-2 space-y-1">
-              <li>
-                Gerado em{' '}
-                {new Date(summary.metadata.exportedAt).toLocaleString('pt-BR')}
-              </li>
-              <li>Versão do arquivo: {summary.metadata.schemaVersion}</li>
-              <li>
-                {totalOf(summary.metadata.counts)} itens no total,{' '}
-                {totalOf(summary.metadata.archivedCounts)} arquivados
-              </li>
-              {summary.metadata.dateRange.earliest !== null &&
-              summary.metadata.dateRange.latest !== null ? (
-                <li>
-                  Movimentações de{' '}
-                  {formatDateLabel(summary.metadata.dateRange.earliest)} a{' '}
-                  {formatDateLabel(summary.metadata.dateRange.latest)}
-                </li>
-              ) : (
-                <li>Sem movimentações no backup.</li>
-              )}
-            </ul>
-            <p className="mt-3 text-xs font-medium text-amber-700">
+          <>
+            <section
+              aria-label="Resumo do backup importado"
+              className="mt-4 rounded-xl bg-slate-50 p-4 text-left text-sm text-slate-700"
+            >
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Resumo do backup importado
+              </p>
+              <dl className="mt-2 space-y-1">
+                {resumoRows.map(({ label, value }) => (
+                  <div
+                    key={label}
+                    className="flex items-baseline gap-x-3 text-left"
+                  >
+                    <dt className="w-28 shrink-0 text-slate-500">{label}</dt>
+                    <dd className="min-w-0 text-left">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+            {/* Full width of the modal's inner container: a direct child of
+                the padded dialog, not inset inside the slate summary box. */}
+            <div className="mt-3 rounded-lg bg-rose-50 px-4 py-3 text-center text-sm text-rose-700">
               {summary.warning}
-            </p>
-          </section>
+            </div>
+          </>
         )}
 
         {error !== null && (
@@ -203,7 +285,7 @@ export function BackupRestoreModal({
             type="button"
             onClick={onCancel}
             disabled={isBusy}
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
           >
             Cancelar
           </button>
@@ -225,6 +307,6 @@ export function BackupRestoreModal({
           </button>
         </div>
       </div>
-    </button>
+    </div>
   )
 }

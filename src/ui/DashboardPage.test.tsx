@@ -205,6 +205,308 @@ describe('DashboardPage (UI smoke)', () => {
     expect(await screen.findByText('Alertas prioritários')).toBeInTheDocument()
   })
 
+  describe('Alertas prioritários', () => {
+    function alertsSection() {
+      const heading = screen.getByRole('heading', {
+        name: 'Alertas prioritários',
+      })
+      return heading.closest('section')!
+    }
+
+    function alertsSummary() {
+      return alertsSection().querySelector('summary')!
+    }
+
+    function seedEnvelopeOverages() {
+      sourceRepository.seed([
+        makeSource({
+          id: 'carteira',
+          name: 'Carteira',
+          initialBalance: 200_000,
+          minimumBalance: 0,
+        }),
+      ])
+      envelopeRepository.seed([
+        makeEnvelope({ id: 'market', name: 'Mercado', plannedAmount: 50_000 }),
+        makeEnvelope({ id: 'leisure', name: 'Lazer', plannedAmount: 10_000 }),
+      ])
+      transactionRepository.seed([
+        makeTransaction({
+          id: 'expense-market',
+          type: 'EXPENSE',
+          sourceId: 'carteira',
+          envelopeId: 'market',
+          amount: 60_000,
+          date: '2026-12-06',
+        }),
+        makeTransaction({
+          id: 'expense-leisure',
+          type: 'EXPENSE',
+          sourceId: 'carteira',
+          envelopeId: 'leisure',
+          amount: 35_000,
+          date: '2026-12-07',
+        }),
+      ])
+    }
+
+    function seedSourceDeficits() {
+      sourceRepository.seed([
+        makeSource({
+          id: 'carteira',
+          name: 'Carteira',
+          initialBalance: 30_000,
+          minimumBalance: 50_000,
+        }),
+        makeSource({
+          id: 'banco',
+          name: 'Banco',
+          initialBalance: 10_000,
+          minimumBalance: 25_000,
+        }),
+      ])
+    }
+
+    function seedMixedAlerts() {
+      sourceRepository.seed([
+        makeSource({
+          id: 'carteira',
+          name: 'Carteira',
+          initialBalance: 100_000,
+          minimumBalance: 50_000,
+        }),
+      ])
+      envelopeRepository.seed([
+        makeEnvelope({ id: 'market', name: 'Mercado', plannedAmount: 50_000 }),
+        makeEnvelope({ id: 'leisure', name: 'Lazer', plannedAmount: 10_000 }),
+      ])
+      transactionRepository.seed([
+        makeTransaction({
+          id: 'expense-market',
+          type: 'EXPENSE',
+          sourceId: 'carteira',
+          envelopeId: 'market',
+          amount: 60_000,
+          date: '2026-12-06',
+        }),
+        makeTransaction({
+          id: 'expense-leisure',
+          type: 'EXPENSE',
+          sourceId: 'carteira',
+          envelopeId: 'leisure',
+          amount: 35_000,
+          date: '2026-12-07',
+        }),
+      ])
+    }
+
+    it('shows a neutral 0 alertas ativos badge and no summary hint when there are no alerts', async () => {
+      render(<DashboardPage service={service} />)
+
+      await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+      const summary = alertsSummary()
+      const badge = within(summary).getByText('0 alertas ativos')
+      expect(badge).toHaveClass('bg-slate-100', 'text-slate-600')
+      expect(summary.querySelector('p')).toBeNull()
+      expect(
+        within(alertsSection()).getByText(
+          'Nenhum alerta: tudo dentro do plano.',
+        ),
+      ).toBeInTheDocument()
+    })
+
+    it('shows 1 alerta ativo in rose tone when there is a single alert', async () => {
+      sourceRepository.seed([
+        makeSource({
+          id: 'carteira',
+          name: 'Carteira',
+          initialBalance: 200_000,
+          minimumBalance: 0,
+        }),
+      ])
+      envelopeRepository.seed([
+        makeEnvelope({ id: 'market', name: 'Mercado', plannedAmount: 50_000 }),
+      ])
+      transactionRepository.seed([
+        makeTransaction({
+          id: 'expense-market',
+          type: 'EXPENSE',
+          sourceId: 'carteira',
+          envelopeId: 'market',
+          amount: 60_000,
+          date: '2026-12-06',
+        }),
+      ])
+
+      render(<DashboardPage service={service} />)
+
+      await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+      const badge = within(alertsSummary()).getByText('1 alerta ativo')
+      expect(badge).toHaveClass('bg-rose-50', 'text-rose-800')
+    })
+
+    it('shows plural N alertas ativos in rose tone when there are multiple alerts', async () => {
+      seedEnvelopeOverages()
+      render(<DashboardPage service={service} />)
+
+      await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+      const badge = within(alertsSummary()).getByText('2 alertas ativos')
+      expect(badge).toHaveClass('bg-rose-50', 'text-rose-800')
+    })
+
+    it('shows the summary hint with both categories separated by · and a trailing period', async () => {
+      seedMixedAlerts()
+      render(<DashboardPage service={service} />)
+
+      await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+      expect(
+        within(alertsSummary()).getByText(
+          '2 envelopes estourados · 1 fonte abaixo do mínimo.',
+        ),
+      ).toBeInTheDocument()
+    })
+
+    it('shows only the envelopes category in singular in the summary hint', async () => {
+      sourceRepository.seed([
+        makeSource({
+          id: 'carteira',
+          name: 'Carteira',
+          initialBalance: 200_000,
+          minimumBalance: 0,
+        }),
+      ])
+      envelopeRepository.seed([
+        makeEnvelope({ id: 'market', name: 'Mercado', plannedAmount: 50_000 }),
+      ])
+      transactionRepository.seed([
+        makeTransaction({
+          id: 'expense-market',
+          type: 'EXPENSE',
+          sourceId: 'carteira',
+          envelopeId: 'market',
+          amount: 60_000,
+          date: '2026-12-06',
+        }),
+      ])
+
+      render(<DashboardPage service={service} />)
+
+      await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+      const hint = within(alertsSummary()).getByText('1 envelope estourado.')
+      expect(hint).toBeInTheDocument()
+      expect(hint.textContent).not.toMatch(/fonte/i)
+    })
+
+    it('shows only the sources category in plural in the summary hint', async () => {
+      seedSourceDeficits()
+      render(<DashboardPage service={service} />)
+
+      await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+      const hint = within(alertsSummary()).getByText(
+        '2 fontes abaixo do mínimo.',
+      )
+      expect(hint).toBeInTheDocument()
+      expect(hint.textContent).not.toMatch(/envelope/i)
+    })
+
+    it('shows category titles with counts in rose-700', async () => {
+      seedMixedAlerts()
+      render(<DashboardPage service={service} />)
+
+      await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+      const envelopesTitle = screen.getByRole('heading', {
+        level: 4,
+        name: 'Envelopes estourados (2)',
+      })
+      const sourcesTitle = screen.getByRole('heading', {
+        level: 4,
+        name: 'Fontes abaixo do mínimo (1)',
+      })
+      expect(envelopesTitle).toHaveClass('text-rose-700')
+      expect(sourcesTitle).toHaveClass('text-rose-700')
+    })
+
+    it('renders each alert with a decorative dot, neutral context and a highlighted deviation value', async () => {
+      seedMixedAlerts()
+      render(<DashboardPage service={service} />)
+
+      await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+      const segment = alertsSection()
+      const listItems = within(segment).getAllByRole('listitem')
+
+      // Ordem: mais grave ao menos grave (Lazer 25k > Mercado 10k), depois fontes
+      expect(listItems).toHaveLength(3)
+      expect(listItems[0]).toHaveTextContent(
+        `Lazer — ${brl(25_000)} acima do orçamento`,
+      )
+      expect(listItems[1]).toHaveTextContent(
+        `Mercado — ${brl(10_000)} acima do orçamento`,
+      )
+      expect(listItems[2]).toHaveTextContent(
+        `Carteira — ${brl(45_000)} abaixo do mínimo`,
+      )
+
+      for (const item of listItems) {
+        const dot = item.querySelector('[aria-hidden="true"]')
+        expect(dot).toBeInTheDocument()
+        expect(dot).toHaveClass('bg-rose-700')
+        expect(item).toHaveClass('text-slate-600')
+      }
+
+      const leisureItem = listItems[0]!
+      expect(within(leisureItem).getByText('Lazer')).toHaveClass(
+        'text-slate-700',
+      )
+      expect(within(leisureItem).getByText('acima do orçamento')).toHaveClass(
+        'text-slate-600',
+      )
+      expect(within(leisureItem).getByText(brl(25_000))).toHaveClass(
+        'text-rose-700',
+        'font-semibold',
+        'tabular-nums',
+      )
+
+      const sourceItem = listItems[2]!
+      expect(within(sourceItem).getByText('Carteira')).toHaveClass(
+        'text-slate-700',
+      )
+      expect(within(sourceItem).getByText('abaixo do mínimo')).toHaveClass(
+        'text-slate-600',
+      )
+      expect(within(sourceItem).getByText(brl(45_000))).toHaveClass(
+        'text-rose-700',
+        'font-semibold',
+        'tabular-nums',
+      )
+    })
+
+    it('remains collapsible through the Disclosure toggle', async () => {
+      seedMixedAlerts()
+      const user = userEvent.setup()
+      render(<DashboardPage service={service} />)
+
+      await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+      const details = alertsSection().querySelector('details')!
+      const summary = alertsSummary()
+      expect(details).toHaveAttribute('open')
+
+      await user.click(within(summary).getByText('Ocultar'))
+      expect(details).not.toHaveAttribute('open')
+
+      await user.click(within(summary).getByText('Mostrar'))
+      expect(details).toHaveAttribute('open')
+    })
+  })
+
   describe('Distribuição section', () => {
     it('shows a single Distribuição section replacing the two allocation sections', async () => {
       seed()

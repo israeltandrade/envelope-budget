@@ -21,7 +21,9 @@ export { BACKUP_SCHEMA_VERSION }
  * Currently v1 and v2 have the same structure, so this is a no-op.
  * Future versions can expand this function to transform data.
  */
-export function migrateFromV1ToV2(root: Record<string, unknown>): Record<string, unknown> {
+export function migrateFromV1ToV2(
+  root: Record<string, unknown>,
+): Record<string, unknown> {
   // v1 and v2 are currently identical in structure.
   // When v3 is introduced, add transformation logic here.
   return { ...root, schemaVersion: BACKUP_SCHEMA_VERSION }
@@ -276,7 +278,9 @@ export function parseBackupJson(text: string): BackupData {
 
   const version = root.schemaVersion
   if (typeof version !== 'number' || !Number.isSafeInteger(version)) {
-    invalid(`'schemaVersion' deve ser um número inteiro (versão atual: ${BACKUP_SCHEMA_VERSION}).`)
+    invalid(
+      `'schemaVersion' deve ser um número inteiro (versão atual: ${BACKUP_SCHEMA_VERSION}).`,
+    )
   }
   if (version > BACKUP_SCHEMA_VERSION) {
     invalid(
@@ -294,9 +298,10 @@ export function parseBackupJson(text: string): BackupData {
     invalid("'exportedAt' deve ser texto.")
   }
 
-  const balanceSources = parseArray(migratedRoot.balanceSources, 'balanceSources').map(
-    (raw, index) => parseBalanceSource(raw, index),
-  )
+  const balanceSources = parseArray(
+    migratedRoot.balanceSources,
+    'balanceSources',
+  ).map((raw, index) => parseBalanceSource(raw, index))
   const incomeCategories = parseArray(
     migratedRoot.incomeCategories,
     'incomeCategories',
@@ -309,9 +314,10 @@ export function parseBackupJson(text: string): BackupData {
   ).map((raw, index) =>
     parsePlannedItem<ExpenseEnvelope>(raw, `Envelope na posição ${index}`),
   )
-  const transactions = parseArray(migratedRoot.transactions, 'transactions').map(
-    (raw, index) => parseTransaction(raw, index),
-  )
+  const transactions = parseArray(
+    migratedRoot.transactions,
+    'transactions',
+  ).map((raw, index) => parseTransaction(raw, index))
 
   checkUniqueIds(balanceSources, 'balanceSources')
   checkUniqueIds(incomeCategories, 'incomeCategories')

@@ -156,6 +156,70 @@ const DISTRIBUTION_CUTS: Record<DistributionCut, DistributionCutConfig> = {
   },
 }
 
+function formatAlertCount(
+  count: number,
+  singular: string,
+  plural: string,
+): string {
+  return `${count} ${count === 1 ? singular : plural}`
+}
+
+interface AlertCategorySummaryConfig {
+  count: number
+  singular: string
+  plural: string
+}
+
+function buildAlertSummary(
+  categories: readonly AlertCategorySummaryConfig[],
+): string | undefined {
+  const parts = categories
+    .filter((category) => category.count > 0)
+    .map((category) =>
+      formatAlertCount(category.count, category.singular, category.plural),
+    )
+  return parts.length > 0 ? `${parts.join(' · ')}.` : undefined
+}
+
+interface AlertItemProps {
+  name: string
+  primaryLabel: string
+  primaryValue: string
+  difference: string
+  differenceDescription: string
+  reference: string
+}
+
+function AlertItem({
+  name,
+  primaryLabel,
+  primaryValue,
+  difference,
+  differenceDescription,
+  reference,
+}: AlertItemProps) {
+  return (
+    <li className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+      <span
+        aria-hidden="true"
+        className="h-2 w-2 shrink-0 rounded-full bg-rose-700"
+      />
+      <span className="min-w-0">
+        <span className="text-slate-700">{name}</span>
+        {' — '}
+        <span className="bg-rose-50 text-rose-800 border border-rose-200 rounded-full px-2 py-0.5 tabular-nums">
+          {primaryLabel}: {primaryValue}
+        </span>
+        {' · '}
+        <span className="font-semibold tabular-nums text-rose-700">
+          {difference} {differenceDescription}
+        </span>{' '}
+        <span className="text-sm text-slate-600 opacity-100">{reference}</span>
+      </span>
+    </li>
+  )
+}
+
 export function DashboardPage({ service }: DashboardPageProps) {
   const [hideZeroRealized, setHideZeroRealized] = useState(true)
   const [distributionCut, setDistributionCut] =
@@ -191,8 +255,22 @@ export function DashboardPage({ service }: DashboardPageProps) {
     return null
   }
 
-  const hasAlerts =
-    dashboard.envelopeOverages.length > 0 || dashboard.sourceDeficits.length > 0
+  const envelopeOveragesCount = dashboard.envelopeOverages.length
+  const sourceDeficitsCount = dashboard.sourceDeficits.length
+  const totalAlerts = envelopeOveragesCount + sourceDeficitsCount
+  const hasAlerts = totalAlerts > 0
+  const alertSummary = buildAlertSummary([
+    {
+      count: envelopeOveragesCount,
+      singular: 'envelope estourado',
+      plural: 'envelopes estourados',
+    },
+    {
+      count: sourceDeficitsCount,
+      singular: 'fonte abaixo do mínimo',
+      plural: 'fontes abaixo do mínimo',
+    },
+  ])
 
   // Previsto × Realizado: filter and sort
   const filteredIncomes = dashboard.incomes
@@ -355,7 +433,18 @@ export function DashboardPage({ service }: DashboardPageProps) {
       <Disclosure
         id="alerts"
         title="Alertas prioritários"
-        hint="Envelopes estourados e Fontes abaixo do mínimo."
+        hint={alertSummary}
+        titleAdornment={
+          <span
+            className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${
+              hasAlerts
+                ? 'bg-rose-50 text-rose-800'
+                : 'bg-slate-100 text-slate-600'
+            }`}
+          >
+            {formatAlertCount(totalAlerts, 'alerta ativo', 'alertas ativos')}
+          </span>
+        }
       >
         <div className="p-5">
           {!hasAlerts ? (
@@ -364,45 +453,43 @@ export function DashboardPage({ service }: DashboardPageProps) {
             </p>
           ) : (
             <div className="mt-3 space-y-4">
-              {dashboard.envelopeOverages.length > 0 && (
+              {envelopeOveragesCount > 0 && (
                 <div>
                   <h4 className="text-sm font-semibold uppercase tracking-wide text-rose-700">
-                    Envelopes estourados
+                    Envelopes estourados ({envelopeOveragesCount})
                   </h4>
                   <ul className="mt-2 space-y-1">
                     {dashboard.envelopeOverages.map((alert) => (
-                      <li
+                      <AlertItem
                         key={alert.envelopeId}
-                        className="text-sm text-rose-700"
-                      >
-                        {alert.name} —{' '}
-                        <span className="font-semibold tabular-nums">
-                          {formatBRL(alert.overBudget)}
-                        </span>{' '}
-                        acima do orçamento
-                      </li>
+                        name={alert.name}
+                        primaryLabel="gasto"
+                        primaryValue={formatBRL(alert.spent)}
+                        difference={formatBRL(alert.overBudget)}
+                        differenceDescription="acima do previsto"
+                        reference={`(valor previsto: ${formatBRL(alert.plannedAmount)})`}
+                      />
                     ))}
                   </ul>
                 </div>
               )}
 
-              {dashboard.sourceDeficits.length > 0 && (
+              {sourceDeficitsCount > 0 && (
                 <div>
                   <h4 className="text-sm font-semibold uppercase tracking-wide text-rose-700">
-                    Fontes abaixo do mínimo
+                    Fontes abaixo do mínimo ({sourceDeficitsCount})
                   </h4>
                   <ul className="mt-2 space-y-1">
                     {dashboard.sourceDeficits.map((alert) => (
-                      <li
+                      <AlertItem
                         key={alert.sourceId}
-                        className="text-sm text-rose-700"
-                      >
-                        {alert.name} —{' '}
-                        <span className="font-semibold tabular-nums">
-                          {formatBRL(alert.deficit)}
-                        </span>{' '}
-                        abaixo do mínimo
-                      </li>
+                        name={alert.name}
+                        primaryLabel="saldo atual"
+                        primaryValue={formatBRL(alert.currentBalance)}
+                        difference={formatBRL(alert.deficit)}
+                        differenceDescription="abaixo do mínimo"
+                        reference={`(saldo mínimo: ${formatBRL(alert.minimumBalance)})`}
+                      />
                     ))}
                   </ul>
                 </div>

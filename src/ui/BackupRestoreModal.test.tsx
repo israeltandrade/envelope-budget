@@ -384,9 +384,13 @@ describe('BackupRestoreModal', () => {
     const user = userEvent.setup()
     renderModal()
 
-    // Click the overlay (the fixed inset-0 div) — target the backdrop behind the dialog
-    // If no test-id, click the overlay via container
-    await user.click(screen.getByRole('dialog').parentElement!)
+    // O backdrop é o botão irmão posicionado atrás do diálogo
+    // (absolute inset-0) — clicar nele cancela sem efeitos colaterais.
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Fechar modal de confirmação de restauração',
+      }),
+    )
 
     expect(onCancel).toHaveBeenCalledTimes(1)
     expect(onConfirm).not.toHaveBeenCalled()

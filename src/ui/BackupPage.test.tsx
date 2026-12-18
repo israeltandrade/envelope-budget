@@ -584,4 +584,43 @@ describe('BackupPage (UI smoke)', () => {
       expect(confirmBtn).not.toBeDisabled()
     })
   })
+
+  describe('UI/UX (T5, T6)', () => {
+    it('T5: "Importar JSON" sem classe âmbar (padrão neutro slate)', () => {
+      renderPage()
+
+      const importBtn = screen.getByRole('button', { name: 'Importar JSON' })
+      // O sinal de risco migrou para o modal; o botão fica neutro.
+      expect(importBtn.className).not.toContain('amber')
+      expect(importBtn.title ?? '').toBe('')
+    })
+
+    it('T6: card JSON com 2 frases (uma por linha) e sem "Versão do arquivo"', () => {
+      renderPage()
+
+      const jsonCard = screen.getByRole('region', {
+        name: 'Backup completo (JSON)',
+      })
+      expect(jsonCard).toHaveTextContent(
+        'Exportar salva todo o estado da aplicação em um arquivo.',
+      )
+      expect(jsonCard).toHaveTextContent(
+        'Importar substitui todos os dados atuais por um arquivo de backup previamente salvo.',
+      )
+      expect(jsonCard).not.toHaveTextContent('Versão do arquivo')
+    })
+
+    it('T6: card CSV com 3 frases (uma por linha)', () => {
+      renderPage()
+
+      const csvCard = screen.getByRole('region', { name: 'Exportar CSV' })
+      expect(csvCard).toHaveTextContent(
+        'Um arquivo por grupo, com todos os registros, inclusive arquivados.',
+      )
+      expect(csvCard).toHaveTextContent(
+        'Compatível com planilhas, valores em centavos.',
+      )
+      expect(csvCard).toHaveTextContent('O CSV não restaura dados.')
+    })
+  })
 })

@@ -290,4 +290,59 @@ describe('BackupRestoreModal', () => {
     expect(onConfirm).toHaveBeenCalledTimes(1)
     expect(onCancel).not.toHaveBeenCalled()
   })
+
+  it('calls onCancel when Escape key is pressed', async () => {
+    const user = userEvent.setup()
+    renderModal()
+
+    await user.keyboard('{Escape}')
+
+    expect(onCancel).toHaveBeenCalledTimes(1)
+    expect(onConfirm).not.toHaveBeenCalled()
+  })
+
+  it('calls onCancel when backdrop (overlay) is clicked', async () => {
+    const user = userEvent.setup()
+    renderModal()
+
+    // Click the overlay (the fixed inset-0 div) — target the backdrop behind the dialog
+    const backdrop = screen.getByTestId('modal-backdrop')
+    // If no test-id, click the overlay via container
+    await user.click(screen.getByRole('dialog').parentElement!)
+
+    expect(onCancel).toHaveBeenCalledTimes(1)
+    expect(onConfirm).not.toHaveBeenCalled()
+  })
+
+  it('traps focus: Tab cycles from last to first focusable element', async () => {
+    const user = userEvent.setup()
+    renderModal()
+
+    // Focus starts on Cancelar button
+    const cancelBtn = screen.getByRole('button', { name: 'Cancelar' })
+    expect(cancelBtn).toHaveFocus()
+
+    // Tab forward through all buttons
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Baixar backup atual' })).toHaveFocus()
+
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Restaurar e substituir' })).toHaveFocus()
+
+    // Tab again should wrap to first
+    await user.tab()
+    expect(cancelBtn).toHaveFocus()
+  })
+
+  it('traps focus: Shift+Tab cycles from first to last focusable element', async () => {
+    const user = userEvent.setup()
+    renderModal()
+
+    const cancelBtn = screen.getByRole('button', { name: 'Cancelar' })
+    expect(cancelBtn).toHaveFocus()
+
+    // Shift+Tab from first should wrap to last
+    await user.tab({ shift: true })
+    expect(screen.getByRole('button', { name: 'Restaurar e substituir' })).toHaveFocus()
+  })
 })

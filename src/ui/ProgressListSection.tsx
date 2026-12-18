@@ -1,5 +1,4 @@
 import { formatBRL } from '../domain/money'
-import { isExcedente } from '../core/plan'
 import { ProgressBar } from './ProgressBar'
 
 export interface ProgressListItem {
@@ -53,7 +52,7 @@ export function ProgressListSection({
         const isOver =
           kind === 'consumption'
             ? item.realized > item.planned
-            : isExcedente(item.planned, item.realized)
+            : item.planned > 0 && item.realized > item.planned
         const overClass =
           kind === 'consumption' ? 'text-rose-600' : 'text-emerald-700'
         const overLabel =

@@ -250,15 +250,22 @@ export function summarizeDistribution(
       })
     }
 
-    // Itens apenas na lista (saldos negativos — zeros ocultados PR #54)
-    const negativeSources = sources.filter((s) => s.currentBalance < 0)
-    for (const s of negativeSources) {
+    // Fontes não positivas (zero ou negativas) ficam apenas na lista, com
+    // participação "—" e marcador por precedência: negativo > abaixo do mínimo.
+    const nonPositiveSources = sources.filter((s) => s.currentBalance <= 0)
+    for (const s of nonPositiveSources) {
+      const marker: DistributionItem['marker'] =
+        s.currentBalance < 0
+          ? 'negative'
+          : s.distanceToMinimum < 0
+            ? 'below-minimum'
+            : 'none'
       items.push({
         id: s.sourceId,
         name: s.name,
         value: s.currentBalance,
         participation: 0,
-        marker: 'negative',
+        marker,
         inDonut: false,
       })
     }

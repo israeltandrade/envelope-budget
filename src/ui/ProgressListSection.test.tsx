@@ -96,6 +96,20 @@ describe('ProgressListSection', () => {
     ).toHaveClass('text-emerald-700')
   })
 
+  it('não marca excedente quando realizado é exatamente igual ao previsto', () => {
+    render(
+      <ProgressListSection
+        title="Receitas"
+        items={[{ id: 'x', name: 'Igual', planned: 10_000, realized: 10_000 }]}
+        hideZeroPlanned={false}
+        emptyMessage="Nenhuma receita"
+      />,
+    )
+
+    expect(screen.getByText('100,0%')).toHaveClass('text-emerald-700')
+    expect(screen.queryByText('(acima do previsto)')).not.toBeInTheDocument()
+  })
+
   it('trata previsto zero com realizado > 0 como 100,0%+', () => {
     render(
       <ProgressListSection

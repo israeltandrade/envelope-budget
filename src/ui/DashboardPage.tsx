@@ -3,6 +3,7 @@ import type { DashboardService } from '../application/dashboard-service'
 import type { DashboardSummary } from '../core/dashboard'
 import {
   summarizeDistribution,
+  type DistributionCut,
   type DistributionItem as CoreDistributionItem,
 } from '../core/dashboard'
 import { formatBRL } from '../domain/money'
@@ -101,74 +102,64 @@ const SUMMARY_SPECS: readonly SummaryCardSpec[] = [
 function mapCoreToUiItems(
   coreItems: readonly CoreDistributionItem[],
 ): DistributionItem[] {
-  return coreItems.map((item) => {
-    let marker: string | undefined
-    let markerClass: string | undefined
-
-    if (item.marker === 'negative') {
-      marker = 'Saldo negativo'
-      markerClass = 'text-rose-600'
-    } else if (item.marker === 'below-minimum') {
-      marker = 'Abaixo do mínimo'
-      markerClass = 'text-rose-600'
-    } else if (item.marker === 'overflow') {
-      marker = 'Estourou'
-      markerClass = 'text-rose-600'
-    }
-
-    return {
-      id: item.id,
-      name: item.name,
-      value: item.value,
-      marker,
-      markerClass,
-    }
-  })
+  return coreItems.map((item) => ({
+    id: item.id,
+    name: item.name,
+    value: item.value,
+    marker: item.marker === 'none' ? undefined : item.marker,
+  }))
 }
 
-function getDistributionHint(cut: 'sources' | 'envelopes' | 'incomes'): string {
-  return (
-    'Como o total está distribuído entre os itens ativos.\n' +
-    (cut === 'sources'
-      ? 'Fontes de Saldo ativas: participação de cada uma no saldo positivo total.'
-      : cut === 'envelopes'
-        ? 'Envelopes ativos: participação de cada Envelope no total previsto.'
-        : 'Receitas ativas: participação de cada Receita no total previsto.')
-  )
+interface DistributionCutConfig {
+  label: string
+  hintLine: string
+  ariaLabel: string
+  emptyMessage: (dashboard: DashboardSummary) => string
 }
 
-function getEmptyMessage(
-  cut: 'sources' | 'envelopes' | 'incomes',
-  dashboard: DashboardSummary,
-): string {
-  if (cut === 'sources') {
-    return dashboard.sources.length === 0
-      ? 'Nenhuma Fonte de Saldo ativa.'
-      : 'Nenhuma Fonte de Saldo ativa tem saldo positivo.'
-  }
-  if (cut === 'envelopes') {
-    return dashboard.envelopes.length === 0
-      ? 'Nenhum Envelope ativo neste período.'
-      : 'Nenhum Envelope ativo tem Valor Previsto neste período.'
-  }
-  return dashboard.incomes.length === 0
-    ? 'Nenhuma Receita ativa neste período.'
-    : 'Nenhuma Receita ativa tem Valor Previsto neste período.'
-}
+const DISTRIBUTION_CUT_ORDER: readonly DistributionCut[] = [
+  'sources',
+  'incomes',
+  'envelopes',
+]
 
-function getDonutAriaLabel(cut: 'sources' | 'envelopes' | 'incomes'): string {
-  return cut === 'sources'
-    ? 'Distribuição do Saldo Atual por Fonte de Saldo'
-    : cut === 'envelopes'
-      ? 'Distribuição do Valor Previsto por Envelope'
-      : 'Distribuição do Valor Previsto por Receita'
+const DISTRIBUTION_CUTS: Record<DistributionCut, DistributionCutConfig> = {
+  sources: {
+    label: 'Fontes de Saldo',
+    hintLine:
+      'Fontes de Saldo ativas: participação de cada uma no saldo positivo total.',
+    ariaLabel: 'Distribuição do Saldo Atual por Fonte de Saldo',
+    emptyMessage: (dashboard) =>
+      dashboard.sources.length === 0
+        ? 'Nenhuma Fonte de Saldo ativa.'
+        : 'Nenhuma Fonte de Saldo ativa tem saldo positivo.',
+  },
+  incomes: {
+    label: 'Receitas',
+    hintLine:
+      'Receitas ativas: participação de cada Receita no total previsto.',
+    ariaLabel: 'Distribuição do Valor Previsto por Receita',
+    emptyMessage: (dashboard) =>
+      dashboard.incomes.length === 0
+        ? 'Nenhuma Receita ativa neste período.'
+        : 'Nenhuma Receita ativa tem Valor Previsto neste período.',
+  },
+  envelopes: {
+    label: 'Envelopes',
+    hintLine:
+      'Envelopes ativos: participação de cada Envelope no total previsto.',
+    ariaLabel: 'Distribuição do Valor Previsto por Envelope',
+    emptyMessage: (dashboard) =>
+      dashboard.envelopes.length === 0
+        ? 'Nenhum Envelope ativo neste período.'
+        : 'Nenhum Envelope ativo tem Valor Previsto neste período.',
+  },
 }
 
 export function DashboardPage({ service }: DashboardPageProps) {
   const [hideZeroRealized, setHideZeroRealized] = useState(true)
-  const [distributionCut, setDistributionCut] = useState<
-    'sources' | 'incomes' | 'envelopes'
-  >('sources')
+  const [distributionCut, setDistributionCut] =
+    useState<DistributionCut>('sources')
 
   const {
     data: summary,
@@ -219,6 +210,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
     distributionCut,
   )
   const distributionItems = mapCoreToUiItems(coreDistributionItems)
+  const cutConfig = DISTRIBUTION_CUTS[distributionCut]
 
   return (
     <div className="space-y-6">
@@ -320,7 +312,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
       <Disclosure
         id="distribution"
         title="Distribuição"
-        hint={getDistributionHint(distributionCut)}
+        hint={`Como o total está distribuído entre os itens ativos.\n${cutConfig.hintLine}`}
         defaultOpen
         ariaLabel="Distribuição"
       >
@@ -328,49 +320,31 @@ export function DashboardPage({ service }: DashboardPageProps) {
           <DistributionChart
             key={distributionCut}
             items={distributionItems}
-            donutAriaLabel={getDonutAriaLabel(distributionCut)}
-            emptyMessage={getEmptyMessage(distributionCut, dashboard)}
+            donutAriaLabel={cutConfig.ariaLabel}
+            emptyMessage={cutConfig.emptyMessage(dashboard)}
             controls={
               <fieldset
                 aria-label="Recorte da distribuição"
                 className="inline-flex gap-1 rounded-lg bg-slate-100 p-1 border-0"
               >
-                <button
-                  type="button"
-                  aria-pressed={distributionCut === 'sources'}
-                  onClick={() => setDistributionCut('sources')}
-                  className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
-                    distributionCut === 'sources'
-                      ? 'bg-white text-slate-900 shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  Fontes de Saldo
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={distributionCut === 'incomes'}
-                  onClick={() => setDistributionCut('incomes')}
-                  className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
-                    distributionCut === 'incomes'
-                      ? 'bg-white text-slate-900 shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  Receitas
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={distributionCut === 'envelopes'}
-                  onClick={() => setDistributionCut('envelopes')}
-                  className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
-                    distributionCut === 'envelopes'
-                      ? 'bg-white text-slate-900 shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  Envelopes
-                </button>
+                {DISTRIBUTION_CUT_ORDER.map((cut) => {
+                  const isActive = distributionCut === cut
+                  return (
+                    <button
+                      key={cut}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => setDistributionCut(cut)}
+                      className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+                        isActive
+                          ? 'bg-white text-slate-900 shadow-sm'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {DISTRIBUTION_CUTS[cut].label}
+                    </button>
+                  )
+                })}
               </fieldset>
             }
           />

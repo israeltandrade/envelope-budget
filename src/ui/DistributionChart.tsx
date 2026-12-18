@@ -5,14 +5,23 @@ import { formatPercent } from '../domain/percent'
 import { Pagination, PLAN_PAGE_SIZE } from './Pagination'
 import { usePagedRows } from './usePagedRows'
 
+export type DistributionMarker = 'negative' | 'below-minimum' | 'overflow'
+
+const MARKERS: Record<
+  DistributionMarker,
+  { label: string; className: string }
+> = {
+  negative: { label: 'Saldo negativo', className: 'text-rose-600' },
+  'below-minimum': { label: 'Abaixo do mínimo', className: 'text-rose-600' },
+  overflow: { label: 'Estourou', className: 'text-rose-600' },
+}
+
 export interface DistributionItem {
   id: string
   name: string
   value: Cents
-  /** Optional marker shown after the name (e.g., "Estourou") */
-  marker?: ReactNode
-  /** Marker color class (e.g., "text-rose-600") */
-  markerClass?: string
+  /** Optional semantic marker shown after the name. */
+  marker?: DistributionMarker
 }
 
 // Vivid palette that never uses red or pink: those tones are reserved for
@@ -151,9 +160,9 @@ export function DistributionChart({
                     {item.name}
                     {item.marker && (
                       <span
-                        className={`ml-2 text-xs ${item.markerClass ?? ''}`}
+                        className={`ml-2 text-xs ${MARKERS[item.marker].className}`}
                       >
-                        {item.marker}
+                        {MARKERS[item.marker].label}
                       </span>
                     )}
                   </span>

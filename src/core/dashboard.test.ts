@@ -655,7 +655,7 @@ describe('summarizeDistribution (Seam B — Distribuição)', () => {
     return summarizeDashboard(sourceSummaries, planSummary)
   }
 
-  it('cut=sources — includes only positive balances in donut, negatives and below-minimum in list, zeros hidden', () => {
+  it('cut=sources — only positive balances in donut; zeros and negatives in list', () => {
     const dash = makeDashboard()
     const items = summarizeDistribution(
       dash.sources,
@@ -681,16 +681,45 @@ describe('summarizeDistribution (Seam B — Distribuição)', () => {
       expect(i.marker).toBe('none')
     })
 
-    // Negativos e below-minimum ficam na lista (zeros ocultados), participation 0, marker
+    // Zeros e negativos ficam na lista, com participação 0
     const inList = items.filter((i) => !i.inDonut)
     const listNames = inList.map((i) => i.name).sort()
-    // Only Negativa (negative) should be in list; Pote has zero balance and distanceToMinimum=0
-    expect(listNames).toEqual(['Negativa'])
+    expect(listNames).toEqual(['Negativa', 'Pote'])
     inList.forEach((i) => {
       expect(i.participation).toBe(0)
     })
     // Negativa: initialBalance=-50k, min=10k -> distanceToMinimum=-60k -> 'negative'
     expect(inList.find((i) => i.name === 'Negativa')!.marker).toBe('negative')
+    // Pote: saldo zero e mínimo zero -> sem marcador
+    expect(inList.find((i) => i.name === 'Pote')!.marker).toBe('none')
+  })
+
+  it('cut=sources — zero balance below minimum stays in list with below-minimum marker', () => {
+    const zeroBelow = source({
+      id: 'zero-below',
+      name: 'Zerada Abaixo',
+      initialBalance: 0,
+      minimumBalance: 20_000,
+    })
+    const dash = summarizeDashboard(
+      [summarizeSource(zeroBelow, [])],
+      summarizeBudgetPlan(plan(), []),
+    )
+    const items = summarizeDistribution(
+      dash.sources,
+      dash.envelopes,
+      dash.incomes,
+      'sources',
+    )
+
+    expect(items).toHaveLength(1)
+    expect(items[0]).toMatchObject({
+      name: 'Zerada Abaixo',
+      value: 0,
+      participation: 0,
+      marker: 'below-minimum',
+      inDonut: false,
+    })
   })
 
   it('cut=sources — "Fora do gráfico" line when any negative balance', () => {

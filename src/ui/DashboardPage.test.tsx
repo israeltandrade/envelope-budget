@@ -416,16 +416,17 @@ describe('DashboardPage (UI smoke)', () => {
         const slices = distSection.getAllByRole('img')
         expect(slices).toHaveLength(1) // only the donut itself
 
-        // List hides zero-balance sources and shows the rest, ordered by currentBalance desc
+        // List shows positive, zero and negative balances, ordered by currentBalance desc
         const listItems = distSection.getAllByRole('listitem')
-        expect(listItems).toHaveLength(3)
-        // Order: Positiva 1 (100k), Positiva 2 (50k), Negativa (-30k)
+        expect(listItems).toHaveLength(4)
+        // Order: Positiva 1 (100k), Positiva 2 (50k), Zerada (0), Negativa (-30k)
         expect(listItems[0]).toHaveTextContent('Positiva 1')
         expect(listItems[1]).toHaveTextContent('Positiva 2')
-        expect(listItems[2]).toHaveTextContent('Negativa')
+        expect(listItems[2]).toHaveTextContent('Zerada')
+        expect(listItems[3]).toHaveTextContent('Negativa')
       })
 
-      it('hides zero-balance sources from list and donut, keeping positive and negative', async () => {
+      it('shows zero-balance sources in list but not in donut', async () => {
         sourceRepository.seed([
           makeSource({
             id: 'pos',
@@ -469,9 +470,14 @@ describe('DashboardPage (UI smoke)', () => {
           await screen.findByRole('region', { name: 'Distribuição' }),
         )
 
-        expect(distSection.queryByText('Zerada')).not.toBeInTheDocument()
+        expect(distSection.getByText('Zerada')).toBeInTheDocument()
         expect(distSection.getByText('Positiva')).toBeInTheDocument()
         expect(distSection.getByText('Negativa')).toBeInTheDocument()
+        // Donut total remains the sum of positives only
+        const donut = distSection.getByRole('img', {
+          name: 'Distribuição do Saldo Atual por Fonte de Saldo',
+        })
+        expect(within(donut).getByText(brl(100_000))).toBeInTheDocument()
         expect(
           distSection.getByText(
             `Fora do gráfico: ${brl(30_000)} em saldo negativo.`,
@@ -479,7 +485,7 @@ describe('DashboardPage (UI smoke)', () => {
         ).toBeInTheDocument()
       })
 
-      it('shows participation with 1 decimal for positives, "—" for negative', async () => {
+      it('shows participation with 1 decimal for positives, "—" for zero and negative', async () => {
         sourceRepository.seed([
           makeSource({
             id: 'pos',
@@ -525,10 +531,10 @@ describe('DashboardPage (UI smoke)', () => {
 
         // Positiva: 100_000 / 100_000 = 100,0%
         expect(distSection.getByText('100,0%')).toBeInTheDocument()
-        // Zerada é ocultada; só a Negativa mostra "—" para participação
-        expect(distSection.queryByText('Zerada')).not.toBeInTheDocument()
+        // Zerada e Negativa mostram "—" para participação
+        expect(distSection.getByText('Zerada')).toBeInTheDocument()
         const participations = distSection.getAllByText('—')
-        expect(participations).toHaveLength(1)
+        expect(participations).toHaveLength(2)
       })
 
       it('shows markers with precedence: Saldo negativo > Abaixo do mínimo', async () => {
@@ -922,7 +928,7 @@ describe('DashboardPage (UI smoke)', () => {
             id: 'zero',
             name: 'Zerada',
             initialBalance: 0,
-            minimumBalance: 0,
+            minimumBalance: 10_000,
           }),
           makeSource({
             id: 'neg',
@@ -960,10 +966,13 @@ describe('DashboardPage (UI smoke)', () => {
             'Nenhuma Fonte de Saldo ativa tem saldo positivo.',
           ),
         ).toBeInTheDocument()
-        // Zero-balance sources are hidden; remaining list shows only the negative source
+        // Non-positive sources stay in the list (zero with marker, negative with exclusion line)
         const listItems = distSection.getAllByRole('listitem')
-        expect(listItems).toHaveLength(1)
-        expect(distSection.queryByText('Zerada')).not.toBeInTheDocument()
+        expect(listItems).toHaveLength(2)
+        const zerada = distSection.getByText('Zerada').closest('li')
+        expect(within(zerada!).getByText('Abaixo do mínimo')).toHaveClass(
+          'text-rose-600',
+        )
         expect(distSection.getByText('Negativa')).toBeInTheDocument()
         // Exclusion line shown
         expect(

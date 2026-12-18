@@ -269,6 +269,86 @@ As listas de Fontes de Saldo, Receitas, Envelopes, do Extrato e das Movimentaç�
    * Visão por **Classe de Ativo** (tabela/gráfico comparando `% Atual` vs. `% Objetivo` e apontando quanto falta aportar ou quanto excede em cada classe).
    * Visão detalhada por **Posição Individual** com atualização rápida de saldo atual e indicador de rebalanceamento (`Faltando R$ X` / `Excedendo R$ Y`).
 
+### 4.3. Aba Backup
+
+A aba **Backup** centraliza a exportação e importação do estado completo do aplicativo. Ela segue os princípios arquiteturais do ADR-0001 (local-first, backup obrigatório desde o dia 1), ADR-0002 (núcleo de cálculo puro — o backup transporta apenas os dados base, nunca valores derivados) e ADR-0003 (valores monetários em centavos inteiros — o JSON serializa `initialBalance`, `minimumBalance`, `plannedAmount`, `amount` como inteiros em centavos).
+
+#### 4.3.1. Exportação JSON (backup completo)
+
+* **Botão "Exportar JSON"**: gera e baixa um arquivo `envelope-budget-backup-YYYY-MM-DD.json`.
+* **Conteúdo do arquivo (versão do esquema `schemaVersion: 2`):**
+  - `schemaVersion`: inteiro que identifica a versão do formato (atual = 2). Versões futuras mantêm retrocompatibilidade via migração no parser.
+  - `exportedAt`: data/hora ISO 8601 da geração do backup (ex.: `2026-12-18T14:30:00.000Z`).
+  - `balanceSources[]`: todas as Fontes de Saldo, inclusive arquivadas (`isArchived: true`).
+  - `incomeCategories[]`: todas as Receitas, inclusive arquivadas.
+  - `expenseEnvelopes[]`: todos os Envelopes, inclusive arquivados.
+  - `transactions[]`: todas as Movimentações, inclusive arquivadas; cada uma carrega `type` (`INCOME` | `EXPENSE` | `TRANSFER`), referências (`sourceId`, `destinationSourceId?`, `incomeCategoryId?`, `envelopeId?`), `amount` (centavos, inteiro > 0), `date` (`YYYY-MM-DD`), `description`, `isArchived`, e opcional `createdAt` (timestamp Unix, apenas metadado de auditoria, não CSV).
+* **Integridade referencial**: o JSON só é válido se todo `sourceId`, `destinationSourceId`, `incomeCategoryId` e `envelopeId` referenciar um `id` existente dentro do próprio arquivo. IDs duplicados dentro de uma mesma lista são rejeitados.
+* **Arquivados incluídos**: itens com `isArchived: true` são exportados normalmente; isso garante que a restauração recupere o histórico completo (ADR-0001).
+* **Valores monetários**: serializados como inteiros em centavos (ADR-0003), nunca como ponto flutuante ou string formatada.
+
+#### 4.3.2. Importação JSON (restauração com validação e prévia)
+
+O fluxo de importação é em três etapas, desenhado para evitar perda acidental de dados:
+
+1. **Validação estrita (dry-run, sem tocar no banco)**: ao selecionar um arquivo `.json`, o parser (`parseBackupJson`) valida:
+   - JSON bem-formado.
+   - Raiz com chaves exatamente conhecidas (`schemaVersion`, `exportedAt`, `balanceSources`, `incomeCategories`, `expenseEnvelopes`, `transactions`).
+   - `schemaVersion` inteiro, não superior à versão suportada (atual = 2). Versões antigas (v1) são migradas automaticamente para v2.
+   - Cada entidade contém apenas campos permitidos; campos obrigatórios presentes; tipos corretos (texto não vazio, booleanos, inteiros em centavos ≥ 0; `amount` > 0).
+   - `type` de transação ∈ {`INCOME`, `EXPENSE`, `TRANSFER`}; regras de presença/ausência das referências por tipo respeitadas (`destinationSourceId` só em `TRANSFER` e diferente de `sourceId`; `incomeCategoryId` só em `INCOME`; `envelopeId` só em `EXPENSE`).
+   - IDs únicos por lista; referências cruzadas resolvidas internamente.
+   - Se qualquer validação falha, o arquivo é rejeitado com mensagem de erro clara; o modal de confirmação **não** é aberto.
+
+2. **Prévia de restauração (modal de confirmação)**: após validação bem-sucedida, abre-se o modal "Restaurar backup?" apresentando:
+   - **Resumo do backup importado** (extraído via `getRestoreSummary`):
+     - Data/hora de geração (`exportedAt`) formatada em pt-BR.
+     - Versão do arquivo (`schemaVersion`).
+     - Contagem total de itens por entidade e quantos estão arquivados.
+     - Intervalo de datas das movimentações (quando houver).
+   - **Aviso de substituição total**: "Esta operação substituirá todos os dados atuais pelo conteúdo do backup. A ação é irreversível."
+   - **Botão "Baixar backup atual"**: permite baixar um JSON do estado atual *antes* de confirmar, servindo como escape hatch (BACKUP-05). O download usa a mesma exportação JSON completa.
+   - **Botões**: "Cancelar" (fecha o modal, dados atuais intactos), "Restaurar e substituir" (confirmativo, destrutivo).
+
+3. **Persistência transacional (wipe + load all-or-nothing)**: ao confirmar, `BackupService.restoreBackup` delega ao `BackupRepository.importAll`, que executa a substituição atômica de todo o banco (IndexedDB via Dexie). Se a escrita falhar, o erro é propagado e o estado anterior permanece inalterado (transação Dexie com rollback automático).
+
+#### 4.3.3. Exportação CSV (unidirecional, RFC 4180, com BOM)
+
+* **Um arquivo por entidade** (`balanceSources`, `incomeCategories`, `expenseEnvelopes`, `transactions`), baixados individualmente via botões "Fontes de Saldo", "Receitas", "Envelopes", "Movimentações".
+* **Formato RFC 4180**:
+  - Delimitador: vírgula.
+  - Quebra de linha: CRLF (`\r\n`).
+  - Campos de texto: sempre entre aspas duplas (`"`); aspas internas dobradas (`""`).
+  - Números e booleanos: sem aspas.
+  - Referências opcionais ausentes: célula vazia.
+  - Cabeçalhos: iguais aos nomes dos campos canônicos (ex.: `id,name,initialBalance,minimumBalance,isArchived` para Fontes de Saldo).
+* **BOM UTF-8** (`\uFEFF`) prefixado no arquivo para leitura correta no Excel/Planilhas.
+* **Escopo**: inclui itens arquivados (`isArchived: true`).
+* **Unidirecional**: CSV **não** restaura dados — serve apenas para análise externa, auditoria ou migração manual. A restauração completa usa exclusivamente o backup JSON.
+
+#### 4.3.4. Políticas de versionamento do JSON, campos e integridade referencial
+
+* **Versionamento semântico do esquema** (`schemaVersion` inteiro):
+  - A versão corrente é **2**.
+  - Importação rejeita arquivos com `schemaVersion > 2` (futuro não suportado).
+  - Importação aceita `schemaVersion < 2` aplicando migração (`migrateFromV1ToV2`) antes da validação completa.
+  - Nova versão só é introduzida quando houver mudança breaking no formato (adição/remoção de campo obrigatório, mudança de tipo, nova entidade). Adição de campo opcional ou metadado JSON-only (`createdAt`) **não** incrementa a versão.
+* **Fonte única de verdade dos campos** (`backup-constants.ts`): `ENTITY_FIELDS` define, para cada entidade, `fields` (canônicos, serializados no JSON e cabeçalhos CSV) e `required` (subconjunto obrigatório no JSON). `JSON_ONLY_METADATA` lista campos aceitos no JSON mas nunca no CSV (`createdAt` em `transactions`). Writer, reader e CSV exporter consomem essa mesma definição — impossível divergência entre JSON e CSV.
+* **Integridade referencial**: validada no parser (`parseBackupJson`):
+  - IDs únicos dentro de cada lista.
+  - `sourceId` de toda transação existe em `balanceSources`.
+  - `destinationSourceId` (se presente) existe em `balanceSources` e ≠ `sourceId`.
+  - `incomeCategoryId` (se presente) existe em `incomeCategories`.
+  - `envelopeId` (se presente) existe em `expenseEnvelopes`.
+
+#### 4.3.5. Aderência aos ADRs
+
+| ADR | Como a Aba Backup adere |
+|-----|-------------------------|
+| **ADR-0001** Local-first, single-user | Backup/export é funcionalidade de dia 1; JSON completo permite mover dados entre dispositivos/navegadores sem backend. |
+| **ADR-0002** Pure calculation core | Backup transporta apenas registros base (entidades brutas). Valores derivados (saldos atuais, realizados, percentuais, alertas) são **recalculados** pelo núcleo puro após a restauração — nunca serializados. |
+| **ADR-0003** Money as integer cents | JSON serializa todos os valores monetários (`initialBalance`, `minimumBalance`, `plannedAmount`, `amount`) como inteiros em centavos. Parser rejeita não-inteiros ou negativos. CSV espelha os mesmos inteiros (sem formatação BRL). |
+
 ---
 
 ## 5. Regras de Validação e Integridade

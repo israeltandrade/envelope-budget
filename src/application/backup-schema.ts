@@ -16,6 +16,17 @@ import {
 // Re-exported so existing importers keep a stable path.
 export { BACKUP_SCHEMA_VERSION }
 
+/**
+ * Migrates a v1 backup to v2 format.
+ * Currently v1 and v2 have the same structure, so this is a no-op.
+ * Future versions can expand this function to transform data.
+ */
+export function migrateFromV1ToV2(root: Record<string, unknown>): Record<string, unknown> {
+  // v1 and v2 are currently identical in structure.
+  // When v3 is introduced, add transformation logic here.
+  return { ...root, schemaVersion: BACKUP_SCHEMA_VERSION }
+}
+
 // The field set has a single source of truth (backup-file); the parser
 // only aliases the relevant views of it. Income and Envelope planned
 // items share the same fields.
@@ -265,15 +276,17 @@ export function parseBackupJson(text: string): BackupData {
 
   const version = root.schemaVersion
   if (typeof version !== 'number' || !Number.isSafeInteger(version)) {
-    invalid("'schemaVersion' deve ser o número 1.")
+    invalid(`'schemaVersion' deve ser um número inteiro (versão atual: ${BACKUP_SCHEMA_VERSION}).`)
   }
   if (version > BACKUP_SCHEMA_VERSION) {
     invalid(
-      `'schemaVersion' ${version} não é suportado (versão conhecida: ${BACKUP_SCHEMA_VERSION}).`,
+      `'schemaVersion' ${version} não é suportado (versão máxima suportada: ${BACKUP_SCHEMA_VERSION}).`,
     )
   }
-  if (version !== BACKUP_SCHEMA_VERSION) {
-    invalid("'schemaVersion' deve ser o número 1.")
+  // Apply migrations for older versions
+  let migratedRoot = root
+  if (version < BACKUP_SCHEMA_VERSION) {
+    migratedRoot = migrateFromV1ToV2(root)
   }
 
   const exportedAt = root.exportedAt
@@ -281,22 +294,22 @@ export function parseBackupJson(text: string): BackupData {
     invalid("'exportedAt' deve ser texto.")
   }
 
-  const balanceSources = parseArray(root.balanceSources, 'balanceSources').map(
+  const balanceSources = parseArray(migratedRoot.balanceSources, 'balanceSources').map(
     (raw, index) => parseBalanceSource(raw, index),
   )
   const incomeCategories = parseArray(
-    root.incomeCategories,
+    migratedRoot.incomeCategories,
     'incomeCategories',
   ).map((raw, index) =>
     parsePlannedItem<IncomeCategory>(raw, `Receita na posição ${index}`),
   )
   const expenseEnvelopes = parseArray(
-    root.expenseEnvelopes,
+    migratedRoot.expenseEnvelopes,
     'expenseEnvelopes',
   ).map((raw, index) =>
     parsePlannedItem<ExpenseEnvelope>(raw, `Envelope na posição ${index}`),
   )
-  const transactions = parseArray(root.transactions, 'transactions').map(
+  const transactions = parseArray(migratedRoot.transactions, 'transactions').map(
     (raw, index) => parseTransaction(raw, index),
   )
 

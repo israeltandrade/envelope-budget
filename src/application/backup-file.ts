@@ -8,7 +8,7 @@ import type { BackupData, EntityKind } from './ports'
  */
 
 /** Versioned: an unknown version is rejected on import instead of silently misread. */
-export const BACKUP_SCHEMA_VERSION = 1
+export const BACKUP_SCHEMA_VERSION = 2
 
 /** Root object keys of a backup file (metadata + the four entity lists). */
 export const ROOT_KEYS = [

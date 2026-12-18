@@ -128,7 +128,7 @@ describe('BackupService (Seam A)', () => {
     })
 
     it('rejects a corrupted backup before touching persistence', async () => {
-      const corrupted = validJson({ schemaVersion: 2 })
+      const corrupted = validJson({ schemaVersion: 3 })
 
       expect(() => service.readBackup(corrupted)).toThrow(ValidationError)
       expect(repository.importCalls).toEqual([])

@@ -210,6 +210,19 @@ describe('MovementHistory (Extrato)', () => {
       'Saldo Atual',
       'Ações',
     ])
+
+    // Column headers share the same label scale and never wrap mid-label
+    // ("VÍNCULO / DESTINO", "SALDO ATUAL").
+    for (const header of headers) {
+      expect(header).toHaveClass(
+        'text-xs',
+        'font-semibold',
+        'uppercase',
+        'tracking-wide',
+        'text-slate-500',
+        'whitespace-nowrap',
+      )
+    }
   })
 
   it('shows expense reference as ENV pill with envelope name in Vínculo / Destino column', async () => {
@@ -507,7 +520,22 @@ describe('MovementHistory (Extrato)', () => {
 
     // Column order: Data(0), Descrição(1), Tipo(2), Fonte(3), Vínculo(4), Valor(5), Saldo Atual(6), Ações(7)
     expect(cells[6]).toHaveClass('whitespace-nowrap')
-    expect(cells[7]).toHaveClass('min-w-max')
+    expect(cells[7]).toHaveClass(
+      'min-w-max',
+      'sm:sticky',
+      'sm:right-0',
+      'sm:border-l',
+      'sm:border-slate-200',
+    )
+
+    // The Ações header is pinned to the same right edge as its cells.
+    const headers = screen.getAllByRole('columnheader')
+    expect(headers[headers.length - 1]).toHaveClass(
+      'bg-slate-50',
+      'sm:sticky',
+      'sm:right-0',
+      'sm:border-l',
+    )
 
     // Both action buttons have whitespace-nowrap
     expect(

@@ -472,6 +472,17 @@ describe('DashboardPage (UI smoke)', () => {
         'Previsto',
         'Estouro',
       ])
+      for (const header of envelopeHeaders) {
+        expect(header).toHaveAttribute('scope', 'col')
+        expect(header).toHaveClass(
+          'text-xs',
+          'font-semibold',
+          'uppercase',
+          'tracking-wide',
+          'text-slate-500',
+          'whitespace-nowrap',
+        )
+      }
 
       const envelopeRows = within(envelopeTable).getAllByRole('row')
       // header + 2 data rows
@@ -514,6 +525,17 @@ describe('DashboardPage (UI smoke)', () => {
         'Saldo Mínimo',
         'Abaixo do mínimo',
       ])
+      for (const header of sourceHeaders) {
+        expect(header).toHaveAttribute('scope', 'col')
+        expect(header).toHaveClass(
+          'text-xs',
+          'font-semibold',
+          'uppercase',
+          'tracking-wide',
+          'text-slate-500',
+          'whitespace-nowrap',
+        )
+      }
 
       const sourceRows = within(sourceTable).getAllByRole('row')
       expect(sourceRows).toHaveLength(2)
@@ -606,6 +628,83 @@ describe('DashboardPage (UI smoke)', () => {
       expect(segmentText).not.toMatch(/ · /)
       expect(segmentText).not.toContain('saldo atual:')
       expect(segmentText).not.toContain('saldo mínimo:')
+    })
+
+    it('separates the two alert categories with a subtle top border only when both exist', async () => {
+      seedMixedAlerts()
+      render(<DashboardPage service={service} />)
+
+      await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+      const envelopesTitle = screen.getByRole('heading', {
+        level: 4,
+        name: 'Envelopes estourados (2)',
+      })
+      const sourcesTitle = screen.getByRole('heading', {
+        level: 4,
+        name: 'Fontes abaixo do mínimo (1)',
+      })
+
+      expect(envelopesTitle.parentElement).not.toHaveClass('border-t')
+      expect(sourcesTitle.parentElement).toHaveClass(
+        'border-t',
+        'border-slate-200',
+        'pt-4',
+      )
+    })
+
+    it('collapses each alert category independently from its title, keeping the count visible', async () => {
+      seedMixedAlerts()
+      const user = userEvent.setup()
+      render(<DashboardPage service={service} />)
+
+      await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+      const section = alertsSection()
+
+      const envelopeToggle = within(section).getByRole('button', {
+        name: 'Envelopes estourados (2)',
+      })
+      const sourceToggle = within(section).getByRole('button', {
+        name: 'Fontes abaixo do mínimo (1)',
+      })
+      expect(envelopeToggle).toHaveAttribute('aria-expanded', 'true')
+      expect(sourceToggle).toHaveAttribute('aria-expanded', 'true')
+
+      await user.click(envelopeToggle)
+      expect(envelopeToggle).toHaveAttribute('aria-expanded', 'false')
+      expect(
+        within(section).queryByRole('table', {
+          name: 'Envelopes estourados',
+        }),
+      ).not.toBeInTheDocument()
+      // Count stays visible and the sibling table remains open.
+      expect(
+        screen.getByRole('heading', {
+          level: 4,
+          name: 'Envelopes estourados (2)',
+        }),
+      ).toBeInTheDocument()
+      expect(
+        within(section).getByRole('table', {
+          name: 'Fontes abaixo do mínimo',
+        }),
+      ).toBeInTheDocument()
+
+      await user.click(sourceToggle)
+      expect(sourceToggle).toHaveAttribute('aria-expanded', 'false')
+      expect(
+        within(section).queryByRole('table', {
+          name: 'Fontes abaixo do mínimo',
+        }),
+      ).not.toBeInTheDocument()
+
+      await user.click(envelopeToggle)
+      expect(envelopeToggle).toHaveAttribute('aria-expanded', 'true')
+      expect(
+        within(section).getByRole('table', {
+          name: 'Envelopes estourados',
+        }),
+      ).toBeInTheDocument()
     })
 
     it('remains collapsible through the Disclosure toggle', async () => {
@@ -1522,7 +1621,15 @@ describe('DashboardPage (UI smoke)', () => {
         'grid-cols-[0.625rem_minmax(0,1fr)_auto]',
         'sm:grid-cols-[0.625rem_minmax(0,1fr)_auto_6rem]',
         'gap-x-4',
+        'text-xs',
+        'font-semibold',
+        'uppercase',
+        'tracking-wide',
+        'text-slate-500',
       )
+      for (const header of [item, value, participation]) {
+        expect(header).toHaveClass('whitespace-nowrap')
+      }
       expect(firstRow).toHaveClass(
         'grid-cols-[0.625rem_minmax(0,1fr)_auto]',
         'sm:grid-cols-[0.625rem_minmax(0,1fr)_auto_6rem]',

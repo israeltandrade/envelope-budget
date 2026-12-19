@@ -22,6 +22,7 @@ import {
 } from './movementLabel'
 import { movementDescriptionText } from './movementText'
 import { movementTypeClasses } from './movementTypeColors'
+import { TABLE_ACTIONS_HEAD_CLASS, TABLE_HEADER_ROW_CLASS } from './tableStyles'
 import {
   SortableHeader,
   SortResetBar,
@@ -409,7 +410,7 @@ export function MovementList({
       <>
         <div ref={scrollerRef} className={LIST_NATURAL_CLASS}>
           <table className="min-w-full divide-y divide-slate-200 text-sm">
-            <thead className="sticky top-0 z-10 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+            <thead className={TABLE_HEADER_ROW_CLASS}>
               <tr>
                 <SortableHeader
                   label="Data"
@@ -455,7 +456,10 @@ export function MovementList({
                   onToggle={handleSort}
                   align="right"
                 />
-                <th scope="col" className="px-5 py-3 text-right font-semibold">
+                <th
+                  scope="col"
+                  className={`${TABLE_ACTIONS_HEAD_CLASS} bg-slate-50 sm:sticky sm:right-0 sm:z-20 sm:border-l sm:border-slate-200`}
+                >
                   Ações
                 </th>
               </tr>
@@ -476,7 +480,7 @@ export function MovementList({
                 return (
                   <tr
                     key={movement.id}
-                    className={`hover:bg-slate-50 ${typeColors.rowBg}`}
+                    className={`group hover:bg-slate-50 ${typeColors.rowBg}`}
                   >
                     <td className="px-5 py-4 tabular-nums text-slate-600">
                       {dateLabel}
@@ -511,7 +515,9 @@ export function MovementList({
                         ? formatBRL(sourceBalance)
                         : '—'}
                     </td>
-                    <td className="px-5 py-4 min-w-max">
+                    <td
+                      className={`min-w-max px-5 py-4 ${typeColors.pinnedBg} group-hover:bg-slate-50 sm:sticky sm:right-0 sm:z-10 sm:border-l sm:border-slate-200`}
+                    >
                       <div className="flex justify-end gap-2">
                         <button
                           type="button"

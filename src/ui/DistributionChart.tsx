@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { formatBRL, type Cents } from '../domain/money'
 import { formatPercent } from '../domain/percent'
 import { Pagination, PLAN_PAGE_SIZE } from './Pagination'
+import { TABLE_HEADER_LABEL_CLASS } from './tableStyles'
 import { usePagedRows } from './usePagedRows'
 
 export type DistributionMarker = 'negative' | 'below-minimum' | 'overflow'
@@ -142,16 +143,16 @@ export function DistributionChart({
       {displayedItems.length > 0 && (
         <div className="min-w-0 sm:col-start-2 sm:row-start-1 sm:pt-1.5">
           <div
-            className={`${DISTRIBUTION_GRID_CLASS} border-b border-slate-200 pb-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500`}
+            className={`${DISTRIBUTION_GRID_CLASS} border-b border-slate-200 pb-1.5 ${TABLE_HEADER_LABEL_CLASS}`}
           >
             <span aria-hidden="true" className="col-start-1 row-start-1" />
-            <span className="col-span-2 col-start-2 row-start-1 sm:col-span-1">
+            <span className="col-span-2 col-start-2 row-start-1 whitespace-nowrap sm:col-span-1">
               ITEM
             </span>
-            <span className="col-start-2 row-start-2 text-right sm:col-start-3 sm:row-start-1">
+            <span className="col-start-2 row-start-2 whitespace-nowrap text-right sm:col-start-3 sm:row-start-1">
               VALOR
             </span>
-            <span className="col-start-3 row-start-2 text-right sm:col-start-4 sm:row-start-1">
+            <span className="col-start-3 row-start-2 whitespace-nowrap text-right sm:col-start-4 sm:row-start-1">
               PARTICIPAÇÃO
             </span>
           </div>

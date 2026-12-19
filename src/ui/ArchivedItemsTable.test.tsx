@@ -116,7 +116,25 @@ describe('ArchivedItemsTable', () => {
     const actionsCell = (row as HTMLTableRowElement).cells[
       (row as HTMLTableRowElement).cells.length - 1
     ]
-    expect(actionsCell).toHaveClass('min-w-max')
+    expect(actionsCell).toHaveClass(
+      'min-w-max',
+      'bg-white',
+      'sm:sticky',
+      'sm:right-0',
+      'sm:border-l',
+      'sm:border-slate-200',
+    )
+
+    // The Ações header is pinned to the same right edge as its cells.
+    const headers = screen.getAllByRole('columnheader')
+    const actionsHeader = headers[headers.length - 1]
+    expect(actionsHeader).toHaveTextContent('Ações')
+    expect(actionsHeader).toHaveClass(
+      'bg-slate-50',
+      'sm:sticky',
+      'sm:right-0',
+      'sm:border-l',
+    )
 
     const rowWithin = within(row as HTMLTableRowElement)
     expect(rowWithin.getByRole('button', { name: 'Desarquivar' })).toHaveClass(

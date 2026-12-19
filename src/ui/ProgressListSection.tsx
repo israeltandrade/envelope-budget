@@ -37,7 +37,7 @@ export function ProgressListSection({
 
   if (sorted.length === 0) {
     return (
-      <div className="text-center py-8 text-gray-500" role="status">
+      <div className="text-center py-8 text-slate-600" role="status">
         {emptyMessage}
       </div>
     )
@@ -64,6 +64,7 @@ export function ProgressListSection({
           <li key={item.id} className="space-y-1">
             <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
               <span
+                title={item.name}
                 className={`min-w-0 truncate font-medium ${
                   isOver ? `${overClass} font-bold` : 'text-slate-900'
                 }`}

@@ -76,7 +76,7 @@ function SortIcon({ direction }: { direction: SortDirection | null }) {
       viewBox="0 0 10 14"
       aria-hidden="true"
       className={`h-2.5 w-2.5 shrink-0 ${
-        direction === null ? 'text-slate-400' : 'text-slate-700'
+        direction === null ? 'text-slate-500' : 'text-slate-700'
       }`}
     >
       <path
@@ -121,7 +121,7 @@ export function SortableHeader<K extends string>({
         type="button"
         onClick={() => onToggle(sortKey)}
         title={`Ordenar por ${label}`}
-        className={`inline-flex items-center gap-1 uppercase tracking-wide transition hover:text-slate-900 ${
+        className={`inline-flex items-center gap-1 rounded uppercase tracking-wide transition hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 ${
           direction === null ? 'text-slate-500' : 'text-slate-900'
         } ${align === 'right' ? 'flex-row-reverse' : ''}`}
       >

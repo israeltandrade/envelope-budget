@@ -31,18 +31,80 @@ export function ConfirmDeleteDialog({
   onConfirm,
 }: ConfirmDeleteDialogProps) {
   const cancelRef = useRef<HTMLButtonElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
+  const overlayRef = useRef<HTMLDivElement>(null)
+  const previousActiveElement = useRef<HTMLElement | null>(null)
   const visible = impact.transactions.slice(0, PREVIEW_LIMIT)
   const hidden = Math.max(impact.transactions.length - visible.length, 0)
   const targetLabel = PURGE_TARGET_LABELS[impact.target.kind]
 
   useEffect(() => {
+    previousActiveElement.current = document.activeElement as HTMLElement | null
     cancelRef.current?.focus()
+
+    const overlay = overlayRef.current
+    const inerted: Element[] = []
+    if (overlay !== null) {
+      let node: Element | null = overlay
+      while (node !== null) {
+        const parent: HTMLElement | null = node.parentElement
+        if (parent === null) {
+          break
+        }
+        for (const sibling of Array.from(parent.children)) {
+          if (sibling !== node && !sibling.hasAttribute('inert')) {
+            sibling.setAttribute('inert', '')
+            inerted.push(sibling)
+          }
+        }
+        if (parent === document.body) {
+          break
+        }
+        node = parent
+      }
+    }
+
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+
+    return () => {
+      for (const element of inerted) {
+        element.removeAttribute('inert')
+      }
+      document.body.style.overflow = previousOverflow
+      previousActiveElement.current?.focus()
+    }
   }, [])
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape' && !isDeleting) {
         onCancel()
+        return
+      }
+
+      if (event.key === 'Tab' && panelRef.current !== null) {
+        const focusableElements =
+          panelRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          )
+        const firstElement = focusableElements[0]
+        const lastElement = focusableElements[focusableElements.length - 1]
+        if (firstElement === undefined || lastElement === undefined) {
+          return
+        }
+
+        const active = document.activeElement
+        const insidePanel = active !== null && panelRef.current.contains(active)
+        if (event.shiftKey) {
+          if (active === firstElement || !insidePanel) {
+            event.preventDefault()
+            lastElement.focus()
+          }
+        } else if (active === lastElement || !insidePanel) {
+          event.preventDefault()
+          firstElement.focus()
+        }
       }
     }
 
@@ -51,8 +113,12 @@ export function ConfirmDeleteDialog({
   }, [isDeleting, onCancel])
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+    <div
+      ref={overlayRef}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+    >
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="delete-dialog-title"

@@ -177,6 +177,21 @@ describe('MovementHistory (Extrato)', () => {
     expect(tableBody).not.toHaveTextContent('Salário')
   })
 
+  it('labels the minimum and maximum value filters for assistive technology', async () => {
+    await seedExpenses()
+    renderHistory()
+
+    await screen.findByText('Compras')
+    expect(screen.getByLabelText('Faixa de Valor')).toHaveAttribute(
+      'placeholder',
+      'Mín.',
+    )
+    expect(screen.getByLabelText('Valor máximo')).toHaveAttribute(
+      'placeholder',
+      'Máx.',
+    )
+  })
+
   it('shows column headers in the correct order: Fonte / Origem and Vínculo / Destino', async () => {
     await seedExpenses()
     renderHistory()
@@ -302,7 +317,7 @@ describe('MovementHistory (Extrato)', () => {
     const [lastRow] = activeRows()
     await user.click(
       within(lastRow as HTMLTableRowElement).getByRole('button', {
-        name: 'Excluir permanentemente',
+        name: /^Excluir permanentemente Movimentação:/,
       }),
     )
 
@@ -367,7 +382,7 @@ describe('MovementHistory (Extrato)', () => {
     expect(row).not.toBeNull()
     await user.click(
       within(row as HTMLTableRowElement).getByRole('button', {
-        name: 'Editar',
+        name: /^Editar Movimentação:/,
       }),
     )
 
@@ -401,7 +416,7 @@ describe('MovementHistory (Extrato)', () => {
     // Click delete button
     await user.click(
       within(row as HTMLTableRowElement).getByRole('button', {
-        name: 'Excluir permanentemente',
+        name: /^Excluir permanentemente Movimentação:/,
       }),
     )
 

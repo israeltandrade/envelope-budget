@@ -1,0 +1,293 @@
+---
+name: Envelope Budget
+description: Sistema visual do app local-first de finanças por envelopes — superfícies slate, acento rose contido e números tabulares.
+colors:
+  ink-900: "oklch(20.8% 0.042 265.755)"
+  ink-700: "oklch(37.2% 0.044 257.287)"
+  ink-600: "oklch(44.6% 0.043 257.281)"
+  ink-500: "oklch(55.4% 0.046 257.417)"
+  ink-400: "oklch(70.4% 0.04 256.788)"
+  surface-page: "oklch(98.4% 0.003 247.858)"
+  surface-card: "#ffffff"
+  surface-muted: "oklch(96.8% 0.007 247.896)"
+  border-subtle: "oklch(92.9% 0.013 255.508)"
+  border-strong: "oklch(86.9% 0.022 252.894)"
+  positive: "oklch(59.6% 0.145 163.225)"
+  positive-strong: "oklch(50.8% 0.118 165.612)"
+  negative: "oklch(58.6% 0.253 17.585)"
+  negative-strong: "oklch(51.4% 0.222 16.935)"
+  negative-soft: "oklch(96.9% 0.015 12.422)"
+  warning: "oklch(47.3% 0.137 46.201)"
+  warning-bar: "oklch(76.9% 0.188 70.08)"
+  info: "oklch(68.5% 0.169 237.323)"
+  info-soft: "oklch(95.1% 0.026 236.824)"
+typography:
+  display:
+    fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
+    fontSize: "1.5rem"
+    fontWeight: 700
+    lineHeight: "2rem"
+    letterSpacing: "-0.025em"
+  title:
+    fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
+    fontSize: "1.25rem"
+    fontWeight: 700
+    lineHeight: "1.75rem"
+    letterSpacing: "-0.025em"
+  heading:
+    fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
+    fontSize: "1.125rem"
+    fontWeight: 600
+    lineHeight: "1.75rem"
+  body:
+    fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 400
+    lineHeight: "1.25rem"
+  label:
+    fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
+    fontSize: "0.75rem"
+    fontWeight: 600
+    lineHeight: "1rem"
+    letterSpacing: "0.025em"
+  numeric:
+    fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 400
+    lineHeight: "1.25rem"
+    fontFeature: "'tnum'"
+rounded:
+  lg: "0.5rem"
+  xl: "0.75rem"
+  2xl: "1rem"
+  full: "9999px"
+spacing:
+  xs: "0.5rem"
+  sm: "0.75rem"
+  md: "1rem"
+  lg: "1.25rem"
+  xl: "1.5rem"
+  page: "2rem"
+components:
+  button-primary:
+    backgroundColor: "{colors.ink-900}"
+    textColor: "{colors.surface-card}"
+    rounded: "{rounded.lg}"
+    padding: "0.5rem 1rem"
+  button-primary-hover:
+    backgroundColor: "{colors.ink-700}"
+  button-secondary:
+    backgroundColor: "{colors.surface-card}"
+    textColor: "{colors.ink-700}"
+    rounded: "{rounded.lg}"
+    padding: "0.5rem 1rem"
+  button-danger:
+    backgroundColor: "{colors.negative}"
+    textColor: "{colors.surface-card}"
+    rounded: "{rounded.lg}"
+    padding: "0.5rem 1rem"
+  input:
+    backgroundColor: "{colors.surface-card}"
+    textColor: "{colors.ink-900}"
+    rounded: "{rounded.lg}"
+    padding: "0.5rem 0.75rem"
+  card:
+    backgroundColor: "{colors.surface-card}"
+    textColor: "{colors.ink-900}"
+    rounded: "{rounded.2xl}"
+    padding: "1.25rem"
+  modal:
+    backgroundColor: "{colors.surface-card}"
+    textColor: "{colors.ink-900}"
+    rounded: "{rounded.2xl}"
+    padding: "1.5rem"
+---
+
+# Design System: Envelope Budget
+
+## Overview
+**Estrela do Norte criativa: "A Mesa de Conferência"**
+
+O sistema visual de Envelope Budget é uma mesa de conferência financeira: silenciosa, clara e utilitária, com a precisão de um livro-razão e a calma de um caderno de contas bem organizado. A superfície é papel frio em slate claro; cartões brancos contêm as listas, tabelas e formulários; a tinta slate-900 conduz títulos e ações primárias. Nada compete com o número.
+
+A cor só entra onde há significado: rose sinaliza alerta, valor negativo, **Estouro** e ação destrutiva; emerald confirma o que é saudável ou **Realizado**; amber avisa; sky informa e marca o início da escala de progresso. O acento rose é contido de propósito — vive em fundos pastel 50/100, bordas 200 e textos 600/700, nunca como cor decorativa ou de marca. A leitura é de aplicativo operacional: densidade compacta, hierarquia por peso e tamanho, números sempre tabulares e alinhados para comparação imediata.
+
+A profundidade é quase plana: bordas finas definem superfícies, sombras leves apenas levantam cartões e modais. Não há sino global, central de notificações nem pilha de toasts; os alertas moram no cartão **Alertas prioritários** do Dashboard e os avisos de formulário ficam inline ao lado do campo. Confirmações e edições destrutivas acontecem em modais da própria interface, com sobreposição escurecida, foco preso e cancelamento explícito.
+
+**Key Characteristics:**
+- Superfícies slate claras com cartões brancos de borda fina (`slate-200`) e sombra mínima (`shadow-sm`).
+- Tinta slate-900 como cor primária de ação e navegação; nenhum azul de marca.
+- Rose contido e semântico (alerta, negativo, Estouro, destruição) e paleta de significado fixa: emerald, amber e sky.
+- Numeralidade tabular (`tabular-nums`) em dinheiro, percentuais, contagens, paginação e prévias de exclusão.
+- Modais centrados e nativos do produto (overlay `slate-900/50`, `rounded-2xl`, `shadow-xl`), com confirmação explícita para ações irreversíveis.
+- Sem sino global, sem toasts globais e sem animações de entrada; movimento restrito a transições de cor e rotação do chevron.
+
+## Colors
+Paleta fria de base slate com quatro famílias semânticas estritas; a cor nunca decora, apenas informa.
+
+### Primary
+- **Ink Slate** (`oklch(20.8% 0.042 265.755)` / `ink-900`): títulos, texto de ênfase, botão primário, aba ativa e número do total; hover do primário em `ink-700`.
+### Semantic
+- **Ledger Rose** (`oklch(58.6% 0.253 17.585)` / `negative`): texto de alerta, valores negativos, **Estouro**, saldo abaixo do mínimo e confirmação destrutiva; `negative-strong` (`oklch(51.4% 0.222 16.935)`) aprofunda textos de alerta e títulos de seção de erro.
+- **Soft Rose** (`oklch(96.9% 0.015 12.422)` / `negative-soft`): fundo de mensagens de erro, avisos de formulário e linhas de saída no Extrato; rose-100/200 aparecem em pills e bordas de alerta.
+- **Realized Emerald** (`oklch(59.6% 0.145 163.225)` / `positive`): valores positivos, **Realizado**, folga saudável, progresso > 75% e mensagens de sucesso; `positive-strong` (`oklch(50.8% 0.118 165.612)`) escurece o ponto de 90% e o **Excedente**.
+- **Amber Notice** (`oklch(47.3% 0.137 46.201)` / `warning`): texto de avisos e linha em edição inline; `warning-bar` (`oklch(76.9% 0.188 70.08)`) é o preenchimento da faixa de progresso entre 50% e 75%.
+- **Info Sky** (`oklch(68.5% 0.169 237.323)` / `info`): preenchimento de progresso abaixo de 50% e acentos informativos; `info-soft` (`oklch(95.1% 0.026 236.824)`) é o fundo da pill **FNT** e o callout de ajuda usa sky-50 com borda sky-200 e texto sky-900.
+### Neutral
+- **Page Mist** (`oklch(98.4% 0.003 247.858)` / `surface-page`): fundo do `body` e matiz de blocos internos.
+- **Card White** (`#ffffff` / `surface-card`): superfície de cartões, modais, tabelas e cabeçalho.
+- **Muted Slate** (`oklch(96.8% 0.007 247.896)` / `surface-muted`): controles, pills de alternância, linhas de cabeçalho de tabela e fundos de hover neutros.
+- **Hairline Slate** (`oklch(92.9% 0.013 255.508)` / `border-subtle`): borda de cartões, divisores e contorno de tabelas; `border-strong` (`oklch(86.9% 0.022 252.894)`) delineia inputs e botões secundários.
+- **Secondary Inks**: `ink-700` (`oklch(37.2% 0.044 257.287)`) para rótulos e botões secundários; `ink-600` (`oklch(44.6% 0.043 257.281)`) para texto de apoio e números em tabela; `ink-500` (`oklch(55.4% 0.046 257.417)`) para descrições e cabeçalhos de tabela; `ink-400` (`oklch(70.4% 0.04 256.788)`) para placeholders e ícones inativos (não usados como texto informativo). Cartões de resumo, listas e alertas usam apenas a escala slate; não há tokens `gray-*`.
+
+### Named Rules
+**The Rose Signal Rule.** Rose nunca é cor de marca nem decoração: aparece apenas como sinal de alerta, valor negativo, Estouro, saldo abaixo do mínimo ou ação destrutiva — em fundos 50/100, bordas 200 ou texto/preenchimento 600/700.
+**The Palette Discipline Rule.** Fora de slate, só existem emerald (positivo), rose (negativo/alerta), amber (aviso) e sky (info/progresso inicial); a paleta do gráfico de distribuição nunca usa vermelho ou rosa.
+
+## Typography
+**Display / Body / Label Fonts:** Inter com fallback `ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif`, declarada em `src/index.css`. Uma única família sem serifa para toda a interface; títulos em negrito com tracking apertado, rótulos em caixa alta espaçada e números sempre tabulares.
+
+### Hierarchy
+- **App title** (700, 1.875rem/2.25rem, tracking -0.025em — `text-3xl font-bold tracking-tight`): título "Finanças por envelopes" no cabeçalho do app.
+- **Display** (700, 1.5rem/2rem, tracking -0.025em — `text-2xl font-bold tracking-tight`): títulos de página (Fontes e Planejamento, Movimentações, Dashboard, Backup).
+- **Title** (700, 1.25rem/1.75rem, tracking -0.025em — `text-xl font-bold tracking-tight`): título de diálogos e modais.
+- **Heading** (600, 1.125rem/1.75rem — `text-lg font-semibold`): títulos de cartões Disclosure e seções da página de Backup.
+- **Body** (400, 0.875rem/1.25rem — `text-sm`): texto corrente, células de tabela, campos e botões; descrições auxiliares em `text-sm text-slate-500`.
+- **Label** (600, 0.75rem/1rem, tracking 0.025em — `text-xs font-semibold uppercase tracking-wide`): cabeçalhos de tabela, sobrescritos de seção, pills FNT/REC/ENV e itens de alerta.
+- **Numeric** (400–600, 0.875rem/1.25rem, `tabular-nums`): dinheiro, percentuais, contagens e paginação; cartões de resumo elevam o valor para `text-2xl font-semibold`.
+- **Micro-label** (600, 0.625rem/1rem, tracking 0.025em): cabeçalhos internos do gráfico de distribuição e rótulos de buckets.
+- **Eyebrow** (600, 0.75rem/1rem, tracking 0.2em — `text-xs font-semibold uppercase tracking-[0.2em]`): marca "Envelope Budget" no topo do app.
+
+### Named Rules
+**The Ledger Type Rule.** Toda comparação numérica usa `tabular-nums` e alinhamento à direita em tabelas e listas; a única exceção monoespaçada é a prévia de exclusão em cascata (`font-mono tabular-nums`), onde o valor precisa congelar a coluna durante a conferência.
+
+## Layout
+- **Container:** coluna centralizada `mx-auto max-w-6xl px-4`; cabeçalho com `pt-6 pb-5` e `border-b border-slate-200 bg-white`; conteúdo principal com `py-8`.
+- **Ritmo vertical:** páginas empilham seções com `space-y-6` (1.5rem); dentro de cartões e formulários usa-se `gap-4`/`gap-5` e `space-y-4`; rodapés de diálogo usam `mt-6` com botões `gap-3` alinhados à direita.
+- **Cabeçalho e navegação:** marca em coluna à esquerda e abas em `flex flex-wrap gap-2` à direita; em `sm:` viram linha com `sm:flex-row sm:items-end sm:justify-between`. Cada aba é botão `rounded-lg px-3 py-2 text-sm`; a ativa recebe `bg-slate-900 font-semibold text-white`, as inativas `text-slate-600 hover:bg-slate-100`.
+- **Grades:** cartões de resumo em `grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3`; formulários em `grid gap-4`/`gap-5` com `sm:grid-cols-2` ou `sm:grid-cols-3`; gráfico de distribuição em `sm:grid-cols-[auto_minmax(0,1fr)]` com `sm:gap-x-10`; duas colunas de progresso no Dashboard em `lg:grid-cols-2`.
+- **Breakpoints observados:** apenas as variantes padrão `sm` (640px) e `lg` (1024px) do Tailwind; sem breakpoints customizados.
+- **Disclosure:** cartão com cabeçalho `px-5 py-4` (título + contagem + dica; toggle "Mostrar/Ocultar" à direita) e corpo com `border-t border-slate-200`. Ordem canônica das camadas: cabeçalho → faixa de ações (`px-5 py-4 border-b border-slate-200`, ex.: "Nova Fonte", "Nova Receita", "Novo Envelope") → filtros → lista/tabela. Ocultar recolhe ações, filtros e conteúdo.
+- **Tabelas:** largura total (`min-w-full`), rolagem horizontal permitida (`overflow-x-auto`); cabeçalho `sticky top-0 z-10 bg-slate-50`; linhas `divide-y divide-slate-100`; altura natural nas listas de planejamento e no Extrato (decisão #30: sem rolagem vertical interna; o cabeçalho sticky atua apenas em contêiner com rolagem interna); a lista de Distribuição mantém teto `max-h-[48rem]` com rolagem interna e paginação de 10 registros.
+- **Densidade:** compacta e escaneável — células `px-5 py-4`, cabeçalhos `px-5 py-3`, cartões `p-5`, rodapé de paginação `px-5 py-3 text-xs`.
+
+### Named Rules
+**The Column Rule.** Colunas numéricas são alinhadas à direita com `tabular-nums`; texto à esquerda e ações à direita; cabeçalhos de tabela são `text-xs uppercase tracking-wide text-slate-500` e permanecem fixos no topo quando a lista tem rolagem interna (no Extrato, de altura natural, o cabeçalho rola com a página).
+
+## Elevation & Depth
+Superfícies quase planas: a hierarquia vem de cor de fundo (slate-50 → branco → slate-50/100) e de bordas de 1px; sombras são reservadas a elevação real.
+
+- **Camada 0 — fundo:** `body` em slate-50 (`surface-page`), sem sombra.
+- **Camada 1 — cartões:** branco, borda 1px `slate-200`, `rounded-2xl`, `shadow-sm`; é o único nível de sombra no conteúdo de página.
+- **Camada 2 — blocos internos:** `bg-slate-50` (resumo importado, cartões de resumo), `bg-slate-100` (pills, segmentos), `bg-amber-50/50` (linha em edição), `bg-emerald-50/60` e `bg-rose-50/60` (linhas por tipo de movimentação) — sem sombra.
+- **Camada 3 — popovers informativos:** callout sky em portal `fixed z-30`, borda `sky-200`, `rounded-xl`, `shadow-lg`.
+- **Camada 4 — modais:** overlay fixo `bg-slate-900/50` (`z-50`, `p-4`) com painel branco `rounded-2xl shadow-xl`; `max-w-md` para diálogos padrão e `max-w-2xl` com `max-h-[90vh] overflow-y-auto` para restauração de backup e exclusão em cascata.
+
+**Shadow Vocabulary:**
+- `shadow-sm`: cartões de seção, cartões de formulário e segmento ativo do controle de recorte.
+- `shadow-lg`: único callout de ajuda (InfoPopover).
+- `shadow-xl`: painéis de modal/diálogo sobre o overlay escurecido.
+
+### Named Rules
+**The Paper Surface Rule.** Cartões vivem em `rounded-2xl border border-slate-200 bg-white shadow-sm`; nada na página carrega sombra maior, e `shadow-lg`/`shadow-xl` são reservados a popovers e modais.
+
+## Shapes
+- **Cartões e modais:** raio de 1rem (`rounded-2xl`) em cartões Disclosure, cartões de formulário, painéis de diálogo e o modal de restauração.
+- **Cartões de resumo:** raio de 0.75rem (`rounded-xl`) nos nove cartões de indicadores do Dashboard.
+- **Controles:** raio de 0.5rem (`rounded-lg`) em botões, inputs, selects, botões de ação de tabela, paginação e toggle "Mostrar/Ocultar"; o segmento interno do seletor de recorte usa `rounded-md` (0.25rem) dentro de um trilho `rounded-lg`.
+- **Formas totalmente arredondadas:** `rounded-full` em pills de referência FNT/REC/ENV, badge de contagem de alertas, trilho e preenchimento da barra de progresso, pontos da distribuição e ponto do alerta.
+- **Bordas:** 1px é a espessura única — `slate-200` em cartões e divisores, `slate-300` em controles, `rose-200` em botões/ações destrutivas e blocos de alerta, `sky-200` no callout de ajuda, `slate-900` no botão de página ativo.
+- **Corte:** `overflow-hidden` recorta o cartão Disclosure; `overflow-x-auto` isola tabelas largas — inclusive as mini-tabelas de Alertas prioritários, cada uma em seu próprio contêiner de rolagem horizontal; nenhum uso de cantos assimétricos ou recortes ornamentais.
+
+### Named Rules
+**The Quiet Radius Rule.** Cartões e modais ficam em `rounded-2xl` (1rem), cartões de resumo em `rounded-xl` (0.75rem) e controles em `rounded-lg` (0.5rem); não há superfícies clicáveis com cantos retos nem raios maiores que 1rem.
+
+## Components
+
+### Cabeçalho e navegação
+Caráter: faixa branca sóbria que ancora a marca e as quatro áreas do app sem competir com o conteúdo.
+- **Estrutura:** `<header>` branco com borda inferior `slate-200`, marca em eyebrow `text-slate-400` + `h1` `text-3xl font-bold tracking-tight text-slate-900`, `nav` com `aria-label="Áreas do aplicativo"`.
+- **Abas:** "Fontes e Planejamento", "Movimentações", "Dashboard" e "Backup"; botões `rounded-lg px-3 py-2 text-sm`, ativa com `bg-slate-900 text-white font-semibold` e `aria-current="page"`, inativa `text-slate-600 hover:bg-slate-100`. Sem ícones, sem sino, sem avatar.
+
+### Botões
+Caráter: retangulares, firmes e silenciosos; a hierarquia vem do preenchimento (slate-900 → branco → rose-600), nunca de tamanho.
+- **Primário:** `rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700`; usado em salvar, registrar, exportar JSON e criar itens.
+- **Secundário:** `rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100`; usado em cancelar, importar JSON e exportações CSV.
+- **Fantasma/terciário:** cancelar em modal `rounded-lg px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100`.
+- **Destrutivo:** confirmação irreversível em `rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-rose-500`; ações de linha "Arquivar"/"Excluir" em `rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50`.
+- **Ações de tabela:** "Editar" em `rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100`.
+- **Estados:** `disabled:opacity-60 disabled:cursor-not-allowed` (alguns botões de exportação usam `disabled:opacity-50`); foco visível por anel do navegador ou `focus-visible:ring-2` em pills/ícone de ajuda; não há estado pressionado além do seletor de recorte (`aria-pressed` com `bg-white shadow-sm`).
+
+### Campos de formulário
+Caráter: inputs brancos de borda fina que só ganham contraste no foco; erro é sempre rose e imediatamente local ao campo.
+- **Input/select padrão:** `w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-slate-500 focus:ring-2 focus:ring-slate-500`; selects gerenciam placeholder com `text-slate-400` e `data-placeholder="true"` para manter a opção vazia apagada.
+- **Rótulo:** `mb-1 block text-sm font-medium text-slate-700`; obrigatório ganha asterisco rose via `after:content-['*']` (`text-rose-500`); opcional ganha `(opcional)` em slate-400 via pseudo-elemento; rótulo inválido vira `text-rose-600`.
+- **Inválido:** borda `border-rose-400`, `aria-invalid`, texto de erro em bloco `rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700`; avisos de valor em `bg-amber-50`/`bg-amber-100` com texto `text-amber-800`; confirmação de sucesso em `bg-emerald-50` com texto `text-emerald-700`.
+- **Valor monetário:** `AmountField` com `inputMode="decimal"`, seleção total ao focar, formatação BRL em pt-BR e aviso transitório quando o valor é ajustado para 2 casas decimais.
+
+### Cartões Disclosure
+Caráter: a unidade de organização do app — um cartão branco recolhível com cabeçalho, faixa de ações e corpo.
+- **Superfície:** `overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm`; `<details>` nativo com `open` inicial configurável.
+- **Resumo:** `cursor-pointer list-none px-5 py-4 transition hover:bg-slate-50`; título `text-lg font-semibold text-slate-900` com contagem `(N)` e adorno opcional `InfoHint`; dica em `mt-1.5 text-sm text-slate-500 whitespace-pre-line`.
+- **Toggle:** pill `rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 min-w-[100px]` com "Mostrar"/"Ocultar" e chevron SVG 16px que gira 180° em `duration-200`; `group-hover:bg-slate-200` e `group-focus-within:ring-2 group-focus-within:ring-slate-600`.
+- **Corpo:** `border-t border-slate-200`; faixa de ações opcional `flex flex-wrap items-center gap-2 border-b border-slate-200 px-5 py-4`; tabelas ou conteúdo com `p-5`.
+
+### Tabelas e listas
+Caráter: planilha domesticada — cabeçalho fixo, linhas finas, números à direita e ações à direita.
+- **Estrutura:** `table min-w-full divide-y divide-slate-200 text-sm`; `thead` fixo `bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500`; `th` com `px-5 py-3 font-semibold`, ordenável quando clicável (seta dupla em SVG 10px, coluna ativa em slate-900, inativa slate-500).
+- **Linhas:** `tbody` com `divide-y divide-slate-100`; células `px-5 py-4`; nome do item `font-medium text-slate-900`; valores `text-right tabular-nums text-slate-600`; ações em `flex justify-end gap-2`.
+- **Ordenação:** cabeçalho clicável alterna asc/desc; barra de reset aparece só com ordenação ativa: `border-b border-slate-200 bg-slate-50/70 px-5 py-2 text-xs text-slate-600`, com link `underline underline-offset-2 hover:text-slate-900`.
+- **Extrato:** linhas recebem matiz por tipo — Entrada `bg-emerald-50/60`, Saída `bg-rose-50/60`, Transferência `bg-slate-100/60` — com `hover:bg-slate-50`; filtros combináveis em grade `sm:grid-cols-2 lg:grid-cols-3`; paginação `border-t border-slate-200 px-5 py-3 text-xs text-slate-600` com página ativa `border-slate-900 bg-slate-900 text-white rounded-lg` e setas `rounded-lg border border-slate-300`. A célula **Saldo Atual** usa `whitespace-nowrap` para que o sinal negativo de `-R$ ...` nunca quebre em outra linha; a célula **Ações** usa `min-w-max` e o botão **Excluir permanentemente** usa `whitespace-nowrap` — a tabela ganha a largura máxima de conteúdo e o contêiner `overflow-x-auto` rola horizontalmente em vez de recortar a ação na borda direita; a tabela de itens arquivados segue a mesma regra.
+- **Distribuição:** donut de 14rem (`h-56 w-56 rounded-full`) com centro branco `inset-8` exibindo "Total" e o valor em BRL; paleta funcional de dez cores em ordem fixa — emerald `#10b981`, sky `#0ea5e9`, amber `#f59e0b`, violet `#8b5cf6`, cyan `#06b6d4`, orange `#f97316`, lime `#84cc16`, indigo `#6366f1`, teal `#14b8a6`, yellow `#eab308` — sem vermelho ou rosa, reservados a alerta; legenda com ponto de 0,625rem e colunas `valor` e `participação` em `tabular-nums`. Cabeçalhos internos da lista em `text-slate-500`; acima de dez itens, os excedentes usam o tom neutro `#64748b` no lugar de repetir cores; abaixo de `sm`, cada linha empilha o nome e, na linha seguinte, valor e participação à direita.
+- **Pills de referência e contagem:** `FNT` em `bg-sky-100 text-sky-800 ring-sky-200`; `REC` em `bg-emerald-100 text-emerald-800 ring-emerald-200`; `ENV` em `bg-rose-100 text-rose-800 ring-rose-200`; base `inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold uppercase tracking-wide ring-1 ring-inset transition hover:brightness-95`; badge de alertas em `bg-rose-50 text-rose-800` (com alertas) ou `bg-slate-100 text-slate-600` (sem alertas).
+
+### Modais e diálogos
+Caráter: portas de confirmação nativas do produto — escuras atrás, claras na frente, com uma ação principal clara e escape sempre visível.
+- **Overlay:** `fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4`; clique no fundo cancela quando não está ocupado; rolagem do body travada preservando a largura da barra.
+- **Painel:** `w-full max-w-md rounded-2xl bg-white p-6 shadow-xl` em diálogos padrão; restauração de backup e exclusão em cascata usam `max-w-2xl`, `p-8` (restauração) e `max-h-[90vh] overflow-y-auto`.
+- **Cabeçalho:** título `text-xl font-bold tracking-tight text-slate-900` ligado por `aria-labelledby`; descrição `mt-2 text-sm text-slate-500`/`text-slate-600`.
+- **Ações:** rodapé `mt-6 flex flex-wrap justify-end gap-3` com cancelar à esquerda/fantasma, ação de apoio (ex.: "Baixar backup atual") e confirmação à direita; confirmação destrutiva em rose-600 com hover rose-500.
+- **Comportamento:** `role="dialog"`, `aria-modal="true"`, foco preso por Tab/Shift+Tab, Escape fecha (bloqueado durante envio), foco inicial no primeiro campo ou no botão Cancelar em confirmações destrutivas, foco restaurado ao elemento de origem ao fechar; nunca usar `window.confirm`/`window.alert`. O `BackupRestoreModal` usa botão de fundo irmão ao painel (nunca ancestral) e mostra resumo do arquivo em bloco `rounded-xl bg-slate-50 p-4` com linhas `dt`/`dd` e aviso `rounded-lg bg-rose-50 text-rose-700`.
+- **Confirmação de exclusão:** resumo de impacto em bloco `rounded-xl border border-rose-200 bg-rose-50 p-4` com contagem e lista das movimentações afetadas, total em `font-mono tabular-nums`, e botão final rose-600.
+
+### Barra de progresso e indicadores
+Caráter: régua única de leitura do previsto × realizado, com a mesma escala de cor em todo o app.
+- **Trilho:** `h-1.5 overflow-hidden rounded-full bg-slate-200`; preenchimento `block h-full rounded-full` com largura limitada a 100% (`clamped`) e `aria-valuemin/max/now/text`.
+- **Escala de cor:** `< 50%` sky-500; `50–75%` amber-500; `> 75–90%` emerald-500; `≥ 90–100%` emerald-600; `100%` ou mais emerald-700; acima de 100% em Envelopes (Estouro) rose-600 e em Receitas (Excedente) emerald-700; sem previsão (`previsto = 0`) com realizado > 0 exibe `100,0%+` com barra cheia; sem dados exibe `—` com barra vazia.
+- **Rótulo:** percentual em `text-xs tabular-nums whitespace-nowrap` ao lado da barra; valor de resumo em cartões de indicador usa `text-2xl font-semibold` e cor por sinal (`text-emerald-600` positivo, `text-rose-600` negativo, `text-slate-600` zero).
+- **Cartões de resumo:** nove cartões no Dashboard em `rounded-xl bg-slate-50 p-4 flex flex-col` (variantes `bg-emerald-50` para receitas realizadas e `bg-rose-50` para gastos realizados), rótulo `text-sm font-medium text-slate-600`, valor `mt-1 text-2xl font-semibold tabular-nums` e descrição `mt-2 text-xs text-slate-600`.
+
+### Alertas e feedback
+Caráter: tudo o que precisa de atenção aparece perto do fato; nenhuma notificação global interrompe o fluxo.
+- **Dashboard — Alertas prioritários:** cartão Disclosure com badge de contagem no cabeçalho; o corpo traz duas mini-tabelas por categoria — **Envelopes estourados** (`Envelope | Gasto | Previsto | Estouro`) e **Fontes abaixo do mínimo** (`Fonte | Saldo Atual | Saldo Mínimo | Abaixo do mínimo`) — sob títulos `ENVELOPES ESTOURADOS (N)` / `FONTES ABAIXO DO MÍNIMO (N)` em `text-sm font-semibold uppercase tracking-wide text-rose-700 tabular-nums`. Os rótulos vivem exclusivamente nos cabeçalhos de coluna: sem bolinha decorativa, sem separador `·` no corpo (o `·` vive apenas no hint de resumo do cabeçalho do Disclosure) e sem repetição de rótulo por linha. Célula de nome à esquerda com `break-words`; células numerais à direita em `tabular-nums` sem quebra; as colunas **Estouro** e **Abaixo do mínimo** em `font-semibold tabular-nums text-rose-700` com valor sempre positivo (o sinal negativo aparece apenas no **Saldo Atual**, quando é negativo). Cada mini-tabela vive em contêiner `overflow-x-auto`: em mobile (< `sm`) rola horizontalmente e os cabeçalhos permanecem a única fonte de rótulos.
+- **Mensagens inline:** erro de página/carga em `rounded-2xl border border-slate-200 bg-white px-5 py-8 text-sm text-rose-700` ou faixa `rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700`; sucesso em `rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700`; aviso em `rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800`; lista de campos faltantes em bloco `bg-rose-50` com título em negrito.
+- **Ajuda contextual:** `InfoHint` é um botão de ícone "i" (SVG inline 16px) ao lado de títulos; abre `InfoPopover` em portal `fixed z-30 max-h-[70vh] overflow-y-auto rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-sm leading-relaxed text-sky-900 shadow-lg`, por hover após 700ms ou clique para fixar; Escape, clique fora, rolagem ou resize fecham.
+
+### Backup
+Caráter: duas seções brancas de conferência — uma para o arquivo completo, outra para as planilhas — com o histórico das últimas operações em texto discreto.
+- **Cartões:** dois `<section>` `rounded-2xl border border-slate-200 bg-white p-5 shadow-sm`; título `text-lg font-semibold text-slate-900`, descrição `mt-1.5 text-sm text-slate-500` e faixa de botões `mt-4 flex flex-wrap gap-3`.
+- **Metadados:** linha de "Última exportação"/"Última restauração" em `mt-2 flex flex-wrap gap-4 text-sm text-slate-500` acima dos cartões.
+- **Restauração:** o modal `max-w-2xl p-8` mostra o resumo do arquivo (Arquivo, Gerado em, Conteúdo por entidade, Arquivados em amber-700 quando houver), o banner de substituição em rose (`rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-700`, texto centralizado, largura total, frase fechada: "Esta operação substituirá todos os dados atuais do dispositivo. Para guardá-los, baixe o backup atual antes de confirmar.") e o rodapé `mt-6 flex flex-wrap justify-end gap-3` com **whitespace-nowrap em cada botão**, na ordem **Cancelar** (foco inicial) → **Baixar backup atual** (secundário) → **Restaurar e substituir** (rose-600): ao quebrar em telas estreitas, as linhas permanecem alinhadas à direita e a ação destrutiva fecha a última linha.
+
+### Named Rules
+**The Modal Gate Rule.** Toda ação destrutiva ou que substitui dados abre um diálogo do produto (`role="dialog"`, `aria-modal="true"`, overlay `bg-slate-900/50`, painel `rounded-2xl bg-white p-6 shadow-xl`) com Cancelar e confirmação explícita; nunca use `window.confirm`, `window.alert` ou confirmação apenas por toast.
+
+## Do's and Don'ts
+### Do:
+- **Do** use `bg-slate-900` para ação primária e aba ativa, com hover `bg-slate-700`, e reserve rose para alerta, negativo, Estouro e destruição.
+- **Do** monte cartões com `rounded-2xl border border-slate-200 bg-white shadow-sm` e cabeçalho Disclosure em `px-5 py-4`; mantenha a ordem cabeçalho → ações → filtros → lista.
+- **Do** alinhe dinheiro e contagens à direita com `tabular-nums` e formatação pt-BR/BRL; use `text-xs uppercase tracking-wide text-slate-500` em cabeçalhos de tabela presos no topo (`sticky top-0 z-10 bg-slate-50`).
+- **Do** aplique a escala única de progresso: sky abaixo de 50%, amber de 50% a 75%, emerald progressivo até 100%, rose em Estouro de Envelope e emerald-700 em Excedente de Receita.
+- **Do** use inputs e selects `rounded-lg border border-slate-300 px-3 py-2 text-sm` com foco `focus:border-slate-500 focus:ring-2 focus:ring-slate-500`; marque inválido com `border-rose-400`, rótulo rose-600 e mensagem inline `bg-rose-50 text-rose-700`.
+- **Do** confirme destruição e restauração em modal do produto com foco inicial em Cancelar, armadilha de foco, Escape e resumo do impacto antes da confirmação.
+- **Do** mantenha avisos e sucessos inline ao lado da ação; no Dashboard, concentre alertas no cartão "Alertas prioritários".
+- **Do** use os tokens slate, rose, emerald, amber e sky; mantenha `InfoHint`/`InfoPopover` para ajuda contextual e `transition` apenas em hover e na rotação de 200ms do chevron.
+### Don't:
+- **Don't** adicione sino global, central de notificações, pilha de toasts ou ponto vermelho no cabeçalho; o cabeçalho tem apenas marca e abas.
+- **Don't** use rose como cor de marca ou decoração, nem use vermelho/rosa na paleta do gráfico de distribuição.
+- **Don't** aplique sombras maiores que `shadow-sm` em cartões; `shadow-lg` é exclusivo do popover de ajuda e `shadow-xl` exclusivo de modais.
+- **Don't** use `window.confirm`, `window.alert` ou prompts nativos do navegador para confirmar ações.
+- **Don't** crie raios maiores que 1rem (`rounded-2xl`) em superfícies nem use `rounded-full` fora de pills, progresso, pontos e badges.
+- **Don't** introduza animações de entrada, transições de layout ou motion decorativo; as únicas transições são cor/opacidade e a rotação do chevron em `duration-200`.
+- **Don't** use gradientes como decoração nem ícones externos: o único gradiente é o `conic-gradient` funcional do donut de Distribuição e os ícones são SVGs inline.
+- **Don't** use `font-mono` em valores rotineiros; ele aparece apenas na prévia de exclusão em cascata (`font-mono tabular-nums`).

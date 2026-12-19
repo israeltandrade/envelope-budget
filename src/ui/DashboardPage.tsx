@@ -199,22 +199,25 @@ function AlertItem({
   reference,
 }: AlertItemProps) {
   return (
-    <li className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+    <li className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 gap-y-0.5 text-sm text-slate-600 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-4">
       <span
         aria-hidden="true"
-        className="h-2 w-2 shrink-0 rounded-full bg-rose-700"
+        className="col-start-1 row-start-1 mt-1.5 h-2 w-2 shrink-0 rounded-full bg-rose-700"
       />
-      <span className="min-w-0">
+      <span className="col-start-2 row-start-1 min-w-0 break-words">
         <span className="text-slate-700">{name}</span>
         {' — '}
-        <span className="bg-rose-50 text-rose-800 border border-rose-200 rounded-full px-2 py-0.5 tabular-nums">
+        <span className="inline-block max-w-full break-words rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 tabular-nums text-rose-800">
           {primaryLabel}: {primaryValue}
         </span>
         {' · '}
-        <span className="font-semibold tabular-nums text-rose-700">
-          {difference} {differenceDescription}
-        </span>{' '}
-        <span className="text-sm text-slate-600 opacity-100">{reference}</span>
+      </span>
+      <span className="col-start-2 row-start-2 whitespace-nowrap font-semibold tabular-nums text-rose-700 sm:col-start-3 sm:row-start-1 sm:text-right">
+        {difference} {differenceDescription}
+      </span>
+      <span className="col-start-2 row-start-3 break-words text-slate-600 sm:row-start-2">
+        {' '}
+        {reference}
       </span>
     </li>
   )
@@ -315,13 +318,13 @@ export function DashboardPage({ service }: DashboardPageProps) {
             <p>Receitas previstas são as entradas planejadas para o período.</p>
             <p>Envelopes previstos é o total orçado para gastos.</p>
             <p>
-              Balanço Planejado é o diferença entre receitas e envelopes
+              Balanço Planejado é a diferença entre receitas e envelopes
               previstos.
             </p>
             <p>
               Receitas realizadas são as entradas que efetivamente ocorreram.
             </p>
-            <p>Gastos realizados são os saídas registradas nos envelopes.</p>
+            <p>Gastos realizados são as saídas registradas nos envelopes.</p>
             <p>
               Balanço Realizado é a diferença entre receitas e gastos
               realizados.
@@ -403,7 +406,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
             controls={
               <fieldset
                 aria-label="Recorte da distribuição"
-                className="inline-flex gap-1 rounded-lg bg-slate-100 p-1 border-0"
+                className="inline-flex max-w-full flex-wrap gap-1 rounded-lg bg-slate-100 p-1 border-0"
               >
                 {DISTRIBUTION_CUT_ORDER.map((cut) => {
                   const isActive = distributionCut === cut
@@ -413,7 +416,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
                       type="button"
                       aria-pressed={isActive}
                       onClick={() => setDistributionCut(cut)}
-                      className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+                      className={`rounded-md px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 sm:px-3.5 ${
                         isActive
                           ? 'bg-white text-slate-900 shadow-sm'
                           : 'text-slate-600 hover:text-slate-900'
@@ -436,7 +439,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
         hint={alertSummary}
         titleAdornment={
           <span
-            className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${
+            className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${
               hasAlerts
                 ? 'bg-rose-50 text-rose-800'
                 : 'bg-slate-100 text-slate-600'
@@ -455,7 +458,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
             <div className="mt-3 space-y-4">
               {envelopeOveragesCount > 0 && (
                 <div>
-                  <h4 className="text-sm font-semibold uppercase tracking-wide text-rose-700">
+                  <h4 className="text-sm font-semibold uppercase tracking-wide text-rose-700 tabular-nums">
                     Envelopes estourados ({envelopeOveragesCount})
                   </h4>
                   <ul className="mt-2 space-y-1">
@@ -476,7 +479,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
 
               {sourceDeficitsCount > 0 && (
                 <div>
-                  <h4 className="text-sm font-semibold uppercase tracking-wide text-rose-700">
+                  <h4 className="text-sm font-semibold uppercase tracking-wide text-rose-700 tabular-nums">
                     Fontes abaixo do mínimo ({sourceDeficitsCount})
                   </h4>
                   <ul className="mt-2 space-y-1">

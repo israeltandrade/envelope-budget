@@ -481,7 +481,11 @@ describe('DashboardPage (UI smoke)', () => {
         const dot = item.querySelector('[aria-hidden="true"]')
         expect(dot).toBeInTheDocument()
         expect(dot).toHaveClass('bg-rose-700')
-        expect(item).toHaveClass('text-slate-600', 'flex-wrap')
+        expect(item).toHaveClass(
+          'text-slate-600',
+          'grid',
+          'sm:grid-cols-[auto_minmax(0,1fr)_auto]',
+        )
       }
 
       const leisureItem = listItems[0]!
@@ -506,12 +510,8 @@ describe('DashboardPage (UI smoke)', () => {
       const leisureReference = within(leisureItem).getByText(
         `(valor previsto: ${brl(10_000)})`,
       )
-      expect(leisureReference).toHaveClass(
-        'text-sm',
-        'text-slate-600',
-        'opacity-100',
-      )
-      expect(leisureReference).not.toHaveClass('text-xs')
+      expect(leisureReference).toHaveClass('text-slate-600')
+      expect(leisureReference).not.toHaveClass('text-xs', 'opacity-100')
 
       const sourceItem = listItems[2]!
       expect(within(sourceItem).getByText('Carteira')).toHaveClass(
@@ -535,12 +535,8 @@ describe('DashboardPage (UI smoke)', () => {
       const sourceReference = within(sourceItem).getByText(
         `(saldo mínimo: ${brl(50_000)})`,
       )
-      expect(sourceReference).toHaveClass(
-        'text-sm',
-        'text-slate-600',
-        'opacity-100',
-      )
-      expect(sourceReference).not.toHaveClass('text-xs')
+      expect(sourceReference).toHaveClass('text-slate-600')
+      expect(sourceReference).not.toHaveClass('text-xs', 'opacity-100')
     })
 
     it('keeps the negative sign only on a negative saldo atual and not on the deficit', async () => {
@@ -749,7 +745,7 @@ describe('DashboardPage (UI smoke)', () => {
 
       // Donut with aria-label for Fontes de Saldo
       const donut = distSection.getByRole('img', {
-        name: 'Distribuição do Saldo Atual por Fonte de Saldo',
+        name: /Distribuição do Saldo Atual por Fonte de Saldo/,
       })
       expect(donut).toBeInTheDocument()
 
@@ -816,7 +812,7 @@ describe('DashboardPage (UI smoke)', () => {
 
         // Donut total = 150_000 (sum of positives)
         const donut = distSection.getByRole('img', {
-          name: 'Distribuição do Saldo Atual por Fonte de Saldo',
+          name: /Distribuição do Saldo Atual por Fonte de Saldo/,
         })
         const donutCenter = within(donut)
         expect(donutCenter.getByText(brl(150_000))).toBeInTheDocument()
@@ -884,7 +880,7 @@ describe('DashboardPage (UI smoke)', () => {
         expect(distSection.getByText('Negativa')).toBeInTheDocument()
         // Donut total remains the sum of positives only
         const donut = distSection.getByRole('img', {
-          name: 'Distribuição do Saldo Atual por Fonte de Saldo',
+          name: /Distribuição do Saldo Atual por Fonte de Saldo/,
         })
         expect(within(donut).getByText(brl(100_000))).toBeInTheDocument()
         expect(
@@ -1105,7 +1101,7 @@ describe('DashboardPage (UI smoke)', () => {
         )
 
         const donut = distSection.getByRole('img', {
-          name: 'Distribuição do Saldo Atual por Fonte de Saldo',
+          name: /Distribuição do Saldo Atual por Fonte de Saldo/,
         })
         const list = distSection.getByRole('list')
         const exclusion = distSection.getByText(
@@ -1235,7 +1231,7 @@ describe('DashboardPage (UI smoke)', () => {
         )
 
         const donut = distSection.getByRole('img', {
-          name: 'Distribuição do Saldo Atual por Fonte de Saldo',
+          name: /Distribuição do Saldo Atual por Fonte de Saldo/,
         })
         const gradient = donut.style.background
         expect(gradient).toContain('conic-gradient(')
@@ -1506,11 +1502,13 @@ describe('DashboardPage (UI smoke)', () => {
       const headerRow = item.parentElement!
       const firstRow = distSection.getAllByRole('listitem')[0]!
       expect(headerRow).toHaveClass(
-        'grid-cols-[0.625rem_minmax(0,1fr)_auto_6rem]',
+        'grid-cols-[0.625rem_minmax(0,1fr)_auto]',
+        'sm:grid-cols-[0.625rem_minmax(0,1fr)_auto_6rem]',
         'gap-x-4',
       )
       expect(firstRow).toHaveClass(
-        'grid-cols-[0.625rem_minmax(0,1fr)_auto_6rem]',
+        'grid-cols-[0.625rem_minmax(0,1fr)_auto]',
+        'sm:grid-cols-[0.625rem_minmax(0,1fr)_auto_6rem]',
         'gap-x-4',
       )
       expect(value).toHaveClass('text-right')
@@ -1579,6 +1577,50 @@ describe('DashboardPage (UI smoke)', () => {
       expect(distSection.getAllByRole('listitem')).toHaveLength(10)
       expect(distSection.getByText('Mostrando 1–10 de 12')).toBeInTheDocument()
       expect(distSection.getByText('Receita 01')).toBeInTheDocument()
+    })
+
+    it('summarizes the total in the donut aria-label and uses a neutral overflow color without repeating palette colors', async () => {
+      sourceRepository.seed(
+        Array.from({ length: 12 }, (_, index) =>
+          makeSource({
+            id: `src-${index + 1}`,
+            name: `Fonte ${String(index + 1).padStart(2, '0')}`,
+            initialBalance: 10_000 - index * 100,
+            minimumBalance: 0,
+          }),
+        ),
+      )
+
+      const user = userEvent.setup()
+      render(<DashboardPage service={service} />)
+
+      await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+      const distSection = within(
+        await screen.findByRole('region', { name: 'Distribuição' }),
+      )
+      const donut = distSection.getByRole('img', {
+        name: /Distribuição do Saldo Atual por Fonte de Saldo/,
+      })
+      expect(donut).toHaveAccessibleName(/— total R\$\s1\.134,00$/)
+
+      const dotColor = (item: HTMLElement) =>
+        (item.querySelector('[aria-hidden="true"]') as HTMLElement).style
+          .backgroundColor
+      const neutral = 'rgb(100, 116, 139)'
+
+      const firstPage = distSection.getAllByRole('listitem')
+      const firstPageColors = firstPage.map(dotColor)
+      expect(new Set(firstPageColors).size).toBe(10)
+      expect(firstPageColors).not.toContain(neutral)
+
+      await user.click(
+        distSection.getByRole('button', { name: 'Próxima página' }),
+      )
+      const secondPage = distSection.getAllByRole('listitem')
+      expect(secondPage).toHaveLength(2)
+      expect(secondPage.map(dotColor)).toEqual([neutral, neutral])
+      expect(donut.style.background).toContain(neutral)
     })
 
     it('hides page navigation buttons when all items fit on a single page', async () => {
@@ -1664,7 +1706,7 @@ describe('DashboardPage (UI smoke)', () => {
       // Donut aria-label updated
       expect(
         distSection.getByRole('img', {
-          name: 'Distribuição do Valor Previsto por Receita',
+          name: /Distribuição do Valor Previsto por Receita/,
         }),
       ).toBeInTheDocument()
     })
@@ -1812,7 +1854,7 @@ describe('DashboardPage (UI smoke)', () => {
       // Donut aria-label updated
       expect(
         distSection.getByRole('img', {
-          name: 'Distribuição do Valor Previsto por Envelope',
+          name: /Distribuição do Valor Previsto por Envelope/,
         }),
       ).toBeInTheDocument()
     })

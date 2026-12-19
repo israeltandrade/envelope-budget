@@ -111,7 +111,7 @@ export function BalanceSourcesTable({
                 onToggle={handleSort}
                 align="right"
               />
-              <th scope="col" className="px-5 py-3 text-left font-semibold">
+              <th scope="col" className="px-5 py-3 text-right font-semibold">
                 Ações
               </th>
             </tr>

@@ -506,18 +506,18 @@ export function MovementList({
                     <td className="px-5 py-4 text-right tabular-nums text-slate-600">
                       {formatBRL(movement.amount)}
                     </td>
-                    <td className="px-5 py-4 text-right tabular-nums text-slate-600">
+                    <td className="px-5 py-4 whitespace-nowrap text-right tabular-nums text-slate-600">
                       {sourceBalance !== undefined
                         ? formatBRL(sourceBalance)
                         : '—'}
                     </td>
-                    <td className="px-5 py-4">
+                    <td className="px-5 py-4 min-w-max">
                       <div className="flex justify-end gap-2">
                         <button
                           type="button"
                           onClick={() => onEdit?.(movement)}
                           aria-label={`Editar Movimentação: ${rowContext}`}
-                          className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
+                          className="whitespace-nowrap rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
                         >
                           Editar
                         </button>
@@ -525,7 +525,7 @@ export function MovementList({
                           type="button"
                           onClick={() => onDelete?.(movement)}
                           aria-label={`Excluir permanentemente Movimentação: ${rowContext}`}
-                          className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
+                          className="whitespace-nowrap rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
                         >
                           Excluir permanentemente
                         </button>

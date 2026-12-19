@@ -181,48 +181,6 @@ function buildAlertSummary(
   return parts.length > 0 ? `${parts.join(' · ')}.` : undefined
 }
 
-interface AlertItemProps {
-  name: string
-  primaryLabel: string
-  primaryValue: string
-  difference: string
-  differenceDescription: string
-  reference: string
-}
-
-function AlertItem({
-  name,
-  primaryLabel,
-  primaryValue,
-  difference,
-  differenceDescription,
-  reference,
-}: AlertItemProps) {
-  return (
-    <li className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 gap-y-0.5 text-sm text-slate-600 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-4">
-      <span
-        aria-hidden="true"
-        className="col-start-1 row-start-1 mt-1.5 h-2 w-2 shrink-0 rounded-full bg-rose-700"
-      />
-      <span className="col-start-2 row-start-1 min-w-0 break-words">
-        <span className="text-slate-700">{name}</span>
-        {' — '}
-        <span className="inline-block max-w-full break-words rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 tabular-nums text-rose-800">
-          {primaryLabel}: {primaryValue}
-        </span>
-        {' · '}
-      </span>
-      <span className="col-start-2 row-start-2 whitespace-nowrap font-semibold tabular-nums text-rose-700 sm:col-start-3 sm:row-start-1 sm:text-right">
-        {difference} {differenceDescription}
-      </span>
-      <span className="col-start-2 row-start-3 break-words text-slate-600 sm:row-start-2">
-        {' '}
-        {reference}
-      </span>
-    </li>
-  )
-}
-
 export function DashboardPage({ service }: DashboardPageProps) {
   const [hideZeroRealized, setHideZeroRealized] = useState(true)
   const [distributionCut, setDistributionCut] =
@@ -461,19 +419,45 @@ export function DashboardPage({ service }: DashboardPageProps) {
                   <h4 className="text-sm font-semibold uppercase tracking-wide text-rose-700 tabular-nums">
                     Envelopes estourados ({envelopeOveragesCount})
                   </h4>
-                  <ul className="mt-2 space-y-1">
-                    {dashboard.envelopeOverages.map((alert) => (
-                      <AlertItem
-                        key={alert.envelopeId}
-                        name={alert.name}
-                        primaryLabel="gasto"
-                        primaryValue={formatBRL(alert.spent)}
-                        difference={formatBRL(alert.overBudget)}
-                        differenceDescription="acima do previsto"
-                        reference={`(valor previsto: ${formatBRL(alert.plannedAmount)})`}
-                      />
-                    ))}
-                  </ul>
+                  <div className="mt-2 overflow-x-auto">
+                    <table
+                      className="min-w-full text-sm"
+                      aria-label="Envelopes estourados"
+                    >
+                      <thead>
+                        <tr className="text-left text-xs uppercase tracking-wide text-slate-500">
+                          <th className="px-4 py-2 font-semibold">Envelope</th>
+                          <th className="px-4 py-2 font-semibold text-right">
+                            Gasto
+                          </th>
+                          <th className="px-4 py-2 font-semibold text-right">
+                            Previsto
+                          </th>
+                          <th className="px-4 py-2 font-semibold text-right">
+                            Estouro
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {dashboard.envelopeOverages.map((alert) => (
+                          <tr key={alert.envelopeId}>
+                            <td className="px-4 py-2.5 font-medium text-slate-900 break-words">
+                              {alert.name}
+                            </td>
+                            <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums text-slate-600">
+                              {formatBRL(alert.spent)}
+                            </td>
+                            <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums text-slate-600">
+                              {formatBRL(alert.plannedAmount)}
+                            </td>
+                            <td className="px-4 py-2.5 text-right whitespace-nowrap font-semibold tabular-nums text-rose-700">
+                              {formatBRL(alert.overBudget)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               )}
 
@@ -482,19 +466,45 @@ export function DashboardPage({ service }: DashboardPageProps) {
                   <h4 className="text-sm font-semibold uppercase tracking-wide text-rose-700 tabular-nums">
                     Fontes abaixo do mínimo ({sourceDeficitsCount})
                   </h4>
-                  <ul className="mt-2 space-y-1">
-                    {dashboard.sourceDeficits.map((alert) => (
-                      <AlertItem
-                        key={alert.sourceId}
-                        name={alert.name}
-                        primaryLabel="saldo atual"
-                        primaryValue={formatBRL(alert.currentBalance)}
-                        difference={formatBRL(alert.deficit)}
-                        differenceDescription="abaixo do mínimo"
-                        reference={`(saldo mínimo: ${formatBRL(alert.minimumBalance)})`}
-                      />
-                    ))}
-                  </ul>
+                  <div className="mt-2 overflow-x-auto">
+                    <table
+                      className="min-w-full text-sm"
+                      aria-label="Fontes abaixo do mínimo"
+                    >
+                      <thead>
+                        <tr className="text-left text-xs uppercase tracking-wide text-slate-500">
+                          <th className="px-4 py-2 font-semibold">Fonte</th>
+                          <th className="px-4 py-2 font-semibold text-right">
+                            Saldo Atual
+                          </th>
+                          <th className="px-4 py-2 font-semibold text-right">
+                            Saldo Mínimo
+                          </th>
+                          <th className="px-4 py-2 font-semibold text-right">
+                            Abaixo do mínimo
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {dashboard.sourceDeficits.map((alert) => (
+                          <tr key={alert.sourceId}>
+                            <td className="px-4 py-2.5 font-medium text-slate-900 break-words">
+                              {alert.name}
+                            </td>
+                            <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums text-slate-600">
+                              {formatBRL(alert.currentBalance)}
+                            </td>
+                            <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums text-slate-600">
+                              {formatBRL(alert.minimumBalance)}
+                            </td>
+                            <td className="px-4 py-2.5 text-right whitespace-nowrap font-semibold tabular-nums text-rose-700">
+                              {formatBRL(alert.deficit)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               )}
             </div>

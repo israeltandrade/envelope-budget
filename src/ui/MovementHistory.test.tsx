@@ -494,4 +494,31 @@ describe('MovementHistory (Extrato)', () => {
       within(transferRow!).getByText('para', { selector: '.sr-only' }),
     ).toBeInTheDocument()
   })
+
+  it('keeps the line structure: Saldo Atual and Ações do not wrap', async () => {
+    await seedExpenses()
+    renderHistory()
+
+    await screen.findAllByText('Compras')
+    const [row] = activeRows()
+    expect(row).not.toBeNull()
+
+    const cells = (row as HTMLTableRowElement).cells
+
+    // Column order: Data(0), Descrição(1), Tipo(2), Fonte(3), Vínculo(4), Valor(5), Saldo Atual(6), Ações(7)
+    expect(cells[6]).toHaveClass('whitespace-nowrap')
+    expect(cells[7]).toHaveClass('min-w-max')
+
+    // Both action buttons have whitespace-nowrap
+    expect(
+      within(row as HTMLTableRowElement).getByRole('button', {
+        name: /^Editar Movimentação:/,
+      }),
+    ).toHaveClass('whitespace-nowrap')
+    expect(
+      within(row as HTMLTableRowElement).getByRole('button', {
+        name: /^Excluir permanentemente Movimentação:/,
+      }),
+    ).toHaveClass('whitespace-nowrap')
+  })
 })

@@ -453,93 +453,102 @@ describe('DashboardPage (UI smoke)', () => {
       expect(sourcesTitle).toHaveClass('text-rose-700')
     })
 
-    it('renders each alert line with current figures, neutral context and a highlighted difference', async () => {
+    it('renders alert tables with correct columns, figures and ordering', async () => {
       seedMixedAlerts()
       render(<DashboardPage service={service} />)
 
       await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
 
-      const segment = alertsSection()
-      const listItems = within(segment).getAllByRole('listitem')
+      const section = alertsSection()
 
-      // Agrupamento por categoria, preservando a ordem do core: Envelopes
-      // estourados primeiro, do mais grave ao menos grave (Lazer antes de
-      // Mercado), e em seguida Fontes abaixo do mínimo, também do mais grave
-      // ao menos grave.
-      expect(listItems).toHaveLength(3)
-      expect(listItems[0]).toHaveTextContent(
-        `Lazer — gasto: ${brl(35_000)} · ${brl(25_000)} acima do previsto (valor previsto: ${brl(10_000)})`,
-      )
-      expect(listItems[1]).toHaveTextContent(
-        `Mercado — gasto: ${brl(60_000)} · ${brl(10_000)} acima do previsto (valor previsto: ${brl(50_000)})`,
-      )
-      expect(listItems[2]).toHaveTextContent(
-        `Carteira — saldo atual: ${brl(5_000)} · ${brl(45_000)} abaixo do mínimo (saldo mínimo: ${brl(50_000)})`,
-      )
+      // Tabela de Envelopes estourados (first table)
+      const tables = within(section).getAllByRole('table')
+      expect(tables).toHaveLength(2)
+      const envelopeTable = tables[0]!
+      const envelopeHeaders = within(envelopeTable).getAllByRole('columnheader')
+      expect(envelopeHeaders.map((h) => h.textContent)).toEqual([
+        'Envelope',
+        'Gasto',
+        'Previsto',
+        'Estouro',
+      ])
 
-      for (const item of listItems) {
-        const dot = item.querySelector('[aria-hidden="true"]')
-        expect(dot).toBeInTheDocument()
-        expect(dot).toHaveClass('bg-rose-700')
-        expect(item).toHaveClass(
-          'text-slate-600',
-          'grid',
-          'sm:grid-cols-[auto_minmax(0,1fr)_auto]',
-        )
-      }
+      const envelopeRows = within(envelopeTable).getAllByRole('row')
+      // header + 2 data rows
+      expect(envelopeRows).toHaveLength(3)
 
-      const leisureItem = listItems[0]!
-      expect(within(leisureItem).getByText('Lazer')).toHaveClass(
-        'text-slate-700',
-      )
-      expect(
-        within(leisureItem).getByText(`gasto: ${brl(35_000)}`),
-      ).toHaveClass(
-        'bg-rose-50',
-        'text-rose-800',
-        'border',
-        'border-rose-200',
-        'rounded-full',
-        'px-2',
-        'py-0.5',
+      // Lazer (mais grave)
+      const leisureRow = envelopeRows[1]!
+      const leisureCells = within(leisureRow).getAllByRole('cell')
+      expect(leisureCells).toHaveLength(4)
+      expect(leisureCells[0]).toHaveTextContent('Lazer')
+      expect(leisureCells[1]).toHaveTextContent(brl(35_000))
+      expect(leisureCells[2]).toHaveTextContent(brl(10_000))
+      expect(leisureCells[3]).toHaveTextContent(brl(25_000))
+      expect(leisureCells[3]).toHaveClass(
+        'text-rose-700',
+        'font-semibold',
         'tabular-nums',
       )
-      expect(
-        within(leisureItem).getByText(`${brl(25_000)} acima do previsto`),
-      ).toHaveClass('text-rose-700', 'font-semibold', 'tabular-nums')
-      const leisureReference = within(leisureItem).getByText(
-        `(valor previsto: ${brl(10_000)})`,
-      )
-      expect(leisureReference).toHaveClass('text-slate-600')
-      expect(leisureReference).not.toHaveClass('text-xs', 'opacity-100')
 
-      const sourceItem = listItems[2]!
-      expect(within(sourceItem).getByText('Carteira')).toHaveClass(
-        'text-slate-700',
-      )
-      expect(
-        within(sourceItem).getByText(`saldo atual: ${brl(5_000)}`),
-      ).toHaveClass(
-        'bg-rose-50',
-        'text-rose-800',
-        'border',
-        'border-rose-200',
-        'rounded-full',
-        'px-2',
-        'py-0.5',
+      // Mercado (menos grave)
+      const mercadoRow = envelopeRows[2]!
+      const mercadoCells = within(mercadoRow).getAllByRole('cell')
+      expect(mercadoCells).toHaveLength(4)
+      expect(mercadoCells[0]).toHaveTextContent('Mercado')
+      expect(mercadoCells[1]).toHaveTextContent(brl(60_000))
+      expect(mercadoCells[2]).toHaveTextContent(brl(50_000))
+      expect(mercadoCells[3]).toHaveTextContent(brl(10_000))
+      expect(mercadoCells[3]).toHaveClass(
+        'text-rose-700',
+        'font-semibold',
         'tabular-nums',
       )
-      expect(
-        within(sourceItem).getByText(`${brl(45_000)} abaixo do mínimo`),
-      ).toHaveClass('text-rose-700', 'font-semibold', 'tabular-nums')
-      const sourceReference = within(sourceItem).getByText(
-        `(saldo mínimo: ${brl(50_000)})`,
+
+      // Tabela de Fontes abaixo do mínimo (second table)
+      const sourceTable = tables[1]!
+      const sourceHeaders = within(sourceTable).getAllByRole('columnheader')
+      expect(sourceHeaders.map((h) => h.textContent)).toEqual([
+        'Fonte',
+        'Saldo Atual',
+        'Saldo Mínimo',
+        'Abaixo do mínimo',
+      ])
+
+      const sourceRows = within(sourceTable).getAllByRole('row')
+      expect(sourceRows).toHaveLength(2)
+
+      // Carteira
+      const carteiraRow = sourceRows[1]!
+      const carteiraCells = within(carteiraRow).getAllByRole('cell')
+      expect(carteiraCells).toHaveLength(4)
+      expect(carteiraCells[0]).toHaveTextContent('Carteira')
+      expect(carteiraCells[1]).toHaveTextContent(brl(5_000))
+      expect(carteiraCells[2]).toHaveTextContent(brl(50_000))
+      expect(carteiraCells[3]).toHaveTextContent(brl(45_000))
+      expect(carteiraCells[3]).toHaveClass(
+        'text-rose-700',
+        'font-semibold',
+        'tabular-nums',
       )
-      expect(sourceReference).toHaveClass('text-slate-600')
-      expect(sourceReference).not.toHaveClass('text-xs', 'opacity-100')
+
+      // Sem bolinha decorativa, sem · no corpo das tabelas, sem rótulos repetidos ("gasto:", "saldo atual:", etc.)
+      // O separador · vive apenas no hint do Disclosure (summary), não no corpo
+      const envelopeTableText = envelopeTable.textContent ?? ''
+      const sourceTableText = sourceTable.textContent ?? ''
+      expect(envelopeTableText).not.toMatch(/ · /)
+      expect(sourceTableText).not.toMatch(/ · /)
+      expect(envelopeTableText).not.toContain('gasto:')
+      expect(envelopeTableText).not.toContain('valor previsto:')
+      expect(sourceTableText).not.toContain('saldo atual:')
+      expect(sourceTableText).not.toContain('saldo mínimo:')
+
+      // Contêineres de rolagem horizontal
+      const scrollContainers = section.querySelectorAll('.overflow-x-auto')
+      expect(scrollContainers.length).toBe(2)
     })
 
-    it('keeps the negative sign only on a negative saldo atual and not on the deficit', async () => {
+    it('keeps the negative sign only on a negative Saldo Atual and not on the deficit', async () => {
       sourceRepository.seed([
         makeSource({
           id: 'carteira',
@@ -566,29 +575,37 @@ describe('DashboardPage (UI smoke)', () => {
 
       await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
 
-      const listItems = within(alertsSection()).getAllByRole('listitem')
-      expect(listItems).toHaveLength(1)
-      expect(listItems[0]).toHaveTextContent(
-        `Carteira — saldo atual: ${brl(-20_000)} · ${brl(70_000)} abaixo do mínimo (saldo mínimo: ${brl(50_000)})`,
-      )
-      expect(listItems[0]!.textContent).not.toContain(`-${brl(70_000)}`)
+      const section = alertsSection()
 
-      const saldoPill = within(listItems[0]!).getByText(
-        `saldo atual: ${brl(-20_000)}`,
-      )
-      expect(saldoPill).toHaveClass(
-        'bg-rose-50',
-        'text-rose-800',
-        'border',
-        'border-rose-200',
-        'rounded-full',
-        'px-2',
-        'py-0.5',
+      // Only source deficits table exists (no envelope overages)
+      const tables = within(section).getAllByRole('table')
+      expect(tables).toHaveLength(1)
+      const sourceTable = tables[0]!
+      const sourceRows = within(sourceTable).getAllByRole('row')
+      // header + 1 data row
+      expect(sourceRows).toHaveLength(2)
+
+      const carteiraRow = sourceRows[1]!
+      const cells = within(carteiraRow).getAllByRole('cell')
+      expect(cells).toHaveLength(4)
+
+      // Saldo Atual shows negative sign
+      expect(cells[1]).toHaveTextContent(brl(-20_000))
+
+      // Déficit is positive (no negative sign)
+      expect(cells[3]).toHaveTextContent(brl(70_000))
+      expect(cells[3]!.textContent).not.toContain(`-${brl(70_000)}`)
+      expect(cells[3]).toHaveClass(
+        'text-rose-700',
+        'font-semibold',
         'tabular-nums',
       )
-      expect(
-        within(listItems[0]!).getByText(`${brl(70_000)} abaixo do mínimo`),
-      ).toHaveClass('text-rose-700', 'font-semibold', 'tabular-nums')
+
+      // Sem bolinha decorativa, sem · no corpo, sem rótulos repetidos
+      const segmentText = section.textContent ?? ''
+      expect(segmentText).not.toMatch(/ · /)
+      expect(segmentText).not.toContain('saldo atual:')
+      expect(segmentText).not.toContain('saldo mínimo:')
     })
 
     it('remains collapsible through the Disclosure toggle', async () => {

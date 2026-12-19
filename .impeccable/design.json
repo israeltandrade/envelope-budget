@@ -1,0 +1,511 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-19T01:43:52.363Z",
+  "title": "Design System: Envelope Budget",
+  "extensions": {
+    "colorMeta": {
+      "ink-900": {
+        "role": "primary",
+        "displayName": "Ink Slate",
+        "canonical": "oklch(20.8% 0.042 265.755)",
+        "tonalRamp": [
+          "oklch(12.9% 0.042 264.695)",
+          "oklch(20.8% 0.042 265.755)",
+          "oklch(37.2% 0.044 257.287)",
+          "oklch(44.6% 0.043 257.281)",
+          "oklch(55.4% 0.046 257.417)",
+          "oklch(70.4% 0.04 256.788)",
+          "oklch(86.9% 0.022 252.894)",
+          "oklch(96.8% 0.007 247.896)"
+        ]
+      },
+      "ink-700": {
+        "role": "neutral",
+        "displayName": "Deep Slate",
+        "canonical": "oklch(37.2% 0.044 257.287)",
+        "tonalRamp": [
+          "oklch(12.9% 0.042 264.695)",
+          "oklch(20.8% 0.042 265.755)",
+          "oklch(37.2% 0.044 257.287)",
+          "oklch(44.6% 0.043 257.281)",
+          "oklch(55.4% 0.046 257.417)",
+          "oklch(70.4% 0.04 256.788)",
+          "oklch(86.9% 0.022 252.894)",
+          "oklch(96.8% 0.007 247.896)"
+        ]
+      },
+      "ink-600": {
+        "role": "neutral",
+        "displayName": "Mid Slate",
+        "canonical": "oklch(44.6% 0.043 257.281)",
+        "tonalRamp": [
+          "oklch(12.9% 0.042 264.695)",
+          "oklch(20.8% 0.042 265.755)",
+          "oklch(37.2% 0.044 257.287)",
+          "oklch(44.6% 0.043 257.281)",
+          "oklch(55.4% 0.046 257.417)",
+          "oklch(70.4% 0.04 256.788)",
+          "oklch(86.9% 0.022 252.894)",
+          "oklch(96.8% 0.007 247.896)"
+        ]
+      },
+      "ink-500": {
+        "role": "neutral",
+        "displayName": "Muted Slate",
+        "canonical": "oklch(55.4% 0.046 257.417)",
+        "tonalRamp": [
+          "oklch(12.9% 0.042 264.695)",
+          "oklch(20.8% 0.042 265.755)",
+          "oklch(37.2% 0.044 257.287)",
+          "oklch(44.6% 0.043 257.281)",
+          "oklch(55.4% 0.046 257.417)",
+          "oklch(70.4% 0.04 256.788)",
+          "oklch(86.9% 0.022 252.894)",
+          "oklch(96.8% 0.007 247.896)"
+        ]
+      },
+      "ink-400": {
+        "role": "neutral",
+        "displayName": "Placeholder Slate",
+        "canonical": "oklch(70.4% 0.04 256.788)",
+        "tonalRamp": [
+          "oklch(12.9% 0.042 264.695)",
+          "oklch(20.8% 0.042 265.755)",
+          "oklch(37.2% 0.044 257.287)",
+          "oklch(44.6% 0.043 257.281)",
+          "oklch(55.4% 0.046 257.417)",
+          "oklch(70.4% 0.04 256.788)",
+          "oklch(86.9% 0.022 252.894)",
+          "oklch(96.8% 0.007 247.896)"
+        ]
+      },
+      "surface-page": {
+        "role": "neutral",
+        "displayName": "Page Mist",
+        "canonical": "oklch(98.4% 0.003 247.858)",
+        "tonalRamp": [
+          "oklch(12.9% 0.042 264.695)",
+          "oklch(20.8% 0.042 265.755)",
+          "oklch(37.2% 0.044 257.287)",
+          "oklch(44.6% 0.043 257.281)",
+          "oklch(55.4% 0.046 257.417)",
+          "oklch(70.4% 0.04 256.788)",
+          "oklch(86.9% 0.022 252.894)",
+          "oklch(96.8% 0.007 247.896)"
+        ]
+      },
+      "surface-card": {
+        "role": "neutral",
+        "displayName": "Card White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(12.9% 0.042 264.695)",
+          "oklch(20.8% 0.042 265.755)",
+          "oklch(37.2% 0.044 257.287)",
+          "oklch(44.6% 0.043 257.281)",
+          "oklch(55.4% 0.046 257.417)",
+          "oklch(70.4% 0.04 256.788)",
+          "oklch(86.9% 0.022 252.894)",
+          "#ffffff"
+        ]
+      },
+      "surface-muted": {
+        "role": "neutral",
+        "displayName": "Muted Surface",
+        "canonical": "oklch(96.8% 0.007 247.896)",
+        "tonalRamp": [
+          "oklch(12.9% 0.042 264.695)",
+          "oklch(20.8% 0.042 265.755)",
+          "oklch(37.2% 0.044 257.287)",
+          "oklch(44.6% 0.043 257.281)",
+          "oklch(55.4% 0.046 257.417)",
+          "oklch(70.4% 0.04 256.788)",
+          "oklch(86.9% 0.022 252.894)",
+          "oklch(96.8% 0.007 247.896)"
+        ]
+      },
+      "border-subtle": {
+        "role": "neutral",
+        "displayName": "Hairline Slate",
+        "canonical": "oklch(92.9% 0.013 255.508)",
+        "tonalRamp": [
+          "oklch(12.9% 0.042 264.695)",
+          "oklch(20.8% 0.042 265.755)",
+          "oklch(37.2% 0.044 257.287)",
+          "oklch(44.6% 0.043 257.281)",
+          "oklch(55.4% 0.046 257.417)",
+          "oklch(70.4% 0.04 256.788)",
+          "oklch(86.9% 0.022 252.894)",
+          "oklch(96.8% 0.007 247.896)"
+        ]
+      },
+      "border-strong": {
+        "role": "neutral",
+        "displayName": "Control Border",
+        "canonical": "oklch(86.9% 0.022 252.894)",
+        "tonalRamp": [
+          "oklch(12.9% 0.042 264.695)",
+          "oklch(20.8% 0.042 265.755)",
+          "oklch(37.2% 0.044 257.287)",
+          "oklch(44.6% 0.043 257.281)",
+          "oklch(55.4% 0.046 257.417)",
+          "oklch(70.4% 0.04 256.788)",
+          "oklch(86.9% 0.022 252.894)",
+          "oklch(96.8% 0.007 247.896)"
+        ]
+      },
+      "positive": {
+        "role": "positive",
+        "displayName": "Realized Emerald",
+        "canonical": "oklch(59.6% 0.145 163.225)",
+        "tonalRamp": [
+          "oklch(26.2% 0.051 172.552)",
+          "oklch(37.8% 0.077 168.94)",
+          "oklch(43.2% 0.095 166.913)",
+          "oklch(50.8% 0.118 165.612)",
+          "oklch(59.6% 0.145 163.225)",
+          "oklch(69.6% 0.17 162.48)",
+          "oklch(84.5% 0.143 164.978)",
+          "oklch(95% 0.052 163.051)"
+        ]
+      },
+      "positive-strong": {
+        "role": "positive",
+        "displayName": "Deep Emerald",
+        "canonical": "oklch(50.8% 0.118 165.612)",
+        "tonalRamp": [
+          "oklch(26.2% 0.051 172.552)",
+          "oklch(37.8% 0.077 168.94)",
+          "oklch(43.2% 0.095 166.913)",
+          "oklch(50.8% 0.118 165.612)",
+          "oklch(59.6% 0.145 163.225)",
+          "oklch(69.6% 0.17 162.48)",
+          "oklch(84.5% 0.143 164.978)",
+          "oklch(95% 0.052 163.051)"
+        ]
+      },
+      "negative": {
+        "role": "negative",
+        "displayName": "Ledger Rose",
+        "canonical": "oklch(58.6% 0.253 17.585)",
+        "tonalRamp": [
+          "oklch(27.1% 0.105 12.094)",
+          "oklch(41% 0.159 10.272)",
+          "oklch(45.5% 0.188 13.697)",
+          "oklch(51.4% 0.222 16.935)",
+          "oklch(58.6% 0.253 17.585)",
+          "oklch(64.5% 0.246 16.439)",
+          "oklch(81% 0.117 11.638)",
+          "oklch(94.1% 0.03 12.58)"
+        ]
+      },
+      "negative-strong": {
+        "role": "negative",
+        "displayName": "Deep Rose",
+        "canonical": "oklch(51.4% 0.222 16.935)",
+        "tonalRamp": [
+          "oklch(27.1% 0.105 12.094)",
+          "oklch(41% 0.159 10.272)",
+          "oklch(45.5% 0.188 13.697)",
+          "oklch(51.4% 0.222 16.935)",
+          "oklch(58.6% 0.253 17.585)",
+          "oklch(64.5% 0.246 16.439)",
+          "oklch(81% 0.117 11.638)",
+          "oklch(94.1% 0.03 12.58)"
+        ]
+      },
+      "negative-soft": {
+        "role": "negative",
+        "displayName": "Soft Rose",
+        "canonical": "oklch(96.9% 0.015 12.422)",
+        "tonalRamp": [
+          "oklch(27.1% 0.105 12.094)",
+          "oklch(41% 0.159 10.272)",
+          "oklch(45.5% 0.188 13.697)",
+          "oklch(51.4% 0.222 16.935)",
+          "oklch(58.6% 0.253 17.585)",
+          "oklch(64.5% 0.246 16.439)",
+          "oklch(81% 0.117 11.638)",
+          "oklch(94.1% 0.03 12.58)"
+        ]
+      },
+      "warning": {
+        "role": "warning",
+        "displayName": "Amber Notice",
+        "canonical": "oklch(47.3% 0.137 46.201)",
+        "tonalRamp": [
+          "oklch(27.9% 0.077 45.635)",
+          "oklch(41.4% 0.112 45.904)",
+          "oklch(47.3% 0.137 46.201)",
+          "oklch(55.5% 0.163 48.998)",
+          "oklch(66.6% 0.179 58.318)",
+          "oklch(76.9% 0.188 70.08)",
+          "oklch(82.8% 0.189 84.429)",
+          "oklch(96.2% 0.059 95.617)"
+        ]
+      },
+      "warning-bar": {
+        "role": "warning",
+        "displayName": "Progress Amber",
+        "canonical": "oklch(76.9% 0.188 70.08)",
+        "tonalRamp": [
+          "oklch(27.9% 0.077 45.635)",
+          "oklch(41.4% 0.112 45.904)",
+          "oklch(47.3% 0.137 46.201)",
+          "oklch(55.5% 0.163 48.998)",
+          "oklch(66.6% 0.179 58.318)",
+          "oklch(76.9% 0.188 70.08)",
+          "oklch(82.8% 0.189 84.429)",
+          "oklch(96.2% 0.059 95.617)"
+        ]
+      },
+      "info": {
+        "role": "info",
+        "displayName": "Info Sky",
+        "canonical": "oklch(68.5% 0.169 237.323)",
+        "tonalRamp": [
+          "oklch(29.3% 0.066 243.157)",
+          "oklch(39.1% 0.09 240.876)",
+          "oklch(44.3% 0.11 240.79)",
+          "oklch(50% 0.134 242.749)",
+          "oklch(58.8% 0.158 241.966)",
+          "oklch(68.5% 0.169 237.323)",
+          "oklch(74.6% 0.16 232.661)",
+          "oklch(95.1% 0.026 236.824)"
+        ]
+      },
+      "info-soft": {
+        "role": "info",
+        "displayName": "Pale Sky",
+        "canonical": "oklch(95.1% 0.026 236.824)",
+        "tonalRamp": [
+          "oklch(29.3% 0.066 243.157)",
+          "oklch(39.1% 0.09 240.876)",
+          "oklch(44.3% 0.11 240.79)",
+          "oklch(50% 0.134 242.749)",
+          "oklch(58.8% 0.158 241.966)",
+          "oklch(68.5% 0.169 237.323)",
+          "oklch(74.6% 0.16 232.661)",
+          "oklch(95.1% 0.026 236.824)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Títulos de página (h2) em 1.5rem, peso 700, tracking apertado."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Títulos de diálogos e modais em 1.25rem, peso 700."
+      },
+      "heading": {
+        "displayName": "Heading",
+        "purpose": "Títulos de cartões Disclosure e seções em 1.125rem, peso 600."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Texto corrente, tabelas, formulários e botões em 0.875rem."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Rótulos, cabeçalhos de tabela e pills em 0.75rem, caixa alta, tracking 0.025em."
+      },
+      "numeric": {
+        "displayName": "Numeric",
+        "purpose": "Valores monetários, percentuais e contagens com tabular-nums."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card",
+        "value": "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)",
+        "purpose": "Cartões de seção, cartões de formulário e segmento ativo do recorte."
+      },
+      {
+        "name": "popover",
+        "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+        "purpose": "Callout de ajuda InfoPopover."
+      },
+      {
+        "name": "modal",
+        "value": "0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)",
+        "purpose": "Painéis de diálogo/modal sobre overlay slate-900/50."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-standard",
+        "value": "cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Transições de cor, opacidade e sombra em hover/foco (150ms padrão)."
+      },
+      {
+        "name": "duration-standard",
+        "value": "150ms",
+        "purpose": "Duração padrão de `transition` em botões, links e superfícies."
+      },
+      {
+        "name": "duration-chevron",
+        "value": "200ms",
+        "purpose": "Rotação de 180° do chevron do Disclosure ao abrir/fechar."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ação principal da tela; tinta slate-900 sobre branco, hover slate-700.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">Registrar Movimentação</button>",
+      "css": ".ds-btn-primary { font-family: Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif; background: oklch(20.8% 0.042 265.755); color: #ffffff; border: 0; border-radius: 0.5rem; padding: 0.5rem 1rem; font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-primary:hover { background: oklch(37.2% 0.044 257.287); } .ds-btn-primary:active { background: oklch(27.9% 0.041 260.031); } .ds-btn-primary:focus-visible { outline: 2px solid oklch(70.4% 0.04 256.788); outline-offset: 2px; } .ds-btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Ação neutra ou de saída; branco com borda slate-300 e hover slate-100.",
+      "html": "<button class=\"ds-btn-secondary\" type=\"button\">Cancelar</button>",
+      "css": ".ds-btn-secondary { font-family: Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif; background: #ffffff; color: oklch(37.2% 0.044 257.287); border: 1px solid oklch(86.9% 0.022 252.894); border-radius: 0.5rem; padding: 0.5rem 1rem; font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-secondary:hover { background: oklch(96.8% 0.007 247.896); } .ds-btn-secondary:active { background: oklch(92.9% 0.013 255.508); } .ds-btn-secondary:focus-visible { outline: 2px solid oklch(70.4% 0.04 256.788); outline-offset: 2px; } .ds-btn-secondary:disabled { opacity: 0.6; cursor: not-allowed; }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Confirmação irreversível; rose-600 com hover rose-500, só em modais de destruição.",
+      "html": "<button class=\"ds-btn-danger\" type=\"button\">Restaurar e substituir</button>",
+      "css": ".ds-btn-danger { font-family: Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif; background: oklch(58.6% 0.253 17.585); color: #ffffff; border: 0; border-radius: 0.5rem; padding: 0.5rem 1rem; font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-danger:hover { background: oklch(64.5% 0.246 16.439); } .ds-btn-danger:active { background: oklch(51.4% 0.222 16.935); } .ds-btn-danger:focus-visible { outline: 2px solid oklch(71.2% 0.194 13.428); outline-offset: 2px; } .ds-btn-danger:disabled { opacity: 0.6; cursor: not-allowed; }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Campo de texto/valor com rótulo e asterisco de obrigatório; foco slate-500 com anel slate-200.",
+      "html": "<div class=\"ds-field\"><label class=\"ds-field-label\" for=\"ds-amount\">Valor <span class=\"ds-required\">*</span></label><input id=\"ds-amount\" class=\"ds-input\" type=\"text\" inputmode=\"decimal\" placeholder=\"0,00\" /></div>",
+      "css": ".ds-field { font-family: Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif; display: flex; flex-direction: column; } .ds-field-label { display: block; margin-bottom: 0.25rem; font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; color: oklch(37.2% 0.044 257.287); } .ds-required { color: oklch(64.5% 0.246 16.439); } .ds-input { width: 100%; box-sizing: border-box; border: 1px solid oklch(86.9% 0.022 252.894); border-radius: 0.5rem; padding: 0.5rem 0.75rem; font-family: inherit; font-size: 0.875rem; line-height: 1.25rem; color: oklch(20.8% 0.042 265.755); background: #ffffff; outline: none; transition: border-color 150ms cubic-bezier(0.4, 0, 0.2, 1), box-shadow 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-input::placeholder { color: oklch(70.4% 0.04 256.788); } .ds-input:hover { border-color: oklch(70.4% 0.04 256.788); } .ds-input:focus { border-color: oklch(55.4% 0.046 257.417); box-shadow: 0 0 0 2px oklch(92.9% 0.013 255.508); } .ds-input:focus-visible { outline: none; } .ds-input[aria-invalid=\"true\"] { border-color: oklch(71.2% 0.194 13.428); } .ds-input:disabled { opacity: 0.6; cursor: not-allowed; }"
+    },
+    {
+      "name": "Summary Card",
+      "kind": "card",
+      "description": "Cartão de indicador do Resumo financeiro; bloco slate-50 com rótulo, valor grande e descrição.",
+      "html": "<article class=\"ds-summary-card\"><span class=\"ds-summary-label\">Saldo Atual Total</span><strong class=\"ds-summary-value ds-positive\">R$ 1.234,56</strong><span class=\"ds-summary-note\">Soma das Fontes de Saldo ativas</span></article>",
+      "css": ".ds-summary-card { font-family: Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif; display: flex; flex-direction: column; background: oklch(98.4% 0.003 247.858); border-radius: 0.75rem; padding: 1rem; } .ds-summary-label { font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; color: oklch(44.6% 0.043 257.281); } .ds-summary-value { margin-top: 0.25rem; font-size: 1.5rem; line-height: 2rem; font-weight: 600; color: oklch(20.8% 0.042 265.755); font-variant-numeric: tabular-nums; } .ds-summary-value.ds-positive { color: oklch(59.6% 0.145 163.225); } .ds-summary-value.ds-negative { color: oklch(58.6% 0.253 17.585); } .ds-summary-note { margin-top: 0.5rem; font-size: 0.75rem; line-height: 1rem; color: oklch(55.4% 0.046 257.417); }"
+    },
+    {
+      "name": "Section Card (Disclosure)",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Cartão branco recolhível com cabeçalho, toggle e faixa de ações; unidade de organização do app.",
+      "html": "<section class=\"ds-section-card\"><details open><summary class=\"ds-section-summary\"><span class=\"ds-section-heading\"><span class=\"ds-section-title\">Envelopes</span><span class=\"ds-section-hint\">Gasto, participação e consumo sobre o previsto.</span></span><span class=\"ds-toggle\">Ocultar</span></summary><div class=\"ds-section-body\"><div class=\"ds-action-strip\"><button class=\"ds-btn-primary\" type=\"button\">Novo Envelope</button></div><p class=\"ds-empty\">Nenhum Envelope ativo. Adicione o primeiro acima.</p></div></details></section>",
+      "css": ".ds-section-card { font-family: Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif; overflow: hidden; border: 1px solid oklch(92.9% 0.013 255.508); border-radius: 1rem; background: #ffffff; box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1); } .ds-section-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; list-style: none; cursor: pointer; padding: 1rem 1.25rem; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-section-summary::-webkit-details-marker { display: none; } .ds-section-summary:hover { background: oklch(98.4% 0.003 247.858); } .ds-section-summary:focus-visible { outline: 2px solid oklch(70.4% 0.04 256.788); outline-offset: -2px; } .ds-section-summary:active { background: oklch(96.8% 0.007 247.896); } .ds-section-heading { display: flex; flex-direction: column; min-width: 0; } .ds-section-title { font-size: 1.125rem; line-height: 1.75rem; font-weight: 600; color: oklch(20.8% 0.042 265.755); } .ds-section-hint { margin-top: 0.375rem; font-size: 0.875rem; line-height: 1.25rem; color: oklch(55.4% 0.046 257.417); } .ds-toggle { display: inline-flex; align-items: center; justify-content: center; min-width: 100px; border-radius: 0.5rem; background: oklch(96.8% 0.007 247.896); padding: 0.375rem 0.75rem; font-size: 0.75rem; line-height: 1rem; font-weight: 600; color: oklch(37.2% 0.044 257.287); transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-section-summary:hover .ds-toggle { background: oklch(92.9% 0.013 255.508); } .ds-section-body { border-top: 1px solid oklch(92.9% 0.013 255.508); } .ds-action-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 1rem 1.25rem; border-bottom: 1px solid oklch(92.9% 0.013 255.508); } .ds-btn-primary { font-family: Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif; background: oklch(20.8% 0.042 265.755); color: #ffffff; border: 0; border-radius: 0.5rem; padding: 0.5rem 1rem; font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-primary:hover { background: oklch(37.2% 0.044 257.287); } .ds-btn-primary:focus-visible { outline: 2px solid oklch(70.4% 0.04 256.788); outline-offset: 2px; } .ds-empty { margin: 0; padding: 2rem 1.25rem; font-size: 0.875rem; line-height: 1.25rem; color: oklch(55.4% 0.046 257.417); }"
+    },
+    {
+      "name": "Modal Gate",
+      "kind": "custom",
+      "refersTo": "modal",
+      "description": "Diálogo de confirmação sobre overlay slate-900/50; título, texto, Cancelar e ação destrutiva.",
+      "html": "<div class=\"ds-modal-backdrop\"><div class=\"ds-modal\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"ds-modal-title\"><h2 class=\"ds-modal-title\" id=\"ds-modal-title\">Restaurar backup?</h2><p class=\"ds-modal-text\">Esta operação substituirá todos os dados atuais do dispositivo. A ação não poderá ser desfeita.</p><div class=\"ds-modal-actions\"><button class=\"ds-btn-ghost\" type=\"button\">Cancelar</button><button class=\"ds-btn-danger\" type=\"button\">Restaurar e substituir</button></div></div></div>",
+      "css": ".ds-modal-backdrop { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 1rem; background: oklch(20.8% 0.042 265.755 / 0.5); } .ds-modal { font-family: Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif; width: 100%; max-width: 28rem; box-sizing: border-box; border-radius: 1rem; background: #ffffff; padding: 1.5rem; box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1); } .ds-modal-title { margin: 0; font-size: 1.25rem; line-height: 1.75rem; font-weight: 700; letter-spacing: -0.025em; color: oklch(20.8% 0.042 265.755); } .ds-modal-text { margin: 0.75rem 0 0; font-size: 0.875rem; line-height: 1.25rem; color: oklch(44.6% 0.043 257.281); } .ds-modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem; } .ds-btn-ghost { font-family: Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif; background: transparent; color: oklch(44.6% 0.043 257.281); border: 0; border-radius: 0.5rem; padding: 0.5rem 1rem; font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-ghost:hover { background: oklch(96.8% 0.007 247.896); } .ds-btn-ghost:active { background: oklch(92.9% 0.013 255.508); } .ds-btn-ghost:focus-visible { outline: 2px solid oklch(70.4% 0.04 256.788); outline-offset: 2px; } .ds-btn-danger { font-family: Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif; background: oklch(58.6% 0.253 17.585); color: #ffffff; border: 0; border-radius: 0.5rem; padding: 0.5rem 1rem; font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-danger:hover { background: oklch(64.5% 0.246 16.439); } .ds-btn-danger:active { background: oklch(51.4% 0.222 16.935); } .ds-btn-danger:focus-visible { outline: 2px solid oklch(71.2% 0.194 13.428); outline-offset: 2px; }"
+    },
+    {
+      "name": "Progress Bar",
+      "kind": "custom",
+      "description": "Régua única previsto × realizado com trilho slate-200 e preenchimento por faixa da escala.",
+      "html": "<div class=\"ds-progress-row\"><div class=\"ds-progress-track\" role=\"progressbar\" aria-valuemin=\"0\" aria-valuemax=\"100\" aria-valuenow=\"72\"><span class=\"ds-progress-fill ds-progress-amber\" style=\"width:72%\"></span></div><span class=\"ds-progress-value ds-progress-amber-text\">72,0%</span></div>",
+      "css": ".ds-progress-row { font-family: Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.5rem; } .ds-progress-track { height: 0.375rem; overflow: hidden; border-radius: 9999px; background: oklch(92.9% 0.013 255.508); } .ds-progress-fill { display: block; height: 100%; border-radius: 9999px; transition: width 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-progress-sky { background: oklch(68.5% 0.169 237.323); } .ds-progress-amber { background: oklch(76.9% 0.188 70.08); } .ds-progress-emerald { background: oklch(50.8% 0.118 165.612); } .ds-progress-rose { background: oklch(58.6% 0.253 17.585); } .ds-progress-value { font-size: 0.75rem; line-height: 1rem; font-variant-numeric: tabular-nums; white-space: nowrap; } .ds-progress-sky-text { color: oklch(68.5% 0.169 237.323); } .ds-progress-amber-text { color: oklch(76.9% 0.188 70.08); } .ds-progress-emerald-text { color: oklch(50.8% 0.118 165.612); } .ds-progress-rose-text { color: oklch(58.6% 0.253 17.585); }"
+    },
+    {
+      "name": "Reference Pill",
+      "kind": "chip",
+      "description": "Pills pastel de sigla FNT/REC/ENV com anel interno; hover escurece levemente.",
+      "html": "<span class=\"ds-pill ds-pill-fnt\">FNT</span> <span class=\"ds-pill ds-pill-rec\">REC</span> <span class=\"ds-pill ds-pill-env\">ENV</span>",
+      "css": ".ds-pill { font-family: Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif; display: inline-flex; align-items: center; white-space: nowrap; border-radius: 9999px; padding: 0.125rem 0.5rem; font-size: 0.75rem; line-height: 1rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.025em; transition: filter 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-pill:hover { filter: brightness(0.95); } .ds-pill-fnt { background: oklch(95.1% 0.026 236.824); color: oklch(44.3% 0.11 240.79); box-shadow: inset 0 0 0 1px oklch(90.1% 0.058 230.902); } .ds-pill-rec { background: oklch(95% 0.052 163.051); color: oklch(43.2% 0.095 166.913); box-shadow: inset 0 0 0 1px oklch(90.5% 0.093 164.15); } .ds-pill-env { background: oklch(94.1% 0.03 12.58); color: oklch(45.5% 0.188 13.697); box-shadow: inset 0 0 0 1px oklch(89.2% 0.058 10.001); }"
+    },
+    {
+      "name": "Ledger Table",
+      "kind": "custom",
+      "description": "Tabela de conferência com cabeçalho slate-50 fixo, linhas finas e números à direita.",
+      "html": "<div class=\"ds-table-wrap\"><table class=\"ds-table\"><thead><tr><th class=\"ds-th ds-th-right\" scope=\"col\">Valor Previsto</th></tr></thead><tbody><tr><td class=\"ds-td ds-num\">R$ 1.200,00</td></tr><tr><td class=\"ds-td ds-num\">R$ 850,00</td></tr></tbody></table></div>",
+      "css": ".ds-table-wrap { font-family: Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif; overflow-x: auto; } .ds-table { width: 100%; min-width: 100%; border-collapse: collapse; font-size: 0.875rem; line-height: 1.25rem; } .ds-table thead { position: sticky; top: 0; z-index: 10; background: oklch(98.4% 0.003 247.858); } .ds-th { padding: 0.75rem 1.25rem; text-align: left; font-size: 0.75rem; line-height: 1rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.025em; color: oklch(55.4% 0.046 257.417); border-bottom: 1px solid oklch(92.9% 0.013 255.508); } .ds-th-right { text-align: right; } .ds-td { padding: 1rem 1.25rem; color: oklch(44.6% 0.043 257.281); border-top: 1px solid oklch(96.8% 0.007 247.896); } .ds-num { text-align: right; font-variant-numeric: tabular-nums; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "A Mesa de Conferência",
+    "overview": "O sistema visual de Envelope Budget é uma mesa de conferência financeira: silenciosa, clara e utilitária, com a precisão de um livro-razão e a calma de um caderno de contas bem organizado. A superfície é papel frio em slate claro; cartões brancos contêm as listas, tabelas e formulários; a tinta slate-900 conduz títulos e ações primárias. Nada compete com o número.\n\nA cor só entra onde há significado: rose sinaliza alerta, valor negativo, **Estouro** e ação destrutiva; emerald confirma o que é saudável ou **Realizado**; amber avisa; sky informa e marca o início da escala de progresso. O acento rose é contido de propósito — vive em fundos pastel 50/100, bordas 200 e textos 600/700, nunca como cor decorativa ou de marca. A leitura é de aplicativo operacional: densidade compacta, hierarquia por peso e tamanho, números sempre tabulares e alinhados para comparação imediata.\n\nA profundidade é quase plana: bordas finas definem superfícies, sombras leves apenas levantam cartões e modais. Não há sino global, central de notificações nem pilha de toasts; os alertas moram no cartão **Alertas prioritários** do Dashboard e os avisos de formulário ficam inline ao lado do campo. Confirmações e edições destrutivas acontecem em modais da própria interface, com sobreposição escurecida, foco preso e cancelamento explícito.",
+    "keyCharacteristics": [
+      "Superfícies slate claras com cartões brancos de borda fina (`slate-200`) e sombra mínima (`shadow-sm`).",
+      "Tinta slate-900 como cor primária de ação e navegação; nenhum azul de marca.",
+      "Rose contido e semântico (alerta, negativo, Estouro, destruição) e paleta de significado fixa: emerald, amber e sky.",
+      "Numeralidade tabular (`tabular-nums`) em dinheiro, percentuais, contagens, paginação e prévias de exclusão.",
+      "Modais centrados e nativos do produto (overlay `slate-900/50`, `rounded-2xl`, `shadow-xl`), com confirmação explícita para ações irreversíveis.",
+      "Sem sino global, sem toasts globais e sem animações de entrada; movimento restrito a transições de cor e rotação do chevron."
+    ],
+    "rules": [
+      {
+        "name": "The Rose Signal Rule",
+        "body": "Rose nunca é cor de marca nem decoração: aparece apenas como sinal de alerta, valor negativo, Estouro, saldo abaixo do mínimo ou ação destrutiva — em fundos 50/100, bordas 200 ou texto/preenchimento 600/700.",
+        "section": "colors"
+      },
+      {
+        "name": "The Palette Discipline Rule",
+        "body": "Fora de slate, só existem emerald (positivo), rose (negativo/alerta), amber (aviso) e sky (info/progresso inicial); a paleta do gráfico de distribuição nunca usa vermelho ou rosa.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ledger Type Rule",
+        "body": "Toda comparação numérica usa `tabular-nums` e alinhamento à direita em tabelas e listas; a única exceção monoespaçada é a prévia de exclusão em cascata (`font-mono tabular-nums`), onde o valor precisa congelar a coluna durante a conferência.",
+        "section": "typography"
+      },
+      {
+        "name": "The Column Rule",
+        "body": "Colunas numéricas são alinhadas à direita com `tabular-nums`; texto e ações à esquerda; cabeçalhos de tabela são `text-xs uppercase tracking-wide text-slate-500` e permanecem fixos no topo durante a rolagem.",
+        "section": "layout"
+      },
+      {
+        "name": "The Paper Surface Rule",
+        "body": "Cartões vivem em `rounded-2xl border border-slate-200 bg-white shadow-sm`; nada na página carrega sombra maior, e `shadow-lg`/`shadow-xl` são reservados a popovers e modais.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Quiet Radius Rule",
+        "body": "Cartões e modais ficam em `rounded-2xl` (1rem), cartões de resumo em `rounded-xl` (0.75rem) e controles em `rounded-lg` (0.5rem); não há superfícies clicáveis com cantos retos nem raios maiores que 1rem.",
+        "section": "shapes"
+      },
+      {
+        "name": "The Modal Gate Rule",
+        "body": "Toda ação destrutiva ou que substitui dados abre um diálogo do produto (`role=\"dialog\"`, `aria-modal=\"true\"`, overlay `bg-slate-900/50`, painel `rounded-2xl bg-white p-6 shadow-xl`) com Cancelar e confirmação explícita; nunca use `window.confirm`, `window.alert` ou confirmação apenas por toast.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "Do use `bg-slate-900` para ação primária e aba ativa, com hover `bg-slate-700`, e reserve rose para alerta, negativo, Estouro e destruição.",
+      "Do monte cartões com `rounded-2xl border border-slate-200 bg-white shadow-sm` e cabeçalho Disclosure em `px-5 py-4`; mantenha a ordem cabeçalho → ações → filtros → lista.",
+      "Do alinhe dinheiro e contagens à direita com `tabular-nums` e formatação pt-BR/BRL; use `text-xs uppercase tracking-wide text-slate-500` em cabeçalhos de tabela presos no topo (`sticky top-0 z-10 bg-slate-50`).",
+      "Do aplique a escala única de progresso: sky abaixo de 50%, amber de 50% a 75%, emerald progressivo até 100%, rose em Estouro de Envelope e emerald-700 em Excedente de Receita.",
+      "Do use inputs e selects `rounded-lg border border-slate-300 px-3 py-2 text-sm` com foco `focus:border-slate-500 focus:ring-2 focus:ring-slate-200`; marque inválido com `border-rose-400`, rótulo rose-600 e mensagem inline `bg-rose-50 text-rose-700`.",
+      "Do confirme destruição e restauração em modal do produto com foco inicial em Cancelar, armadilha de foco, Escape e resumo do impacto antes da confirmação.",
+      "Do mantenha avisos e sucessos inline ao lado da ação; no Dashboard, concentre alertas no cartão \"Alertas prioritários\".",
+      "Do use os tokens slate, rose, emerald, amber e sky; mantenha `InfoHint`/`InfoPopover` para ajuda contextual e `transition` apenas em hover e na rotação de 200ms do chevron."
+    ],
+    "donts": [
+      "Don't adicione sino global, central de notificações, pilha de toasts ou ponto vermelho no cabeçalho; o cabeçalho tem apenas marca e abas.",
+      "Don't use rose como cor de marca ou decoração, nem use vermelho/rosa na paleta do gráfico de distribuição.",
+      "Don't aplique sombras maiores que `shadow-sm` em cartões; `shadow-lg` é exclusivo do popover de ajuda e `shadow-xl` exclusivo de modais.",
+      "Don't use `window.confirm`, `window.alert` ou prompts nativos do navegador para confirmar ações.",
+      "Don't crie raios maiores que 1rem (`rounded-2xl`) em superfícies nem use `rounded-full` fora de pills, progresso, pontos e badges.",
+      "Don't introduza animações de entrada, transições de layout ou motion decorativo; as únicas transições são cor/opacidade e a rotação do chevron em `duration-200`.",
+      "Don't use gradientes como decoração nem ícones externos: o único gradiente é o `conic-gradient` funcional do donut de Distribuição e os ícones são SVGs inline.",
+      "Don't use `font-mono` em valores rotineiros; ele aparece apenas na prévia de exclusão em cascata (`font-mono tabular-nums`)."
+    ]
+  }
+}

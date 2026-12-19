@@ -132,19 +132,19 @@ export function ArchivedItemsTable({
                 <td className="px-5 py-4 text-right tabular-nums text-slate-600">
                   {row.movementCount}
                 </td>
-                <td className="px-5 py-4">
+                <td className="px-5 py-4 min-w-max">
                   <div className="flex justify-end gap-2">
                     <button
                       type="button"
                       onClick={row.onUnarchive}
-                      className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+                      className="whitespace-nowrap rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
                     >
                       Desarquivar
                     </button>
                     <button
                       type="button"
                       onClick={row.onDelete}
-                      className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
+                      className="whitespace-nowrap rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
                     >
                       Excluir permanentemente
                     </button>

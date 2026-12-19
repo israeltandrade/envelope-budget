@@ -34,7 +34,7 @@ function writeLastRestore(): void {
 }
 
 const CSV_ENTITIES: readonly { kind: EntityKind; label: string }[] = [
-  { kind: 'balanceSources', label: 'Fontes de Saldo' },
+  { kind: 'balanceSources', label: 'Fontes de saldo' },
   { kind: 'incomeCategories', label: 'Receitas' },
   { kind: 'expenseEnvelopes', label: 'Envelopes' },
   { kind: 'transactions', label: 'Movimentações' },

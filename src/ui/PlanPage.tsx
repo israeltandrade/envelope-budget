@@ -256,9 +256,9 @@ export function PlanPage({
       <div>
         <div className="flex items-center gap-2">
           <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-            Fontes e Planejamento
+            Fontes e planejamento
           </h2>
-          <InfoHint label="Sobre Fontes e Planejamento">
+          <InfoHint label="Sobre Fontes e planejamento">
             <p>
               Fontes de Saldo: onde o dinheiro está (banco, carteira); o Saldo
               Mínimo alimenta os alertas do Dashboard.
@@ -310,7 +310,7 @@ export function PlanPage({
 
       <Disclosure
         id="balance-sources-list"
-        title="Fontes de Saldo"
+        title="Fontes de saldo"
         hint="Saldos atuais e distância até o Saldo Mínimo."
         action={
           <button
@@ -318,7 +318,7 @@ export function PlanPage({
             onClick={sources.openCreate}
             className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 shrink-0 min-w-[140px]"
           >
-            Nova Fonte
+            Nova fonte
           </button>
         }
       >
@@ -330,7 +330,7 @@ export function PlanPage({
           </p>
         ) : sources.activeSources.length === 0 ? (
           <p className="px-5 py-8 text-sm text-slate-500">
-            Nenhuma Fonte de Saldo ativa. Use <strong>Nova Fonte</strong> para
+            Nenhuma Fonte de Saldo ativa. Use <strong>Nova fonte</strong> para
             adicionar a primeira.
           </p>
         ) : (
@@ -352,7 +352,7 @@ export function PlanPage({
             onClick={() => setDialog({ kind: 'income', mode: 'create' })}
             className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 shrink-0 min-w-[140px]"
           >
-            Nova Receita
+            Nova receita
           </button>
         }
       >
@@ -375,7 +375,7 @@ export function PlanPage({
             onClick={() => setDialog({ kind: 'envelope', mode: 'create' })}
             className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 shrink-0 min-w-[140px]"
           >
-            Novo Envelope
+            Novo envelope
           </button>
         }
       >

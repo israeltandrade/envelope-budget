@@ -137,11 +137,11 @@ describe('ArchivedItemsTable', () => {
     )
 
     const rowWithin = within(row as HTMLTableRowElement)
-    expect(rowWithin.getByRole('button', { name: 'Desarquivar' })).toHaveClass(
+    expect(rowWithin.getByRole('button', { name: /^Desarquivar/ })).toHaveClass(
       'whitespace-nowrap',
     )
-    expect(
-      rowWithin.getByRole('button', { name: 'Excluir permanentemente' }),
-    ).toHaveClass('whitespace-nowrap')
+    expect(rowWithin.getByRole('button', { name: /^Excluir / })).toHaveClass(
+      'whitespace-nowrap',
+    )
   })
 })

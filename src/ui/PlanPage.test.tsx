@@ -130,23 +130,23 @@ describe('PlanPage (UI smoke)', () => {
     renderPage()
 
     await addItem(
-      'Nova Receita',
-      'Nova Receita',
-      'Adicionar Receita',
+      'Nova receita',
+      'Nova receita',
+      'Adicionar receita',
       'Salário',
       '4.000,00',
     )
     await addItem(
-      'Nova Receita',
-      'Nova Receita',
-      'Adicionar Receita',
+      'Nova receita',
+      'Nova receita',
+      'Adicionar receita',
       'Vendas',
       '1.000,00',
     )
     await addItem(
-      'Novo Envelope',
-      'Novo Envelope',
-      'Adicionar Envelope',
+      'Novo envelope',
+      'Novo envelope',
+      'Adicionar envelope',
       'Mercado',
       '1.500,00',
     )
@@ -182,7 +182,7 @@ describe('PlanPage (UI smoke)', () => {
       within(rowFor('Salário')).getByRole('button', { name: 'Editar' }),
     )
     const editDialog = await screen.findByRole('dialog', {
-      name: 'Editar Receita',
+      name: 'Editar receita',
     })
     await user.clear(within(editDialog).getByLabelText('Valor Previsto'))
     await user.type(
@@ -227,7 +227,7 @@ describe('PlanPage (UI smoke)', () => {
     await user.click(
       within(await screen.findByRole('row', { name: /Vendas/ })).getByRole(
         'button',
-        { name: 'Desarquivar' },
+        { name: /^Desarquivar/ },
       ),
     )
 
@@ -460,11 +460,11 @@ describe('PlanPage (UI smoke)', () => {
     await service.createEnvelope({ name: 'Mercado', plannedAmount: 0 })
     renderPage()
 
-    await user.click(screen.getByRole('button', { name: 'Novo Envelope' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Novo Envelope' })
+    await user.click(screen.getByRole('button', { name: 'Novo envelope' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Novo envelope' })
     await user.type(within(dialog).getByLabelText('Nome'), 'mercado')
     await user.click(
-      within(dialog).getByRole('button', { name: 'Adicionar Envelope' }),
+      within(dialog).getByRole('button', { name: 'Adicionar envelope' }),
     )
 
     expect(
@@ -513,9 +513,9 @@ describe('PlanPage (UI smoke)', () => {
     renderPage()
 
     const cases = [
-      { title: 'Fontes de Saldo', action: 'Nova Fonte' },
-      { title: 'Receitas', action: 'Nova Receita' },
-      { title: 'Envelopes', action: 'Novo Envelope' },
+      { title: 'Fontes de saldo', action: 'Nova fonte' },
+      { title: 'Receitas', action: 'Nova receita' },
+      { title: 'Envelopes', action: 'Novo envelope' },
     ] as const
 
     for (const { title, action } of cases) {

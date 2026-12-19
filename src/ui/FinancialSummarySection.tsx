@@ -40,15 +40,15 @@ export function FinancialSummarySection({
         const tone = spec.toneClass(summary)
         // Mapear key para o data-testid esperado pelos testes legados
         const testIdMap: Record<string, string> = {
-          totalCurrentBalance: 'card-Saldo Atual Total',
-          totalFolga: 'card-Folga vs. Saldo Mínimo',
-          totalAvailableEnvelopes: 'card-Disponível dos Envelopes',
+          totalCurrentBalance: 'card-Saldo atual total',
+          totalFolga: 'card-Folga vs. saldo mínimo',
+          totalAvailableEnvelopes: 'card-Disponível dos envelopes',
           totalPlannedIncome: 'card-Receitas previstas',
           totalPlannedEnvelopes: 'card-Envelopes previstos',
-          plannedBalance: 'card-Balanço Planejado',
+          plannedBalance: 'card-Balanço planejado',
           totalRealizedIncome: 'card-Receitas realizadas',
           totalSpentEnvelopes: 'card-Gastos realizados',
-          realizedBalance: 'card-Balanço Realizado',
+          realizedBalance: 'card-Balanço realizado',
         }
         return (
           <article

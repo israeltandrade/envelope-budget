@@ -19,7 +19,7 @@ interface Tab {
 }
 
 const TABS: readonly Tab[] = [
-  { id: 'plan', label: 'Fontes e Planejamento' },
+  { id: 'plan', label: 'Fontes e planejamento' },
   { id: 'movements', label: 'Movimentações' },
   { id: 'dashboard', label: 'Dashboard' },
   { id: 'backup', label: 'Backup' },

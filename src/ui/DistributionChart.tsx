@@ -147,13 +147,13 @@ export function DistributionChart({
           >
             <span aria-hidden="true" className="col-start-1 row-start-1" />
             <span className="col-span-2 col-start-2 row-start-1 whitespace-nowrap sm:col-span-1">
-              ITEM
+              Item
             </span>
             <span className="col-start-2 row-start-2 whitespace-nowrap text-right sm:col-start-3 sm:row-start-1">
-              VALOR
+              Valor
             </span>
             <span className="col-start-3 row-start-2 whitespace-nowrap text-right sm:col-start-4 sm:row-start-1">
-              PARTICIPAÇÃO
+              Participação
             </span>
           </div>
           <ul className="space-y-2 max-h-[48rem] overflow-y-auto pt-2">

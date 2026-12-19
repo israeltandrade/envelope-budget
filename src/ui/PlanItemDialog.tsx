@@ -26,20 +26,20 @@ const DIAG_CONFIG: Record<
   }
 > = {
   income: {
-    title: { create: 'Nova Receita', edit: 'Editar Receita' },
+    title: { create: 'Nova receita', edit: 'Editar receita' },
     description: {
       create: 'Origem prevista de recursos do período.',
       edit: 'Altere o nome e o valor previsto da receita.',
     },
-    submitLabel: { create: 'Adicionar Receita', edit: 'Salvar alterações' },
+    submitLabel: { create: 'Adicionar receita', edit: 'Salvar alterações' },
   },
   envelope: {
-    title: { create: 'Novo Envelope', edit: 'Editar Envelope' },
+    title: { create: 'Novo envelope', edit: 'Editar envelope' },
     description: {
       create: 'Teto de gasto planejado para o período.',
       edit: 'Altere o nome e o valor previsto do envelope.',
     },
-    submitLabel: { create: 'Adicionar Envelope', edit: 'Salvar alterações' },
+    submitLabel: { create: 'Adicionar envelope', edit: 'Salvar alterações' },
   },
 }
 

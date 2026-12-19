@@ -17,15 +17,15 @@ export type QuickCreatePayload =
   | ({ kind: 'income' | 'envelope' } & PlannedAmountInput)
 
 const TITLES: Record<QuickCreateKind, string> = {
-  source: 'Nova Fonte de Saldo',
-  income: 'Nova Receita',
-  envelope: 'Novo Envelope',
+  source: 'Nova fonte de saldo',
+  income: 'Nova receita',
+  envelope: 'Novo envelope',
 }
 
 const NOUNS: Record<QuickCreateKind, string> = {
-  source: 'Fonte',
-  income: 'Receita',
-  envelope: 'Envelope',
+  source: 'fonte',
+  income: 'receita',
+  envelope: 'envelope',
 }
 
 const DESCRIPTIONS: Record<QuickCreateKind, string> = {

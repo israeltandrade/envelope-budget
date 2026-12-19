@@ -81,7 +81,7 @@ export function BalanceSourceDialog({
   return (
     <Dialog
       id={`balance-source-${isEditing ? 'edit' : 'create'}`}
-      title={isEditing ? 'Editar Fonte de Saldo' : 'Nova Fonte'}
+      title={isEditing ? 'Editar fonte de saldo' : 'Nova fonte'}
       description={
         isEditing
           ? 'Altere o nome, saldo inicial e saldo mínimo da fonte.'
@@ -160,7 +160,7 @@ export function BalanceSourceDialog({
               ? 'Salvando…'
               : isEditing
                 ? 'Salvar alterações'
-                : 'Adicionar Fonte'}
+                : 'Adicionar fonte'}
           </button>
         </div>
       </form>

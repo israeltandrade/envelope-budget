@@ -127,7 +127,7 @@ describe('MovementsPage', () => {
     renderPage()
 
     expect(
-      await screen.findByText('Registrar Movimentação'),
+      await screen.findByText('Registrar movimentação'),
     ).toBeInTheDocument()
     expect(
       await screen.findByRole('heading', { name: 'Extrato' }),
@@ -147,7 +147,7 @@ describe('MovementsPage', () => {
     ).toBeInTheDocument()
 
     const intake = () =>
-      screen.getByRole('region', { name: 'Registrar Movimentação' })
+      screen.getByRole('region', { name: 'Registrar movimentação' })
 
     await user.selectOptions(within(intake()).getByLabelText('Tipo'), 'Saída')
     await user.selectOptions(
@@ -197,7 +197,7 @@ describe('MovementsPage', () => {
     )
 
     const dialog = await screen.findByRole('dialog', {
-      name: /Editar Movimentação/,
+      name: /Editar movimentação/i,
     })
     const editSection = within(dialog as HTMLElement)
     await user.clear(editSection.getByLabelText('Valor'))
@@ -215,7 +215,7 @@ describe('MovementsPage', () => {
     const updatedRow = screen.getByText('Compras').closest('tr')
     await user.click(
       within(updatedRow as HTMLTableRowElement).getByRole('button', {
-        name: 'Excluir permanentemente Movimentação: Compras (05/12/2026)',
+        name: 'Excluir Movimentação: Compras (05/12/2026)',
       }),
     )
 
@@ -254,7 +254,7 @@ describe('MovementsPage', () => {
     )
 
     const dialog = await screen.findByRole('dialog', {
-      name: /Editar Movimentação/,
+      name: /Editar movimentação/i,
     })
     const editSection = within(dialog as HTMLElement)
     await user.selectOptions(editSection.getByLabelText('Tipo'), 'Entrada')
@@ -278,12 +278,12 @@ describe('MovementsPage', () => {
     })
   })
 
-  it('collapses and expands the Registrar Movimentação section', async () => {
+  it('collapses and expands the Registrar movimentação section', async () => {
     renderPage()
     const user = userEvent.setup()
 
     const region = await screen.findByRole('region', {
-      name: 'Registrar Movimentação',
+      name: 'Registrar movimentação',
     })
     const details = region.closest('details') as HTMLDetailsElement
     expect(details).toHaveAttribute('open')
@@ -308,15 +308,15 @@ describe('MovementsPage', () => {
     const headers = await screen.findAllByRole('columnheader')
     const headerNames = headers.map((h) => h.textContent?.trim())
 
-    // Expected order: Data, Descrição, Tipo, Fonte / Origem, Vínculo / Destino, Valor, Saldo Atual, Ações
+    // Expected order: Data, Descrição, Tipo, Fonte / origem, Vínculo / destino, Valor, Saldo atual, Ações
     expect(headerNames).toEqual([
       'Data',
       'Descrição',
       'Tipo',
-      'Fonte / Origem',
-      'Vínculo / Destino',
+      'Fonte / origem',
+      'Vínculo / destino',
       'Valor',
-      'Saldo Atual',
+      'Saldo atual',
       'Ações',
     ])
   })

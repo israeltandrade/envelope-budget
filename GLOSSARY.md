@@ -103,7 +103,7 @@ Desativação lógica de uma **Fonte de Saldo**, **Receita** ou **Envelope** que
 _Avoid_: exclusão.
 
 **Exclusão permanente**:
-Remoção física e irreversível de um item **já arquivado** e, em cascata, das **Movimentações** que dependem dele. A confirmação sempre mostra a prévia dos registros afetados.
+Remoção física e irreversível de um item **já arquivado** e, em cascata, das **Movimentações** que dependem dele. A confirmação sempre mostra a prévia dos registros afetados. Na UI, o botão visível da linha é **Excluir**; **Exclusão permanente** permanece como termo de domínio e como aviso completo dentro do modal destrutivo.
 _Avoid_: delete, purge.
 
 ## Distribuição

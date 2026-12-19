@@ -131,15 +131,15 @@ describe('DashboardPage (UI smoke)', () => {
 
     // Verifica os 9 labels dos cartões na ordem (dt é um term, não heading)
     const expectedLabels = [
-      'Saldo Atual Total',
-      'Folga vs. Saldo Mínimo',
-      'Disponível dos Envelopes',
+      'Saldo atual total',
+      'Folga vs. saldo mínimo',
+      'Disponível dos envelopes',
       'Receitas previstas',
       'Envelopes previstos',
-      'Balanço Planejado',
+      'Balanço planejado',
       'Receitas realizadas',
       'Gastos realizados',
-      'Balanço Realizado',
+      'Balanço realizado',
     ]
 
     expectedLabels.forEach((label) => {
@@ -154,7 +154,7 @@ describe('DashboardPage (UI smoke)', () => {
     expect(spentCard).toHaveClass('bg-rose-50')
 
     // Outros cards têm fundo cinza
-    const totalBalanceCard = screen.getByTestId('card-Saldo Atual Total')
+    const totalBalanceCard = screen.getByTestId('card-Saldo atual total')
     expect(totalBalanceCard).toHaveClass('bg-slate-50')
   })
 
@@ -477,7 +477,6 @@ describe('DashboardPage (UI smoke)', () => {
         expect(header).toHaveClass(
           'text-xs',
           'font-semibold',
-          'uppercase',
           'tracking-wide',
           'text-slate-500',
           'whitespace-nowrap',
@@ -521,8 +520,8 @@ describe('DashboardPage (UI smoke)', () => {
       const sourceHeaders = within(sourceTable).getAllByRole('columnheader')
       expect(sourceHeaders.map((h) => h.textContent)).toEqual([
         'Fonte',
-        'Saldo Atual',
-        'Saldo Mínimo',
+        'Saldo atual',
+        'Saldo mínimo',
         'Abaixo do mínimo',
       ])
       for (const header of sourceHeaders) {
@@ -530,7 +529,6 @@ describe('DashboardPage (UI smoke)', () => {
         expect(header).toHaveClass(
           'text-xs',
           'font-semibold',
-          'uppercase',
           'tracking-wide',
           'text-slate-500',
           'whitespace-nowrap',
@@ -791,7 +789,7 @@ describe('DashboardPage (UI smoke)', () => {
 
       // Three buttons: Fontes de Saldo, Receitas, Envelopes
       const fontesBtn = within(selectorGroup).getByRole('button', {
-        name: 'Fontes de Saldo',
+        name: 'Fontes de saldo',
       })
       const receitasBtn = within(selectorGroup).getByRole('button', {
         name: 'Receitas',
@@ -1609,7 +1607,7 @@ describe('DashboardPage (UI smoke)', () => {
       })
     })
 
-    it('shows column header ITEM/VALOR/PARTICIPAÇÃO above the list when there are rows', async () => {
+    it('shows column header Item/Valor/Participação above the list when there are rows', async () => {
       seed()
       render(<DashboardPage service={service} />)
 
@@ -1619,9 +1617,9 @@ describe('DashboardPage (UI smoke)', () => {
         await screen.findByRole('region', { name: 'Distribuição' }),
       )
 
-      const item = distSection.getByText('ITEM')
-      const value = distSection.getByText('VALOR')
-      const participation = distSection.getByText('PARTICIPAÇÃO')
+      const item = distSection.getByText('Item')
+      const value = distSection.getByText('Valor')
+      const participation = distSection.getByText('Participação')
       const list = distSection.getByRole('list')
 
       for (const header of [item, value, participation]) {
@@ -1640,7 +1638,6 @@ describe('DashboardPage (UI smoke)', () => {
         'gap-x-4',
         'text-xs',
         'font-semibold',
-        'uppercase',
         'tracking-wide',
         'text-slate-500',
       )
@@ -2358,7 +2355,7 @@ describe('DashboardPage (UI smoke)', () => {
       screen.getByText('Nenhum alerta: tudo dentro do plano.'),
     ).toBeInTheDocument()
     expect(
-      within(screen.getByTestId('card-Saldo Atual Total')).getByText(brl(0)),
+      within(screen.getByTestId('card-Saldo atual total')).getByText(brl(0)),
     ).toBeInTheDocument()
   })
 })

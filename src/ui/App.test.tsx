@@ -25,7 +25,7 @@ import { formatBRL } from '../domain/money'
  */
 const brl = (cents: number) => formatBRL(cents).replace(/\u00a0/g, ' ')
 
-describe('App smoke (Fontes e Planejamento)', () => {
+describe('App smoke (Fontes e planejamento)', () => {
   let service: BalanceSourcesService
   let movementsService: MovementsService
   let planService: PlanService
@@ -97,25 +97,25 @@ describe('App smoke (Fontes e Planejamento)', () => {
     renderApp()
 
     expect(
-      screen.getByRole('heading', { level: 2, name: 'Fontes e Planejamento' }),
+      screen.getByRole('heading', { level: 2, name: 'Fontes e planejamento' }),
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('heading', { level: 3, name: 'Fontes de Saldo' }),
+      screen.getByRole('heading', { level: 3, name: 'Fontes de saldo' }),
     ).toBeInTheDocument()
     await screen.findByText(/Nenhuma Fonte de Saldo ativa/)
 
     // Open the "Nova Fonte" modal
-    await user.click(screen.getByRole('button', { name: 'Nova Fonte' }))
+    await user.click(screen.getByRole('button', { name: 'Nova fonte' }))
 
     // Fill the modal form
-    const modal = await screen.findByRole('dialog', { name: 'Nova Fonte' })
+    const modal = await screen.findByRole('dialog', { name: 'Nova fonte' })
     await user.type(within(modal).getByLabelText('Nome'), 'Carteira')
     await user.clear(within(modal).getByLabelText('Saldo Inicial'))
     await user.type(within(modal).getByLabelText('Saldo Inicial'), '1.234,56')
     await user.clear(within(modal).getByLabelText('Saldo Mínimo'))
     await user.type(within(modal).getByLabelText('Saldo Mínimo'), '500,00')
     await user.click(
-      within(modal).getByRole('button', { name: 'Adicionar Fonte' }),
+      within(modal).getByRole('button', { name: 'Adicionar fonte' }),
     )
 
     // Wait for the first modal to close and the table to update
@@ -152,7 +152,9 @@ describe('App smoke (Fontes e Planejamento)', () => {
       await screen.findByRole('row', { name: /Carteira/ }),
     ).toBeInTheDocument()
 
-    await user.click(await screen.findByRole('button', { name: 'Desarquivar' }))
+    await user.click(
+      await screen.findByRole('button', { name: /^Desarquivar/ }),
+    )
 
     await screen.findByRole('button', { name: 'Editar' })
     expect(screen.getByRole('button', { name: 'Editar' })).toBeInTheDocument()
@@ -164,8 +166,8 @@ describe('App smoke (Fontes e Planejamento)', () => {
     renderApp()
 
     // Open the "Nova Fonte" modal
-    await user.click(screen.getByRole('button', { name: 'Nova Fonte' }))
-    const modal = await screen.findByRole('dialog', { name: 'Nova Fonte' })
+    await user.click(screen.getByRole('button', { name: 'Nova fonte' }))
+    const modal = await screen.findByRole('dialog', { name: 'Nova fonte' })
 
     const initial = within(modal).getByLabelText('Saldo Inicial')
     await user.click(initial)
@@ -191,8 +193,8 @@ describe('App smoke (Fontes e Planejamento)', () => {
     renderApp()
 
     // Open the "Nova Fonte" modal
-    await user.click(screen.getByRole('button', { name: 'Nova Fonte' }))
-    const modal = await screen.findByRole('dialog', { name: 'Nova Fonte' })
+    await user.click(screen.getByRole('button', { name: 'Nova fonte' }))
+    const modal = await screen.findByRole('dialog', { name: 'Nova fonte' })
 
     const initial = within(modal).getByLabelText('Saldo Inicial')
     await user.clear(initial)
@@ -209,8 +211,8 @@ describe('App smoke (Fontes e Planejamento)', () => {
     renderApp()
 
     // Open the "Nova Fonte" modal
-    await user.click(screen.getByRole('button', { name: 'Nova Fonte' }))
-    const modal = await screen.findByRole('dialog', { name: 'Nova Fonte' })
+    await user.click(screen.getByRole('button', { name: 'Nova fonte' }))
+    const modal = await screen.findByRole('dialog', { name: 'Nova fonte' })
 
     const minimum = within(modal).getByLabelText('Saldo Mínimo')
     await user.clear(minimum)
@@ -240,12 +242,12 @@ describe('App smoke (Fontes e Planejamento)', () => {
     await screen.findByText('Carteira')
 
     // Open the "Nova Fonte" modal
-    await user.click(screen.getByRole('button', { name: 'Nova Fonte' }))
+    await user.click(screen.getByRole('button', { name: 'Nova fonte' }))
 
-    const modal = await screen.findByRole('dialog', { name: 'Nova Fonte' })
+    const modal = await screen.findByRole('dialog', { name: 'Nova fonte' })
     await user.type(within(modal).getByLabelText('Nome'), 'carteira')
     await user.click(
-      within(modal).getByRole('button', { name: 'Adicionar Fonte' }),
+      within(modal).getByRole('button', { name: 'Adicionar fonte' }),
     )
 
     expect(
@@ -253,18 +255,18 @@ describe('App smoke (Fontes e Planejamento)', () => {
     ).toBeInTheDocument()
   })
 
-  it('opens the Fontes e Planejamento screen', async () => {
+  it('opens the Fontes e planejamento screen', async () => {
     const user = userEvent.setup()
     renderApp()
 
     await user.click(
-      screen.getByRole('button', { name: 'Fontes e Planejamento' }),
+      screen.getByRole('button', { name: 'Fontes e planejamento' }),
     )
 
     expect(
       await screen.findByRole('heading', {
         level: 2,
-        name: 'Fontes e Planejamento',
+        name: 'Fontes e planejamento',
       }),
     ).toBeInTheDocument()
     // Período moved to Dashboard's summary card
@@ -284,10 +286,10 @@ describe('App smoke (Fontes e Planejamento)', () => {
     renderApp()
 
     await user.click(screen.getByRole('button', { name: 'Movimentações' }))
-    await screen.findByText('Registrar Movimentação')
+    await screen.findByText('Registrar movimentação')
 
     const intake = () =>
-      screen.getByRole('region', { name: 'Registrar Movimentação' })
+      screen.getByRole('region', { name: 'Registrar movimentação' })
     await user.selectOptions(within(intake()).getByLabelText('Tipo'), 'Saída')
     await user.selectOptions(
       within(intake()).getByLabelText('Fonte de Saldo'),
@@ -316,11 +318,11 @@ describe('App smoke (Fontes e Planejamento)', () => {
 
     // The data also reached the plan where realized values are shown.
     await user.click(
-      screen.getByRole('button', { name: 'Fontes e Planejamento' }),
+      screen.getByRole('button', { name: 'Fontes e planejamento' }),
     )
     await screen.findByRole('heading', {
       level: 2,
-      name: 'Fontes e Planejamento',
+      name: 'Fontes e planejamento',
     })
 
     const row = (await screen.findByText('Mercado')).closest('tr')
@@ -367,7 +369,7 @@ describe('App smoke (Fontes e Planejamento)', () => {
     await user.click(await screen.findByText(/Itens arquivados \(1\)/))
     await user.click(
       await screen.findByRole('button', {
-        name: 'Excluir permanentemente',
+        name: /^Excluir /,
       }),
     )
 

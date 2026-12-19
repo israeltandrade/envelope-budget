@@ -195,7 +195,7 @@ describe('BackupPage (UI smoke)', () => {
     const user = userEvent.setup()
     renderPage()
 
-    await user.click(screen.getByRole('button', { name: 'Fontes de Saldo' }))
+    await user.click(screen.getByRole('button', { name: 'Fontes de saldo' }))
 
     expect(downloads).toHaveLength(1)
     const download = downloads[0]
@@ -208,7 +208,7 @@ describe('BackupPage (UI smoke)', () => {
       '\uFEFFid,name,initialBalance,minimumBalance,isArchived',
     )
     expect(
-      await screen.findByText(/CSV de Fontes de Saldo exportado/),
+      await screen.findByText(/CSV de Fontes de saldo exportado/),
     ).toBeInTheDocument()
   })
 
@@ -238,7 +238,7 @@ describe('BackupPage (UI smoke)', () => {
         name: 'Importar JSON',
       })
       const csvButtons = screen.getAllByRole('button', {
-        name: /Fontes de Saldo|Receitas|Envelopes|Movimentações/,
+        name: /Fontes de saldo|Receitas|Envelopes|Movimentações/,
       })
 
       // Click export JSON - starts async operation
@@ -288,11 +288,11 @@ describe('BackupPage (UI smoke)', () => {
         name: 'Importar JSON',
       })
       const csvButtons = screen.getAllByRole('button', {
-        name: /Fontes de Saldo|Receitas|Envelopes|Movimentações/,
+        name: /Fontes de saldo|Receitas|Envelopes|Movimentações/,
       })
 
       // Click first CSV button - starts async operation
-      await user.click(screen.getByRole('button', { name: 'Fontes de Saldo' }))
+      await user.click(screen.getByRole('button', { name: 'Fontes de saldo' }))
 
       // All action buttons should be disabled while isBusy is true
       expect(exportJsonBtn).toBeDisabled()
@@ -365,7 +365,7 @@ describe('BackupPage (UI smoke)', () => {
         name: 'Importar JSON',
       })
       const csvButtons = screen.getAllByRole('button', {
-        name: /Fontes de Saldo|Receitas|Envelopes|Movimentações/,
+        name: /Fontes de saldo|Receitas|Envelopes|Movimentações/,
       })
 
       // Upload a valid backup file to open the modal

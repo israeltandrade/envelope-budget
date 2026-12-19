@@ -86,10 +86,50 @@ const MOVEMENT_SORT_LABELS: Record<MovementSortKey, string> = {
   date: 'Data',
   description: 'Descrição',
   type: 'Tipo',
-  source: 'Fonte / Origem',
-  reference: 'Vínculo / Destino',
+  source: 'Fonte / origem',
+  reference: 'Vínculo / destino',
   amount: 'Valor',
-  balance: 'Saldo Atual',
+  balance: 'Saldo atual',
+}
+
+/** Below this, a description fits the one-line preview without a trigger. */
+const DESCRIPTION_PREVIEW_LIMIT = 40
+
+/**
+ * One-line description preview with an accessible inline expansion. The
+ * full text grows the row in place (natural table height), never a popover
+ * and never an internal vertical scroll.
+ */
+function DescriptionCell({ id, text }: { id: string; text: string }) {
+  const [expanded, setExpanded] = useState(false)
+  const textId = `${id}-description-text`
+  const isLong = text.length > DESCRIPTION_PREVIEW_LIMIT
+
+  return (
+    <div className="w-[16rem] max-w-[16rem] min-w-0">
+      <span
+        id={textId}
+        className={
+          expanded ? 'block whitespace-normal break-words' : 'block truncate'
+        }
+        title={expanded ? undefined : text}
+      >
+        {text}
+      </span>
+      {isLong && (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          aria-controls={textId}
+          aria-label={`${expanded ? 'Recolher' : 'Expandir'} descrição: ${text}`}
+          onClick={() => setExpanded((value) => !value)}
+          className="mt-1 rounded text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
+        >
+          {expanded ? 'Recolher' : 'Expandir'}
+        </button>
+      )}
+    </div>
+  )
 }
 
 export const PAGE_SIZES = [10, 20, 50, 100] as const
@@ -431,13 +471,13 @@ export function MovementList({
                   onToggle={handleSort}
                 />
                 <SortableHeader
-                  label="Fonte / Origem"
+                  label="Fonte / origem"
                   sortKey="source"
                   sort={sort}
                   onToggle={handleSort}
                 />
                 <SortableHeader
-                  label="Vínculo / Destino"
+                  label="Vínculo / destino"
                   sortKey="reference"
                   sort={sort}
                   onToggle={handleSort}
@@ -450,7 +490,7 @@ export function MovementList({
                   align="right"
                 />
                 <SortableHeader
-                  label="Saldo Atual"
+                  label="Saldo atual"
                   sortKey="balance"
                   sort={sort}
                   onToggle={handleSort}
@@ -486,12 +526,10 @@ export function MovementList({
                       {dateLabel}
                     </td>
                     <td className="px-5 py-4 text-slate-800">
-                      <span
-                        className="block max-w-[16rem] truncate"
-                        title={descriptionText}
-                      >
-                        {descriptionText}
-                      </span>
+                      <DescriptionCell
+                        id={`${idPrefix}-movement-${movement.id}`}
+                        text={descriptionText}
+                      />
                     </td>
                     <td className={`px-5 py-4 ${typeColors.label}`}>
                       {movementTypeLabel(movement.type)}
@@ -507,7 +545,7 @@ export function MovementList({
                     <td className="px-5 py-4 text-slate-600">
                       {renderReferenceCell(movement.type, ref)}
                     </td>
-                    <td className="px-5 py-4 text-right tabular-nums text-slate-600">
+                    <td className="min-w-[8rem] shrink-0 whitespace-nowrap px-5 py-4 text-right tabular-nums text-slate-600">
                       {formatBRL(movement.amount)}
                     </td>
                     <td className="px-5 py-4 whitespace-nowrap text-right tabular-nums text-slate-600">
@@ -516,7 +554,7 @@ export function MovementList({
                         : '—'}
                     </td>
                     <td
-                      className={`min-w-max px-5 py-4 ${typeColors.pinnedBg} group-hover:bg-slate-50 sm:sticky sm:right-0 sm:z-10 sm:border-l sm:border-slate-200`}
+                      className={`min-w-max shrink-0 whitespace-nowrap px-5 py-4 ${typeColors.pinnedBg} group-hover:bg-slate-50 sm:sticky sm:right-0 sm:z-10 sm:border-l sm:border-slate-200`}
                     >
                       <div className="flex justify-end gap-2">
                         <button
@@ -530,10 +568,10 @@ export function MovementList({
                         <button
                           type="button"
                           onClick={() => onDelete?.(movement)}
-                          aria-label={`Excluir permanentemente Movimentação: ${rowContext}`}
+                          aria-label={`Excluir Movimentação: ${rowContext}`}
                           className="whitespace-nowrap rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
                         >
-                          Excluir permanentemente
+                          Excluir
                         </button>
                       </div>
                     </td>
@@ -586,7 +624,7 @@ export function MovementList({
         <div>
           <h4
             id={`${idPrefix}-filters-title`}
-            className="text-xs font-semibold uppercase tracking-wide text-slate-500"
+            className="text-xs font-semibold tracking-wide text-slate-500"
           >
             {filtersTitle}
           </h4>
@@ -657,7 +695,7 @@ export function MovementList({
                   htmlFor={`${idPrefix}-reference`}
                   className="mb-2 block text-xs font-medium text-slate-600"
                 >
-                  Vínculo / Destino
+                  Vínculo / destino
                 </label>
                 <select
                   id={`${idPrefix}-reference`}

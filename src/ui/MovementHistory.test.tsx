@@ -192,32 +192,31 @@ describe('MovementHistory (Extrato)', () => {
     )
   })
 
-  it('shows column headers in the correct order: Fonte / Origem and Vínculo / Destino', async () => {
+  it('shows column headers in the correct order: Fonte / origem and Vínculo / destino', async () => {
     await seedExpenses()
     renderHistory()
 
     const headers = await screen.findAllByRole('columnheader')
     const headerNames = headers.map((h) => h.textContent?.trim())
 
-    // Expected order: Data, Descrição, Tipo, Fonte / Origem, Vínculo / Destino, Valor, Saldo Atual, Ações
+    // Expected order: Data, Descrição, Tipo, Fonte / origem, Vínculo / destino, Valor, Saldo atual, Ações
     expect(headerNames).toEqual([
       'Data',
       'Descrição',
       'Tipo',
-      'Fonte / Origem',
-      'Vínculo / Destino',
+      'Fonte / origem',
+      'Vínculo / destino',
       'Valor',
-      'Saldo Atual',
+      'Saldo atual',
       'Ações',
     ])
 
-    // Column headers share the same label scale and never wrap mid-label
-    // ("VÍNCULO / DESTINO", "SALDO ATUAL").
+    // Column headers share the same label scale, in sentence case, and never
+    // wrap mid-label ("Vínculo / destino", "Saldo atual").
     for (const header of headers) {
       expect(header).toHaveClass(
         'text-xs',
         'font-semibold',
-        'uppercase',
         'tracking-wide',
         'text-slate-500',
         'whitespace-nowrap',
@@ -330,7 +329,7 @@ describe('MovementHistory (Extrato)', () => {
     const [lastRow] = activeRows()
     await user.click(
       within(lastRow as HTMLTableRowElement).getByRole('button', {
-        name: /^Excluir permanentemente Movimentação:/,
+        name: /^Excluir Movimentação:/,
       }),
     )
 
@@ -369,14 +368,14 @@ describe('MovementHistory (Extrato)', () => {
 
     // Filter by Vínculo / Destino (Receita "Salário") - should still show the row
     await user.selectOptions(
-      screen.getByLabelText('Vínculo / Destino'),
+      screen.getByLabelText('Vínculo / destino'),
       'Salário',
     )
     expect((await screen.findAllByText('Salário')).length).toBeGreaterThan(0)
 
     // Filter by Vínculo / Destino (Envelope "Mercado") - should hide the row
     await user.selectOptions(
-      screen.getByLabelText('Vínculo / Destino'),
+      screen.getByLabelText('Vínculo / destino'),
       'Mercado',
     )
     expect(
@@ -400,7 +399,7 @@ describe('MovementHistory (Extrato)', () => {
     )
 
     const dialog = await screen.findByRole('dialog', {
-      name: /Editar Movimentação/,
+      name: /Editar movimentação/i,
     })
     const editSection = within(dialog as HTMLElement)
     await user.clear(editSection.getByLabelText('Valor'))
@@ -429,7 +428,7 @@ describe('MovementHistory (Extrato)', () => {
     // Click delete button
     await user.click(
       within(row as HTMLTableRowElement).getByRole('button', {
-        name: /^Excluir permanentemente Movimentação:/,
+        name: /^Excluir Movimentação:/,
       }),
     )
 
@@ -508,7 +507,7 @@ describe('MovementHistory (Extrato)', () => {
     ).toBeInTheDocument()
   })
 
-  it('keeps the line structure: Saldo Atual and Ações do not wrap', async () => {
+  it('keeps the line structure: Valor, Saldo atual and Ações do not wrap', async () => {
     await seedExpenses()
     renderHistory()
 
@@ -518,7 +517,14 @@ describe('MovementHistory (Extrato)', () => {
 
     const cells = (row as HTMLTableRowElement).cells
 
-    // Column order: Data(0), Descrição(1), Tipo(2), Fonte(3), Vínculo(4), Valor(5), Saldo Atual(6), Ações(7)
+    // Column order: Data(0), Descrição(1), Tipo(2), Fonte(3), Vínculo(4), Valor(5), Saldo atual(6), Ações(7)
+    expect(cells[5]).toHaveClass(
+      'min-w-[8rem]',
+      'shrink-0',
+      'whitespace-nowrap',
+      'tabular-nums',
+      'text-right',
+    )
     expect(cells[6]).toHaveClass('whitespace-nowrap')
     expect(cells[7]).toHaveClass(
       'min-w-max',
@@ -545,8 +551,48 @@ describe('MovementHistory (Extrato)', () => {
     ).toHaveClass('whitespace-nowrap')
     expect(
       within(row as HTMLTableRowElement).getByRole('button', {
-        name: /^Excluir permanentemente Movimentação:/,
+        name: /^Excluir Movimentação:/,
       }),
     ).toHaveClass('whitespace-nowrap')
+  })
+
+  it('expands a long description inline without a popover', async () => {
+    const longDescription =
+      'Compra de supermercado com vários itens e observações importantes'
+    await service.createExpense({
+      amount: 1_000,
+      date: '2026-12-06',
+      description: longDescription,
+      sourceId: 'carteira',
+      envelopeId: 'market',
+    })
+    renderHistory()
+    const user = userEvent.setup()
+
+    const row = (await screen.findByText(longDescription)).closest('tr')
+    expect(row).not.toBeNull()
+
+    const toggle = within(row as HTMLTableRowElement).getByRole('button', {
+      name: /Expandir descrição/,
+    })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(
+      within(row as HTMLTableRowElement).getByText(longDescription),
+    ).toHaveClass('truncate')
+
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(
+      within(row as HTMLTableRowElement).getByText(longDescription),
+    ).toHaveClass('whitespace-normal', 'break-words')
+
+    // Collapse back: the trigger becomes "Recolher" and the text truncates again.
+    const collapse = within(row as HTMLTableRowElement).getByRole('button', {
+      name: /Recolher descrição/,
+    })
+    await user.click(collapse)
+    expect(
+      within(row as HTMLTableRowElement).getByText(longDescription),
+    ).toHaveClass('truncate')
   })
 })

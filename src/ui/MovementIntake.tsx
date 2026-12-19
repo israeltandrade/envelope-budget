@@ -311,14 +311,14 @@ export function MovementIntake({
   return (
     <Disclosure
       id="movement-form"
-      title="Registrar Movimentação"
+      title="Registrar movimentação"
       hint={
         <>
           Saída consome o Envelope; Entrada realiza a Receita. Campos com{' '}
           <span className="text-rose-500">*</span> são obrigatórios.
         </>
       }
-      ariaLabel="Registrar Movimentação"
+      ariaLabel="Registrar movimentação"
     >
       <div className="p-5">
         {isLoading ? (
@@ -451,7 +451,7 @@ export function MovementIntake({
                     </option>
                     {activeSources.length === 0 ? (
                       <option disabled data-placeholder="true">
-                        Nenhuma fonte ativa — cadastre em Fontes e Planejamento.
+                        Nenhuma fonte ativa — cadastre em Fontes e planejamento.
                       </option>
                     ) : (
                       activeSources.map((source) => (
@@ -466,7 +466,7 @@ export function MovementIntake({
                     onClick={() => setQuickCreate('source')}
                     className="mt-1 text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900"
                   >
-                    Criar Fonte de Saldo
+                    Criar fonte de saldo
                   </button>
                 </div>
 
@@ -498,7 +498,7 @@ export function MovementIntake({
                       {activeEnvelopes.length === 0 ? (
                         <option disabled data-placeholder="true">
                           Nenhum envelope ativo — cadastre em Fontes e
-                          Planejamento.
+                          planejamento.
                         </option>
                       ) : (
                         activeEnvelopes.map((envelope) => (
@@ -513,7 +513,7 @@ export function MovementIntake({
                       onClick={() => setQuickCreate('envelope')}
                       className="mt-1 text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900"
                     >
-                      Criar Envelope
+                      Criar envelope
                     </button>
                   </div>
                 )}
@@ -546,7 +546,7 @@ export function MovementIntake({
                       {activeCategories.length === 0 ? (
                         <option disabled data-placeholder="true">
                           Nenhuma receita ativa — cadastre em Fontes e
-                          Planejamento.
+                          planejamento.
                         </option>
                       ) : (
                         activeCategories.map((category) => (
@@ -561,7 +561,7 @@ export function MovementIntake({
                       onClick={() => setQuickCreate('income')}
                       className="mt-1 text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900"
                     >
-                      Criar Receita
+                      Criar receita
                     </button>
                   </div>
                 )}
@@ -595,7 +595,7 @@ export function MovementIntake({
                         .length === 0 ? (
                         <option disabled data-placeholder="true">
                           Nenhuma fonte de destino ativa — cadastre em Fontes e
-                          Planejamento.
+                          planejamento.
                         </option>
                       ) : (
                         activeSources
@@ -612,7 +612,7 @@ export function MovementIntake({
                       onClick={() => setQuickCreate('destination')}
                       className="mt-1 text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900"
                     >
-                      Criar Fonte de Saldo
+                      Criar fonte de saldo
                     </button>
                   </div>
                 )}

@@ -31,7 +31,7 @@ interface DashboardPageProps {
 const SUMMARY_SPECS: readonly SummaryCardSpec[] = [
   {
     key: 'totalCurrentBalance',
-    label: 'Saldo Atual Total',
+    label: 'Saldo atual total',
     value: (s: DashboardSummary) => s.totalCurrentBalance,
     toneClass: (s: DashboardSummary) => signToneClass(s.totalCurrentBalance),
     bgClass: 'bg-slate-50',
@@ -39,7 +39,7 @@ const SUMMARY_SPECS: readonly SummaryCardSpec[] = [
   },
   {
     key: 'totalFolga',
-    label: 'Folga vs. Saldo Mínimo',
+    label: 'Folga vs. saldo mínimo',
     value: (s: DashboardSummary) => s.totalFolga,
     toneClass: (s: DashboardSummary) => deficitToneClass(s.totalFolga),
     bgClass: 'bg-slate-50',
@@ -47,7 +47,7 @@ const SUMMARY_SPECS: readonly SummaryCardSpec[] = [
   },
   {
     key: 'totalAvailableEnvelopes',
-    label: 'Disponível dos Envelopes',
+    label: 'Disponível dos envelopes',
     value: (s: DashboardSummary) => s.totalAvailableEnvelopes,
     toneClass: (s: DashboardSummary) =>
       deficitToneClass(s.totalAvailableEnvelopes),
@@ -72,7 +72,7 @@ const SUMMARY_SPECS: readonly SummaryCardSpec[] = [
   },
   {
     key: 'plannedBalance',
-    label: 'Balanço Planejado',
+    label: 'Balanço planejado',
     value: (s: DashboardSummary) => s.plannedBalance,
     toneClass: (s: DashboardSummary) => signToneClass(s.plannedBalance),
     bgClass: 'bg-slate-50',
@@ -96,7 +96,7 @@ const SUMMARY_SPECS: readonly SummaryCardSpec[] = [
   },
   {
     key: 'realizedBalance',
-    label: 'Balanço Realizado',
+    label: 'Balanço realizado',
     value: (s: DashboardSummary) => s.realizedBalance,
     toneClass: (s: DashboardSummary) => signToneClass(s.realizedBalance),
     bgClass: 'bg-slate-50',
@@ -130,7 +130,7 @@ const DISTRIBUTION_CUT_ORDER: readonly DistributionCut[] = [
 
 const DISTRIBUTION_CUTS: Record<DistributionCut, DistributionCutConfig> = {
   sources: {
-    label: 'Fontes de Saldo',
+    label: 'Fontes de saldo',
     hintLine:
       'Fontes de Saldo ativas: participação de cada uma no saldo positivo total.',
     ariaLabel: 'Distribuição do Saldo Atual por Fonte de Saldo',
@@ -208,7 +208,7 @@ function AlertGroup({
 
   return (
     <div className={bordered ? 'border-t border-slate-200 pt-4' : undefined}>
-      <h4 className="text-sm font-semibold uppercase tracking-wide text-rose-700 tabular-nums">
+      <h4 className="text-sm font-semibold tracking-wide text-rose-700 tabular-nums">
         <button
           type="button"
           aria-expanded={open}
@@ -566,13 +566,13 @@ export function DashboardPage({ service }: DashboardPageProps) {
                           scope="col"
                           className={`${TABLE_HEADER_LABEL_CLASS} whitespace-nowrap px-4 py-2 text-right`}
                         >
-                          Saldo Atual
+                          Saldo atual
                         </th>
                         <th
                           scope="col"
                           className={`${TABLE_HEADER_LABEL_CLASS} whitespace-nowrap px-4 py-2 text-right`}
                         >
-                          Saldo Mínimo
+                          Saldo mínimo
                         </th>
                         <th
                           scope="col"

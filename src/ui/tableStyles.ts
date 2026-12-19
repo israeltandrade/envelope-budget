@@ -2,9 +2,10 @@
  * Shared label typography for every column header (DESIGN.md: The Column
  * Rule). Keeping it in one place stops headers from drifting in color,
  * weight, size or tracking across Distribuição, Alertas and the tables.
+ * Headers are sentence case: no `uppercase` here.
  */
 export const TABLE_HEADER_LABEL_CLASS =
-  'text-xs font-semibold uppercase tracking-wide text-slate-500'
+  'text-xs font-semibold tracking-wide text-slate-500'
 
 /** Sticky header row for tables inside a horizontal scroll container. */
 export const TABLE_HEADER_ROW_CLASS = 'sticky top-0 z-10 bg-slate-50'
@@ -25,8 +26,8 @@ export const ALERT_TABLE_CLASS = 'min-w-full text-sm sm:table-fixed sm:w-full'
 
 /**
  * Equal width of the three right-hand numeric columns of alert tables.
- * Sized so the longest header ("ABAIXO DO MÍNIMO", ~143px with px-4
- * padding) never clips: 160px leaves comfortable headroom while the name
- * column absorbs the remaining width (wrapping via break-words).
+ * Sized so the longest header ("Abaixo do mínimo") never clips: 160px
+ * leaves comfortable headroom while the name column absorbs the remaining
+ * width (wrapping via break-words).
  */
 export const ALERT_NUMERIC_COL_CLASS = 'sm:w-40'

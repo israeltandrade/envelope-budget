@@ -99,7 +99,7 @@ describe('MovementEditDialog', () => {
     await renderDialog(movement)
 
     const dialog = await screen.findByRole('dialog', {
-      name: /Editar Movimentação/,
+      name: /Editar movimentação/i,
     })
 
     // Pre-filled fields - verify the fields are populated
@@ -135,7 +135,7 @@ describe('MovementEditDialog', () => {
     await renderDialog(movement)
 
     const dialog = await screen.findByRole('dialog', {
-      name: /Editar Movimentação/,
+      name: /Editar movimentação/i,
     })
 
     // Change type from expense to income
@@ -167,7 +167,7 @@ describe('MovementEditDialog', () => {
     await renderDialog(movement)
 
     const dialog = await screen.findByRole('dialog', {
-      name: /Editar Movimentação/,
+      name: /Editar movimentação/i,
     })
 
     // The archived 'market' envelope should still be in the select options

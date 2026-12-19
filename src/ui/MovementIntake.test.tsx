@@ -90,7 +90,7 @@ describe('MovementIntake', () => {
     const user = userEvent.setup()
     renderIntake()
 
-    await screen.findByText('Registrar Movimentação')
+    await screen.findByText('Registrar movimentação')
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
     await user.selectOptions(
@@ -120,7 +120,7 @@ describe('MovementIntake', () => {
     const user = userEvent.setup()
     renderIntake()
 
-    await screen.findByText('Registrar Movimentação')
+    await screen.findByText('Registrar movimentação')
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Entrada')
     await user.selectOptions(
@@ -148,7 +148,7 @@ describe('MovementIntake', () => {
     const user = userEvent.setup()
     renderIntake()
 
-    await screen.findByText('Registrar Movimentação')
+    await screen.findByText('Registrar movimentação')
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
     await user.selectOptions(
@@ -173,7 +173,7 @@ describe('MovementIntake', () => {
     })
     renderIntake()
 
-    await screen.findByText('Registrar Movimentação')
+    await screen.findByText('Registrar movimentação')
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Transferência')
     await user.selectOptions(
@@ -213,7 +213,7 @@ describe('MovementIntake', () => {
     const user = userEvent.setup()
     renderIntake()
 
-    await screen.findByText('Registrar Movimentação')
+    await screen.findByText('Registrar movimentação')
 
     // When kind is empty, the message should be shown
     expect(
@@ -223,7 +223,7 @@ describe('MovementIntake', () => {
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
     // Creation is offered even though the seeded lists already have options.
     expect(
-      screen.getByRole('button', { name: 'Criar Envelope' }),
+      screen.getByRole('button', { name: 'Criar envelope' }),
     ).toBeInTheDocument()
     await user.selectOptions(
       screen.getByLabelText('Fonte de Saldo'),
@@ -247,7 +247,7 @@ describe('MovementIntake', () => {
     const user = userEvent.setup()
     renderIntake()
 
-    await screen.findByText('Registrar Movimentação')
+    await screen.findByText('Registrar movimentação')
 
     // When kind is empty, no conditional fields should appear
     expect(screen.queryByLabelText('Envelope')).not.toBeInTheDocument()
@@ -270,7 +270,7 @@ describe('MovementIntake', () => {
     const user = userEvent.setup()
     renderIntake()
 
-    await screen.findByText('Registrar Movimentação')
+    await screen.findByText('Registrar movimentação')
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Transferência')
 
@@ -283,7 +283,7 @@ describe('MovementIntake', () => {
     const user = userEvent.setup()
     renderIntake()
 
-    await screen.findByText('Registrar Movimentação')
+    await screen.findByText('Registrar movimentação')
 
     await user.click(screen.getByRole('button', { name: 'Registrar' }))
 
@@ -305,7 +305,7 @@ describe('MovementIntake', () => {
     const user = userEvent.setup()
     renderIntake()
 
-    await screen.findByText('Registrar Movimentação')
+    await screen.findByText('Registrar movimentação')
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
     await user.selectOptions(
@@ -327,7 +327,7 @@ describe('MovementIntake', () => {
     const user = userEvent.setup()
     renderIntake()
 
-    await screen.findByText('Registrar Movimentação')
+    await screen.findByText('Registrar movimentação')
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
     await user.selectOptions(
@@ -338,14 +338,14 @@ describe('MovementIntake', () => {
     await user.type(screen.getByLabelText('Valor'), '35,00')
     await user.type(screen.getByLabelText('Descrição'), 'Feira')
 
-    await user.click(screen.getByRole('button', { name: 'Criar Envelope' }))
+    await user.click(screen.getByRole('button', { name: 'Criar envelope' }))
     const dialog = await screen.findByRole('dialog')
 
     await user.type(within(dialog).getByLabelText('Nome'), 'Feira')
     // The value typed in the movement is the starting point for the plan.
     expect(within(dialog).getByLabelText('Valor Previsto')).toHaveValue('35,00')
     await user.click(
-      within(dialog).getByRole('button', { name: 'Criar Envelope' }),
+      within(dialog).getByRole('button', { name: 'Criar envelope' }),
     )
 
     await waitFor(() =>
@@ -379,7 +379,7 @@ describe('MovementIntake', () => {
     const user = userEvent.setup()
     renderIntake()
 
-    await screen.findByText('Registrar Movimentação')
+    await screen.findByText('Registrar movimentação')
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
     await user.clear(screen.getByLabelText('Valor'))
@@ -387,13 +387,13 @@ describe('MovementIntake', () => {
     await user.type(screen.getByLabelText('Descrição'), 'Padaria')
 
     await user.click(
-      screen.getByRole('button', { name: 'Criar Fonte de Saldo' }),
+      screen.getByRole('button', { name: 'Criar fonte de saldo' }),
     )
     const dialog = await screen.findByRole('dialog')
 
     await user.type(within(dialog).getByLabelText('Nome'), 'Banco')
     await user.click(
-      within(dialog).getByRole('button', { name: 'Criar Fonte' }),
+      within(dialog).getByRole('button', { name: 'Criar fonte' }),
     )
 
     await waitFor(() =>
@@ -433,7 +433,7 @@ describe('MovementIntake', () => {
       />,
     )
 
-    await screen.findByText('Registrar Movimentação')
+    await screen.findByText('Registrar movimentação')
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
     await user.selectOptions(

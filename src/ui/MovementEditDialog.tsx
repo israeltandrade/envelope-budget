@@ -58,15 +58,15 @@ const NO_ACTIVE_REFERENCE_MESSAGES: Record<
   'expense' | 'income' | 'transfer',
   string
 > = {
-  expense: 'Nenhum envelope ativo — cadastre em Fontes e Planejamento.',
-  income: 'Nenhuma receita ativa — cadastre em Fontes e Planejamento.',
+  expense: 'Nenhum envelope ativo — cadastre em Fontes e planejamento.',
+  income: 'Nenhuma receita ativa — cadastre em Fontes e planejamento.',
   transfer:
-    'Nenhuma fonte de destino ativa — cadastre em Fontes e Planejamento.',
+    'Nenhuma fonte de destino ativa — cadastre em Fontes e planejamento.',
 }
 
 /** Guidance shown when a Fonte selector has no active items to offer. */
 const NO_ACTIVE_SOURCES_MESSAGE =
-  'Nenhuma fonte ativa — cadastre em Fontes e Planejamento.'
+  'Nenhuma fonte ativa — cadastre em Fontes e planejamento.'
 
 export function MovementEditDialog({
   id,
@@ -274,7 +274,7 @@ export function MovementEditDialog({
   return (
     <Dialog
       id={id}
-      title="Editar Movimentação"
+      title="Editar movimentação"
       onClose={onCancel}
       isSubmitting={isSubmitting}
       skipAutoFocus={true}

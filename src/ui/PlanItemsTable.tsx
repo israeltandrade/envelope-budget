@@ -70,7 +70,7 @@ export function PlanItemsTable({
     resetSort,
   } = useTableSort(rows, PLAN_COMPARATORS, {
     item: 'Item',
-    planned: 'Valor Previsto',
+    planned: 'Valor previsto',
     share: 'Participação',
     realized: variant === 'envelope' ? 'Gasto' : 'Realizado',
     occasions: 'Ocasiões',
@@ -113,7 +113,7 @@ export function PlanItemsTable({
                 onToggle={handleSort}
               />
               <SortableHeader
-                label="Valor Previsto"
+                label="Valor previsto"
                 sortKey="planned"
                 sort={sort}
                 onToggle={handleSort}

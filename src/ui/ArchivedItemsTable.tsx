@@ -141,6 +141,7 @@ export function ArchivedItemsTable({
                     <button
                       type="button"
                       onClick={row.onUnarchive}
+                      aria-label={`Desarquivar ${row.name}`}
                       className="whitespace-nowrap rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
                     >
                       Desarquivar
@@ -148,9 +149,10 @@ export function ArchivedItemsTable({
                     <button
                       type="button"
                       onClick={row.onDelete}
+                      aria-label={`Excluir ${row.name}`}
                       className="whitespace-nowrap rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
                     >
-                      Excluir permanentemente
+                      Excluir
                     </button>
                   </div>
                 </td>

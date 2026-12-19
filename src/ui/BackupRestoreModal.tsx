@@ -247,7 +247,7 @@ export function BackupRestoreModal({
               aria-label="Resumo do backup importado"
               className="mt-4 rounded-xl bg-slate-50 p-4 text-left text-sm text-slate-700"
             >
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <p className="text-xs font-semibold tracking-wide text-slate-500">
                 Resumo do backup importado
               </p>
               <dl className="mt-2 space-y-1">

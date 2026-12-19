@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
 import type {
   BalanceSource,
@@ -92,23 +92,36 @@ const MOVEMENT_SORT_LABELS: Record<MovementSortKey, string> = {
   balance: 'Saldo atual',
 }
 
-/** Below this, a description fits the one-line preview without a trigger. */
-const DESCRIPTION_PREVIEW_LIMIT = 40
-
 /**
  * One-line description preview with an accessible inline expansion. The
  * full text grows the row in place (natural table height), never a popover
- * and never an internal vertical scroll.
+ * and never an internal vertical scroll. The trigger follows the rendered
+ * overflow of the preview — never a character count: the same string can
+ * clip or fit depending on glyph widths, so the only exact condition is
+ * the preview's own measured width.
  */
 function DescriptionCell({ id, text }: { id: string; text: string }) {
   const [expanded, setExpanded] = useState(false)
+  const [overflows, setOverflows] = useState(false)
+  const textRef = useRef<HTMLSpanElement | null>(null)
   const textId = `${id}-description-text`
-  const isLong = text.length > DESCRIPTION_PREVIEW_LIMIT
+
+  // Measured while collapsed (truncate applied): scrollWidth is the full
+  // content width, clientWidth the visible box, so the comparison is the
+  // same condition the CSS ellipsis uses. The cell width is fixed, and
+  // text is the only input that changes the overflow, so re-measuring on
+  // text change suffices — no ResizeObserver.
+  useLayoutEffect(() => {
+    const element = textRef.current
+    if (element === null) return
+    setOverflows(element.scrollWidth > element.clientWidth)
+  }, [text])
 
   return (
     <div className="w-[16rem] max-w-[16rem] min-w-0">
       <span
         id={textId}
+        ref={textRef}
         className={
           expanded ? 'block whitespace-normal break-words' : 'block truncate'
         }
@@ -116,7 +129,7 @@ function DescriptionCell({ id, text }: { id: string; text: string }) {
       >
         {text}
       </span>
-      {isLong && (
+      {(overflows || expanded) && (
         <button
           type="button"
           aria-expanded={expanded}

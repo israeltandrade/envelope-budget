@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { BalanceSourcesService } from '../application/balance-sources-service'
 import { DeletionService } from '../application/deletion-service'
@@ -23,11 +23,37 @@ import { formatBRL } from '../domain/money'
  */
 const brl = (cents: number) => formatBRL(cents).replace(/\u00a0/g, ' ')
 
+type LayoutMetrics = { scrollWidth: number; clientWidth: number }
+
+/**
+ * jsdom computes no layout: scrollWidth/clientWidth are permanently 0.
+ * These prototype getters stand in for the browser's layout engine so the
+ * description cell's overflow measurement observes real values. The
+ * description preview cell is 16rem (256px) wide.
+ */
+function mockPreviewLayout({ scrollWidth, clientWidth }: LayoutMetrics) {
+  Object.defineProperty(HTMLElement.prototype, 'scrollWidth', {
+    configurable: true,
+    get: () => scrollWidth,
+  })
+  Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+    configurable: true,
+    get: () => clientWidth,
+  })
+}
+
 describe('MovementHistory (Extrato)', () => {
   let service: MovementsService
   let sourcesService: BalanceSourcesService
   let planService: PlanService
   let deletionService: DeletionService
+
+  afterEach(() => {
+    // Drop the mocked layout getters; jsdom's own (always-zero) Element
+    // getters take over again for the next test.
+    Reflect.deleteProperty(HTMLElement.prototype, 'scrollWidth')
+    Reflect.deleteProperty(HTMLElement.prototype, 'clientWidth')
+  })
 
   beforeEach(() => {
     window.localStorage.clear()
@@ -559,6 +585,8 @@ describe('MovementHistory (Extrato)', () => {
   it('expands a long description inline without a popover', async () => {
     const longDescription =
       'Compra de supermercado com vários itens e observações importantes'
+    // Long text overflowing the 16rem preview cell: the trigger must show.
+    mockPreviewLayout({ scrollWidth: 420, clientWidth: 256 })
     await service.createExpense({
       amount: 1_000,
       date: '2026-12-06',
@@ -594,5 +622,58 @@ describe('MovementHistory (Extrato)', () => {
     expect(
       within(row as HTMLTableRowElement).getByText(longDescription),
     ).toHaveClass('truncate')
+  })
+
+  it('shows the Expandir trigger for a mid-length description that visually overflows (regression: #69)', async () => {
+    // 35 characters — the reported case ("Compras no supermercado Menor Pr…").
+    // The old character-count rule (limit 40) rendered the preview truncated
+    // with a title but without the trigger; the rule now follows the rendered
+    // overflow of the preview, not the string length.
+    const description = 'Compras no supermercado Menor Preço'
+    expect(description).toHaveLength(35)
+    mockPreviewLayout({ scrollWidth: 320, clientWidth: 256 })
+
+    await service.createExpense({
+      amount: 1_000,
+      date: '2026-12-06',
+      description,
+      sourceId: 'carteira',
+      envelopeId: 'market',
+    })
+    renderHistory()
+
+    const row = (await screen.findByText(description)).closest('tr')
+    expect(row).not.toBeNull()
+    expect(
+      within(row as HTMLTableRowElement).getByRole('button', {
+        name: /Expandir descrição/,
+      }),
+    ).toHaveAttribute('aria-expanded', 'false')
+    expect(
+      within(row as HTMLTableRowElement).getByText(description),
+    ).toHaveClass('truncate')
+  })
+
+  it('keeps the Expandir trigger off for a short description that fits', async () => {
+    mockPreviewLayout({ scrollWidth: 100, clientWidth: 256 })
+
+    // "Padaria" avoids the seeded "Mercado" envelope name, which also
+    // renders in the Vínculo / destino cell.
+    await service.createExpense({
+      amount: 500,
+      date: '2026-12-07',
+      description: 'Padaria',
+      sourceId: 'carteira',
+      envelopeId: 'market',
+    })
+    renderHistory()
+
+    const row = (await screen.findByText('Padaria')).closest('tr')
+    expect(row).not.toBeNull()
+    expect(
+      within(row as HTMLTableRowElement).queryByRole('button', {
+        name: /Expandir descrição/,
+      }),
+    ).toBeNull()
   })
 })

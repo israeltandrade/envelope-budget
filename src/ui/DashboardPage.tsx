@@ -18,7 +18,11 @@ import { InfoHint } from './InfoHint'
 import { ProgressListSection } from './ProgressListSection'
 import { useEntityList } from './useEntityList'
 import { deficitToneClass, signToneClass } from './signTone'
-import { TABLE_HEADER_LABEL_CLASS } from './tableStyles'
+import {
+  ALERT_NUMERIC_COL_CLASS,
+  ALERT_TABLE_CLASS,
+  TABLE_HEADER_LABEL_CLASS,
+} from './tableStyles'
 
 interface DashboardPageProps {
   service: DashboardService
@@ -475,9 +479,15 @@ export function DashboardPage({ service }: DashboardPageProps) {
                   controlsId="alerts-envelopes-table"
                 >
                   <table
-                    className="min-w-full text-sm"
+                    className={ALERT_TABLE_CLASS}
                     aria-label="Envelopes estourados"
                   >
+                    <colgroup>
+                      <col />
+                      <col className={ALERT_NUMERIC_COL_CLASS} />
+                      <col className={ALERT_NUMERIC_COL_CLASS} />
+                      <col className={ALERT_NUMERIC_COL_CLASS} />
+                    </colgroup>
                     <thead>
                       <tr>
                         <th
@@ -535,9 +545,15 @@ export function DashboardPage({ service }: DashboardPageProps) {
                   bordered={envelopeOveragesCount > 0}
                 >
                   <table
-                    className="min-w-full text-sm"
+                    className={ALERT_TABLE_CLASS}
                     aria-label="Fontes abaixo do mínimo"
                   >
+                    <colgroup>
+                      <col />
+                      <col className={ALERT_NUMERIC_COL_CLASS} />
+                      <col className={ALERT_NUMERIC_COL_CLASS} />
+                      <col className={ALERT_NUMERIC_COL_CLASS} />
+                    </colgroup>
                     <thead>
                       <tr>
                         <th

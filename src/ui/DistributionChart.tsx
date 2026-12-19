@@ -172,8 +172,11 @@ export function DistributionChart({
                     className="col-start-1 row-start-1 h-2.5 w-2.5 shrink-0 rounded-full"
                     style={{ backgroundColor: item.color }}
                   />
-                  <span className="col-span-2 col-start-2 row-start-1 flex min-w-0 items-center gap-2 text-slate-700 sm:col-span-1">
-                    <span className="truncate" title={item.name}>
+                  <span className="col-span-2 col-start-2 row-start-1 flex min-w-0 items-center gap-2 sm:col-span-1">
+                    <span
+                      className="truncate font-medium text-slate-900"
+                      title={item.name}
+                    >
                       {item.name}
                     </span>
                     {item.marker && (
@@ -187,7 +190,7 @@ export function DistributionChart({
                   <span className="col-start-2 row-start-2 whitespace-nowrap text-right tabular-nums text-slate-600 sm:col-start-3 sm:row-start-1">
                     {formatBRL(item.value)}
                   </span>
-                  <span className="col-start-3 row-start-2 whitespace-nowrap text-right tabular-nums text-slate-500 sm:col-start-4 sm:row-start-1">
+                  <span className="col-start-3 row-start-2 whitespace-nowrap text-right tabular-nums text-slate-600 sm:col-start-4 sm:row-start-1">
                     {participation}
                   </span>
                 </li>

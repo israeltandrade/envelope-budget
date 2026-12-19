@@ -554,6 +554,23 @@ describe('DashboardPage (UI smoke)', () => {
         'tabular-nums',
       )
 
+      // Layout compartilhado entre as duas mini-tabelas: layout fixo a
+      // partir de sm, com as três colunas numéricas em igual largura,
+      // enquanto o mobile mantém layout auto no contêiner overflow-x-auto.
+      for (const table of [envelopeTable, sourceTable]) {
+        expect(table).toHaveClass(
+          'min-w-full',
+          'text-sm',
+          'sm:table-fixed',
+          'sm:w-full',
+        )
+        const cols = table.querySelectorAll('colgroup col')
+        expect(cols).toHaveLength(4)
+        for (const col of Array.from(cols).slice(1)) {
+          expect(col).toHaveClass('sm:w-40')
+        }
+      }
+
       // Sem bolinha decorativa, sem · no corpo das tabelas, sem rótulos repetidos ("gasto:", "saldo atual:", etc.)
       // O separador · vive apenas no hint do Disclosure (summary), não no corpo
       const envelopeTableText = envelopeTable.textContent ?? ''
@@ -1637,6 +1654,26 @@ describe('DashboardPage (UI smoke)', () => {
       )
       expect(value).toHaveClass('text-right')
       expect(participation).toHaveClass('text-right')
+
+      // Tipografia de célula compartilhada com as tabelas de Alertas: nome
+      // em font-medium text-slate-900; valor e participação com os mesmos
+      // alinhamento, cor, peso e algarismos tabulares.
+      const firstRowName = within(firstRow).getByText('Carteira')
+      expect(firstRowName).toHaveClass('font-medium', 'text-slate-900')
+      const firstRowValue = within(firstRow).getByText(brl(10_000))
+      expect(firstRowValue).toHaveClass(
+        'text-right',
+        'tabular-nums',
+        'text-slate-600',
+        'whitespace-nowrap',
+      )
+      const firstRowParticipation = within(firstRow).getByText('100,0%')
+      expect(firstRowParticipation).toHaveClass(
+        'text-right',
+        'tabular-nums',
+        'text-slate-600',
+        'whitespace-nowrap',
+      )
     })
 
     it('paginates 10 items per page per cut and resets to page 1 when switching tabs', async () => {

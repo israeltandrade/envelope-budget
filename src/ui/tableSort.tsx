@@ -1,5 +1,7 @@
 import { useState } from 'react'
 
+import { TABLE_HEADER_LABEL_CLASS } from './tableStyles'
+
 export type SortDirection = 'asc' | 'desc'
 
 export interface SortState<K extends string> {
@@ -76,7 +78,7 @@ function SortIcon({ direction }: { direction: SortDirection | null }) {
       viewBox="0 0 10 14"
       aria-hidden="true"
       className={`h-2.5 w-2.5 shrink-0 ${
-        direction === null ? 'text-slate-400' : 'text-slate-700'
+        direction === null ? 'text-slate-500' : 'text-slate-700'
       }`}
     >
       <path
@@ -113,7 +115,7 @@ export function SortableHeader<K extends string>({
     <th
       scope="col"
       aria-sort={ariaSort}
-      className={`px-5 py-3 font-semibold ${
+      className={`${TABLE_HEADER_LABEL_CLASS} whitespace-nowrap px-5 py-3 ${
         align === 'right' ? 'text-right' : 'text-left'
       }`}
     >
@@ -121,7 +123,7 @@ export function SortableHeader<K extends string>({
         type="button"
         onClick={() => onToggle(sortKey)}
         title={`Ordenar por ${label}`}
-        className={`inline-flex items-center gap-1 uppercase tracking-wide transition hover:text-slate-900 ${
+        className={`inline-flex items-center gap-1 whitespace-nowrap rounded transition hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 ${
           direction === null ? 'text-slate-500' : 'text-slate-900'
         } ${align === 'right' ? 'flex-row-reverse' : ''}`}
       >

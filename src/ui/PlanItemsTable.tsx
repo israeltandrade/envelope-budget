@@ -3,6 +3,7 @@ import { formatBRL } from '../domain/money'
 import { formatPercent } from '../domain/percent'
 import type { PlannedItem } from '../domain/plan'
 import { LIST_NATURAL_CLASS } from './listNatural'
+import { TABLE_ACTIONS_HEAD_CLASS, TABLE_HEADER_ROW_CLASS } from './tableStyles'
 import { Pagination, PLAN_PAGE_SIZE } from './Pagination'
 import { ProgressBar } from './ProgressBar'
 import {
@@ -103,7 +104,7 @@ export function PlanItemsTable({
       />
       <div className={LIST_NATURAL_CLASS}>
         <table className="min-w-full divide-y divide-slate-200 text-sm">
-          <thead className="sticky top-0 z-10 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+          <thead className={TABLE_HEADER_ROW_CLASS}>
             <tr>
               <SortableHeader
                 label="Item"
@@ -146,7 +147,7 @@ export function PlanItemsTable({
                 onToggle={handleSort}
                 align="right"
               />
-              <th scope="col" className="px-5 py-3 text-left font-semibold">
+              <th scope="col" className={TABLE_ACTIONS_HEAD_CLASS}>
                 Ações
               </th>
             </tr>

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { formatBRL, type Cents } from '../domain/money'
 import { formatPercent } from '../domain/percent'
 import { Pagination, PLAN_PAGE_SIZE } from './Pagination'
+import { TABLE_HEADER_LABEL_CLASS } from './tableStyles'
 import { usePagedRows } from './usePagedRows'
 
 export type DistributionMarker = 'negative' | 'below-minimum' | 'overflow'
@@ -38,6 +39,13 @@ const DISTRIBUTION_COLORS = [
   '#14b8a6', // teal-500
   '#eab308', // yellow-500
 ] as const
+
+// Cor neutra para itens além dos dez tons da paleta: evita repetir cores
+// (o que tornaria fatias e linhas ambíguas) e mantém o rose reservado ao alerta.
+const DISTRIBUTION_OVERFLOW_COLOR = '#64748b' // slate-500
+
+const DISTRIBUTION_GRID_CLASS =
+  'grid grid-cols-[0.625rem_minmax(0,1fr)_auto] sm:grid-cols-[0.625rem_minmax(0,1fr)_auto_6rem] items-center gap-x-4 gap-y-0.5'
 
 interface DistributionSlice {
   id: string
@@ -93,7 +101,7 @@ export function DistributionChart({
   // list rows always match even when non-positive items are present.
   const displayedItems = items.map((item, index) => ({
     ...item,
-    color: DISTRIBUTION_COLORS[index % DISTRIBUTION_COLORS.length]!,
+    color: DISTRIBUTION_COLORS[index] ?? DISTRIBUTION_OVERFLOW_COLOR,
   }))
   const slices: DistributionSlice[] = displayedItems.filter(
     (item) => item.value > 0,
@@ -112,7 +120,7 @@ export function DistributionChart({
         {positiveTotal > 0 && slices.length > 0 ? (
           <div
             role="img"
-            aria-label={donutAriaLabel}
+            aria-label={`${donutAriaLabel} — total ${formatBRL(positiveTotal)}`}
             className="relative h-56 w-56 shrink-0 rounded-full"
             style={{ background: gradient }}
           >
@@ -120,7 +128,7 @@ export function DistributionChart({
               <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
                 Total
               </span>
-              <span className="text-base font-bold tabular-nums text-slate-900">
+              <span className="text-lg font-bold tabular-nums text-slate-900">
                 {formatBRL(positiveTotal)}
               </span>
             </div>
@@ -134,11 +142,19 @@ export function DistributionChart({
 
       {displayedItems.length > 0 && (
         <div className="min-w-0 sm:col-start-2 sm:row-start-1 sm:pt-1.5">
-          <div className="grid grid-cols-[0.625rem_minmax(0,1fr)_auto_6rem] items-center gap-x-4 border-b border-slate-200 pb-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-            <span aria-hidden="true" />
-            <span>ITEM</span>
-            <span className="text-right">VALOR</span>
-            <span className="text-right">PARTICIPAÇÃO</span>
+          <div
+            className={`${DISTRIBUTION_GRID_CLASS} border-b border-slate-200 pb-1.5 ${TABLE_HEADER_LABEL_CLASS}`}
+          >
+            <span aria-hidden="true" className="col-start-1 row-start-1" />
+            <span className="col-span-2 col-start-2 row-start-1 whitespace-nowrap sm:col-span-1">
+              ITEM
+            </span>
+            <span className="col-start-2 row-start-2 whitespace-nowrap text-right sm:col-start-3 sm:row-start-1">
+              VALOR
+            </span>
+            <span className="col-start-3 row-start-2 whitespace-nowrap text-right sm:col-start-4 sm:row-start-1">
+              PARTICIPAÇÃO
+            </span>
           </div>
           <ul className="space-y-2 max-h-[48rem] overflow-y-auto pt-2">
             {pageRows.map((item) => {
@@ -149,27 +165,32 @@ export function DistributionChart({
               return (
                 <li
                   key={item.id}
-                  className="grid grid-cols-[0.625rem_minmax(0,1fr)_auto_6rem] items-center gap-x-4 text-sm"
+                  className={`${DISTRIBUTION_GRID_CLASS} text-sm`}
                 >
                   <span
                     aria-hidden="true"
-                    className="h-2.5 w-2.5 shrink-0 rounded-full"
+                    className="col-start-1 row-start-1 h-2.5 w-2.5 shrink-0 rounded-full"
                     style={{ backgroundColor: item.color }}
                   />
-                  <span className="min-w-0 truncate text-slate-700">
-                    {item.name}
+                  <span className="col-span-2 col-start-2 row-start-1 flex min-w-0 items-center gap-2 sm:col-span-1">
+                    <span
+                      className="truncate font-medium text-slate-900"
+                      title={item.name}
+                    >
+                      {item.name}
+                    </span>
                     {item.marker && (
                       <span
-                        className={`ml-2 text-xs ${MARKERS[item.marker].className}`}
+                        className={`shrink-0 whitespace-nowrap text-xs ${MARKERS[item.marker].className}`}
                       >
                         {MARKERS[item.marker].label}
                       </span>
                     )}
                   </span>
-                  <span className="text-right tabular-nums text-slate-600 whitespace-nowrap">
+                  <span className="col-start-2 row-start-2 whitespace-nowrap text-right tabular-nums text-slate-600 sm:col-start-3 sm:row-start-1">
                     {formatBRL(item.value)}
                   </span>
-                  <span className="text-right tabular-nums text-slate-500 whitespace-nowrap">
+                  <span className="col-start-3 row-start-2 whitespace-nowrap text-right tabular-nums text-slate-600 sm:col-start-4 sm:row-start-1">
                     {participation}
                   </span>
                 </li>

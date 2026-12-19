@@ -2,6 +2,7 @@ import { LIST_NATURAL_CLASS } from './listNatural'
 import { Pagination, PLAN_PAGE_SIZE } from './Pagination'
 import { ReferencePill } from './ReferencePill'
 import { referenceKindRank, type ReferenceKind } from './referenceKind'
+import { TABLE_ACTIONS_HEAD_CLASS, TABLE_HEADER_ROW_CLASS } from './tableStyles'
 import {
   SortableHeader,
   SortResetBar,
@@ -94,7 +95,7 @@ export function ArchivedItemsTable({
       />
       <div className={LIST_NATURAL_CLASS}>
         <table className="min-w-full divide-y divide-slate-200 text-sm">
-          <thead className="sticky top-0 z-10 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+          <thead className={TABLE_HEADER_ROW_CLASS}>
             <tr>
               <SortableHeader
                 label="FNT/REC/ENV"
@@ -115,7 +116,10 @@ export function ArchivedItemsTable({
                 onToggle={handleSort}
                 align="right"
               />
-              <th scope="col" className="px-5 py-3 text-left font-semibold">
+              <th
+                scope="col"
+                className={`${TABLE_ACTIONS_HEAD_CLASS} bg-slate-50 sm:sticky sm:right-0 sm:z-20 sm:border-l sm:border-slate-200`}
+              >
                 Ações
               </th>
             </tr>
@@ -132,19 +136,19 @@ export function ArchivedItemsTable({
                 <td className="px-5 py-4 text-right tabular-nums text-slate-600">
                   {row.movementCount}
                 </td>
-                <td className="px-5 py-4">
+                <td className="min-w-max bg-white px-5 py-4 sm:sticky sm:right-0 sm:z-10 sm:border-l sm:border-slate-200">
                   <div className="flex justify-end gap-2">
                     <button
                       type="button"
                       onClick={row.onUnarchive}
-                      className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+                      className="whitespace-nowrap rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
                     >
                       Desarquivar
                     </button>
                     <button
                       type="button"
                       onClick={row.onDelete}
-                      className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
+                      className="whitespace-nowrap rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
                     >
                       Excluir permanentemente
                     </button>

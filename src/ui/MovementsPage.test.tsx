@@ -192,7 +192,7 @@ describe('MovementsPage', () => {
     expect(row).not.toBeNull()
     await user.click(
       within(row as HTMLTableRowElement).getByRole('button', {
-        name: 'Editar',
+        name: 'Editar Movimentação: Compras (05/12/2026)',
       }),
     )
 
@@ -215,7 +215,7 @@ describe('MovementsPage', () => {
     const updatedRow = screen.getByText('Compras').closest('tr')
     await user.click(
       within(updatedRow as HTMLTableRowElement).getByRole('button', {
-        name: 'Excluir permanentemente',
+        name: 'Excluir permanentemente Movimentação: Compras (05/12/2026)',
       }),
     )
 
@@ -249,7 +249,7 @@ describe('MovementsPage', () => {
     const row = (await screen.findByText('Compras')).closest('tr')
     await user.click(
       within(row as HTMLTableRowElement).getByRole('button', {
-        name: 'Editar',
+        name: 'Editar Movimentação: Compras (05/12/2026)',
       }),
     )
 

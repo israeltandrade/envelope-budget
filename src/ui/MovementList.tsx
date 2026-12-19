@@ -22,6 +22,7 @@ import {
 } from './movementLabel'
 import { movementDescriptionText } from './movementText'
 import { movementTypeClasses } from './movementTypeColors'
+import { TABLE_ACTIONS_HEAD_CLASS, TABLE_HEADER_ROW_CLASS } from './tableStyles'
 import {
   SortableHeader,
   SortResetBar,
@@ -58,7 +59,12 @@ function renderReferenceCell(
         <span aria-hidden="true">→</span>
         <span className="sr-only">para</span>
         <ReferencePill kind={ref.label as 'FNT'} />
-        <span className="ml-2">{ref.name}</span>
+        <span
+          className="ml-2 inline-block max-w-[12rem] truncate align-middle"
+          title={ref.name}
+        >
+          {ref.name}
+        </span>
       </>
     )
   }
@@ -66,7 +72,12 @@ function renderReferenceCell(
   return (
     <>
       <ReferencePill kind={ref.label as 'REC' | 'ENV'} />
-      <span className="ml-2">{ref.name}</span>
+      <span
+        className="ml-2 inline-block max-w-[12rem] truncate align-middle"
+        title={ref.name}
+      >
+        {ref.name}
+      </span>
     </>
   )
 }
@@ -338,7 +349,7 @@ export function MovementList({
             onChange(event.target.value)
             resetView()
           }}
-          className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+          className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
         >
           <option value="all">Todos</option>
           {options.map((option) => (
@@ -399,7 +410,7 @@ export function MovementList({
       <>
         <div ref={scrollerRef} className={LIST_NATURAL_CLASS}>
           <table className="min-w-full divide-y divide-slate-200 text-sm">
-            <thead className="sticky top-0 z-10 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+            <thead className={TABLE_HEADER_ROW_CLASS}>
               <tr>
                 <SortableHeader
                   label="Data"
@@ -445,7 +456,10 @@ export function MovementList({
                   onToggle={handleSort}
                   align="right"
                 />
-                <th scope="col" className="px-5 py-3 text-left font-semibold">
+                <th
+                  scope="col"
+                  className={`${TABLE_ACTIONS_HEAD_CLASS} bg-slate-50 sm:sticky sm:right-0 sm:z-20 sm:border-l sm:border-slate-200`}
+                >
                   Ações
                 </th>
               </tr>
@@ -455,24 +469,40 @@ export function MovementList({
                 const sourceBalance = balances[movement.sourceId]
                 const ref = reference(movement)
                 const typeColors = movementTypeClasses(movement.type)
+                const descriptionText = movementDescriptionText(
+                  movement.description,
+                )
+                const dateLabel = formatDateLabel(movement.date)
+                const sourceLabelValue = sourceLabel(movement)
+                const rowContext = `${descriptionText} (${dateLabel})`
 
                 // All movements are editable - no more archived separation
                 return (
                   <tr
                     key={movement.id}
-                    className={`hover:bg-slate-50 ${typeColors.rowBg}`}
+                    className={`group hover:bg-slate-50 ${typeColors.rowBg}`}
                   >
                     <td className="px-5 py-4 tabular-nums text-slate-600">
-                      {formatDateLabel(movement.date)}
+                      {dateLabel}
                     </td>
                     <td className="px-5 py-4 text-slate-800">
-                      {movementDescriptionText(movement.description)}
+                      <span
+                        className="block max-w-[16rem] truncate"
+                        title={descriptionText}
+                      >
+                        {descriptionText}
+                      </span>
                     </td>
                     <td className={`px-5 py-4 ${typeColors.label}`}>
                       {movementTypeLabel(movement.type)}
                     </td>
                     <td className="px-5 py-4 text-slate-600">
-                      {sourceLabel(movement)}
+                      <span
+                        className="block max-w-[12rem] truncate"
+                        title={sourceLabelValue}
+                      >
+                        {sourceLabelValue}
+                      </span>
                     </td>
                     <td className="px-5 py-4 text-slate-600">
                       {renderReferenceCell(movement.type, ref)}
@@ -480,24 +510,28 @@ export function MovementList({
                     <td className="px-5 py-4 text-right tabular-nums text-slate-600">
                       {formatBRL(movement.amount)}
                     </td>
-                    <td className="px-5 py-4 text-right tabular-nums text-slate-600">
+                    <td className="px-5 py-4 whitespace-nowrap text-right tabular-nums text-slate-600">
                       {sourceBalance !== undefined
                         ? formatBRL(sourceBalance)
                         : '—'}
                     </td>
-                    <td className="px-5 py-4">
-                      <div className="flex justify-start gap-2">
+                    <td
+                      className={`min-w-max px-5 py-4 ${typeColors.pinnedBg} group-hover:bg-slate-50 sm:sticky sm:right-0 sm:z-10 sm:border-l sm:border-slate-200`}
+                    >
+                      <div className="flex justify-end gap-2">
                         <button
                           type="button"
                           onClick={() => onEdit?.(movement)}
-                          className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+                          aria-label={`Editar Movimentação: ${rowContext}`}
+                          className="whitespace-nowrap rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
                         >
                           Editar
                         </button>
                         <button
                           type="button"
                           onClick={() => onDelete?.(movement)}
-                          className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
+                          aria-label={`Excluir permanentemente Movimentação: ${rowContext}`}
+                          className="whitespace-nowrap rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
                         >
                           Excluir permanentemente
                         </button>
@@ -532,7 +566,7 @@ export function MovementList({
                 onChange={(event) =>
                   changePageSize(Number(event.target.value) as PageSize)
                 }
-                className="rounded-lg border border-slate-300 px-2 py-1 text-xs outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+                className="rounded-lg border border-slate-300 px-2 py-1 text-xs outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
               >
                 {PAGE_SIZES.map((size) => (
                   <option key={size} value={size}>
@@ -561,7 +595,7 @@ export function MovementList({
             <button
               type="button"
               onClick={clearFilters}
-              className="mt-4 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+              className="mt-4 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
             >
               Limpar filtros
             </button>
@@ -596,7 +630,7 @@ export function MovementList({
                     resetView()
                   }}
                   placeholder="Buscar..."
-                  className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
                 />
               </div>
               {filterSelect('type', 'Tipo', typeFilter, setTypeFilter, [
@@ -658,7 +692,7 @@ export function MovementList({
                     }
                     resetView()
                   }}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
                 >
                   <option value="all">Todos</option>
                   <optgroup label="Receitas">
@@ -706,7 +740,7 @@ export function MovementList({
                       resetView()
                     }}
                     placeholder="Mín."
-                    className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
                   />
                   <input
                     type="text"
@@ -716,7 +750,8 @@ export function MovementList({
                       resetView()
                     }}
                     placeholder="Máx."
-                    className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+                    aria-label="Valor máximo"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
                   />
                 </div>
               </div>

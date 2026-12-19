@@ -177,6 +177,21 @@ describe('MovementHistory (Extrato)', () => {
     expect(tableBody).not.toHaveTextContent('Salário')
   })
 
+  it('labels the minimum and maximum value filters for assistive technology', async () => {
+    await seedExpenses()
+    renderHistory()
+
+    await screen.findByText('Compras')
+    expect(screen.getByLabelText('Faixa de Valor')).toHaveAttribute(
+      'placeholder',
+      'Mín.',
+    )
+    expect(screen.getByLabelText('Valor máximo')).toHaveAttribute(
+      'placeholder',
+      'Máx.',
+    )
+  })
+
   it('shows column headers in the correct order: Fonte / Origem and Vínculo / Destino', async () => {
     await seedExpenses()
     renderHistory()
@@ -195,6 +210,19 @@ describe('MovementHistory (Extrato)', () => {
       'Saldo Atual',
       'Ações',
     ])
+
+    // Column headers share the same label scale and never wrap mid-label
+    // ("VÍNCULO / DESTINO", "SALDO ATUAL").
+    for (const header of headers) {
+      expect(header).toHaveClass(
+        'text-xs',
+        'font-semibold',
+        'uppercase',
+        'tracking-wide',
+        'text-slate-500',
+        'whitespace-nowrap',
+      )
+    }
   })
 
   it('shows expense reference as ENV pill with envelope name in Vínculo / Destino column', async () => {
@@ -302,7 +330,7 @@ describe('MovementHistory (Extrato)', () => {
     const [lastRow] = activeRows()
     await user.click(
       within(lastRow as HTMLTableRowElement).getByRole('button', {
-        name: 'Excluir permanentemente',
+        name: /^Excluir permanentemente Movimentação:/,
       }),
     )
 
@@ -367,7 +395,7 @@ describe('MovementHistory (Extrato)', () => {
     expect(row).not.toBeNull()
     await user.click(
       within(row as HTMLTableRowElement).getByRole('button', {
-        name: 'Editar',
+        name: /^Editar Movimentação:/,
       }),
     )
 
@@ -401,7 +429,7 @@ describe('MovementHistory (Extrato)', () => {
     // Click delete button
     await user.click(
       within(row as HTMLTableRowElement).getByRole('button', {
-        name: 'Excluir permanentemente',
+        name: /^Excluir permanentemente Movimentação:/,
       }),
     )
 
@@ -478,5 +506,47 @@ describe('MovementHistory (Extrato)', () => {
     expect(
       within(transferRow!).getByText('para', { selector: '.sr-only' }),
     ).toBeInTheDocument()
+  })
+
+  it('keeps the line structure: Saldo Atual and Ações do not wrap', async () => {
+    await seedExpenses()
+    renderHistory()
+
+    await screen.findAllByText('Compras')
+    const [row] = activeRows()
+    expect(row).not.toBeNull()
+
+    const cells = (row as HTMLTableRowElement).cells
+
+    // Column order: Data(0), Descrição(1), Tipo(2), Fonte(3), Vínculo(4), Valor(5), Saldo Atual(6), Ações(7)
+    expect(cells[6]).toHaveClass('whitespace-nowrap')
+    expect(cells[7]).toHaveClass(
+      'min-w-max',
+      'sm:sticky',
+      'sm:right-0',
+      'sm:border-l',
+      'sm:border-slate-200',
+    )
+
+    // The Ações header is pinned to the same right edge as its cells.
+    const headers = screen.getAllByRole('columnheader')
+    expect(headers[headers.length - 1]).toHaveClass(
+      'bg-slate-50',
+      'sm:sticky',
+      'sm:right-0',
+      'sm:border-l',
+    )
+
+    // Both action buttons have whitespace-nowrap
+    expect(
+      within(row as HTMLTableRowElement).getByRole('button', {
+        name: /^Editar Movimentação:/,
+      }),
+    ).toHaveClass('whitespace-nowrap')
+    expect(
+      within(row as HTMLTableRowElement).getByRole('button', {
+        name: /^Excluir permanentemente Movimentação:/,
+      }),
+    ).toHaveClass('whitespace-nowrap')
   })
 })

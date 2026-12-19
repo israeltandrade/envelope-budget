@@ -2,6 +2,7 @@ import type { BalanceSourceSummary } from '../core/balance'
 import type { BalanceSource } from '../domain/balance-source'
 import { formatBRL } from '../domain/money'
 import { LIST_NATURAL_CLASS } from './listNatural'
+import { TABLE_ACTIONS_HEAD_CLASS, TABLE_HEADER_ROW_CLASS } from './tableStyles'
 import { Pagination, PLAN_PAGE_SIZE } from './Pagination'
 import {
   SortableHeader,
@@ -75,7 +76,7 @@ export function BalanceSourcesTable({
       />
       <div className={LIST_NATURAL_CLASS}>
         <table className="min-w-full divide-y divide-slate-200 text-sm">
-          <thead className="sticky top-0 z-10 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+          <thead className={TABLE_HEADER_ROW_CLASS}>
             <tr>
               <SortableHeader
                 label="Fonte"
@@ -111,7 +112,7 @@ export function BalanceSourcesTable({
                 onToggle={handleSort}
                 align="right"
               />
-              <th scope="col" className="px-5 py-3 text-left font-semibold">
+              <th scope="col" className={TABLE_ACTIONS_HEAD_CLASS}>
                 Ações
               </th>
             </tr>

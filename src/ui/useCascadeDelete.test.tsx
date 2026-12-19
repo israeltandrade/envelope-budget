@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -93,6 +93,53 @@ describe('useCascadeDelete', () => {
     expect(screen.getByText('Almoço de negócio')).toBeInTheDocument()
     expect(screen.getAllByText(brl(4_000))).toHaveLength(2)
     expect(screen.getByRole('button', { name: 'Cancelar' })).toBeInTheDocument()
+  })
+
+  it('traps focus inside the dialog, inerts the page and restores focus on Escape', async () => {
+    const { service, transactions } = buildDeletionService()
+    transactions.seed([
+      makeTransaction({
+        id: 'movement-1',
+        description: 'Almoço de negócio',
+        amount: 4_000,
+        isArchived: true,
+      }),
+    ])
+
+    render(
+      <TestConsumer
+        deletionService={service}
+        target={{ kind: 'transaction', id: 'movement-1' }}
+        onDeleted={vi.fn()}
+      />,
+    )
+
+    const user = userEvent.setup()
+    const trigger = screen.getByRole('button', { name: 'Solicitar exclusão' })
+    await user.click(trigger)
+
+    const dialog = await screen.findByRole('dialog')
+    const cancel = within(dialog).getByRole('button', { name: 'Cancelar' })
+    const confirm = within(dialog).getByRole('button', {
+      name: 'Excluir permanentemente',
+    })
+
+    expect(cancel).toHaveFocus()
+    expect(trigger).toHaveAttribute('inert')
+
+    await user.tab()
+    expect(confirm).toHaveFocus()
+    await user.tab()
+    expect(cancel).toHaveFocus()
+    await user.tab({ shift: true })
+    expect(confirm).toHaveFocus()
+
+    await user.keyboard('{Escape}')
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    )
+    expect(trigger).not.toHaveAttribute('inert')
+    expect(trigger).toHaveFocus()
   })
 
   it('allows deleting an active movement directly without requiring archive', async () => {

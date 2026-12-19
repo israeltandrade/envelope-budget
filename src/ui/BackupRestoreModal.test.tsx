@@ -237,6 +237,11 @@ describe('BackupRestoreModal', () => {
     expect(buttons[1]).toHaveClass('border-slate-300')
     expect(buttons[2]).toHaveClass('bg-rose-600')
     expect(buttons[2]!.className).not.toContain('border')
+    // Rodapé: cada botão do rodapé carrega whitespace-nowrap, para que a
+    // quebra em telas estreitas nunca divida o rótulo de um botão.
+    expect(buttons[0]).toHaveClass('whitespace-nowrap')
+    expect(buttons[1]).toHaveClass('whitespace-nowrap')
+    expect(buttons[2]).toHaveClass('whitespace-nowrap')
   })
 
   it('downloads the current backup JSON with correct filename and content', async () => {
@@ -456,7 +461,7 @@ describe('BackupRestoreModal', () => {
       renderModal({ summary, filename: 'backup.json' })
 
       const banner = screen.getByText(
-        'Para guardar o estado atual, baixe o backup antes de confirmar.',
+        'Esta operação substituirá todos os dados atuais do dispositivo. Para guardá-los, baixe o backup atual antes de confirmar.',
       )
       expect(banner).toBeInTheDocument()
       // Largura total do container interno do modal: o banner é filho direto
@@ -531,7 +536,7 @@ describe('BackupRestoreModal', () => {
       // O banner rose do escape hatch é incondicional sempre que há resumo.
       expect(
         screen.getByText(
-          'Para guardar o estado atual, baixe o backup antes de confirmar.',
+          'Esta operação substituirá todos os dados atuais do dispositivo. Para guardá-los, baixe o backup atual antes de confirmar.',
         ),
       ).toBeInTheDocument()
     })

@@ -66,20 +66,20 @@ export function Disclosure({
           <div className="flex flex-1 items-center gap-3 min-w-0">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h3 className="text-lg font-semibold text-slate-900 truncate">
+                <h3 className="text-lg font-semibold text-slate-900 truncate tabular-nums">
                   {title}
                   {count !== undefined ? ` (${count})` : ''}
                 </h3>
                 {titleAdornment}
               </div>
               {hint && (
-                <p className="mt-1.5 text-sm text-slate-500 whitespace-pre-line">
+                <p className="mt-1.5 text-sm text-slate-500 whitespace-pre-line tabular-nums">
                   {hint}
                 </p>
               )}
             </div>
           </div>
-          <div className="flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 transition group-hover:bg-slate-200 group-focus-within:ring-2 group-focus-within:ring-slate-400 shrink-0 min-w-[100px]">
+          <div className="flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 transition group-hover:bg-slate-200 group-focus-within:ring-2 group-focus-within:ring-slate-600 shrink-0 min-w-[100px]">
             <span className="group-open:hidden">Mostrar</span>
             <span className="hidden group-open:inline">Ocultar</span>
             <svg

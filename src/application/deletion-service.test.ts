@@ -183,6 +183,53 @@ describe('DeletionService', () => {
     expect(await transactions.listAll()).toHaveLength(3)
   })
 
+  it('previews selected movements newest-first without cascading', async () => {
+    const impact = await service.previewMovements([
+      'expense-bank',
+      'income-wallet',
+      'expense-bank',
+    ])
+
+    expect(impact.kind).toBe('movements')
+    expect(impact.transactions.map((transaction) => transaction.id)).toEqual([
+      'income-wallet',
+      'expense-bank',
+    ])
+    expect(impact.totalAmount).toBe(12_000)
+  })
+
+  it('rejects empty and unknown batches before opening a preview', async () => {
+    await expect(service.previewMovements([])).rejects.toBeInstanceOf(
+      ValidationError,
+    )
+    await expect(
+      service.previewMovements(['expense-bank', 'missing']),
+    ).rejects.toBeInstanceOf(NotFoundError)
+  })
+
+  it('purges exactly the selected movements', async () => {
+    await service.purgeMovements(['expense-wallet', 'transfer-wallet-bank'])
+
+    const remaining = await transactions.listAll()
+    expect(remaining.map((transaction) => transaction.id).sort()).toEqual([
+      'expense-bank',
+      'income-wallet',
+    ])
+  })
+
+  it('deletes nothing when one selected movement vanished before the purge', async () => {
+    await service.purge({ kind: 'transaction', id: 'expense-bank' })
+
+    await expect(
+      service.purgeMovements(['expense-wallet', 'expense-bank']),
+    ).rejects.toBeInstanceOf(NotFoundError)
+
+    const remaining = await transactions.listAll()
+    expect(remaining.map((transaction) => transaction.id).sort()).toEqual(
+      ['expense-wallet', 'income-wallet', 'transfer-wallet-bank'].sort(),
+    )
+  })
+
   it('deletes an active movement directly without requiring archive first', async () => {
     const impact = await service.preview({
       kind: 'transaction',

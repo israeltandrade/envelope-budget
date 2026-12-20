@@ -167,6 +167,21 @@ export class InMemoryPurgeRepository implements PurgeRepository {
       await this.envelopes.remove(target.id)
     }
   }
+
+  async purgeTransactions(transactionIds: readonly string[]): Promise<boolean> {
+    const uniqueIds = [...new Set(transactionIds)]
+    if (uniqueIds.length === 0) {
+      return true
+    }
+    const existing = new Set(
+      (await this.transactions.listAll()).map((transaction) => transaction.id),
+    )
+    if (uniqueIds.some((id) => !existing.has(id))) {
+      return false
+    }
+    await this.transactions.removeMany(uniqueIds)
+    return true
+  }
 }
 
 /**

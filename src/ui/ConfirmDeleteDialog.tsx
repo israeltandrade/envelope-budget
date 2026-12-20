@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 
 import {
   PURGE_TARGET_LABELS,
-  type DeletionImpact,
+  type DeleteImpact,
 } from '../application/deletion-service'
 import { formatBRL } from '../domain/money'
 import { formatDateLabel } from '../domain/period'
@@ -12,7 +12,7 @@ import { movementTypeLabel } from './movementLabel'
 const PREVIEW_LIMIT = 20
 
 interface ConfirmDeleteDialogProps {
-  impact: DeletionImpact
+  impact: DeleteImpact
   isDeleting: boolean
   error: string | null
   onCancel: () => void
@@ -36,7 +36,11 @@ export function ConfirmDeleteDialog({
   const previousActiveElement = useRef<HTMLElement | null>(null)
   const visible = impact.transactions.slice(0, PREVIEW_LIMIT)
   const hidden = Math.max(impact.transactions.length - visible.length, 0)
-  const targetLabel = PURGE_TARGET_LABELS[impact.target.kind]
+  const isBatch = impact.kind === 'movements'
+  const affectedCount = impact.transactions.length
+  const targetLabel = isBatch
+    ? 'Movimentação'
+    : PURGE_TARGET_LABELS[impact.target.kind]
 
   useEffect(() => {
     previousActiveElement.current = document.activeElement as HTMLElement | null
@@ -128,18 +132,37 @@ export function ConfirmDeleteDialog({
           id="delete-dialog-title"
           className="text-xl font-bold tracking-tight text-slate-900"
         >
-          Excluir permanentemente {targetLabel.toLowerCase()}?
+          {isBatch
+            ? affectedCount === 1
+              ? 'Excluir permanentemente movimentação?'
+              : `Excluir permanentemente ${affectedCount} movimentações?`
+            : `Excluir permanentemente ${targetLabel.toLowerCase()}?`}
         </h2>
 
         <p className="mt-3 text-sm text-slate-600">
-          Você está prestes a excluir{' '}
-          <strong className="text-slate-900">{impact.name}</strong>. Esta ação
-          não pode ser desfeita.
+          {isBatch ? (
+            <>
+              Você está prestes a excluir{' '}
+              <strong className="text-slate-900">
+                {affectedCount}{' '}
+                {affectedCount === 1
+                  ? 'Movimentação selecionada'
+                  : 'Movimentações selecionadas'}
+              </strong>
+              . Esta ação não pode ser desfeita.
+            </>
+          ) : (
+            <>
+              Você está prestes a excluir{' '}
+              <strong className="text-slate-900">{impact.name}</strong>. Esta
+              ação não pode ser desfeita.
+            </>
+          )}
         </p>
 
         <section className="mt-5 rounded-xl border border-rose-200 bg-rose-50 p-4">
           <h3 className="text-sm font-semibold text-rose-800">
-            Registros que serão excluídos ({impact.transactions.length})
+            Registros que serão excluídos ({affectedCount})
           </h3>
 
           {impact.transactions.length === 0 ? (
@@ -173,7 +196,8 @@ export function ConfirmDeleteDialog({
                 </p>
               )}
 
-              {impact.target.kind === 'balanceSource' &&
+              {!isBatch &&
+                impact.target.kind === 'balanceSource' &&
                 impact.transactions.some(
                   (transaction) => transaction.type === 'TRANSFER',
                 ) && (

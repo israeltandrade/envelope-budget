@@ -146,6 +146,22 @@ export class DexiePurgeRepository implements PurgeRepository {
       },
     )
   }
+
+  async purgeTransactions(transactionIds: readonly string[]): Promise<boolean> {
+    const uniqueIds = [...new Set(transactionIds)]
+    if (uniqueIds.length === 0) {
+      return true
+    }
+
+    return this.db.transaction('rw', this.db.transactions, async () => {
+      const existing = await this.db.transactions.bulkGet(uniqueIds)
+      if (existing.some((transaction) => transaction === undefined)) {
+        return false
+      }
+      await this.db.transactions.bulkDelete(uniqueIds)
+      return true
+    })
+  }
 }
 
 /** Seam C: Dexie adapter for the BackupRepository port (Q13/#10). */

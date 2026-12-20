@@ -24,6 +24,7 @@ export const PURGE_TARGET_LABELS: Record<PurgeTargetKind, string> = {
  * before the user commits to it (ADR-0008).
  */
 export interface DeletionImpact {
+  kind: 'target'
   target: PurgeTarget
   /** Name of the item (or description, for a Movimentação). */
   name: string
@@ -32,6 +33,22 @@ export interface DeletionImpact {
   /** Sum of the affected amount values, for orientation only. */
   totalAmount: Cents
 }
+
+/**
+ * Preview of a batch deletion of explicitly selected Movimentações. Unlike
+ * `DeletionImpact`, there is no single named target or cascade: only the
+ * listed Movimentações are removed.
+ */
+export interface MovementBatchDeletionImpact {
+  kind: 'movements'
+  /** Selected Movimentações, newest first. */
+  transactions: FinancialTransaction[]
+  /** Sum of the selected amount values, for orientation only. */
+  totalAmount: Cents
+}
+
+/** Impact carried by the deletion confirmation dialog. */
+export type DeleteImpact = DeletionImpact | MovementBatchDeletionImpact
 
 function newestFirst(
   transactions: readonly FinancialTransaction[],
@@ -130,6 +147,7 @@ export class DeletionService {
 
     const ordered = newestFirst(affected)
     return {
+      kind: 'target',
       target,
       name,
       transactions: ordered,
@@ -138,6 +156,61 @@ export class DeletionService {
         0,
       ),
     }
+  }
+
+  /**
+   * Previews a batch deletion of the explicitly selected Movimentações.
+   * Every selected id must still exist; no cascade or implicit filter scope
+   * is applied.
+   */
+  async previewMovements(
+    movementIds: readonly string[],
+  ): Promise<MovementBatchDeletionImpact> {
+    const uniqueIds = [...new Set(movementIds)]
+    if (uniqueIds.length === 0) {
+      throw new ValidationError('Selecione ao menos uma Movimentação.')
+    }
+
+    const transactions = await this.transactions.listAll()
+    const byId = new Map(
+      transactions.map((transaction) => [transaction.id, transaction]),
+    )
+    const affected: FinancialTransaction[] = []
+    for (const id of uniqueIds) {
+      const movement = byId.get(id)
+      if (movement === undefined) {
+        throw new NotFoundError('Movimentação não encontrada.')
+      }
+      affected.push(movement)
+    }
+
+    const ordered = newestFirst(affected)
+    return {
+      kind: 'movements',
+      transactions: ordered,
+      totalAmount: ordered.reduce(
+        (total, transaction) => total + transaction.amount,
+        0,
+      ),
+    }
+  }
+
+  /**
+   * Re-validates the selection and deletes every selected Movimentação in
+   * one atomic transaction. If any id is gone when the transaction runs,
+   * nothing is deleted.
+   */
+  async purgeMovements(
+    movementIds: readonly string[],
+  ): Promise<MovementBatchDeletionImpact> {
+    const impact = await this.previewMovements(movementIds)
+    const purged = await this.purgeRepository.purgeTransactions(
+      impact.transactions.map((transaction) => transaction.id),
+    )
+    if (!purged) {
+      throw new NotFoundError('Movimentação não encontrada.')
+    }
+    return impact
   }
 
   /** Re-validates the preview and deletes target + cascade atomically. */

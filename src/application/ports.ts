@@ -66,6 +66,12 @@ export interface PurgeTarget {
  */
 export interface PurgeRepository {
   purge(target: PurgeTarget, transactionIds: readonly string[]): Promise<void>
+  /**
+   * Permanently removes exactly the listed Movimentações in one atomic
+   * transaction. The adapter revalidates every id inside the transaction;
+   * if any is missing it deletes nothing and resolves `false`.
+   */
+  purgeTransactions(transactionIds: readonly string[]): Promise<boolean>
 }
 
 /** Every entity kind that composes a Backup, mirroring the Dexie tables (Q7/#10). */

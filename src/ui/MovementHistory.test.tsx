@@ -177,6 +177,31 @@ describe('MovementHistory (Extrato)', () => {
 
   const activeRows = () => within(activeRegion()).getAllByRole('row').slice(1)
 
+  const selectionRegion = () =>
+    screen.queryByRole('region', { name: 'Seleção de Movimentações' })
+
+  const rowCheckbox = (description: string, dateLabel: string) =>
+    screen.getByRole('checkbox', {
+      name: `Selecionar Movimentação: ${description} (${dateLabel})`,
+    })
+
+  const headerCheckbox = () =>
+    screen.getByRole<HTMLInputElement>('checkbox', {
+      name: 'Selecionar todas as Movimentações da página',
+    })
+
+  const expenseCheckbox = (day: number) =>
+    rowCheckbox(`Compra ${day}`, `${String(day).padStart(2, '0')}/11/2026`)
+
+  async function shiftClick(
+    user: ReturnType<typeof userEvent.setup>,
+    element: HTMLElement,
+  ) {
+    await user.keyboard('{Shift>}')
+    await user.click(element)
+    await user.keyboard('{/Shift}')
+  }
+
   it('lists movements with filters and current source balance', async () => {
     await seedExpenses()
     renderHistory()
@@ -225,8 +250,9 @@ describe('MovementHistory (Extrato)', () => {
     const headers = await screen.findAllByRole('columnheader')
     const headerNames = headers.map((h) => h.textContent?.trim())
 
-    // Expected order: Data, Descrição, Tipo, Fonte / origem, Vínculo / destino, Valor, Saldo atual, Ações
+    // Expected order: Seleção, Data, Descrição, Tipo, Fonte / origem, Vínculo / destino, Valor, Saldo atual, Ações
     expect(headerNames).toEqual([
+      '',
       'Data',
       'Descrição',
       'Tipo',
@@ -239,7 +265,7 @@ describe('MovementHistory (Extrato)', () => {
 
     // Column headers share the same label scale, in sentence case, and never
     // wrap mid-label ("Vínculo / destino", "Saldo atual").
-    for (const header of headers) {
+    for (const header of headers.slice(1)) {
       expect(header).toHaveClass(
         'text-xs',
         'font-semibold',
@@ -551,7 +577,7 @@ describe('MovementHistory (Extrato)', () => {
     }
 
     // Descrição is reduced from 16rem to the compact 8rem budget.
-    expect(cells[1]?.firstElementChild).toHaveClass(
+    expect(cells[2]?.firstElementChild).toHaveClass(
       'w-[8rem]',
       'max-w-[8rem]',
       'min-w-0',
@@ -564,7 +590,7 @@ describe('MovementHistory (Extrato)', () => {
       await screen.findByText('Transferência para Nubank')
     ).closest('tr')
     if (transferRow === null) throw new Error('transfer row not found')
-    const refCell = (transferRow as HTMLTableRowElement).cells[4]
+    const refCell = (transferRow as HTMLTableRowElement).cells[5]
     if (refCell === undefined) throw new Error('reference cell not found')
     const pillTrigger = within(refCell).getByText('FNT').closest('button')
     expect(pillTrigger).not.toBeNull()
@@ -609,16 +635,16 @@ describe('MovementHistory (Extrato)', () => {
 
     const cells = (row as HTMLTableRowElement).cells
 
-    // Column order: Data(0), Descrição(1), Tipo(2), Fonte(3), Vínculo(4), Valor(5), Saldo atual(6), Ações(7)
-    expect(cells[5]).toHaveClass(
+    // Column order: Seleção(0), Data(1), Descrição(2), Tipo(3), Fonte(4), Vínculo(5), Valor(6), Saldo atual(7), Ações(8)
+    expect(cells[6]).toHaveClass(
       'min-w-[8rem]',
       'shrink-0',
       'whitespace-nowrap',
       'tabular-nums',
       'text-right',
     )
-    expect(cells[6]).toHaveClass('whitespace-nowrap')
-    expect(cells[7]).toHaveClass(
+    expect(cells[7]).toHaveClass('whitespace-nowrap')
+    expect(cells[8]).toHaveClass(
       'min-w-max',
       'sm:sticky',
       'sm:right-0',
@@ -741,5 +767,518 @@ describe('MovementHistory (Extrato)', () => {
         name: /Expandir descrição/,
       }),
     ).toBeNull()
+  })
+
+  it('selects rows only through checkboxes and shows the contextual selection bar', async () => {
+    await seedExpenses()
+    renderHistory()
+    const user = userEvent.setup()
+
+    const compras = await screen.findByRole('checkbox', {
+      name: 'Selecionar Movimentação: Compras (05/12/2026)',
+    })
+    const salario = rowCheckbox('Salário', '01/12/2026')
+    expect(compras).not.toBeChecked()
+    expect(selectionRegion()).not.toBeInTheDocument()
+
+    // Clicking the row itself never selects it.
+    await user.click(screen.getByText('05/12/2026'))
+    expect(compras).not.toBeChecked()
+    expect(selectionRegion()).not.toBeInTheDocument()
+
+    await user.click(compras)
+    expect(compras).toBeChecked()
+    const region = selectionRegion()
+    expect(region).not.toBeNull()
+    expect(region).toHaveAttribute('aria-live', 'polite')
+    expect(
+      within(region as HTMLElement).getByText('1 selecionada'),
+    ).toBeInTheDocument()
+    expect(
+      within(region as HTMLElement).getByRole('button', {
+        name: 'Excluir selecionadas',
+      }),
+    ).toBeInTheDocument()
+
+    await user.click(salario)
+    expect(
+      within(region as HTMLElement).getByText('2 selecionadas'),
+    ).toBeInTheDocument()
+
+    await user.click(
+      within(region as HTMLElement).getByRole('button', {
+        name: 'Limpar seleção',
+      }),
+    )
+    expect(selectionRegion()).not.toBeInTheDocument()
+    expect(compras).not.toBeChecked()
+    expect(salario).not.toBeChecked()
+
+    // Keyboard activation (Space) toggles exactly like a click.
+    compras.focus()
+    await user.keyboard(' ')
+    expect(compras).toBeChecked()
+    expect(
+      within(selectionRegion() as HTMLElement).getByText('1 selecionada'),
+    ).toBeInTheDocument()
+  })
+
+  it('keeps selection across pages while the header checkbox acts only on the current page', async () => {
+    await seedManyExpenses(15)
+    renderHistory()
+    const user = userEvent.setup()
+
+    await screen.findByText(/Mostrando 1–10 de 15/)
+    const header = headerCheckbox()
+    expect(header).not.toBeChecked()
+    expect(header.indeterminate).toBe(false)
+
+    await user.click(expenseCheckbox(15))
+    expect(header.indeterminate).toBe(true)
+    expect(header).not.toBeChecked()
+
+    // Indeterminate header click marks the whole current page.
+    await user.click(header)
+    expect(header).toBeChecked()
+    expect(header.indeterminate).toBe(false)
+    const region = selectionRegion() as HTMLElement
+    expect(within(region).getByText('10 selecionadas')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Próxima página' }))
+    await screen.findByText(/Mostrando 11–15 de 15/)
+    expect(within(region).getByText('10 selecionadas')).toBeInTheDocument()
+    expect(headerCheckbox()).not.toBeChecked()
+    expect(headerCheckbox().indeterminate).toBe(false)
+
+    const firstOnSecondPage = activeRows()[0] as HTMLTableRowElement
+    await user.click(within(firstOnSecondPage).getByRole('checkbox'))
+    expect(headerCheckbox().indeterminate).toBe(true)
+    expect(within(region).getByText('11 selecionadas')).toBeInTheDocument()
+
+    await user.click(headerCheckbox())
+    expect(headerCheckbox()).toBeChecked()
+    expect(within(region).getByText('15 selecionadas')).toBeInTheDocument()
+
+    // Unchecking the page clears only this page; page 1 stays selected.
+    await user.click(headerCheckbox())
+    expect(headerCheckbox()).not.toBeChecked()
+    expect(within(region).getByText('10 selecionadas')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Página anterior' }))
+    await screen.findByText(/Mostrando 1–10 de 15/)
+    expect(headerCheckbox()).toBeChecked()
+  })
+
+  it('supports Shift+Click range from the last toggled row and Space for the anchor', async () => {
+    await seedManyExpenses(5)
+    renderHistory()
+    const user = userEvent.setup()
+    await screen.findByText(/Mostrando 1–5 de 5/)
+
+    // Anchor at the first row (Compra 5).
+    await user.click(expenseCheckbox(5))
+
+    // Shift+Click an unchecked row marks the inclusive interval.
+    await shiftClick(user, expenseCheckbox(3))
+    expect(expenseCheckbox(5)).toBeChecked()
+    expect(expenseCheckbox(4)).toBeChecked()
+    expect(expenseCheckbox(3)).toBeChecked()
+    expect(expenseCheckbox(2)).not.toBeChecked()
+    expect(expenseCheckbox(1)).not.toBeChecked()
+
+    // Shift+Click on a checked row unmarks the interval, preserving outside rows.
+    await shiftClick(user, expenseCheckbox(4))
+    expect(expenseCheckbox(5)).not.toBeChecked()
+    expect(expenseCheckbox(4)).not.toBeChecked()
+    expect(expenseCheckbox(3)).toBeChecked()
+
+    // A plain click moves the anchor to Compra 2.
+    await user.click(expenseCheckbox(2))
+    expect(expenseCheckbox(2)).toBeChecked()
+    await shiftClick(user, expenseCheckbox(1))
+    expect(expenseCheckbox(3)).toBeChecked()
+    expect(expenseCheckbox(2)).toBeChecked()
+    expect(expenseCheckbox(1)).toBeChecked()
+
+    // Space toggles and becomes the new anchor (Compra 4), so a following
+    // Shift+Click spans 4..2 instead of acting as a plain click.
+    await user.click(
+      within(selectionRegion() as HTMLElement).getByRole('button', {
+        name: 'Limpar seleção',
+      }),
+    )
+    expenseCheckbox(4).focus()
+    await user.keyboard(' ')
+    expect(expenseCheckbox(4)).toBeChecked()
+    await shiftClick(user, expenseCheckbox(2))
+    expect(expenseCheckbox(5)).not.toBeChecked()
+    expect(expenseCheckbox(4)).toBeChecked()
+    expect(expenseCheckbox(3)).toBeChecked()
+    expect(expenseCheckbox(2)).toBeChecked()
+    expect(expenseCheckbox(1)).not.toBeChecked()
+  })
+
+  it('resets the Shift+Click anchor on sort, page size, pagination and header clicks', async () => {
+    await seedManyExpenses(15)
+    const first = renderHistory()
+    const user = userEvent.setup()
+    await screen.findByText(/Mostrando 1–10 de 15/)
+
+    // Sorting clears the anchor: Shift+Click becomes a plain click.
+    await user.click(expenseCheckbox(6))
+    await user.click(screen.getByRole('button', { name: 'Data' }))
+    await shiftClick(user, expenseCheckbox(3))
+    expect(expenseCheckbox(5)).not.toBeChecked()
+    expect(expenseCheckbox(4)).not.toBeChecked()
+    expect(expenseCheckbox(3)).toBeChecked()
+    expect(expenseCheckbox(6)).toBeChecked()
+
+    // Changing page size preserves selection but clears the anchor.
+    await user.click(screen.getByRole('button', { name: 'Data' })) // restore original order
+    await user.click(screen.getByRole('button', { name: 'Limpar seleção' }))
+    await user.click(expenseCheckbox(15)) // anchor at Compra 15
+    await user.selectOptions(screen.getByLabelText('Por página'), '20')
+    await shiftClick(user, expenseCheckbox(13))
+    expect(expenseCheckbox(14)).not.toBeChecked()
+    expect(expenseCheckbox(13)).toBeChecked()
+    expect(expenseCheckbox(15)).toBeChecked()
+
+    // Paginating away and back clears the anchor too.
+    await user.selectOptions(screen.getByLabelText('Por página'), '10')
+    await user.click(screen.getByRole('button', { name: 'Limpar seleção' }))
+    await user.click(expenseCheckbox(15))
+    await user.click(screen.getByRole('button', { name: 'Próxima página' }))
+    await user.click(screen.getByRole('button', { name: 'Página anterior' }))
+    await shiftClick(user, expenseCheckbox(13))
+    expect(expenseCheckbox(14)).not.toBeChecked()
+    expect(expenseCheckbox(13)).toBeChecked()
+    expect(expenseCheckbox(15)).toBeChecked()
+
+    // Header checkbox click clears the anchor and ignores Shift.
+    await shiftClick(user, headerCheckbox())
+    expect(headerCheckbox()).toBeChecked()
+    // All are selected except... all rows on page are selected; Shift+Click
+    // a checked row would unmark a range if the old anchor survived. With no
+    // anchor it just toggles that row.
+    await shiftClick(user, expenseCheckbox(13))
+    expect(expenseCheckbox(13)).not.toBeChecked()
+    expect(expenseCheckbox(14)).toBeChecked()
+    expect(expenseCheckbox(15)).toBeChecked()
+
+    first.unmount()
+  })
+
+  it('clears the selection whenever any filter changes, including Limpar filtros', async () => {
+    await seedExpenses()
+    renderHistory()
+    const user = userEvent.setup()
+    await screen.findByText('Compras')
+
+    async function selectAndChange(change: () => Promise<void>) {
+      const checkbox = screen.getAllByRole('checkbox', {
+        name: /^Selecionar Movimentação:/,
+      })[0] as HTMLInputElement
+      await user.click(checkbox)
+      expect(selectionRegion()).not.toBeNull()
+      await change()
+      expect(selectionRegion()).not.toBeInTheDocument()
+    }
+
+    await selectAndChange(async () => {
+      await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
+    })
+    await user.selectOptions(screen.getByLabelText('Tipo'), 'Todos')
+
+    await selectAndChange(async () => {
+      await user.selectOptions(screen.getByLabelText('Fonte'), 'banco')
+    })
+    await user.selectOptions(screen.getByLabelText('Fonte'), 'all')
+
+    await selectAndChange(async () => {
+      await user.selectOptions(
+        screen.getByLabelText('Vínculo / destino'),
+        'envelope:market',
+      )
+    })
+    await user.selectOptions(screen.getByLabelText('Vínculo / destino'), 'all')
+
+    const period = screen.getByLabelText('Período') as HTMLSelectElement
+    const periodOption = Array.from(period.options).find(
+      (option) => option.value !== 'all',
+    ) as HTMLOptionElement
+    await selectAndChange(async () => {
+      await user.selectOptions(period, periodOption.value)
+    })
+    await user.selectOptions(period, 'all')
+
+    await selectAndChange(async () => {
+      await user.type(screen.getByLabelText('Descrição'), 'Compra')
+    })
+    await user.clear(screen.getByLabelText('Descrição'))
+
+    await selectAndChange(async () => {
+      await user.type(screen.getByLabelText('Faixa de Valor'), '1')
+    })
+    await user.clear(screen.getByLabelText('Faixa de Valor'))
+
+    await selectAndChange(async () => {
+      await user.type(screen.getByLabelText('Valor máximo'), '999')
+    })
+    await user.clear(screen.getByLabelText('Valor máximo'))
+
+    await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
+    const checkbox = screen.getByRole('checkbox', {
+      name: /^Selecionar Movimentação:/,
+    })
+    await user.click(checkbox)
+    expect(selectionRegion()).not.toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Limpar filtros' }))
+    expect(selectionRegion()).not.toBeInTheDocument()
+    expect(checkbox).not.toBeChecked()
+  })
+
+  it('prunes selected ids removed by a refetch', async () => {
+    await seedExpenses()
+    renderHistory()
+    const user = userEvent.setup()
+
+    const compras = await screen.findByRole('checkbox', {
+      name: 'Selecionar Movimentação: Compras (05/12/2026)',
+    })
+    const salario = rowCheckbox('Salário', '01/12/2026')
+    await user.click(compras)
+    await user.click(salario)
+    expect(
+      within(selectionRegion() as HTMLElement).getByText('2 selecionadas'),
+    ).toBeInTheDocument()
+
+    const row = screen.getByText('Compras').closest('tr') as HTMLTableRowElement
+    await user.click(
+      within(row).getByRole('button', { name: /^Excluir Movimentação:/ }),
+    )
+    const dialog = await screen.findByRole('dialog', {
+      name: /Excluir permanentemente movimentação\?/,
+    })
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Excluir permanentemente' }),
+    )
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    )
+    await waitFor(() =>
+      expect(
+        within(selectionRegion() as HTMLElement).getByText('1 selecionada'),
+      ).toBeInTheDocument(),
+    )
+    expect(rowCheckbox('Salário', '01/12/2026')).toBeChecked()
+  })
+
+  it('opens the batch confirmation for one selected movement, focuses Cancelar and preserves selection', async () => {
+    await seedExpenses()
+    renderHistory()
+    const user = userEvent.setup()
+
+    await user.click(
+      await screen.findByRole('checkbox', {
+        name: 'Selecionar Movimentação: Compras (05/12/2026)',
+      }),
+    )
+    const region = selectionRegion() as HTMLElement
+    await user.click(
+      within(region).getByRole('button', { name: 'Excluir selecionadas' }),
+    )
+
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Excluir permanentemente movimentação?',
+    })
+    expect(dialog).toHaveTextContent(
+      'Você está prestes a excluir 1 Movimentação selecionada. Esta ação não pode ser desfeita.',
+    )
+    expect(dialog).toHaveTextContent(
+      `Total das Movimentações afetadas: ${brl(40_000)}`,
+    )
+    expect(
+      within(dialog).getByRole('button', { name: 'Cancelar' }),
+    ).toHaveFocus()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    )
+    expect(
+      within(selectionRegion() as HTMLElement).getByText('1 selecionada'),
+    ).toBeInTheDocument()
+    expect(rowCheckbox('Compras', '05/12/2026')).toBeChecked()
+  })
+
+  it('confirms a plural batch with a 20-row preview cap and removes all selected', async () => {
+    await seedManyExpenses(25)
+    renderHistory()
+    const user = userEvent.setup()
+    await screen.findByText(/Mostrando 1–10 de 25/)
+
+    await user.selectOptions(screen.getByLabelText('Por página'), '50')
+    await screen.findByText(/Mostrando 1–25 de 25/)
+    await user.click(headerCheckbox())
+    const region = selectionRegion() as HTMLElement
+    expect(within(region).getByText('25 selecionadas')).toBeInTheDocument()
+    await user.click(
+      within(region).getByRole('button', { name: 'Excluir selecionadas' }),
+    )
+
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Excluir permanentemente 25 movimentações?',
+    })
+    expect(dialog).toHaveTextContent(
+      'Você está prestes a excluir 25 Movimentações selecionadas. Esta ação não pode ser desfeita.',
+    )
+    expect(within(dialog).getAllByRole('listitem')).toHaveLength(20)
+    expect(
+      within(dialog).getByText('e mais 5 Movimentações…'),
+    ).toBeInTheDocument()
+    expect(dialog).toHaveTextContent(
+      `Total das Movimentações afetadas: ${brl(32_500)}`,
+    )
+
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Excluir permanentemente' }),
+    )
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    )
+    expect(selectionRegion()).not.toBeInTheDocument()
+    expect(
+      await screen.findByText('Nenhuma Movimentação registrada ainda.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(await service.list({ includeArchived: true })).toHaveLength(0)
+  })
+
+  it('deletes only selected movements of mixed types without a Transferências warning', async () => {
+    await seedExpenses()
+    await seedTransfer()
+    renderHistory()
+    const user = userEvent.setup()
+
+    const compras = await screen.findByRole('checkbox', {
+      name: 'Selecionar Movimentação: Compras (05/12/2026)',
+    })
+    const transfer = rowCheckbox('Transferência para Nubank', '10/12/2026')
+    await user.click(compras)
+    await user.click(transfer)
+    await user.click(
+      within(selectionRegion() as HTMLElement).getByRole('button', {
+        name: 'Excluir selecionadas',
+      }),
+    )
+
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Excluir permanentemente 2 movimentações?',
+    })
+    expect(dialog).not.toHaveTextContent(
+      'As Transferências para outras Fontes também serão excluídas',
+    )
+    expect(dialog).toHaveTextContent(
+      `Total das Movimentações afetadas: ${brl(60_000)}`,
+    )
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Excluir permanentemente' }),
+    )
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    )
+    expect(selectionRegion()).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    const remaining = await service.list({ includeArchived: true })
+    expect(remaining.map((movement) => movement.description)).toEqual([
+      'Salário',
+    ])
+  })
+
+  it('keeps the batch dialog open with an inline error and deletes nothing when a selected id vanished', async () => {
+    await seedExpenses()
+    renderHistory()
+    const user = userEvent.setup()
+
+    await user.click(
+      await screen.findByRole('checkbox', {
+        name: 'Selecionar Movimentação: Compras (05/12/2026)',
+      }),
+    )
+    await user.click(rowCheckbox('Salário', '01/12/2026'))
+    await user.click(
+      within(selectionRegion() as HTMLElement).getByRole('button', {
+        name: 'Excluir selecionadas',
+      }),
+    )
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Excluir permanentemente 2 movimentações?',
+    })
+
+    const compras = (await service.list({ includeArchived: true })).find(
+      (movement) => movement.description === 'Compras',
+    )
+    if (compras === undefined) {
+      throw new Error('Movimentação Compras não encontrada')
+    }
+    await deletionService.purge({ kind: 'transaction', id: compras.id })
+
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Excluir permanentemente' }),
+    )
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'Movimentação não encontrada.',
+    )
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+    // The surviving selected movement was not deleted.
+    const remaining = await service.list({ includeArchived: true })
+    expect(remaining.map((movement) => movement.description)).toEqual([
+      'Salário',
+    ])
+    expect(remaining[0]?.id).not.toBe(compras.id)
+
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    )
+    expect(
+      within(selectionRegion() as HTMLElement).getByText('2 selecionadas'),
+    ).toBeInTheDocument()
+  })
+
+  it('clears the selection and clamps the page after deleting the last row of page 2', async () => {
+    await seedManyExpenses(11)
+    renderHistory()
+    const user = userEvent.setup()
+    await screen.findByText(/Mostrando 1–10 de 11/)
+    await user.click(screen.getByRole('button', { name: 'Próxima página' }))
+    await screen.findByText(/Mostrando 11–11 de 11/)
+
+    const lastRow = activeRows()[0] as HTMLTableRowElement
+    await user.click(within(lastRow).getByRole('checkbox'))
+    await user.click(
+      within(selectionRegion() as HTMLElement).getByRole('button', {
+        name: 'Excluir selecionadas',
+      }),
+    )
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Excluir permanentemente movimentação?',
+    })
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Excluir permanentemente' }),
+    )
+
+    await waitFor(() =>
+      expect(screen.getByText(/Mostrando 1–10 de 10/)).toBeInTheDocument(),
+    )
+    expect(selectionRegion()).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByText('Compra 1')).not.toBeInTheDocument()
+    expect(screen.getByText('Compra 11')).toBeInTheDocument()
+    expect(await service.list({ includeArchived: true })).toHaveLength(10)
   })
 })

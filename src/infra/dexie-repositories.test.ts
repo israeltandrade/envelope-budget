@@ -258,4 +258,26 @@ describe('Dexie planned item adapters (Seam C)', () => {
     await expect(transactions.listAll()).resolves.toEqual([kept])
     await expect(envelopes.findById('market')).resolves.toBeDefined()
   })
+
+  it('purges selected movements atomically and revalidates every id', async () => {
+    const transactions = new DexieTransactionRepository(database)
+    const purge = new DexiePurgeRepository(database)
+
+    const first = makeTransaction({ id: 'first' })
+    const second = makeTransaction({ id: 'second' })
+    const kept = makeTransaction({ id: 'kept' })
+    await transactions.add(first)
+    await transactions.add(second)
+    await transactions.add(kept)
+
+    await expect(purge.purgeTransactions(['first', 'missing'])).resolves.toBe(
+      false,
+    )
+    await expect(transactions.listAll()).resolves.toHaveLength(3)
+
+    await expect(
+      purge.purgeTransactions(['first', 'second', 'first']),
+    ).resolves.toBe(true)
+    await expect(transactions.listAll()).resolves.toEqual([kept])
+  })
 })

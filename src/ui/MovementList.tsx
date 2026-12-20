@@ -70,7 +70,7 @@ function renderReferenceCell(
         )}
         <ReferencePill kind={ref.label as 'FNT' | 'REC' | 'ENV'} />
       </span>
-      <span className="mt-1 block max-w-[7rem] truncate" title={ref.name}>
+      <span className="mt-1 block max-w-[5rem] truncate" title={ref.name}>
         {ref.name}
       </span>
     </div>
@@ -114,7 +114,7 @@ function DescriptionCell({ id, text }: { id: string; text: string }) {
   }, [text])
 
   return (
-    <div className="w-[8rem] max-w-[8rem] min-w-0">
+    <div className="w-[10rem] max-w-[10rem] min-w-0">
       <span
         id={textId}
         ref={textRef}
@@ -614,7 +614,10 @@ export function MovementList({
           <table className="min-w-full divide-y divide-slate-200 text-sm">
             <thead className={TABLE_HEADER_ROW_CLASS}>
               <tr>
-                <th scope="col" className="w-10 px-3 py-3 text-left">
+                <th
+                  scope="col"
+                  className="w-10 px-3 py-3 text-left align-middle"
+                >
                   <input
                     ref={headerCheckboxRef}
                     type="checkbox"
@@ -701,7 +704,7 @@ export function MovementList({
                     key={movement.id}
                     className={`group hover:bg-slate-50 ${typeColors.rowBg}`}
                   >
-                    <td className="w-10 px-3 py-4 align-top">
+                    <td className="w-10 px-3 py-4 align-middle">
                       <input
                         type="checkbox"
                         checked={selectedIds.has(movement.id)}
@@ -709,7 +712,7 @@ export function MovementList({
                           handleRowCheckboxChange(event, movement.id)
                         }
                         aria-label={`Selecionar Movimentação: ${rowContext}`}
-                        className={`${SELECTION_CHECKBOX_CLASS} mt-0.5`}
+                        className={`${SELECTION_CHECKBOX_CLASS}`}
                       />
                     </td>
                     <td className="px-3 py-4 tabular-nums text-slate-600">
@@ -746,7 +749,7 @@ export function MovementList({
                     <td
                       className={`min-w-max shrink-0 whitespace-nowrap px-3 py-4 ${typeColors.pinnedBg} group-hover:bg-slate-50 sm:sticky sm:right-0 sm:z-10 sm:border-l sm:border-slate-200`}
                     >
-                      <div className="flex justify-end gap-2">
+                      <div className="flex justify-end gap-3">
                         <button
                           type="button"
                           onClick={() => onEdit?.(movement)}

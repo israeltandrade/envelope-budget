@@ -582,10 +582,11 @@ describe('MovementHistory (Extrato)', () => {
       expect(cell).toHaveClass('px-3', 'py-4')
     }
 
-    // Descrição is reduced from 16rem to the compact 8rem budget.
+    // Descrição keeps the compact 10rem budget (8rem + 2rem borrowed
+    // from Vínculo / destino) so long labels cut later.
     expect(cells[2]?.firstElementChild).toHaveClass(
-      'w-[8rem]',
-      'max-w-[8rem]',
+      'w-[10rem]',
+      'max-w-[10rem]',
       'min-w-0',
     )
     // Fonte / origem name is capped at 7rem (kept whole via title).
@@ -624,7 +625,7 @@ describe('MovementHistory (Extrato)', () => {
     expect(referenceName).toHaveClass(
       'mt-1',
       'block',
-      'max-w-[7rem]',
+      'max-w-[5rem]',
       'truncate',
     )
     expect(referenceName).toHaveAttribute('title', 'Banco Nubank')

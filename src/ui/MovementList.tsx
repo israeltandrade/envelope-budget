@@ -22,7 +22,7 @@ import {
 } from './movementLabel'
 import { movementDescriptionText } from './movementText'
 import { movementTypeClasses } from './movementTypeColors'
-import { TABLE_ACTIONS_HEAD_CLASS, TABLE_HEADER_ROW_CLASS } from './tableStyles'
+import { TABLE_HEADER_LABEL_CLASS, TABLE_HEADER_ROW_CLASS } from './tableStyles'
 import {
   SortableHeader,
   SortResetBar,
@@ -46,6 +46,10 @@ type MovementSortKey =
  * - Income: shows REC pill + receita name
  * - Expense: shows ENV pill + envelope name
  * - Transfer: shows arrow → + FNT pill + destination source name (with sr-only "para")
+ *
+ * The pill always sits on its own line; the reference name is truncated on
+ * the line below. Keeping the two lines stacked lets the column fit the
+ * compact Extrato budget without dropping any identity information.
  */
 function renderReferenceCell(
   type: FinancialTransaction['type'],
@@ -53,32 +57,23 @@ function renderReferenceCell(
 ): React.ReactNode {
   if (ref.label === '') return ''
 
-  if (type === 'TRANSFER') {
-    return (
-      <>
-        <span aria-hidden="true">→</span>
-        <span className="sr-only">para</span>
-        <ReferencePill kind={ref.label as 'FNT'} />
-        <span
-          className="ml-2 inline-block max-w-[12rem] truncate align-middle"
-          title={ref.name}
-        >
-          {ref.name}
-        </span>
-      </>
-    )
-  }
-
   return (
-    <>
-      <ReferencePill kind={ref.label as 'REC' | 'ENV'} />
-      <span
-        className="ml-2 inline-block max-w-[12rem] truncate align-middle"
-        title={ref.name}
-      >
+    <div className="flex flex-col items-start">
+      <span className="inline-flex items-center whitespace-nowrap">
+        {type === 'TRANSFER' && (
+          <>
+            <span aria-hidden="true" className="mr-1">
+              →
+            </span>
+            <span className="sr-only">para</span>
+          </>
+        )}
+        <ReferencePill kind={ref.label as 'FNT' | 'REC' | 'ENV'} />
+      </span>
+      <span className="mt-1 block max-w-[7rem] truncate" title={ref.name}>
         {ref.name}
       </span>
-    </>
+    </div>
   )
 }
 
@@ -119,7 +114,7 @@ function DescriptionCell({ id, text }: { id: string; text: string }) {
   }, [text])
 
   return (
-    <div className="w-[16rem] max-w-[16rem] min-w-0">
+    <div className="w-[8rem] max-w-[8rem] min-w-0">
       <span
         id={textId}
         ref={textRef}
@@ -471,30 +466,35 @@ export function MovementList({
                   sortKey="date"
                   sort={sort}
                   onToggle={handleSort}
+                  cellPadding="px-3"
                 />
                 <SortableHeader
                   label="Descrição"
                   sortKey="description"
                   sort={sort}
                   onToggle={handleSort}
+                  cellPadding="px-3"
                 />
                 <SortableHeader
                   label="Tipo"
                   sortKey="type"
                   sort={sort}
                   onToggle={handleSort}
+                  cellPadding="px-3"
                 />
                 <SortableHeader
                   label="Fonte / origem"
                   sortKey="source"
                   sort={sort}
                   onToggle={handleSort}
+                  cellPadding="px-3"
                 />
                 <SortableHeader
                   label="Vínculo / destino"
                   sortKey="reference"
                   sort={sort}
                   onToggle={handleSort}
+                  cellPadding="px-3"
                 />
                 <SortableHeader
                   label="Valor"
@@ -502,6 +502,7 @@ export function MovementList({
                   sort={sort}
                   onToggle={handleSort}
                   align="right"
+                  cellPadding="px-3"
                 />
                 <SortableHeader
                   label="Saldo atual"
@@ -509,10 +510,11 @@ export function MovementList({
                   sort={sort}
                   onToggle={handleSort}
                   align="right"
+                  cellPadding="px-3"
                 />
                 <th
                   scope="col"
-                  className={`${TABLE_ACTIONS_HEAD_CLASS} bg-slate-50 sm:sticky sm:right-0 sm:z-20 sm:border-l sm:border-slate-200`}
+                  className={`${TABLE_HEADER_LABEL_CLASS} whitespace-nowrap px-3 py-3 text-right bg-slate-50 sm:sticky sm:right-0 sm:z-20 sm:border-l sm:border-slate-200`}
                 >
                   Ações
                 </th>
@@ -536,39 +538,39 @@ export function MovementList({
                     key={movement.id}
                     className={`group hover:bg-slate-50 ${typeColors.rowBg}`}
                   >
-                    <td className="px-5 py-4 tabular-nums text-slate-600">
+                    <td className="px-3 py-4 tabular-nums text-slate-600">
                       {dateLabel}
                     </td>
-                    <td className="px-5 py-4 text-slate-800">
+                    <td className="px-3 py-4 text-slate-800">
                       <DescriptionCell
                         id={`${idPrefix}-movement-${movement.id}`}
                         text={descriptionText}
                       />
                     </td>
-                    <td className={`px-5 py-4 ${typeColors.label}`}>
+                    <td className={`px-3 py-4 ${typeColors.label}`}>
                       {movementTypeLabel(movement.type)}
                     </td>
-                    <td className="px-5 py-4 text-slate-600">
+                    <td className="px-3 py-4 text-slate-600">
                       <span
-                        className="block max-w-[12rem] truncate"
+                        className="block max-w-[7rem] truncate"
                         title={sourceLabelValue}
                       >
                         {sourceLabelValue}
                       </span>
                     </td>
-                    <td className="px-5 py-4 text-slate-600">
+                    <td className="px-3 py-4 text-slate-600">
                       {renderReferenceCell(movement.type, ref)}
                     </td>
-                    <td className="min-w-[8rem] shrink-0 whitespace-nowrap px-5 py-4 text-right tabular-nums text-slate-600">
+                    <td className="min-w-[8rem] shrink-0 whitespace-nowrap px-3 py-4 text-right tabular-nums text-slate-600">
                       {formatBRL(movement.amount)}
                     </td>
-                    <td className="px-5 py-4 whitespace-nowrap text-right tabular-nums text-slate-600">
+                    <td className="px-3 py-4 whitespace-nowrap text-right tabular-nums text-slate-600">
                       {sourceBalance !== undefined
                         ? formatBRL(sourceBalance)
                         : '—'}
                     </td>
                     <td
-                      className={`min-w-max shrink-0 whitespace-nowrap px-5 py-4 ${typeColors.pinnedBg} group-hover:bg-slate-50 sm:sticky sm:right-0 sm:z-10 sm:border-l sm:border-slate-200`}
+                      className={`min-w-max shrink-0 whitespace-nowrap px-3 py-4 ${typeColors.pinnedBg} group-hover:bg-slate-50 sm:sticky sm:right-0 sm:z-10 sm:border-l sm:border-slate-200`}
                     >
                       <div className="flex justify-end gap-2">
                         <button

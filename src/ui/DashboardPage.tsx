@@ -390,7 +390,9 @@ export function DashboardPage({ service }: DashboardPageProps) {
           </InfoHint>
         }
       >
-        <FinancialSummarySection summary={dashboard} specs={SUMMARY_SPECS} />
+        <div className="p-5">
+          <FinancialSummarySection summary={dashboard} specs={SUMMARY_SPECS} />
+        </div>
       </Disclosure>
 
       {/* Previsto × Realizado — ProgressListSection */}

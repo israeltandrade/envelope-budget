@@ -1,92 +1,115 @@
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { ProgressListSection } from './ProgressListSection'
 import { formatBRL } from '../domain/money'
+import {
+  ProgressListSection,
+  type ProgressListItem,
+} from './ProgressListSection'
 
 const brl = (cents: number) => formatBRL(cents).replace(/\u00a0/g, ' ')
 
+const baseItems: ProgressListItem[] = [
+  { id: 'a', name: 'Alpha', planned: 100_000, realized: 60_000 },
+  { id: 'b', name: 'Beta', planned: 200_000, realized: 220_000 }, // acima
+  { id: 'c', name: 'Gamma', planned: 0, realized: 0 }, // previsto zerado
+  { id: 'd', name: 'Delta', planned: 50_000, realized: 25_000 },
+]
+
+const baseTotals = {
+  planned: baseItems.reduce((total, item) => total + item.planned, 0),
+  realized: baseItems.reduce((total, item) => total + item.realized, 0),
+}
+
+interface RenderOverrides {
+  title?: string
+  subtitle?: string
+  totals?: { planned: number; realized: number }
+  realizedLabel?: string
+  items?: ProgressListItem[]
+  emptyMessage?: string
+}
+
+function renderSection(overrides: RenderOverrides = {}) {
+  const props = {
+    title: 'Receitas',
+    subtitle: 'Planejado vs. realizado de cada receita no período.',
+    totals: baseTotals,
+    realizedLabel: 'Realizado',
+    items: baseItems,
+    emptyMessage: 'Nenhuma receita cadastrada',
+    ...overrides,
+  }
+  return render(<ProgressListSection {...props} />)
+}
+
 describe('ProgressListSection', () => {
-  const baseItems = [
-    { id: 'a', name: 'Alpha', planned: 100_000, realized: 60_000 },
-    { id: 'b', name: 'Beta', planned: 200_000, realized: 220_000 }, // over
-    { id: 'c', name: 'Gamma', planned: 0, realized: 0 }, // zero planned -> hidden by default
-    { id: 'd', name: 'Delta', planned: 50_000, realized: 25_000 },
-  ]
+  it('renders the column header with subtitle and the totalizer of the whole set', () => {
+    renderSection()
 
-  it('renders list with progress bars for each item', () => {
-    render(
-      <ProgressListSection
-        title="Receitas"
-        items={baseItems}
-        hideZeroPlanned={true}
-        emptyMessage="Nenhuma receita cadastrada"
-      />,
-    )
+    expect(
+      screen.getByRole('heading', { name: 'Receitas' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Planejado vs. realizado de cada receita no período.'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        `Previsto ${brl(baseTotals.planned)} · Realizado ${brl(baseTotals.realized)}`,
+      ),
+    ).toBeInTheDocument()
+  })
 
-    expect(screen.getByText('Alpha')).toBeInTheDocument()
-    expect(screen.getByText('Beta')).toBeInTheDocument()
-    expect(screen.getByText('Delta')).toBeInTheDocument()
-    expect(screen.queryByText('Gamma')).not.toBeInTheDocument() // hidden
-    expect(screen.getAllByRole('progressbar')).toHaveLength(3)
+  it('renders every item with a progress bar, including zero-planned ones', () => {
+    renderSection()
+
+    for (const name of ['Alpha', 'Beta', 'Gamma', 'Delta']) {
+      expect(screen.getByText(name)).toBeInTheDocument()
+    }
+    expect(screen.getAllByRole('progressbar')).toHaveLength(4)
   })
 
   it('calcula percentuais, limita a barra a 100% e exibe detalhe "realizado de previsto"', () => {
-    render(
-      <ProgressListSection
-        title="Envelopes"
-        items={baseItems}
-        hideZeroPlanned={true}
-        emptyMessage="Nenhum envelope"
-      />,
-    )
+    renderSection()
 
-    // Alpha: 60/100 = 60%; Beta: 220/200 = 110% (over); Delta: 25/50 = 50%
+    // Ordem pt-BR: Alpha (60%), Beta (110%), Delta (50%), Gamma (—)
     const bars = screen.getAllByRole('progressbar')
-    expect(bars).toHaveLength(3)
     expect(bars[0]).toHaveAttribute('aria-valuetext', '60,0%')
     expect(bars[1]).toHaveAttribute('aria-valuetext', '110,0%')
     // Barra limitada a 100%
     expect((bars[1]!.firstElementChild as HTMLElement).style.width).toBe('100%')
     expect(bars[2]).toHaveAttribute('aria-valuetext', '50,0%')
+    expect(bars[3]).toHaveAttribute('aria-valuetext', '—')
 
     // Detalhe em texto continua visível
     const alpha = screen.getByText('Alpha').closest('li')!
     expect(alpha).toHaveTextContent(`${brl(60_000)} de ${brl(100_000)}`)
   })
 
-  it('usa escala única para Envelopes e marca estouro em rosa', () => {
-    render(
-      <ProgressListSection
-        title="Envelopes"
-        items={baseItems}
-        hideZeroPlanned={true}
-        emptyMessage="Nenhum envelope"
-      />,
-    )
+  it('usa escala única para Envelopes e marca estouro em rosa (Estourou)', () => {
+    renderSection({
+      title: 'Envelopes',
+      subtitle: 'Planejado vs. gasto efetivo de cada envelope no período.',
+      realizedLabel: 'Gasto',
+    })
 
     const bars = screen.getAllByRole('progressbar')
-    // Alpha 60% -> amber (50–75)
+    // Alpha 60% -> amber (50–75); Beta 110% -> rose (Estouro); Delta 50% -> amber
     expect(bars[0]!.firstElementChild).toHaveClass('bg-amber-500')
-    // Beta 110% -> rose (Estouro)
     expect(bars[1]!.firstElementChild).toHaveClass('bg-rose-600')
-    // Delta 50% -> amber
     expect(bars[2]!.firstElementChild).toHaveClass('bg-amber-500')
 
     const beta = screen.getByText('Beta').closest('li')!
+    expect(within(beta as HTMLElement).getByText('Estourou')).toHaveClass(
+      'text-rose-600',
+    )
     expect(
-      within(beta as HTMLElement).getByText('(acima do orçamento)'),
-    ).toHaveClass('text-rose-600')
+      within(beta as HTMLElement).queryByText('Excedente'),
+    ).not.toBeInTheDocument()
   })
 
-  it('usa escala única para Receitas e marca excedente em esmeralda escuro', () => {
-    render(
-      <ProgressListSection
-        title="Receitas"
-        items={baseItems}
-        hideZeroPlanned={true}
-        emptyMessage="Nenhuma receita"
-      />,
-    )
+  it('usa escala única para Receitas e marca excedente em esmeralda escuro (Excedente)', () => {
+    renderSection()
 
     const bars = screen.getAllByRole('progressbar')
     expect(bars[0]!.firstElementChild).toHaveClass('bg-amber-500') // 60% amber
@@ -94,120 +117,141 @@ describe('ProgressListSection', () => {
     expect(bars[2]!.firstElementChild).toHaveClass('bg-amber-500') // 50% amber
 
     const beta = screen.getByText('Beta').closest('li')!
+    expect(within(beta as HTMLElement).getByText('Excedente')).toHaveClass(
+      'text-emerald-700',
+    )
     expect(
-      within(beta as HTMLElement).getByText('(acima do previsto)'),
-    ).toHaveClass('text-emerald-700')
+      within(beta as HTMLElement).queryByText('Estourou'),
+    ).not.toBeInTheDocument()
   })
 
-  it('não marca excedente quando realizado é exatamente igual ao previsto', () => {
-    render(
-      <ProgressListSection
-        title="Receitas"
-        items={[{ id: 'x', name: 'Igual', planned: 10_000, realized: 10_000 }]}
-        hideZeroPlanned={false}
-        emptyMessage="Nenhuma receita"
-      />,
-    )
+  it('marca Excedente quando realizado é exatamente igual ao previsto', () => {
+    renderSection({
+      items: [{ id: 'x', name: 'Igual', planned: 10_000, realized: 10_000 }],
+      totals: { planned: 10_000, realized: 10_000 },
+    })
 
     expect(screen.getByText('100,0%')).toHaveClass('text-emerald-700')
-    expect(screen.queryByText('(acima do previsto)')).not.toBeInTheDocument()
+    const row = screen.getByText('Igual').closest('li')!
+    expect(within(row as HTMLElement).getByText('Excedente')).toHaveClass(
+      'text-emerald-700',
+    )
+    const value = within(row as HTMLElement).getByText(
+      `${brl(10_000)} de ${brl(10_000)}`,
+    )
+    expect(value).toHaveClass('text-emerald-700')
   })
 
-  it('trata previsto zero com realizado > 0 como 100,0%+', () => {
-    render(
-      <ProgressListSection
-        title="Receitas"
-        items={[{ id: 'x', name: 'Extra', planned: 0, realized: 10_000 }]}
-        hideZeroPlanned={false}
-        emptyMessage="Nenhuma receita"
-      />,
-    )
+  it('trata previsto zero com realizado > 0 como 100,0%+ e sem marcador', () => {
+    renderSection({
+      items: [{ id: 'x', name: 'Extra', planned: 0, realized: 10_000 }],
+      totals: { planned: 0, realized: 10_000 },
+    })
 
     expect(screen.getByText('100,0%+')).toHaveClass('text-emerald-700')
-    expect(screen.queryByText(/(acima do previsto)/)).not.toBeInTheDocument()
+    const row = screen.getByText('Extra').closest('li')!
+    expect(
+      within(row as HTMLElement).queryByText(/Estourou|Excedente/),
+    ).not.toBeInTheDocument()
   })
 
   it('previsto zero e realizado zero exibe "—" discreto', () => {
-    render(
-      <ProgressListSection
-        title="Envelopes"
-        items={[{ id: 'x', name: 'Sem teto', planned: 0, realized: 0 }]}
-        hideZeroPlanned={false}
-        emptyMessage="Nenhum envelope"
-      />,
-    )
+    renderSection({
+      title: 'Envelopes',
+      subtitle: 'Planejado vs. gasto efetivo de cada envelope no período.',
+      realizedLabel: 'Gasto',
+      items: [{ id: 'x', name: 'Sem teto', planned: 0, realized: 0 }],
+      totals: { planned: 0, realized: 0 },
+    })
 
     expect(screen.getByText('—')).toHaveClass('text-slate-500')
   })
 
-  it('shows empty message when all items hidden', () => {
-    const zeroItems = [
-      { id: 'a', name: 'Alpha', planned: 0, realized: 0 },
-      { id: 'b', name: 'Beta', planned: 0, realized: 10_000 },
-    ]
-    render(
-      <ProgressListSection
-        title="Envelopes"
-        items={zeroItems}
-        hideZeroPlanned={true}
-        emptyMessage="Nenhum envelope"
-      />,
-    )
+  it('shows the empty message when the list is empty', () => {
+    renderSection({ items: [], totals: { planned: 0, realized: 0 } })
 
-    expect(screen.getByText('Nenhum envelope')).toBeInTheDocument()
+    expect(screen.getByRole('status').textContent).toBe(
+      'Nenhuma receita cadastrada',
+    )
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Mostrando/)).not.toBeInTheDocument()
   })
 
-  it('shows zero-planned items when hideZeroPlanned=false', () => {
-    render(
-      <ProgressListSection
-        title="Envelopes"
-        items={baseItems}
-        hideZeroPlanned={false}
-        emptyMessage="Nenhum envelope"
-      />,
-    )
-
-    expect(screen.getByText('Gamma')).toBeInTheDocument()
-    expect(screen.getAllByRole('progressbar')).toHaveLength(4)
-  })
-
-  it('orders items by name pt-BR', () => {
-    const unordered = [
-      { id: 'c', name: 'Gama', planned: 100_000, realized: 50_000 },
-      { id: 'a', name: 'Alpha', planned: 100_000, realized: 50_000 },
-      { id: 'b', name: 'Beta', planned: 100_000, realized: 50_000 },
-    ]
-    render(
-      <ProgressListSection
-        title="Teste"
-        items={unordered}
-        hideZeroPlanned={true}
-        emptyMessage="Vazio"
-      />,
-    )
-
-    const items = screen.getAllByRole('listitem')
-    const names = items.map(
-      (item) => within(item).getByText(/Alpha|Beta|Gama/).textContent,
-    )
-    expect(names[0]).toContain('Alpha')
-    expect(names[1]).toContain('Beta')
-    expect(names[2]).toContain('Gama')
-  })
-
-  it('applies max-height 48rem and overflow scroll', () => {
-    render(
-      <ProgressListSection
-        title="Envelopes"
-        items={baseItems}
-        hideZeroPlanned={true}
-        emptyMessage="Nenhum envelope"
-      />,
-    )
+  it('exibe a lista em altura natural, sem rolagem interna (decisão #31)', () => {
+    renderSection()
 
     const list = screen.getByRole('list')
-    expect(list).toHaveClass('max-h-[48rem]')
-    expect(list).toHaveClass('overflow-y-auto')
+    expect(list).not.toHaveClass('max-h-[48rem]')
+    expect(list).not.toHaveClass('overflow-y-auto')
+  })
+
+  it('pagina a lista em 10 itens por página com a faixa compacta', async () => {
+    const items: ProgressListItem[] = Array.from(
+      { length: 15 },
+      (_, index) => ({
+        id: `i${index + 1}`,
+        name: `Item ${String(index + 1).padStart(2, '0')}`,
+        planned: 10_000,
+        realized: 5_000,
+      }),
+    )
+    renderSection({ items, totals: { planned: 150_000, realized: 75_000 } })
+
+    expect(screen.getAllByRole('listitem')).toHaveLength(10)
+    expect(screen.getByText('Mostrando 1–10 de 15')).toBeInTheDocument()
+
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Página 2' }))
+
+    expect(screen.getAllByRole('listitem')).toHaveLength(5)
+    expect(screen.getByText('Mostrando 11–15 de 15')).toBeInTheDocument()
+    expect(screen.getByText('Item 15')).toBeInTheDocument()
+  })
+
+  it('mostra a faixa "Mostrando" sem navegação numerada quando há 10 itens ou menos', () => {
+    const items: ProgressListItem[] = Array.from(
+      { length: 10 },
+      (_, index) => ({
+        id: `i${index + 1}`,
+        name: `Item ${index + 1}`,
+        planned: 10_000,
+        realized: 5_000,
+      }),
+    )
+    renderSection({ items, totals: { planned: 100_000, realized: 50_000 } })
+
+    expect(screen.getByText('Mostrando 1–10 de 10')).toBeInTheDocument()
+    expect(screen.queryByRole('nav')).not.toBeInTheDocument()
+  })
+
+  it('mantém o marcador visível fora do nome truncado', () => {
+    renderSection({
+      title: 'Envelopes',
+      subtitle: 'Planejado vs. gasto efetivo de cada envelope no período.',
+      realizedLabel: 'Gasto',
+      items: [
+        {
+          id: 'x',
+          name: 'Plano de Saúde (Rita, Sara e Débora)',
+          planned: 100_000,
+          realized: 150_000,
+        },
+      ],
+      totals: { planned: 100_000, realized: 150_000 },
+    })
+
+    const name = screen.getByText('Plano de Saúde (Rita, Sara e Débora)')
+    const marker = screen.getByText('Estourou')
+    expect(marker).toBeInTheDocument()
+    // O marcador é sibling do span truncado, não descendente dele: um nome
+    // elipsado nunca corta o marcador.
+    expect(name.contains(marker)).toBe(false)
+  })
+
+  it('alinha o valor à direita na linha da coluna', () => {
+    renderSection()
+
+    const value = screen.getByText(`${brl(60_000)} de ${brl(100_000)}`)
+    expect(value).toHaveClass('ml-auto', 'whitespace-nowrap', 'tabular-nums')
   })
 })

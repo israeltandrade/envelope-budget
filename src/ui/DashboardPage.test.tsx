@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { BalanceSourcesService } from '../application/balance-sources-service'
 import { DashboardService } from '../application/dashboard-service'
 import { PlanService } from '../application/plan-service'
+import type { FinancialTransaction } from '../domain/balance-source'
 import type { ExpenseEnvelope, IncomeCategory } from '../domain/plan'
 import {
   makeEnvelope,
@@ -2236,7 +2237,7 @@ describe('DashboardPage (UI smoke)', () => {
     render(<DashboardPage service={service} />)
 
     // Wait for the over-planned indicator to show emerald text
-    const overIndicator = await screen.findByText('(acima do previsto)')
+    const overIndicator = await screen.findByText('Excedente')
     expect(overIndicator).toHaveClass('text-emerald-700')
   })
 
@@ -2357,5 +2358,338 @@ describe('DashboardPage (UI smoke)', () => {
     expect(
       within(screen.getByTestId('card-Saldo atual total')).getByText(brl(0)),
     ).toBeInTheDocument()
+  })
+
+  describe('Paginação compacta (decisão #31)', () => {
+    function seedManyIncomes(
+      count: number,
+      zeroCount = 0,
+      extraTransactions: readonly FinancialTransaction[] = [],
+    ) {
+      sourceRepository.seed([
+        makeSource({
+          id: 'carteira',
+          name: 'Carteira',
+          initialBalance: 0,
+          minimumBalance: 0,
+        }),
+      ])
+      incomeRepository.seed([
+        ...Array.from({ length: count }, (_, i) =>
+          makeIncomeCategory({
+            id: `inc-${i}`,
+            name: `Receita ${String(i + 1).padStart(2, '0')}`,
+            plannedAmount: 100_000,
+          }),
+        ),
+        ...Array.from({ length: zeroCount }, (_, i) =>
+          makeIncomeCategory({
+            id: `zero-${i}`,
+            name: `Zerada ${i + 1}`,
+            plannedAmount: 100_000,
+          }),
+        ),
+      ])
+      transactionRepository.seed([
+        ...Array.from({ length: count }, (_, i) =>
+          makeTransaction({
+            id: `inc-tx-${i}`,
+            type: 'INCOME',
+            sourceId: 'carteira',
+            incomeCategoryId: `inc-${i}`,
+            amount: 10_000,
+            date: '2026-12-05',
+          }),
+        ),
+        ...extraTransactions,
+      ])
+    }
+
+    it('exibe cabeçalho por coluna com subtítulo e totalizador do conjunto geral', async () => {
+      sourceRepository.seed([
+        makeSource({
+          id: 'carteira',
+          name: 'Carteira',
+          initialBalance: 0,
+          minimumBalance: 0,
+        }),
+      ])
+      incomeRepository.seed([
+        makeIncomeCategory({
+          id: 'salary',
+          name: 'Salário',
+          plannedAmount: 100_000,
+        }),
+        makeIncomeCategory({
+          id: 'vendas',
+          name: 'Vendas',
+          plannedAmount: 50_000,
+        }),
+      ])
+      envelopeRepository.seed([
+        makeEnvelope({ id: 'market', name: 'Mercado', plannedAmount: 60_000 }),
+      ])
+      transactionRepository.seed([
+        makeTransaction({
+          id: 'salary-tx',
+          type: 'INCOME',
+          sourceId: 'carteira',
+          incomeCategoryId: 'salary',
+          amount: 40_000,
+          date: '2026-12-05',
+        }),
+        makeTransaction({
+          id: 'market-tx',
+          type: 'EXPENSE',
+          sourceId: 'carteira',
+          envelopeId: 'market',
+          amount: 20_000,
+          date: '2026-12-06',
+        }),
+      ])
+
+      const user = userEvent.setup()
+      render(<DashboardPage service={service} />)
+
+      const section = await screen.findByRole('region', {
+        name: /Previsto × Realizado/,
+      })
+      const scope = within(section)
+
+      // Subtítulos por coluna
+      expect(
+        scope.getByText('Planejado vs. realizado de cada receita no período.'),
+      ).toBeInTheDocument()
+      expect(
+        scope.getByText(
+          'Planejado vs. gasto efetivo de cada envelope no período.',
+        ),
+      ).toBeInTheDocument()
+
+      // Totalizadores do conjunto geral (Vendas fica oculta pelo filtro, mas
+      // entra no total previsto)
+      expect(
+        scope.getByText(`Previsto ${brl(150_000)} · Realizado ${brl(40_000)}`),
+      ).toBeInTheDocument()
+      expect(
+        scope.getByText(`Previsto ${brl(60_000)} · Gasto ${brl(20_000)}`),
+      ).toBeInTheDocument()
+
+      // Divisor no desktop da coluna Envelopes
+      const divider = Array.from(section.querySelectorAll('div')).find((div) =>
+        div.className.includes('lg:border-l'),
+      ) as HTMLElement | undefined
+      expect(divider).toBeDefined()
+      expect(divider!.className).toContain('lg:border-slate-200')
+      expect(divider!.className).toContain('lg:pl-6')
+      expect(
+        within(divider!).queryByRole('heading', { name: 'Envelopes' }),
+      ).toBeInTheDocument()
+
+      // O totalizador não muda ao alternar o filtro
+      await user.click(
+        scope.getByRole('checkbox', { name: 'Ocultar sem realização' }),
+      )
+      expect(
+        scope.getByText(`Previsto ${brl(150_000)} · Realizado ${brl(40_000)}`),
+      ).toBeInTheDocument()
+      expect(
+        scope.getByText(`Previsto ${brl(60_000)} · Gasto ${brl(20_000)}`),
+      ).toBeInTheDocument()
+    })
+
+    it('pagina as colunas em 10 itens por página, com estados independentes', async () => {
+      seedManyIncomes(15, 0, [
+        makeTransaction({
+          id: 'market-tx',
+          type: 'EXPENSE',
+          sourceId: 'carteira',
+          envelopeId: 'market',
+          amount: 5_000,
+          date: '2026-12-06',
+        }),
+      ])
+      envelopeRepository.seed([
+        makeEnvelope({ id: 'market', name: 'Mercado', plannedAmount: 10_000 }),
+      ])
+
+      render(<DashboardPage service={service} />)
+
+      const section = await screen.findByRole('region', {
+        name: /Previsto × Realizado/,
+      })
+      const scope = within(section)
+
+      const lists = scope.getAllByRole('list')
+      // Primeira lista (Receitas): 10 de 15 itens; segunda (Envelopes): 1
+      expect(lists[0]!.querySelectorAll('li')).toHaveLength(10)
+      expect(lists[1]!.querySelectorAll('li')).toHaveLength(1)
+      expect(scope.getByText('Mostrando 1–10 de 15')).toBeInTheDocument()
+      expect(scope.getByText('Mostrando 1–1 de 1')).toBeInTheDocument()
+
+      const user = userEvent.setup()
+      await user.click(scope.getByRole('button', { name: 'Página 2' }))
+      expect(scope.getByText('Mostrando 11–15 de 15')).toBeInTheDocument()
+      // A coluna Envelopes mantém o próprio estado de página
+      expect(scope.getByText('Mostrando 1–1 de 1')).toBeInTheDocument()
+    })
+
+    it('volta à página 1 ao alternar o filtro "Ocultar sem realização"', async () => {
+      seedManyIncomes(15, 5)
+
+      render(<DashboardPage service={service} />)
+
+      const section = await screen.findByRole('region', {
+        name: /Previsto × Realizado/,
+      })
+      const scope = within(section)
+
+      // Filtro ON (padrão): 15 itens visíveis -> 2 páginas
+      expect(scope.getByText('Mostrando 1–10 de 15')).toBeInTheDocument()
+      const user = userEvent.setup()
+      await user.click(scope.getByRole('button', { name: 'Página 2' }))
+      expect(scope.getByText('Mostrando 11–15 de 15')).toBeInTheDocument()
+
+      // Filtro OFF: 20 itens visíveis; o remount volta à página 1
+      await user.click(
+        scope.getByRole('checkbox', { name: 'Ocultar sem realização' }),
+      )
+      expect(scope.getByText('Mostrando 1–10 de 20')).toBeInTheDocument()
+
+      // Totalizador segue sendo o conjunto geral (20 itens)
+      expect(
+        scope.getByText(
+          `Previsto ${brl(2_000_000)} · Realizado ${brl(150_000)}`,
+        ),
+      ).toBeInTheDocument()
+    })
+
+    it('pagina as subseções de Alertas prioritários, com estados independentes', async () => {
+      sourceRepository.seed([
+        makeSource({
+          id: 'abaixo-1',
+          name: 'Reserva A',
+          initialBalance: 0,
+          minimumBalance: 20_000,
+        }),
+        makeSource({
+          id: 'abaixo-2',
+          name: 'Reserva B',
+          initialBalance: 0,
+          minimumBalance: 30_000,
+        }),
+      ])
+      envelopeRepository.seed(
+        Array.from({ length: 12 }, (_, i) =>
+          makeEnvelope({
+            id: `ov-${i}`,
+            name: `Envelope ${i + 1}`,
+            plannedAmount: 10_000,
+          }),
+        ),
+      )
+      transactionRepository.seed(
+        Array.from({ length: 12 }, (_, i) =>
+          makeTransaction({
+            id: `ov-tx-${i}`,
+            type: 'EXPENSE',
+            sourceId: 'abaixo-1',
+            envelopeId: `ov-${i}`,
+            amount: 15_000,
+            date: '2026-12-06',
+          }),
+        ),
+      )
+
+      render(<DashboardPage service={service} />)
+
+      const alerts = await screen.findByRole('region', {
+        name: /Alertas prioritários/,
+      })
+      const scope = within(alerts)
+
+      // Tabela de estourados paginada: 10 linhas + cabeçalho
+      const envelopesTable = scope.getByRole('table', {
+        name: 'Envelopes estourados',
+      })
+      expect(within(envelopesTable).getAllByRole('row')).toHaveLength(11)
+      expect(scope.getByText('Mostrando 1–10 de 12')).toBeInTheDocument()
+
+      // Subseção de fontes: 2 linhas + cabeçalho, sem navegação
+      const sourcesTable = scope.getByRole('table', {
+        name: 'Fontes abaixo do mínimo',
+      })
+      expect(within(sourcesTable).getAllByRole('row')).toHaveLength(3)
+      expect(scope.getByText('Mostrando 1–2 de 2')).toBeInTheDocument()
+
+      const user = userEvent.setup()
+      await user.click(scope.getByRole('button', { name: 'Página 2' }))
+      expect(scope.getByText('Mostrando 11–12 de 12')).toBeInTheDocument()
+      // A subseção de fontes mantém o próprio estado
+      expect(scope.getByText('Mostrando 1–2 de 2')).toBeInTheDocument()
+    })
+
+    it('preserva a página ao recolher e reabrir uma subseção de Alertas', async () => {
+      sourceRepository.seed([
+        makeSource({
+          id: 'abaixo-1',
+          name: 'Reserva A',
+          initialBalance: 0,
+          minimumBalance: 20_000,
+        }),
+      ])
+      envelopeRepository.seed(
+        Array.from({ length: 12 }, (_, i) =>
+          makeEnvelope({
+            id: `ov-${i}`,
+            name: `Envelope ${i + 1}`,
+            plannedAmount: 10_000,
+          }),
+        ),
+      )
+      transactionRepository.seed(
+        Array.from({ length: 12 }, (_, i) =>
+          makeTransaction({
+            id: `ov-tx-${i}`,
+            type: 'EXPENSE',
+            sourceId: 'abaixo-1',
+            envelopeId: `ov-${i}`,
+            amount: 15_000,
+            date: '2026-12-06',
+          }),
+        ),
+      )
+
+      render(<DashboardPage service={service} />)
+
+      const alerts = await screen.findByRole('region', {
+        name: /Alertas prioritários/,
+      })
+      const scope = within(alerts)
+      const user = userEvent.setup()
+
+      await user.click(scope.getByRole('button', { name: 'Página 2' }))
+      expect(scope.getByText('Mostrando 11–12 de 12')).toBeInTheDocument()
+
+      // Recolher: a faixa some junto com a tabela (container fica hidden)
+      const toggle = scope.getByRole('button', {
+        name: 'Envelopes estourados (12)',
+      })
+      await user.click(toggle)
+      expect(document.getElementById('alerts-envelopes-table')).toHaveAttribute(
+        'hidden',
+      )
+
+      // Reabrir: volta à última página
+      await user.click(toggle)
+      expect(
+        document.getElementById('alerts-envelopes-table'),
+      ).not.toHaveAttribute('hidden')
+      expect(scope.getByText('Mostrando 11–12 de 12')).toBeInTheDocument()
+      expect(scope.getByRole('button', { name: 'Página 2' })).toHaveAttribute(
+        'aria-current',
+        'page',
+      )
+    })
   })
 })

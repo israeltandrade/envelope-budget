@@ -15,8 +15,13 @@ import {
   type SummaryCardSpec,
 } from './FinancialSummarySection'
 import { InfoHint } from './InfoHint'
-import { ProgressListSection } from './ProgressListSection'
+import { Pagination, PLAN_PAGE_SIZE } from './Pagination'
+import {
+  ProgressListSection,
+  type ProgressListTotals,
+} from './ProgressListSection'
 import { useEntityList } from './useEntityList'
+import { usePagedRows } from './usePagedRows'
 import { deficitToneClass, signToneClass } from './signTone'
 import {
   ALERT_NUMERIC_COL_CLASS,
@@ -191,6 +196,12 @@ interface AlertGroupProps {
   controlsId: string
   bordered?: boolean
   children: ReactNode
+  /**
+   * Compact paginator rendered below the table, outside the `overflow-x-auto`
+   * container (decisão #31). It is hidden along with the table when the
+   * group is collapsed and keeps its page state (the group stays mounted).
+   */
+  pagination?: ReactNode
 }
 
 /**
@@ -203,6 +214,7 @@ function AlertGroup({
   controlsId,
   bordered = false,
   children,
+  pagination,
 }: AlertGroupProps) {
   const [open, setOpen] = useState(true)
 
@@ -233,8 +245,9 @@ function AlertGroup({
           </svg>
         </button>
       </h4>
-      <div id={controlsId} hidden={!open} className="mt-2 overflow-x-auto">
-        {children}
+      <div id={controlsId} hidden={!open} className="mt-2">
+        <div className="overflow-x-auto">{children}</div>
+        {pagination}
       </div>
     </div>
   )
@@ -250,6 +263,17 @@ export function DashboardPage({ service }: DashboardPageProps) {
     isLoading,
     loadError,
   } = useEntityList(() => service.getDashboard(), [service])
+
+  // Paginação compacta (decisão #31): estado de página independente por
+  // subseção de Alertas — o toggle de recolher preserva a página.
+  const overagePaged = usePagedRows(
+    summary?.envelopeOverages ?? [],
+    PLAN_PAGE_SIZE,
+  )
+  const deficitPaged = usePagedRows(
+    summary?.sourceDeficits ?? [],
+    PLAN_PAGE_SIZE,
+  )
 
   if (isLoading && summary === null) {
     return (
@@ -274,6 +298,23 @@ export function DashboardPage({ service }: DashboardPageProps) {
   if (dashboard === null) {
     return null
   }
+
+  // Totalizadores do cabeçalho (decisão #31): soma do conjunto geral ativo —
+  // invariável ao filtro "Ocultar sem realização" e à paginação.
+  const incomeTotals: ProgressListTotals = dashboard.incomes.reduce(
+    (acc, income) => ({
+      planned: acc.planned + income.planned,
+      realized: acc.realized + income.realized,
+    }),
+    { planned: 0, realized: 0 },
+  )
+  const envelopeTotals: ProgressListTotals = dashboard.envelopes.reduce(
+    (acc, envelope) => ({
+      planned: acc.planned + envelope.planned,
+      realized: acc.realized + envelope.spent,
+    }),
+    { planned: 0, realized: 0 },
+  )
 
   const envelopeOveragesCount = dashboard.envelopeOverages.length
   const sourceDeficitsCount = dashboard.sourceDeficits.length
@@ -372,36 +413,45 @@ export function DashboardPage({ service }: DashboardPageProps) {
       >
         <div className="p-5">
           <div className="grid gap-6 lg:grid-cols-2">
+            {/* Decisão #31: alternar o filtro volta à página 1 (remount). */}
             <ProgressListSection
+              key={hideZeroRealized ? 'filter-on' : 'filter-off'}
               title="Receitas"
+              subtitle="Planejado vs. realizado de cada receita no período."
+              totals={incomeTotals}
+              realizedLabel="Realizado"
               items={filteredIncomes.map((i) => ({
                 id: i.incomeId,
                 name: i.name,
                 planned: i.planned,
                 realized: i.realized,
               }))}
-              hideZeroPlanned={false}
               emptyMessage={
                 dashboard.incomes.length === 0 || !hideZeroRealized
                   ? 'Nenhuma Receita ativa neste período.'
                   : 'Todas as receitas têm realizado zerado no período.'
               }
             />
-            <ProgressListSection
-              title="Envelopes"
-              items={filteredEnvelopes.map((e) => ({
-                id: e.envelopeId,
-                name: e.name,
-                planned: e.planned,
-                realized: e.spent,
-              }))}
-              hideZeroPlanned={false}
-              emptyMessage={
-                dashboard.envelopes.length === 0 || !hideZeroRealized
-                  ? 'Nenhum Envelope ativo neste período.'
-                  : 'Todos os envelopes têm gasto zerado no período.'
-              }
-            />
+            <div className="lg:border-l lg:border-slate-200 lg:pl-6">
+              <ProgressListSection
+                key={hideZeroRealized ? 'filter-on' : 'filter-off'}
+                title="Envelopes"
+                subtitle="Planejado vs. gasto efetivo de cada envelope no período."
+                totals={envelopeTotals}
+                realizedLabel="Gasto"
+                items={filteredEnvelopes.map((e) => ({
+                  id: e.envelopeId,
+                  name: e.name,
+                  planned: e.planned,
+                  realized: e.spent,
+                }))}
+                emptyMessage={
+                  dashboard.envelopes.length === 0 || !hideZeroRealized
+                    ? 'Nenhum Envelope ativo neste período.'
+                    : 'Todos os envelopes têm gasto zerado no período.'
+                }
+              />
+            </div>
           </div>
         </div>
       </Disclosure>
@@ -477,6 +527,18 @@ export function DashboardPage({ service }: DashboardPageProps) {
                 <AlertGroup
                   title={`Envelopes estourados (${envelopeOveragesCount})`}
                   controlsId="alerts-envelopes-table"
+                  pagination={
+                    <Pagination
+                      compact
+                      label="Paginação da tabela de Envelopes estourados"
+                      page={overagePaged.currentPage}
+                      totalPages={overagePaged.totalPages}
+                      totalRows={envelopeOveragesCount}
+                      pageStart={overagePaged.pageStart}
+                      pageSize={PLAN_PAGE_SIZE}
+                      onChange={overagePaged.setPage}
+                    />
+                  }
                 >
                   <table
                     className={ALERT_TABLE_CLASS}
@@ -517,7 +579,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {dashboard.envelopeOverages.map((alert) => (
+                      {overagePaged.pageRows.map((alert) => (
                         <tr key={alert.envelopeId}>
                           <td className="px-4 py-2.5 font-medium text-slate-900 break-words">
                             {alert.name}
@@ -543,6 +605,18 @@ export function DashboardPage({ service }: DashboardPageProps) {
                   title={`Fontes abaixo do mínimo (${sourceDeficitsCount})`}
                   controlsId="alerts-sources-table"
                   bordered={envelopeOveragesCount > 0}
+                  pagination={
+                    <Pagination
+                      compact
+                      label="Paginação da tabela de Fontes abaixo do mínimo"
+                      page={deficitPaged.currentPage}
+                      totalPages={deficitPaged.totalPages}
+                      totalRows={sourceDeficitsCount}
+                      pageStart={deficitPaged.pageStart}
+                      pageSize={PLAN_PAGE_SIZE}
+                      onChange={deficitPaged.setPage}
+                    />
+                  }
                 >
                   <table
                     className={ALERT_TABLE_CLASS}
@@ -583,7 +657,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {dashboard.sourceDeficits.map((alert) => (
+                      {deficitPaged.pageRows.map((alert) => (
                         <tr key={alert.sourceId}>
                           <td className="px-4 py-2.5 font-medium text-slate-900 break-words">
                             {alert.name}

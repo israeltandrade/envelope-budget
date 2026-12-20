@@ -111,6 +111,7 @@ function DescriptionCell({ id, text }: { id: string; text: string }) {
   // same condition the CSS ellipsis uses. The cell width is fixed, and
   // text is the only input that changes the overflow, so re-measuring on
   // text change suffices — no ResizeObserver.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: text is the trigger to re-measure the rendered overflow; the effect reads the element via ref
   useLayoutEffect(() => {
     const element = textRef.current
     if (element === null) return

@@ -70,6 +70,8 @@ interface SortableHeaderProps<K extends string> {
   sort: SortState<K> | null
   onToggle: (key: K) => void
   align?: 'left' | 'right'
+  /** Horizontal cell padding; defaults to the global table rhythm. */
+  cellPadding?: string
 }
 
 function SortIcon({ direction }: { direction: SortDirection | null }) {
@@ -102,6 +104,7 @@ export function SortableHeader<K extends string>({
   sort,
   onToggle,
   align = 'left',
+  cellPadding = 'px-5',
 }: SortableHeaderProps<K>) {
   const direction = sort?.key === sortKey ? sort.direction : null
   const ariaSort =
@@ -115,7 +118,7 @@ export function SortableHeader<K extends string>({
     <th
       scope="col"
       aria-sort={ariaSort}
-      className={`${TABLE_HEADER_LABEL_CLASS} whitespace-nowrap px-5 py-3 ${
+      className={`${TABLE_HEADER_LABEL_CLASS} whitespace-nowrap ${cellPadding} py-3 ${
         align === 'right' ? 'text-right' : 'text-left'
       }`}
     >

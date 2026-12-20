@@ -29,7 +29,7 @@ type LayoutMetrics = { scrollWidth: number; clientWidth: number }
  * jsdom computes no layout: scrollWidth/clientWidth are permanently 0.
  * These prototype getters stand in for the browser's layout engine so the
  * description cell's overflow measurement observes real values. The
- * description preview cell is 16rem (256px) wide.
+ * description preview cell is 8rem (128px) wide.
  */
 function mockPreviewLayout({ scrollWidth, clientWidth }: LayoutMetrics) {
   Object.defineProperty(HTMLElement.prototype, 'scrollWidth', {
@@ -533,6 +533,72 @@ describe('MovementHistory (Extrato)', () => {
     ).toBeInTheDocument()
   })
 
+  it('uses the compact Extrato widths and stacks the Vínculo pill above the reference name', async () => {
+    await seedExpenses()
+    await seedTransfer()
+    renderHistory()
+
+    const headers = await screen.findAllByRole('columnheader')
+    for (const header of headers) {
+      expect(header).toHaveClass('px-3', 'py-3')
+    }
+
+    const [row] = activeRows()
+    expect(row).not.toBeNull()
+    const cells = (row as HTMLTableRowElement).cells
+    for (const cell of Array.from(cells)) {
+      expect(cell).toHaveClass('px-3', 'py-4')
+    }
+
+    // Descrição is reduced from 16rem to the compact 8rem budget.
+    expect(cells[1]?.firstElementChild).toHaveClass(
+      'w-[8rem]',
+      'max-w-[8rem]',
+      'min-w-0',
+    )
+    // Fonte / origem name is capped at 7rem (kept whole via title).
+    const sourceName = within(row as HTMLTableRowElement).getByText('Carteira')
+    expect(sourceName).toHaveClass('block', 'max-w-[7rem]', 'truncate')
+
+    const transferRow = (
+      await screen.findByText('Transferência para Nubank')
+    ).closest('tr')
+    if (transferRow === null) throw new Error('transfer row not found')
+    const refCell = (transferRow as HTMLTableRowElement).cells[4]
+    if (refCell === undefined) throw new Error('reference cell not found')
+    const pillTrigger = within(refCell).getByText('FNT').closest('button')
+    expect(pillTrigger).not.toBeNull()
+    expect(pillTrigger).toHaveClass(
+      'inline-flex',
+      'items-center',
+      'whitespace-nowrap',
+    )
+    const pillRoot = pillTrigger!.parentElement
+    expect(pillRoot).toHaveClass('relative', 'inline-flex')
+    const pillLine = pillRoot!.parentElement
+    expect(pillLine).toHaveClass(
+      'inline-flex',
+      'items-center',
+      'whitespace-nowrap',
+    )
+    expect(within(pillLine as HTMLElement).getByText('→')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    )
+    const cellBlock = pillLine!.parentElement
+    expect(cellBlock).toHaveClass('flex', 'flex-col', 'items-start')
+
+    const referenceName = within(refCell).getByText('Banco Nubank')
+    expect(referenceName).toHaveClass(
+      'mt-1',
+      'block',
+      'max-w-[7rem]',
+      'truncate',
+    )
+    expect(referenceName).toHaveAttribute('title', 'Banco Nubank')
+    expect(referenceName.parentElement).toBe(cellBlock)
+  })
+
   it('keeps the line structure: Valor, Saldo atual and Ações do not wrap', async () => {
     await seedExpenses()
     renderHistory()
@@ -585,8 +651,8 @@ describe('MovementHistory (Extrato)', () => {
   it('expands a long description inline without a popover', async () => {
     const longDescription =
       'Compra de supermercado com vários itens e observações importantes'
-    // Long text overflowing the 16rem preview cell: the trigger must show.
-    mockPreviewLayout({ scrollWidth: 420, clientWidth: 256 })
+    // Long text overflowing the 8rem preview cell: the trigger must show.
+    mockPreviewLayout({ scrollWidth: 420, clientWidth: 128 })
     await service.createExpense({
       amount: 1_000,
       date: '2026-12-06',
@@ -631,7 +697,7 @@ describe('MovementHistory (Extrato)', () => {
     // overflow of the preview, not the string length.
     const description = 'Compras no supermercado Menor Preço'
     expect(description).toHaveLength(35)
-    mockPreviewLayout({ scrollWidth: 320, clientWidth: 256 })
+    mockPreviewLayout({ scrollWidth: 320, clientWidth: 128 })
 
     await service.createExpense({
       amount: 1_000,
@@ -655,7 +721,7 @@ describe('MovementHistory (Extrato)', () => {
   })
 
   it('keeps the Expandir trigger off for a short description that fits', async () => {
-    mockPreviewLayout({ scrollWidth: 100, clientWidth: 256 })
+    mockPreviewLayout({ scrollWidth: 100, clientWidth: 128 })
 
     // "Padaria" avoids the seeded "Mercado" envelope name, which also
     // renders in the Vínculo / destino cell.

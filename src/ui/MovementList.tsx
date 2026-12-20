@@ -5,7 +5,7 @@ import type {
   FinancialTransaction,
 } from '../domain/balance-source'
 import { formatBRL } from '../domain/money'
-import { formatDateLabel, lastPeriods } from '../domain/period'
+import { formatDateLabel } from '../domain/period'
 import type { PlannedItem } from '../domain/plan'
 import { LIST_NATURAL_CLASS } from './listNatural'
 import { Pagination } from './Pagination'
@@ -218,7 +218,8 @@ export function MovementList({
   const [envelopeFilter, setEnvelopeFilter] = useState<Filter>('all')
   const [destinationSourceFilter, setDestinationSourceFilter] =
     useState<Filter>('all')
-  const [periodFilter, setPeriodFilter] = useState<Filter>('all')
+  const [dateFrom, setDateFrom] = useState('')
+  const [dateTo, setDateTo] = useState('')
   const [descriptionFilter, setDescriptionFilter] = useState<string>('')
   const [minValueFilter, setMinValueFilter] = useState<string>('')
   const [maxValueFilter, setMaxValueFilter] = useState<string>('')
@@ -267,6 +268,10 @@ export function MovementList({
     return Number.isNaN(value) ? null : Math.round(value * 100)
   }
 
+  const invertedDateRange =
+    dateFrom !== '' && dateTo !== '' && dateFrom > dateTo
+  const hasDateFilter = dateFrom !== '' || dateTo !== ''
+
   function matchesFilters(movement: FinancialTransaction): boolean {
     // Description filter (case-insensitive partial match)
     if (
@@ -299,7 +304,13 @@ export function MovementList({
     ) {
       return false
     }
-    if (periodFilter !== 'all' && !movement.date.startsWith(periodFilter)) {
+    if (invertedDateRange) {
+      return false
+    }
+    if (dateFrom !== '' && movement.date < dateFrom) {
+      return false
+    }
+    if (dateTo !== '' && movement.date > dateTo) {
       return false
     }
 
@@ -328,7 +339,7 @@ export function MovementList({
     categoryFilter !== 'all' ||
     envelopeFilter !== 'all' ||
     destinationSourceFilter !== 'all' ||
-    periodFilter !== 'all' ||
+    hasDateFilter ||
     descriptionFilter !== '' ||
     minValueFilter !== '' ||
     maxValueFilter !== ''
@@ -481,7 +492,7 @@ export function MovementList({
     categoryFilter !== 'all' ||
     envelopeFilter !== 'all' ||
     destinationSourceFilter !== 'all' ||
-    periodFilter !== 'all' ||
+    hasDateFilter ||
     descriptionFilter !== '' ||
     minValueFilter !== '' ||
     maxValueFilter !== ''
@@ -493,10 +504,31 @@ export function MovementList({
     setCategoryFilter('all')
     setEnvelopeFilter('all')
     setDestinationSourceFilter('all')
-    setPeriodFilter('all')
+    setDateFrom('')
+    setDateTo('')
     setDescriptionFilter('')
     setMinValueFilter('')
     setMaxValueFilter('')
+    resetView()
+  }
+
+  function handleDateFromChange(value: string) {
+    clearSelection()
+    setDateFrom(value)
+    resetView()
+  }
+
+  function handleDateToChange(value: string) {
+    clearSelection()
+    setDateTo(value)
+    resetView()
+  }
+
+  function clearPeriod() {
+    clearSelection()
+    setDateFrom('')
+    setDateTo('')
+    resetView()
   }
 
   const selectedCount = selectedIds.size
@@ -803,13 +835,87 @@ export function MovementList({
           >
             {/* Linha 1: Período | Descrição | Tipo */}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {filterSelect(
-                'period',
-                'Período',
-                periodFilter,
-                setPeriodFilter,
-                lastPeriods(12),
-              )}
+              <fieldset className="min-w-0">
+                <legend className="mb-2 block text-xs font-medium text-slate-600">
+                  Período
+                </legend>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label
+                      htmlFor={`${idPrefix}-date-from`}
+                      className="mb-1 block text-xs font-medium text-slate-600"
+                    >
+                      De
+                    </label>
+                    <input
+                      id={`${idPrefix}-date-from`}
+                      type="date"
+                      value={dateFrom}
+                      max={dateTo !== '' ? dateTo : undefined}
+                      aria-invalid={invertedDateRange || undefined}
+                      aria-describedby={
+                        invertedDateRange
+                          ? `${idPrefix}-date-range-error`
+                          : undefined
+                      }
+                      onChange={(event) =>
+                        handleDateFromChange(event.target.value)
+                      }
+                      className={`w-full rounded-lg border px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-slate-500 ${
+                        invertedDateRange
+                          ? 'border-rose-400 focus:border-rose-500'
+                          : 'border-slate-300 focus:border-slate-500'
+                      }`}
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor={`${idPrefix}-date-to`}
+                      className="mb-1 block text-xs font-medium text-slate-600"
+                    >
+                      Até
+                    </label>
+                    <input
+                      id={`${idPrefix}-date-to`}
+                      type="date"
+                      value={dateTo}
+                      min={dateFrom !== '' ? dateFrom : undefined}
+                      aria-invalid={invertedDateRange || undefined}
+                      aria-describedby={
+                        invertedDateRange
+                          ? `${idPrefix}-date-range-error`
+                          : undefined
+                      }
+                      onChange={(event) =>
+                        handleDateToChange(event.target.value)
+                      }
+                      className={`w-full rounded-lg border px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-slate-500 ${
+                        invertedDateRange
+                          ? 'border-rose-400 focus:border-rose-500'
+                          : 'border-slate-300 focus:border-slate-500'
+                      }`}
+                    />
+                  </div>
+                </div>
+                {invertedDateRange && (
+                  <p
+                    id={`${idPrefix}-date-range-error`}
+                    role="alert"
+                    className="mt-2 text-xs font-medium text-rose-700"
+                  >
+                    A data inicial deve ser anterior ou igual à data final.
+                  </p>
+                )}
+                {hasDateFilter && (
+                  <button
+                    type="button"
+                    onClick={clearPeriod}
+                    className="mt-2 rounded text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
+                  >
+                    Limpar período
+                  </button>
+                )}
+              </fieldset>
               <div>
                 <label
                   htmlFor={`${idPrefix}-description`}

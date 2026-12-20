@@ -1,4 +1,10 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
@@ -1002,14 +1008,11 @@ describe('MovementHistory (Extrato)', () => {
     })
     await user.selectOptions(screen.getByLabelText('Vínculo / destino'), 'all')
 
-    const period = screen.getByLabelText('Período') as HTMLSelectElement
-    const periodOption = Array.from(period.options).find(
-      (option) => option.value !== 'all',
-    ) as HTMLOptionElement
+    const dateFrom = screen.getByLabelText('De') as HTMLInputElement
     await selectAndChange(async () => {
-      await user.selectOptions(period, periodOption.value)
+      fireEvent.change(dateFrom, { target: { value: '2026-12-01' } })
     })
-    await user.selectOptions(period, 'all')
+    fireEvent.change(dateFrom, { target: { value: '' } })
 
     await selectAndChange(async () => {
       await user.type(screen.getByLabelText('Descrição'), 'Compra')
@@ -1280,5 +1283,177 @@ describe('MovementHistory (Extrato)', () => {
     expect(screen.queryByText('Compra 1')).not.toBeInTheDocument()
     expect(screen.getByText('Compra 11')).toBeInTheDocument()
     expect(await service.list({ includeArchived: true })).toHaveLength(10)
+  })
+
+  it('filters by an inclusive De/Até date range with open ends and future dates', async () => {
+    await seedExpenses()
+    await seedTransfer()
+    renderHistory()
+    await screen.findByText('Compras')
+
+    const group = screen.getByRole('group', { name: 'Período' })
+    const dateFrom = within(group).getByLabelText('De') as HTMLInputElement
+    const dateTo = within(group).getByLabelText('Até') as HTMLInputElement
+    expect(dateFrom).toHaveAttribute('type', 'date')
+    expect(dateTo).toHaveAttribute('type', 'date')
+    expect(
+      screen.queryByRole('combobox', { name: 'Período' }),
+    ).not.toBeInTheDocument()
+    expect(
+      within(group).queryByRole('button', { name: 'Limpar período' }),
+    ).not.toBeInTheDocument()
+
+    const bodyText = () =>
+      screen.getByRole('table').querySelector('tbody')?.textContent ?? ''
+
+    // Only De: 05/12 and 10/12 stay; 01/12 is out.
+    fireEvent.change(dateFrom, { target: { value: '2026-12-05' } })
+    expect(bodyText()).toContain('Compras')
+    expect(bodyText()).toContain('Transferência para Nubank')
+    expect(bodyText()).not.toContain('Salário')
+
+    // Only Até: 01/12 and 05/12 stay; 10/12 is out.
+    fireEvent.change(dateFrom, { target: { value: '' } })
+    expect(
+      within(group).queryByRole('button', { name: 'Limpar período' }),
+    ).not.toBeInTheDocument()
+    fireEvent.change(dateTo, { target: { value: '2026-12-05' } })
+    expect(bodyText()).toContain('Salário')
+    expect(bodyText()).toContain('Compras')
+    expect(bodyText()).not.toContain('Transferência para Nubank')
+
+    // Both ends are inclusive: the same day on both ends matches that day.
+    fireEvent.change(dateFrom, { target: { value: '2026-12-05' } })
+    fireEvent.change(dateTo, { target: { value: '2026-12-05' } })
+    expect(bodyText()).toContain('Compras')
+    expect(bodyText()).not.toContain('Salário')
+    expect(bodyText()).not.toContain('Transferência para Nubank')
+
+    // Range spanning both boundary dates.
+    fireEvent.change(dateTo, { target: { value: '2026-12-10' } })
+    expect(bodyText()).toContain('Compras')
+    expect(bodyText()).toContain('Transferência para Nubank')
+    expect(bodyText()).not.toContain('Salário')
+
+    // Future dates are allowed and simply filter to the empty state.
+    fireEvent.change(dateFrom, { target: { value: '2030-01-01' } })
+    fireEvent.change(dateTo, { target: { value: '' } })
+    expect(
+      screen.getByText('Nenhuma Movimentação corresponde aos filtros.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('shows an inline error for an inverted date range without swapping or hiding the empty state', async () => {
+    await seedManyExpenses(11)
+    renderHistory()
+    await screen.findByText(/Mostrando 1–10 de 11/)
+
+    const group = screen.getByRole('group', { name: 'Período' })
+    const dateFrom = within(group).getByLabelText('De') as HTMLInputElement
+    const dateTo = within(group).getByLabelText('Até') as HTMLInputElement
+
+    fireEvent.change(dateFrom, { target: { value: '2026-11-10' } })
+    expect(dateTo).toHaveAttribute('min', '2026-11-10')
+    expect(dateFrom).not.toHaveAttribute('max')
+
+    fireEvent.change(dateTo, { target: { value: '2026-11-05' } })
+    expect(dateFrom).toHaveValue('2026-11-10')
+    expect(dateTo).toHaveValue('2026-11-05')
+    expect(dateFrom).toHaveAttribute('max', '2026-11-05')
+    expect(dateTo).toHaveAttribute('min', '2026-11-10')
+
+    const error = within(group).getByRole('alert')
+    expect(error).toHaveTextContent(
+      'A data inicial deve ser anterior ou igual à data final.',
+    )
+    for (const input of [dateFrom, dateTo]) {
+      expect(input).toHaveAttribute('aria-invalid', 'true')
+      expect(input).toHaveAttribute('aria-describedby', error.id)
+    }
+    expect(
+      screen.getByText('Nenhuma Movimentação corresponde aos filtros.'),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('navigation', { name: 'Paginação do Extrato' }),
+    ).not.toBeInTheDocument()
+    expect(screen.queryByText(/Mostrando/)).not.toBeInTheDocument()
+
+    // Fixing the end date removes the error and restores the inclusive range.
+    fireEvent.change(dateTo, { target: { value: '2026-11-15' } })
+    expect(within(group).queryByRole('alert')).not.toBeInTheDocument()
+    expect(dateFrom).not.toHaveAttribute('aria-invalid')
+    expect(dateTo).not.toHaveAttribute('aria-invalid')
+    expect(await screen.findByText(/Mostrando 1–2 de 2/)).toBeInTheDocument()
+
+    // Clearing the period also clears the error.
+    fireEvent.change(dateTo, { target: { value: '2026-11-05' } })
+    expect(within(group).getByRole('alert')).toBeInTheDocument()
+    fireEvent.click(
+      within(group).getByRole('button', { name: 'Limpar período' }),
+    )
+    expect(dateFrom).toHaveValue('')
+    expect(dateTo).toHaveValue('')
+    expect(within(group).queryByRole('alert')).not.toBeInTheDocument()
+    expect(await screen.findByText(/Mostrando 1–10 de 11/)).toBeInTheDocument()
+  })
+
+  it('resets pagination and scroll on date changes, Limpar período and Limpar filtros', async () => {
+    await seedManyExpenses(15)
+    renderHistory()
+    const user = userEvent.setup()
+    await screen.findByText(/Mostrando 1–10 de 15/)
+
+    const group = screen.getByRole('group', { name: 'Período' })
+    const dateFrom = within(group).getByLabelText('De') as HTMLInputElement
+    const dateTo = within(group).getByLabelText('Até') as HTMLInputElement
+
+    await user.click(screen.getByRole('button', { name: 'Próxima página' }))
+    await screen.findByText(/Mostrando 11–15 de 15/)
+
+    const scroller = screen.getByRole('table').parentElement as HTMLDivElement
+    scroller.scrollTop = 120
+    fireEvent.change(dateFrom, { target: { value: '2026-11-01' } })
+    expect(await screen.findByText(/Mostrando 1–10 de 15/)).toBeInTheDocument()
+    expect(scroller.scrollTop).toBe(0)
+    expect(
+      within(group).getByRole('button', { name: 'Limpar período' }),
+    ).toBeInTheDocument()
+
+    // Limpar período clears both dates and resets the view.
+    await user.click(screen.getByRole('button', { name: 'Próxima página' }))
+    await screen.findByText(/Mostrando 11–15 de 15/)
+    scroller.scrollTop = 80
+    await user.click(
+      within(group).getByRole('button', { name: 'Limpar período' }),
+    )
+    expect(dateFrom).toHaveValue('')
+    expect(dateTo).toHaveValue('')
+    expect(
+      within(group).queryByRole('button', { name: 'Limpar período' }),
+    ).not.toBeInTheDocument()
+    expect(await screen.findByText(/Mostrando 1–10 de 15/)).toBeInTheDocument()
+    expect(scroller.scrollTop).toBe(0)
+
+    // Clearing a single date via native clear also resets the view.
+    fireEvent.change(dateTo, { target: { value: '2026-11-15' } })
+    await user.click(screen.getByRole('button', { name: 'Próxima página' }))
+    await screen.findByText(/Mostrando 11–15 de 15/)
+    fireEvent.change(dateTo, { target: { value: '' } })
+    expect(await screen.findByText(/Mostrando 1–10 de 15/)).toBeInTheDocument()
+
+    // Limpar filtros clears both dates and now resets the view too.
+    fireEvent.change(dateFrom, { target: { value: '2026-11-01' } })
+    await user.click(screen.getByRole('button', { name: 'Próxima página' }))
+    await screen.findByText(/Mostrando 11–15 de 15/)
+    scroller.scrollTop = 90
+    await user.click(screen.getByRole('button', { name: 'Limpar filtros' }))
+    expect(dateFrom).toHaveValue('')
+    expect(dateTo).toHaveValue('')
+    expect(await screen.findByText(/Mostrando 1–10 de 15/)).toBeInTheDocument()
+    expect(scroller.scrollTop).toBe(0)
+    expect(
+      within(group).queryByRole('button', { name: 'Limpar período' }),
+    ).not.toBeInTheDocument()
   })
 })

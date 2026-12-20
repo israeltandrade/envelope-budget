@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import type {
   BalanceSource,
@@ -146,6 +146,10 @@ export type PageSize = (typeof PAGE_SIZES)[number]
 export const DEFAULT_PAGE_SIZE: PageSize = 10
 const PAGE_SIZE_STORAGE_KEY = 'extrato.page-size'
 
+/** Native checkbox used for row selection and the page-level header toggle. */
+const SELECTION_CHECKBOX_CLASS =
+  'h-4 w-4 cursor-pointer rounded border-slate-300 accent-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1'
+
 export function readStoredPageSize(): PageSize {
   try {
     const stored = Number(window.localStorage.getItem(PAGE_SIZE_STORAGE_KEY))
@@ -181,6 +185,10 @@ interface MovementListProps {
   emptyMessage: string
   onEdit?: (movement: FinancialTransaction) => void
   onDelete?: (movement: FinancialTransaction) => void
+  /** Batch deletion request for the explicitly selected Movimentação ids. */
+  onDeleteSelected?: (movementIds: readonly string[]) => void
+  /** Bumped after a successful batch deletion to clear the selection. */
+  selectionResetKey?: number
 }
 
 /**
@@ -200,6 +208,8 @@ export function MovementList({
   emptyMessage,
   onEdit,
   onDelete,
+  onDeleteSelected,
+  selectionResetKey = 0,
 }: MovementListProps) {
   // Filters
   const [typeFilter, setTypeFilter] = useState<Filter>('all')
@@ -214,6 +224,9 @@ export function MovementList({
   const [maxValueFilter, setMaxValueFilter] = useState<string>('')
 
   const scrollerRef = useRef<HTMLDivElement | null>(null)
+  const headerCheckboxRef = useRef<HTMLInputElement | null>(null)
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
+  const [anchorId, setAnchorId] = useState<string | null>(null)
 
   const sourceName = Object.fromEntries(
     sources.map((source) => [source.id, source.name]),
@@ -329,13 +342,45 @@ export function MovementList({
   /** Any view change lands on the first page, with the list scrolled up. */
   function resetView() {
     setPage(1)
+    setAnchorId(null)
     scrollToTop()
   }
 
   function changePage(next: number) {
     setPage(next)
+    setAnchorId(null)
     scrollToTop()
   }
+
+  /** Drops the whole selection and the Shift+Click anchor. */
+  function clearSelection() {
+    setSelectedIds((previous) => (previous.size === 0 ? previous : new Set()))
+    setAnchorId(null)
+  }
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: selectionResetKey is a reset signal from the parent after a successful batch deletion
+  useEffect(() => {
+    setSelectedIds((previous) => (previous.size === 0 ? previous : new Set()))
+    setAnchorId(null)
+  }, [selectionResetKey])
+
+  // A refetch may remove previously selected ids: keep only live ones. The
+  // same pass drops an anchor whose row is gone.
+  useEffect(() => {
+    const liveIds = new Set(movements.map((movement) => movement.id))
+    setSelectedIds((previous) => {
+      if (previous.size === 0) {
+        return previous
+      }
+      const next = new Set(
+        [...previous].filter((movementId) => liveIds.has(movementId)),
+      )
+      return next.size === previous.size ? previous : next
+    })
+    setAnchorId((previous) =>
+      previous !== null && !liveIds.has(previous) ? null : previous,
+    )
+  }, [movements])
 
   function changePageSize(size: PageSize) {
     onPageSizeChange(size)
@@ -395,6 +440,7 @@ export function MovementList({
           id={id}
           value={value}
           onChange={(event) => {
+            clearSelection()
             onChange(event.target.value)
             resetView()
           }}
@@ -441,6 +487,7 @@ export function MovementList({
     maxValueFilter !== ''
 
   function clearFilters() {
+    clearSelection()
     setTypeFilter('all')
     setSourceFilter('all')
     setCategoryFilter('all')
@@ -452,6 +499,80 @@ export function MovementList({
     setMaxValueFilter('')
   }
 
+  const selectedCount = selectedIds.size
+  const selectedOnPage = pageRows.reduce(
+    (count, movement) => (selectedIds.has(movement.id) ? count + 1 : count),
+    0,
+  )
+  const allPageSelected =
+    pageRows.length > 0 && selectedOnPage === pageRows.length
+  const somePageSelected = selectedOnPage > 0 && !allPageSelected
+
+  useEffect(() => {
+    if (headerCheckboxRef.current !== null) {
+      headerCheckboxRef.current.indeterminate = somePageSelected
+    }
+  }, [somePageSelected])
+
+  function handleHeaderCheckboxChange() {
+    const pageIds = pageRows.map((movement) => movement.id)
+    setSelectedIds((previous) => {
+      const next = new Set(previous)
+      const allSelected =
+        pageIds.length > 0 && pageIds.every((id) => previous.has(id))
+      for (const id of pageIds) {
+        if (allSelected) next.delete(id)
+        else next.add(id)
+      }
+      return next
+    })
+    setAnchorId(null)
+  }
+
+  function handleRowCheckboxChange(
+    event: React.ChangeEvent<HTMLInputElement>,
+    movementId: string,
+  ) {
+    const shiftKey = (event.nativeEvent as MouseEvent).shiftKey === true
+    const targetIndex = pageRows.findIndex(
+      (movement) => movement.id === movementId,
+    )
+    const anchorIndex =
+      anchorId === null
+        ? -1
+        : pageRows.findIndex((movement) => movement.id === anchorId)
+
+    if (shiftKey && targetIndex !== -1 && anchorIndex !== -1) {
+      const start = Math.min(anchorIndex, targetIndex)
+      const end = Math.max(anchorIndex, targetIndex)
+      setSelectedIds((previous) => {
+        const next = new Set(previous)
+        const markSelected = !previous.has(movementId)
+        for (let index = start; index <= end; index += 1) {
+          const id = pageRows[index]?.id
+          if (id === undefined) continue
+          if (markSelected) next.add(id)
+          else next.delete(id)
+        }
+        return next
+      })
+      return
+    }
+
+    setSelectedIds((previous) => {
+      const next = new Set(previous)
+      if (next.has(movementId)) next.delete(movementId)
+      else next.add(movementId)
+      return next
+    })
+    setAnchorId(movementId)
+  }
+
+  function handleDeleteSelected() {
+    if (selectedIds.size === 0) return
+    onDeleteSelected?.([...selectedIds])
+  }
+
   const table =
     rows.length === 0 ? (
       <p className="px-5 py-8 text-sm text-slate-500">{resolvedEmptyMessage}</p>
@@ -461,6 +582,16 @@ export function MovementList({
           <table className="min-w-full divide-y divide-slate-200 text-sm">
             <thead className={TABLE_HEADER_ROW_CLASS}>
               <tr>
+                <th scope="col" className="w-10 px-3 py-3 text-left">
+                  <input
+                    ref={headerCheckboxRef}
+                    type="checkbox"
+                    checked={allPageSelected}
+                    onChange={handleHeaderCheckboxChange}
+                    aria-label="Selecionar todas as Movimentações da página"
+                    className={SELECTION_CHECKBOX_CLASS}
+                  />
+                </th>
                 <SortableHeader
                   label="Data"
                   sortKey="date"
@@ -538,6 +669,17 @@ export function MovementList({
                     key={movement.id}
                     className={`group hover:bg-slate-50 ${typeColors.rowBg}`}
                   >
+                    <td className="w-10 px-3 py-4 align-top">
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.has(movement.id)}
+                        onChange={(event) =>
+                          handleRowCheckboxChange(event, movement.id)
+                        }
+                        aria-label={`Selecionar Movimentação: ${rowContext}`}
+                        className={`${SELECTION_CHECKBOX_CLASS} mt-0.5`}
+                      />
+                    </td>
                     <td className="px-3 py-4 tabular-nums text-slate-600">
                       {dateLabel}
                     </td>
@@ -681,6 +823,7 @@ export function MovementList({
                   value={descriptionFilter}
                   onChange={(event) => {
                     setDescriptionFilter(event.target.value)
+                    clearSelection()
                     resetView()
                   }}
                   placeholder="Buscar..."
@@ -726,6 +869,7 @@ export function MovementList({
                   }
                   onChange={(event) => {
                     const value = event.target.value
+                    clearSelection()
                     if (value === 'all') {
                       setCategoryFilter('all')
                       setEnvelopeFilter('all')
@@ -791,6 +935,7 @@ export function MovementList({
                     value={minValueFilter}
                     onChange={(event) => {
                       setMinValueFilter(event.target.value)
+                      clearSelection()
                       resetView()
                     }}
                     placeholder="Mín."
@@ -801,6 +946,7 @@ export function MovementList({
                     value={maxValueFilter}
                     onChange={(event) => {
                       setMaxValueFilter(event.target.value)
+                      clearSelection()
                       resetView()
                     }}
                     placeholder="Máx."
@@ -813,6 +959,35 @@ export function MovementList({
           </fieldset>
         </div>
       </div>
+
+      {selectedCount > 0 && (
+        <section
+          aria-label="Seleção de Movimentações"
+          aria-live="polite"
+          className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-3"
+        >
+          <p className="text-sm font-medium text-slate-700">
+            {selectedCount}{' '}
+            {selectedCount === 1 ? 'selecionada' : 'selecionadas'}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleDeleteSelected}
+              className="rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
+            >
+              Excluir selecionadas
+            </button>
+            <button
+              type="button"
+              onClick={clearSelection}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
+            >
+              Limpar seleção
+            </button>
+          </div>
+        </section>
+      )}
 
       <section aria-label="Movimentações">
         <SortResetBar

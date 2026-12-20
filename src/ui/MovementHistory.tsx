@@ -44,6 +44,7 @@ export function MovementHistory({
   const [pageSize, setPageSize] = useState<PageSize>(readStoredPageSize)
   const [actionError, setActionError] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [selectionResetKey, setSelectionResetKey] = useState(0)
 
   const { data, loadError, refetch } = useEntityList(async () => {
     const [rows, sourceSummaries, plan] = await Promise.all([
@@ -72,7 +73,10 @@ export function MovementHistory({
     categories = [],
   } = data ?? {}
 
-  const deletion = useCascadeDelete(deletionService, refetch)
+  const deletion = useCascadeDelete(deletionService, refetch, () => {
+    setSelectionResetKey((value) => value + 1)
+    refetch()
+  })
 
   // All movements are shown together
   const allMovements = movements
@@ -109,6 +113,14 @@ export function MovementHistory({
   async function handleRequestDelete(movement: FinancialTransaction) {
     try {
       await deletion.requestDelete({ kind: 'transaction', id: movement.id })
+    } catch (error) {
+      setActionError(errorMessage(error))
+    }
+  }
+
+  async function handleRequestDeleteSelected(movementIds: readonly string[]) {
+    try {
+      await deletion.requestDeleteMovements(movementIds)
     } catch (error) {
       setActionError(errorMessage(error))
     }
@@ -151,6 +163,8 @@ export function MovementHistory({
           emptyMessage="Nenhuma Movimentação registrada ainda."
           onEdit={handleEdit}
           onDelete={(movement) => void handleRequestDelete(movement)}
+          onDeleteSelected={(ids) => void handleRequestDeleteSelected(ids)}
+          selectionResetKey={selectionResetKey}
         />
         {editingId && (
           <MovementEditDialog

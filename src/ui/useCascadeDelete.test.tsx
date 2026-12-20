@@ -64,6 +64,41 @@ function TestConsumer({
   )
 }
 
+/** Consumer for the batch flow: preview failures also go to the banner. */
+function BatchTestConsumer({
+  deletionService,
+  movementIds,
+  onMovementsDeleted,
+}: {
+  deletionService: DeletionService
+  movementIds: readonly string[]
+  onMovementsDeleted: (ids: readonly string[]) => void
+}) {
+  const deletion = useCascadeDelete(
+    deletionService,
+    undefined,
+    onMovementsDeleted,
+  )
+  const [banner, setBanner] = useState<string | null>(null)
+
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() =>
+          deletion
+            .requestDeleteMovements(movementIds)
+            .catch((error) => setBanner(errorMessage(error)))
+        }
+      >
+        Solicitar exclusão em lote
+      </button>
+      {banner !== null && <p role="alert">{banner}</p>}
+      {deletion.dialog}
+    </div>
+  )
+}
+
 describe('useCascadeDelete', () => {
   it('opens the confirmation dialog after a successful preview', async () => {
     const { service, transactions } = buildDeletionService()
@@ -235,5 +270,103 @@ describe('useCascadeDelete', () => {
     expect(
       await screen.findByText('Movimentação não encontrada.'),
     ).toBeInTheDocument()
+  })
+
+  it('previews a batch with plural title, summary, 20-row cap and total', async () => {
+    const { service, transactions } = buildDeletionService()
+    const movements = Array.from({ length: 22 }, (_, index) =>
+      makeTransaction({
+        id: `movement-${index + 1}`,
+        description: `Movimentação ${index + 1}`,
+        amount: (index + 1) * 100,
+        date: `2026-01-${String(index + 1).padStart(2, '0')}`,
+      }),
+    )
+    transactions.seed(movements)
+    const onMovementsDeleted = vi.fn()
+
+    render(
+      <BatchTestConsumer
+        deletionService={service}
+        movementIds={movements.map((movement) => movement.id)}
+        onMovementsDeleted={onMovementsDeleted}
+      />,
+    )
+
+    const user = userEvent.setup()
+    await user.click(
+      screen.getByRole('button', { name: 'Solicitar exclusão em lote' }),
+    )
+
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Excluir permanentemente 22 movimentações?',
+    })
+    expect(dialog).toHaveTextContent(
+      'Você está prestes a excluir 22 Movimentações selecionadas. Esta ação não pode ser desfeita.',
+    )
+    expect(
+      within(dialog).getByRole('button', { name: 'Cancelar' }),
+    ).toHaveFocus()
+    expect(within(dialog).getAllByRole('listitem')).toHaveLength(20)
+    expect(
+      within(dialog).getByText('e mais 2 Movimentações…'),
+    ).toBeInTheDocument()
+    expect(dialog).toHaveTextContent(
+      `Total das Movimentações afetadas: ${brl(25_300)}`,
+    )
+
+    await user.click(
+      within(dialog).getByRole('button', {
+        name: 'Excluir permanentemente',
+      }),
+    )
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    )
+    expect(onMovementsDeleted).toHaveBeenCalledWith(
+      [...movements].reverse().map((movement) => movement.id),
+    )
+    expect(await transactions.listAll()).toHaveLength(0)
+  })
+
+  it('keeps the batch dialog open with an inline error and deletes nothing when an id vanished', async () => {
+    const { service, transactions } = buildDeletionService()
+    transactions.seed([
+      makeTransaction({ id: 'movement-1', description: 'Primeira' }),
+      makeTransaction({ id: 'movement-2', description: 'Segunda' }),
+    ])
+    const onMovementsDeleted = vi.fn()
+
+    render(
+      <BatchTestConsumer
+        deletionService={service}
+        movementIds={['movement-1', 'movement-2']}
+        onMovementsDeleted={onMovementsDeleted}
+      />,
+    )
+
+    const user = userEvent.setup()
+    await user.click(
+      screen.getByRole('button', { name: 'Solicitar exclusão em lote' }),
+    )
+    await screen.findByRole('dialog', {
+      name: 'Excluir permanentemente 2 movimentações?',
+    })
+
+    // One selected movement disappears between preview and confirmation.
+    await transactions.removeMany(['movement-1'])
+    await user.click(
+      screen.getByRole('button', { name: 'Excluir permanentemente' }),
+    )
+
+    expect(
+      await within(screen.getByRole('dialog')).findByRole('alert'),
+    ).toHaveTextContent('Movimentação não encontrada.')
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(onMovementsDeleted).not.toHaveBeenCalled()
+    expect(
+      (await transactions.listAll()).map((movement) => movement.id),
+    ).toEqual(['movement-2'])
   })
 })

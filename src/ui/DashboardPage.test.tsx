@@ -2564,6 +2564,90 @@ describe('DashboardPage (UI smoke)', () => {
       ).toBeInTheDocument()
     })
 
+    it('os toggles das colunas Receitas e Envelopes têm estados independentes', async () => {
+      seedManyIncomes(15, 0, [
+        makeTransaction({
+          id: 'market-tx',
+          type: 'EXPENSE',
+          sourceId: 'carteira',
+          envelopeId: 'market',
+          amount: 5_000,
+          date: '2026-12-06',
+        }),
+      ])
+      envelopeRepository.seed([
+        makeEnvelope({ id: 'market', name: 'Mercado', plannedAmount: 10_000 }),
+      ])
+
+      render(<DashboardPage service={service} />)
+
+      const section = await screen.findByRole('region', {
+        name: /Previsto × Realizado/,
+      })
+      const scope = within(section)
+      const user = userEvent.setup()
+
+      // Recolher Receitas: a lista some; Envelopes continua expandida
+      await user.click(scope.getByRole('button', { name: 'Receitas' }))
+      expect(document.getElementById('progress-receitas-list')).toHaveAttribute(
+        'hidden',
+      )
+      expect(
+        document.getElementById('progress-envelopes-list'),
+      ).not.toHaveAttribute('hidden')
+      // Totalizador de Receitas permanece visível com a coluna recolhida
+      expect(
+        scope.getByText(
+          `Previsto ${brl(1_500_000)} · Realizado ${brl(150_000)}`,
+        ),
+      ).toBeVisible()
+
+      // Recolher Envelopes: as duas colunas ficam recolhidas, independentes
+      await user.click(scope.getByRole('button', { name: 'Envelopes' }))
+      expect(
+        document.getElementById('progress-envelopes-list'),
+      ).toHaveAttribute('hidden')
+      expect(document.getElementById('progress-receitas-list')).toHaveAttribute(
+        'hidden',
+      )
+    })
+
+    it('alternar o filtro "Ocultar sem realização" reabre os toggles e volta à página 1', async () => {
+      seedManyIncomes(15, 5)
+
+      render(<DashboardPage service={service} />)
+
+      const section = await screen.findByRole('region', {
+        name: /Previsto × Realizado/,
+      })
+      const scope = within(section)
+      const user = userEvent.setup()
+
+      // Filtro ON (padrão): 15 itens visíveis -> navega à página 2
+      await user.click(scope.getByRole('button', { name: 'Página 2' }))
+      expect(scope.getByText('Mostrando 11–15 de 15')).toBeInTheDocument()
+
+      // Recolher a coluna Receitas
+      await user.click(scope.getByRole('button', { name: 'Receitas' }))
+      expect(document.getElementById('progress-receitas-list')).toHaveAttribute(
+        'hidden',
+      )
+
+      // Filtro OFF: remount por key -> 20 itens visíveis, página 1,
+      // toggle reaberto
+      await user.click(
+        scope.getByRole('checkbox', { name: 'Ocultar sem realização' }),
+      )
+      expect(scope.getByText('Mostrando 1–10 de 20')).toBeInTheDocument()
+      expect(scope.getByRole('button', { name: 'Receitas' })).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      )
+      expect(
+        document.getElementById('progress-receitas-list'),
+      ).not.toHaveAttribute('hidden')
+    })
+
     it('pagina as subseções de Alertas prioritários, com estados independentes', async () => {
       sourceRepository.seed([
         makeSource({

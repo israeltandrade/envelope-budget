@@ -21,6 +21,16 @@ const baseTotals = {
   realized: baseItems.reduce((total, item) => total + item.realized, 0),
 }
 
+const pagedItems: ProgressListItem[] = Array.from(
+  { length: 15 },
+  (_, index) => ({
+    id: `i${index + 1}`,
+    name: `Item ${String(index + 1).padStart(2, '0')}`,
+    planned: 10_000,
+    realized: 5_000,
+  }),
+)
+
 interface RenderOverrides {
   title?: string
   subtitle?: string
@@ -253,5 +263,73 @@ describe('ProgressListSection', () => {
 
     const value = screen.getByText(`${brl(60_000)} de ${brl(100_000)}`)
     expect(value).toHaveClass('ml-auto', 'whitespace-nowrap', 'tabular-nums')
+  })
+
+  it('recolher a coluna oculta a lista e a faixa; tÃ­tulo, subtÃ­tulo e totalizador permanecem visÃ­veis', async () => {
+    renderSection({
+      items: pagedItems,
+      totals: { planned: 150_000, realized: 75_000 },
+    })
+
+    const user = userEvent.setup()
+    const toggle = screen.getByRole('button', { name: 'Receitas' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+
+    await user.click(toggle)
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(document.getElementById('progress-receitas-list')).toHaveAttribute(
+      'hidden',
+    )
+    expect(screen.getByText('Mostrando 1–10 de 15')).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Receitas' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Planejado vs. realizado de cada receita no período.'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(`Previsto ${brl(150_000)} · Realizado ${brl(75_000)}`),
+    ).toBeInTheDocument()
+  })
+
+  it('recolher e reabrir a coluna preservam a página atual', async () => {
+    renderSection({
+      items: pagedItems,
+      totals: { planned: 150_000, realized: 75_000 },
+    })
+
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Página 2' }))
+    expect(screen.getByText('Mostrando 11–15 de 15')).toBeInTheDocument()
+
+    const toggle = screen.getByRole('button', { name: 'Receitas' })
+    await user.click(toggle)
+    expect(document.getElementById('progress-receitas-list')).toHaveAttribute(
+      'hidden',
+    )
+
+    // Reabrir: volta à última página
+    await user.click(toggle)
+    expect(
+      document.getElementById('progress-receitas-list'),
+    ).not.toHaveAttribute('hidden')
+    expect(screen.getByText('Mostrando 11–15 de 15')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Página 2' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+  })
+
+  it('não renderiza o controle de recolher quando a lista está vazia', () => {
+    renderSection({ items: [], totals: { planned: 0, realized: 0 } })
+
+    expect(screen.getByRole('status').textContent).toBe(
+      'Nenhuma receita cadastrada',
+    )
+    expect(
+      screen.queryByRole('button', { name: 'Receitas' }),
+    ).not.toBeInTheDocument()
+    expect(document.getElementById('progress-receitas-list')).toBeNull()
   })
 })

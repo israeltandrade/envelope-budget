@@ -81,10 +81,10 @@ export function BalanceSourcesTable({
       <div className={LIST_NATURAL_CLASS}>
         <table className="min-w-full divide-y divide-slate-200 text-sm sm:w-full">
           <colgroup>
-            <col className="sm:w-[22%]" />
+            <col className="sm:w-[21%]" />
             <col className="sm:w-[13%]" />
-            <col className="sm:w-[12%]" />
-            <col className="sm:w-[15%]" />
+            <col className="sm:w-[14%]" />
+            <col className="sm:w-[14%]" />
             <col className="sm:w-[11%]" />
             <col className="sm:w-[15%]" />
             <col />

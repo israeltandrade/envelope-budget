@@ -259,14 +259,14 @@ describe('MovementHistory (Extrato)', () => {
     const headers = await screen.findAllByRole('columnheader')
     const headerNames = headers.map((h) => h.textContent?.trim())
 
-    // Expected order: Seleção, Data, Descrição, Tipo, Fonte de saldo, REC/ENV → FNT, Valor, Saldo atual, Ações
+    // Expected order: Seleção, Data, Descrição, Tipo, Fonte de saldo, REC/ENV/Transf.→FNT, Valor, Saldo atual, Ações
     expect(headerNames).toEqual([
       '',
       'Data',
       'Descrição',
       'Tipo',
       'Fonte de saldo',
-      'REC/ENV→FNT',
+      'REC/ENV/Transf.→FNT',
       'Valor',
       'Saldo atual',
       'Ações',
@@ -295,7 +295,8 @@ describe('MovementHistory (Extrato)', () => {
     expect(within(referenceHeader).getByText('REC')).toBeInTheDocument()
     expect(within(referenceHeader).getByText('ENV')).toBeInTheDocument()
     expect(within(referenceHeader).getByText('FNT')).toBeInTheDocument()
-    expect(within(referenceHeader).getByText('/')).toBeInTheDocument()
+    expect(within(referenceHeader).getAllByText('/')).toHaveLength(2)
+    expect(within(referenceHeader).getByText('Transf.')).toBeInTheDocument()
     expect(within(referenceHeader).getByText('→')).toBeInTheDocument()
   })
 
@@ -315,7 +316,8 @@ describe('MovementHistory (Extrato)', () => {
     expect(within(filterLabel!).getByText('REC')).toBeInTheDocument()
     expect(within(filterLabel!).getByText('ENV')).toBeInTheDocument()
     expect(within(filterLabel!).getByText('FNT')).toBeInTheDocument()
-    expect(within(filterLabel!).getByText('/')).toBeInTheDocument()
+    expect(within(filterLabel!).getAllByText('/')).toHaveLength(2)
+    expect(within(filterLabel!).getByText('Transf.')).toBeInTheDocument()
     expect(within(filterLabel!).getByText('→')).toBeInTheDocument()
   })
 
@@ -678,7 +680,7 @@ describe('MovementHistory (Extrato)', () => {
 
     const referenceName = within(refCell).getByText('Banco Nubank')
     expect(referenceName).toHaveClass(
-      'mt-1',
+      'mt-1.5',
       'block',
       'max-w-[7rem]',
       'truncate',

@@ -46,21 +46,24 @@ const REFERENCE_COLUMN_LABEL =
 
 /**
  * Two-line visual label shared by the reference column header and filter:
- * line 1 shows the REC / ENV pills, line 2 shows the transfer arrow + FNT
- * pill. Decorative only; callers provide the accessible name.
+ * line 1 shows the REC / ENV pills with a trailing slash, line 2 shows the
+ * transfer prefix + arrow + FNT pill. Decorative only; callers provide the
+ * accessible name.
  */
 function ReferenceColumnLabel() {
   return (
     <span
       aria-hidden="true"
-      className="inline-flex flex-col items-start gap-0.5 whitespace-nowrap"
+      className="inline-flex flex-col items-start gap-y-1.5 whitespace-nowrap"
     >
       <span className="inline-flex items-center gap-1">
         <ReferencePill kind="REC" interactive={false} />
         <span>/</span>
         <ReferencePill kind="ENV" interactive={false} />
+        <span>/</span>
       </span>
       <span className="inline-flex items-center gap-1">
+        <span>Transf.</span>
         <span>→</span>
         <ReferencePill kind="FNT" interactive={false} />
       </span>
@@ -100,7 +103,7 @@ function renderReferenceCell(
         <ReferencePill kind={ref.label as 'FNT' | 'REC' | 'ENV'} />
         {type === 'TRANSFER' && <span aria-hidden="true">:</span>}
       </span>
-      <span className="mt-1 block max-w-[7rem] truncate" title={ref.name}>
+      <span className="mt-1.5 block max-w-[7rem] truncate" title={ref.name}>
         {ref.name}
       </span>
     </div>

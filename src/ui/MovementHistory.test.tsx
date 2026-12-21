@@ -768,7 +768,9 @@ describe('MovementHistory (Extrato)', () => {
     // The outer filters fieldset (first in DOM) wraps the two filter rows.
     const filtersFieldset = document.querySelector('fieldset')
     expect(filtersFieldset).not.toBeNull()
-    const rows = Array.from(filtersFieldset!.querySelectorAll(':scope > div.grid'))
+    const rows = Array.from(
+      filtersFieldset!.querySelectorAll(':scope > div.grid'),
+    )
     expect(rows).toHaveLength(2)
 
     // Both rows use the same 3-slot grid with items-end so their columns line

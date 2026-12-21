@@ -571,22 +571,39 @@ describe('MovementHistory (Extrato)', () => {
     renderHistory()
 
     const headers = await screen.findAllByRole('columnheader')
-    for (const header of headers) {
-      expect(header).toHaveClass('px-3', 'py-3')
-    }
+    headers.forEach((header, index) => {
+      // The Ações sticky column (last) tightens to px-2 and Saldo atual trims
+      // its right padding to pr-2, so the divider and outer-edge gaps share
+      // the same 8px rhythm; the compact columns keep px-3.
+      if (index === headers.length - 1) {
+        expect(header).toHaveClass('px-2', 'py-3')
+      } else if (index === headers.length - 2) {
+        expect(header).toHaveClass('pl-3', 'pr-2', 'py-3')
+      } else {
+        expect(header).toHaveClass('px-3', 'py-3')
+      }
+    })
 
     const [row] = activeRows()
     expect(row).not.toBeNull()
     const cells = (row as HTMLTableRowElement).cells
-    for (const cell of Array.from(cells)) {
-      expect(cell).toHaveClass('px-3', 'py-4')
-    }
+    Array.from(cells).forEach((cell, index) => {
+      // The Ações cell (last) is px-2; Saldo atual is pl-3 pr-2; the rest px-3.
+      if (index === cells.length - 1) {
+        expect(cell).toHaveClass('px-2', 'py-4')
+      } else if (index === cells.length - 2) {
+        expect(cell).toHaveClass('pl-3', 'pr-2', 'py-4')
+      } else {
+        expect(cell).toHaveClass('px-3', 'py-4')
+      }
+    })
 
-    // Descrição keeps the compact 10rem budget (8rem + 2rem borrowed
-    // from Vínculo / destino) so long labels cut later.
+    // Descrição keeps the compact 10.5rem budget — the +0.5rem absorbs the
+    // slack freed by the tighter, centered Ações column — so long labels cut
+    // later. Vínculo / destino is left untouched.
     expect(cells[2]?.firstElementChild).toHaveClass(
-      'w-[10rem]',
-      'max-w-[10rem]',
+      'w-[10.5rem]',
+      'max-w-[10.5rem]',
       'min-w-0',
     )
     // Fonte / origem name is capped at 7rem (kept whole via title).
@@ -625,7 +642,7 @@ describe('MovementHistory (Extrato)', () => {
     expect(referenceName).toHaveClass(
       'mt-1',
       'block',
-      'max-w-[5rem]',
+      'max-w-[7rem]',
       'truncate',
     )
     expect(referenceName).toHaveAttribute('title', 'Banco Nubank')
@@ -650,23 +667,41 @@ describe('MovementHistory (Extrato)', () => {
       'tabular-nums',
       'text-right',
     )
-    expect(cells[7]).toHaveClass('whitespace-nowrap')
+    expect(cells[7]).toHaveClass(
+      'pl-3',
+      'pr-2',
+      'whitespace-nowrap',
+      'text-right',
+    )
     expect(cells[8]).toHaveClass(
       'min-w-max',
+      'px-2',
       'sm:sticky',
       'sm:right-0',
       'sm:border-l',
       'sm:border-slate-200',
     )
+    // The Ações cell is a compact, centered sticky column: px-2 plus pr-2 on
+    // Saldo atual keeps the four horizontal gaps in the 8px rhythm, and the
+    // buttons stay centered under the centered header.
+    expect(
+      within(row as HTMLTableRowElement)
+        .getByRole('button', { name: /^Editar Movimentação:/ })
+        .closest('div'),
+    ).toHaveClass('flex', 'items-center', 'justify-center', 'gap-2')
 
-    // The Ações header is pinned to the same right edge as its cells.
+    // The Ações header is pinned to the same right edge and centers its label
+    // over the button column.
     const headers = screen.getAllByRole('columnheader')
     expect(headers[headers.length - 1]).toHaveClass(
       'bg-slate-50',
+      'px-2',
       'sm:sticky',
       'sm:right-0',
       'sm:border-l',
+      'text-center',
     )
+    expect(headers[headers.length - 1]).not.toHaveClass('text-right')
 
     // Both action buttons have whitespace-nowrap
     expect(
@@ -679,6 +714,37 @@ describe('MovementHistory (Extrato)', () => {
         name: /^Excluir Movimentação:/,
       }),
     ).toHaveClass('whitespace-nowrap')
+  })
+
+  it('aligns the four first-row filter labels and bottom-aligns their controls', () => {
+    renderHistory()
+    // The outer filters fieldset (first in DOM) wraps the two filter rows.
+    const filtersFieldset = document.querySelector('fieldset')
+    expect(filtersFieldset).not.toBeNull()
+    const firstRow = filtersFieldset!.querySelector('div.grid') as HTMLElement
+    // items-end pulls the shorter cells (Descrição, Tipo) down so their
+    // controls share the De/Até bottom axis.
+    expect(firstRow).toHaveClass('items-end')
+
+    // De, Até, Descrição and Tipo share the same mb-2 spacing, keeping all four
+    // labels on the same vertical axis while the inputs stay base-aligned.
+    for (const labelText of ['De', 'Até', 'Descrição', 'Tipo']) {
+      const label = within(firstRow).getByText(labelText, {
+        selector: 'label',
+      })
+      expect(label).toHaveClass(
+        'mb-2',
+        'block',
+        'text-xs',
+        'font-medium',
+        'text-slate-600',
+      )
+    }
+
+    // The empty date state keeps its softened text color.
+    const group = screen.getByRole('group', { name: 'Período' })
+    expect(within(group).getByLabelText('De')).toHaveClass('text-slate-400')
+    expect(within(group).getByLabelText('Até')).toHaveClass('text-slate-400')
   })
 
   it('expands a long description inline without a popover', async () => {
@@ -1455,6 +1521,138 @@ describe('MovementHistory (Extrato)', () => {
     expect(scroller.scrollTop).toBe(0)
     expect(
       within(group).queryByRole('button', { name: 'Limpar período' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('shows a discrete clear button only for active individual filters', async () => {
+    await seedExpenses()
+    renderHistory()
+    const user = userEvent.setup()
+    await screen.findAllByText('Compras')
+
+    // No filter active: none of the individual clear buttons is present.
+    expect(
+      screen.queryByRole('button', { name: 'Limpar descrição' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Limpar tipo' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Limpar fonte' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Limpar vínculo / destino' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Limpar faixa de valor' }),
+    ).not.toBeInTheDocument()
+
+    // Activating Descrição reveals only its clear button.
+    await user.type(screen.getByLabelText('Descrição'), 'Compra')
+    expect(
+      await screen.findByRole('button', { name: 'Limpar descrição' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Limpar tipo' }),
+    ).not.toBeInTheDocument()
+
+    // Activating Tipo reveals its clear button alongside the Descrição one.
+    await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
+    expect(
+      await screen.findByRole('button', { name: 'Limpar tipo' }),
+    ).toBeInTheDocument()
+  })
+
+  it('each individual clear button zeroes only its filter, drops the selection and resets to page 1', async () => {
+    await seedManyExpenses(25)
+    renderHistory()
+    const user = userEvent.setup()
+    await screen.findByText(/Mostrando 1–10 de 25/)
+
+    // Tipo (a no-op here) plus a Faixa de Valor minimum: two active filters.
+    await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
+    await user.type(screen.getByLabelText('Faixa de Valor'), '10,00')
+    expect(
+      await screen.findByRole('button', { name: 'Limpar tipo' }),
+    ).toBeInTheDocument()
+    expect(
+      await screen.findByRole('button', { name: 'Limpar faixa de valor' }),
+    ).toBeInTheDocument()
+
+    // Go to the last filtered page and select a row.
+    await user.click(screen.getByRole('button', { name: 'Última página' }))
+    const [row] = activeRows()
+    await user.click(within(row as HTMLTableRowElement).getByRole('checkbox'))
+    expect(
+      screen.getByRole('region', { name: 'Seleção de Movimentações' }),
+    ).toBeInTheDocument()
+
+    // Clearing the Faixa zeroes min/max only; Tipo stays active. The view
+    // resets to page 1 and the selection is dropped.
+    await user.click(
+      screen.getByRole('button', { name: 'Limpar faixa de valor' }),
+    )
+    expect(
+      screen.queryByRole('button', { name: 'Limpar faixa de valor' }),
+    ).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Faixa de Valor')).toHaveValue('')
+    expect(
+      await screen.findByRole('button', { name: 'Limpar tipo' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('region', { name: 'Seleção de Movimentações' }),
+    ).not.toBeInTheDocument()
+    expect(await screen.findByText(/Mostrando 1–10 de 25/)).toBeInTheDocument()
+
+    // Now clear Tipo: its button disappears and the select returns to "Todos".
+    await user.click(screen.getByRole('button', { name: 'Limpar tipo' }))
+    expect(
+      screen.queryByRole('button', { name: 'Limpar tipo' }),
+    ).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Tipo')).toHaveValue('all')
+  })
+
+  it('the Vínculo / destino clear button zeroes category, envelope and destination source together', async () => {
+    await seedExpenses()
+    await seedTransfer()
+    renderHistory()
+    const user = userEvent.setup()
+    await screen.findAllByText('Compras')
+
+    // Select an envelope via the reference filter: its clear button appears.
+    await user.selectOptions(
+      screen.getByLabelText('Vínculo / destino'),
+      'Mercado',
+    )
+    expect(
+      await screen.findByRole('button', { name: 'Limpar vínculo / destino' }),
+    ).toBeInTheDocument()
+
+    await user.click(
+      screen.getByRole('button', { name: 'Limpar vínculo / destino' }),
+    )
+    expect(screen.getByLabelText('Vínculo / destino')).toHaveValue('all')
+    expect(
+      screen.queryByRole('button', { name: 'Limpar vínculo / destino' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('the Fonte clear button returns the source filter to "Todos"', async () => {
+    await seedExpenses()
+    await seedTransfer()
+    renderHistory()
+    const user = userEvent.setup()
+    await screen.findAllByText('Compras')
+
+    await user.selectOptions(screen.getByLabelText('Fonte'), 'Banco Nubank')
+    expect(
+      await screen.findByRole('button', { name: 'Limpar fonte' }),
+    ).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Limpar fonte' }))
+    expect(screen.getByLabelText('Fonte')).toHaveValue('all')
+    expect(
+      screen.queryByRole('button', { name: 'Limpar fonte' }),
     ).not.toBeInTheDocument()
   })
 })

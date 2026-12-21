@@ -70,7 +70,7 @@ function renderReferenceCell(
         )}
         <ReferencePill kind={ref.label as 'FNT' | 'REC' | 'ENV'} />
       </span>
-      <span className="mt-1 block max-w-[5rem] truncate" title={ref.name}>
+      <span className="mt-1 block max-w-[7rem] truncate" title={ref.name}>
         {ref.name}
       </span>
     </div>
@@ -114,7 +114,7 @@ function DescriptionCell({ id, text }: { id: string; text: string }) {
   }, [text])
 
   return (
-    <div className="w-[10rem] max-w-[10rem] min-w-0">
+    <div className="w-[10.5rem] max-w-[10.5rem] min-w-0">
       <span
         id={textId}
         ref={textRef}
@@ -132,7 +132,7 @@ function DescriptionCell({ id, text }: { id: string; text: string }) {
           aria-controls={textId}
           aria-label={`${expanded ? 'Recolher' : 'Expandir'} descrição: ${text}`}
           onClick={() => setExpanded((value) => !value)}
-          className="mt-1 rounded text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
+          className="rounded text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
         >
           {expanded ? 'Recolher' : 'Expandir'}
         </button>
@@ -149,6 +149,14 @@ const PAGE_SIZE_STORAGE_KEY = 'extrato.page-size'
 /** Native checkbox used for row selection and the page-level header toggle. */
 const SELECTION_CHECKBOX_CLASS =
   'h-4 w-4 cursor-pointer rounded border-slate-300 accent-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1'
+
+/**
+ * Discrete textual clear button, one per active filter (same pattern as
+ * "Limpar período"): shown only while the filter is active, it zeroes just
+ * that filter, drops the selection and returns to the first page.
+ */
+const FILTER_CLEAR_BUTTON_CLASS =
+  'mt-2 rounded text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1'
 
 export function readStoredPageSize(): PageSize {
   try {
@@ -437,6 +445,7 @@ export function MovementList({
     value: Filter,
     onChange: (value: Filter) => void,
     options: readonly { value: string; label: string }[],
+    clear?: { active: boolean; onClick: () => void; label: string },
   ) {
     const id = `${idPrefix}-${field}`
     return (
@@ -464,6 +473,15 @@ export function MovementList({
             </option>
           ))}
         </select>
+        {clear?.active && (
+          <button
+            type="button"
+            onClick={clear.onClick}
+            className={FILTER_CLEAR_BUTTON_CLASS}
+          >
+            {clear.label}
+          </button>
+        )}
       </div>
     )
   }
@@ -530,6 +548,47 @@ export function MovementList({
     setDateTo('')
     resetView()
   }
+
+  function clearDescription() {
+    clearSelection()
+    setDescriptionFilter('')
+    resetView()
+  }
+
+  function clearType() {
+    clearSelection()
+    setTypeFilter('all')
+    resetView()
+  }
+
+  function clearSource() {
+    clearSelection()
+    setSourceFilter('all')
+    resetView()
+  }
+
+  /** Zeroes category, envelope and destination source together. */
+  function clearReference() {
+    clearSelection()
+    setCategoryFilter('all')
+    setEnvelopeFilter('all')
+    setDestinationSourceFilter('all')
+    resetView()
+  }
+
+  /** Zeroes the minimum and maximum value bounds together. */
+  function clearValueRange() {
+    clearSelection()
+    setMinValueFilter('')
+    setMaxValueFilter('')
+    resetView()
+  }
+
+  const hasReferenceFilter =
+    categoryFilter !== 'all' ||
+    envelopeFilter !== 'all' ||
+    destinationSourceFilter !== 'all'
+  const hasValueRangeFilter = minValueFilter !== '' || maxValueFilter !== ''
 
   const selectedCount = selectedIds.size
   const selectedOnPage = pageRows.reduce(
@@ -676,11 +735,11 @@ export function MovementList({
                   sort={sort}
                   onToggle={handleSort}
                   align="right"
-                  cellPadding="px-3"
+                  cellPadding="pl-3 pr-2"
                 />
                 <th
                   scope="col"
-                  className={`${TABLE_HEADER_LABEL_CLASS} whitespace-nowrap px-3 py-3 text-right bg-slate-50 sm:sticky sm:right-0 sm:z-20 sm:border-l sm:border-slate-200`}
+                  className={`${TABLE_HEADER_LABEL_CLASS} whitespace-nowrap px-2 py-3 text-center bg-slate-50 sm:sticky sm:right-0 sm:z-20 sm:border-l sm:border-slate-200`}
                 >
                   Ações
                 </th>
@@ -741,15 +800,15 @@ export function MovementList({
                     <td className="min-w-[8rem] shrink-0 whitespace-nowrap px-3 py-4 text-right tabular-nums text-slate-600">
                       {formatBRL(movement.amount)}
                     </td>
-                    <td className="px-3 py-4 whitespace-nowrap text-right tabular-nums text-slate-600">
+                    <td className="pl-3 pr-2 py-4 whitespace-nowrap text-right tabular-nums text-slate-600">
                       {sourceBalance !== undefined
                         ? formatBRL(sourceBalance)
                         : '—'}
                     </td>
                     <td
-                      className={`min-w-max shrink-0 whitespace-nowrap px-3 py-4 ${typeColors.pinnedBg} group-hover:bg-slate-50 sm:sticky sm:right-0 sm:z-10 sm:border-l sm:border-slate-200`}
+                      className={`min-w-max shrink-0 whitespace-nowrap px-2 py-4 ${typeColors.pinnedBg} group-hover:bg-slate-50 sm:sticky sm:right-0 sm:z-10 sm:border-l sm:border-slate-200`}
                     >
-                      <div className="flex justify-end gap-3">
+                      <div className="flex items-center justify-center gap-2">
                         <button
                           type="button"
                           onClick={() => onEdit?.(movement)}
@@ -837,7 +896,7 @@ export function MovementList({
             className="mt-4 grid gap-4"
           >
             {/* Linha 1: Período | Descrição | Tipo */}
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <fieldset className="min-w-0">
                 <legend className="mb-2 block text-xs font-medium text-slate-600">
                   Período
@@ -846,7 +905,7 @@ export function MovementList({
                   <div>
                     <label
                       htmlFor={`${idPrefix}-date-from`}
-                      className="mb-1 block text-xs font-medium text-slate-600"
+                      className="mb-2 block text-xs font-medium text-slate-600"
                     >
                       De
                     </label>
@@ -865,6 +924,8 @@ export function MovementList({
                         handleDateFromChange(event.target.value)
                       }
                       className={`w-full rounded-lg border px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-slate-500 ${
+                        dateFrom === '' ? 'text-slate-400' : 'text-slate-900'
+                      } ${
                         invertedDateRange
                           ? 'border-rose-400 focus:border-rose-500'
                           : 'border-slate-300 focus:border-slate-500'
@@ -874,7 +935,7 @@ export function MovementList({
                   <div>
                     <label
                       htmlFor={`${idPrefix}-date-to`}
-                      className="mb-1 block text-xs font-medium text-slate-600"
+                      className="mb-2 block text-xs font-medium text-slate-600"
                     >
                       Até
                     </label>
@@ -893,6 +954,8 @@ export function MovementList({
                         handleDateToChange(event.target.value)
                       }
                       className={`w-full rounded-lg border px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-slate-500 ${
+                        dateTo === '' ? 'text-slate-400' : 'text-slate-900'
+                      } ${
                         invertedDateRange
                           ? 'border-rose-400 focus:border-rose-500'
                           : 'border-slate-300 focus:border-slate-500'
@@ -913,7 +976,7 @@ export function MovementList({
                   <button
                     type="button"
                     onClick={clearPeriod}
-                    className="mt-2 rounded text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
+                    className={FILTER_CLEAR_BUTTON_CLASS}
                   >
                     Limpar período
                   </button>
@@ -938,12 +1001,32 @@ export function MovementList({
                   placeholder="Buscar..."
                   className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
                 />
+                {descriptionFilter !== '' && (
+                  <button
+                    type="button"
+                    onClick={clearDescription}
+                    className={FILTER_CLEAR_BUTTON_CLASS}
+                  >
+                    Limpar descrição
+                  </button>
+                )}
               </div>
-              {filterSelect('type', 'Tipo', typeFilter, setTypeFilter, [
-                { value: 'INCOME', label: 'Entrada' },
-                { value: 'EXPENSE', label: 'Saída' },
-                { value: 'TRANSFER', label: 'Transferência' },
-              ])}
+              {filterSelect(
+                'type',
+                'Tipo',
+                typeFilter,
+                setTypeFilter,
+                [
+                  { value: 'INCOME', label: 'Entrada' },
+                  { value: 'EXPENSE', label: 'Saída' },
+                  { value: 'TRANSFER', label: 'Transferência' },
+                ],
+                {
+                  active: typeFilter !== 'all',
+                  onClick: clearType,
+                  label: 'Limpar tipo',
+                },
+              )}
             </div>
 
             {/* Linha 2: Fonte | Vínculo / Destino | Valor */}
@@ -957,6 +1040,11 @@ export function MovementList({
                   value: source.id,
                   label: source.name,
                 })),
+                {
+                  active: sourceFilter !== 'all',
+                  onClick: clearSource,
+                  label: 'Limpar fonte',
+                },
               )}
               <div>
                 <label
@@ -1029,6 +1117,15 @@ export function MovementList({
                       ))}
                   </optgroup>
                 </select>
+                {hasReferenceFilter && (
+                  <button
+                    type="button"
+                    onClick={clearReference}
+                    className={FILTER_CLEAR_BUTTON_CLASS}
+                  >
+                    Limpar vínculo / destino
+                  </button>
+                )}
               </div>
               <div>
                 <label
@@ -1063,6 +1160,15 @@ export function MovementList({
                     className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
                   />
                 </div>
+                {hasValueRangeFilter && (
+                  <button
+                    type="button"
+                    onClick={clearValueRange}
+                    className={FILTER_CLEAR_BUTTON_CLASS}
+                  >
+                    Limpar faixa de valor
+                  </button>
+                )}
               </div>
             </div>
           </fieldset>

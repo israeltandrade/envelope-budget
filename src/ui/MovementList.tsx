@@ -194,7 +194,7 @@ const PAGE_SIZE_STORAGE_KEY = 'extrato.page-size'
 
 /** Native checkbox used for row selection and the page-level header toggle. */
 const SELECTION_CHECKBOX_CLASS =
-  'h-4 w-4 cursor-pointer rounded border-slate-300 accent-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1'
+  'h-4 w-4 block mx-auto cursor-pointer rounded border-slate-300 accent-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1'
 
 /**
  * Discrete textual clear button, one per active filter (same pattern as
@@ -719,10 +719,7 @@ export function MovementList({
           <table className="min-w-full divide-y divide-slate-200 text-sm">
             <thead className={TABLE_HEADER_ROW_CLASS}>
               <tr>
-                <th
-                  scope="col"
-                  className="w-10 px-3 py-3 text-left align-middle"
-                >
+                <th scope="col" className="w-10 px-3 py-3 align-middle">
                   <input
                     ref={headerCheckboxRef}
                     type="checkbox"
@@ -942,74 +939,35 @@ export function MovementList({
             aria-labelledby={`${idPrefix}-filters-title`}
             className="mt-4 grid gap-4"
           >
-            {/* Linha 1: Período | Descrição | Tipo */}
-            <div className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <fieldset className="min-w-0">
-                <legend className="mb-2 block text-xs font-medium text-slate-600">
-                  Período
-                </legend>
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label
-                      htmlFor={`${idPrefix}-date-from`}
-                      className="mb-2 block text-xs font-medium text-slate-600"
-                    >
-                      De
-                    </label>
-                    <input
-                      id={`${idPrefix}-date-from`}
-                      type="date"
-                      value={dateFrom}
-                      max={dateTo !== '' ? dateTo : undefined}
-                      aria-invalid={invertedDateRange || undefined}
-                      aria-describedby={
-                        invertedDateRange
-                          ? `${idPrefix}-date-range-error`
-                          : undefined
-                      }
-                      onChange={(event) =>
-                        handleDateFromChange(event.target.value)
-                      }
-                      className={`w-full rounded-lg border px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-slate-500 ${
-                        dateFrom === '' ? 'text-slate-400' : 'text-slate-900'
-                      } ${
-                        invertedDateRange
-                          ? 'border-rose-400 focus:border-rose-500'
-                          : 'border-slate-300 focus:border-slate-500'
-                      }`}
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor={`${idPrefix}-date-to`}
-                      className="mb-2 block text-xs font-medium text-slate-600"
-                    >
-                      Até
-                    </label>
-                    <input
-                      id={`${idPrefix}-date-to`}
-                      type="date"
-                      value={dateTo}
-                      min={dateFrom !== '' ? dateFrom : undefined}
-                      aria-invalid={invertedDateRange || undefined}
-                      aria-describedby={
-                        invertedDateRange
-                          ? `${idPrefix}-date-range-error`
-                          : undefined
-                      }
-                      onChange={(event) =>
-                        handleDateToChange(event.target.value)
-                      }
-                      className={`w-full rounded-lg border px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-slate-500 ${
-                        dateTo === '' ? 'text-slate-400' : 'text-slate-900'
-                      } ${
-                        invertedDateRange
-                          ? 'border-rose-400 focus:border-rose-500'
-                          : 'border-slate-300 focus:border-slate-500'
-                      }`}
-                    />
-                  </div>
-                </div>
+            {/* Linha 1: Data inicial (De) | Data final (Até) | Descrição | Tipo */}
+            <div className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="min-w-0">
+                <label
+                  htmlFor={`${idPrefix}-date-from`}
+                  className="mb-2 block text-xs font-medium text-slate-600"
+                >
+                  Data inicial
+                </label>
+                <input
+                  id={`${idPrefix}-date-from`}
+                  type="date"
+                  value={dateFrom}
+                  max={dateTo !== '' ? dateTo : undefined}
+                  aria-invalid={invertedDateRange || undefined}
+                  aria-describedby={
+                    invertedDateRange
+                      ? `${idPrefix}-date-range-error`
+                      : undefined
+                  }
+                  onChange={(event) => handleDateFromChange(event.target.value)}
+                  className={`w-full rounded-lg border px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-slate-500 ${
+                    dateFrom === '' ? 'text-slate-400' : 'text-slate-900'
+                  } ${
+                    invertedDateRange
+                      ? 'border-rose-400 focus:border-rose-500'
+                      : 'border-slate-300 focus:border-slate-500'
+                  }`}
+                />
                 {invertedDateRange && (
                   <p
                     id={`${idPrefix}-date-range-error`}
@@ -1028,7 +986,35 @@ export function MovementList({
                     Limpar período
                   </button>
                 )}
-              </fieldset>
+              </div>
+              <div className="min-w-0">
+                <label
+                  htmlFor={`${idPrefix}-date-to`}
+                  className="mb-2 block text-xs font-medium text-slate-600"
+                >
+                  Data final
+                </label>
+                <input
+                  id={`${idPrefix}-date-to`}
+                  type="date"
+                  value={dateTo}
+                  min={dateFrom !== '' ? dateFrom : undefined}
+                  aria-invalid={invertedDateRange || undefined}
+                  aria-describedby={
+                    invertedDateRange
+                      ? `${idPrefix}-date-range-error`
+                      : undefined
+                  }
+                  onChange={(event) => handleDateToChange(event.target.value)}
+                  className={`w-full rounded-lg border px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-slate-500 ${
+                    dateTo === '' ? 'text-slate-400' : 'text-slate-900'
+                  } ${
+                    invertedDateRange
+                      ? 'border-rose-400 focus:border-rose-500'
+                      : 'border-slate-300 focus:border-slate-500'
+                  }`}
+                />
+              </div>
               <div>
                 <label
                   htmlFor={`${idPrefix}-description`}

@@ -770,12 +770,22 @@ describe('MovementHistory (Extrato)', () => {
     expect(filtersFieldset).not.toBeNull()
     const firstRow = filtersFieldset!.querySelector('div.grid') as HTMLElement
     // items-end pulls the shorter cells (Descrição, Tipo) down so their
-    // controls share the De/Até bottom axis.
+    // controls share the Data inicial/Data final bottom axis.
     expect(firstRow).toHaveClass('items-end')
 
-    // De, Até, Descrição and Tipo share the same mb-2 spacing, keeping all four
-    // labels on the same vertical axis while the inputs stay base-aligned.
-    for (const labelText of ['De', 'Até', 'Descrição', 'Tipo']) {
+    // Data inicial, Data final, Descrição and Tipo share the same mb-2 spacing,
+    // keeping all four labels on the same vertical axis while the inputs stay
+    // base-aligned. The nested Período fieldset/legend is gone: the date fields
+    // are plain siblings of Descrição and Tipo on the first row.
+    expect(
+      screen.queryByRole('group', { name: 'Período' }),
+    ).not.toBeInTheDocument()
+    for (const labelText of [
+      'Data inicial',
+      'Data final',
+      'Descrição',
+      'Tipo',
+    ]) {
       const label = within(firstRow).getByText(labelText, {
         selector: 'label',
       })
@@ -789,9 +799,34 @@ describe('MovementHistory (Extrato)', () => {
     }
 
     // The empty date state keeps its softened text color.
-    const group = screen.getByRole('group', { name: 'Período' })
-    expect(within(group).getByLabelText('De')).toHaveClass('text-slate-400')
-    expect(within(group).getByLabelText('Até')).toHaveClass('text-slate-400')
+    expect(screen.getByLabelText('Data inicial')).toHaveClass('text-slate-400')
+    expect(screen.getByLabelText('Data final')).toHaveClass('text-slate-400')
+  })
+
+  it('centraliza os checkboxes de seleção do cabeçalho e das linhas', async () => {
+    await seedExpenses()
+    renderHistory()
+
+    await screen.findAllByText('Compras')
+
+    // O checkbox do cabeçalho e o de cada linha são centrais na célula
+    // (block + mx-auto sobre o eixo align-middle do th/td), independentes
+    // da quebra de linha de Descrição, Fonte de saldo ou Referência.
+    const header = headerCheckbox()
+    expect(header).toHaveClass('block', 'mx-auto')
+
+    const [row] = activeRows()
+    expect(row).not.toBeNull()
+    const rowCheckboxEl = within(row as HTMLTableRowElement).getByRole(
+      'checkbox',
+    )
+    expect(rowCheckboxEl).toHaveClass('block', 'mx-auto')
+    expect(
+      within(row as HTMLTableRowElement).getByRole('checkbox'),
+    ).toHaveAttribute(
+      'aria-label',
+      'Selecionar Movimentação: Compras (05/12/2026)',
+    )
   })
 
   it('expands a long description inline without a popover', async () => {
@@ -1190,7 +1225,7 @@ describe('MovementHistory (Extrato)', () => {
       'all',
     )
 
-    const dateFrom = screen.getByLabelText('De') as HTMLInputElement
+    const dateFrom = screen.getByLabelText('Data inicial') as HTMLInputElement
     await selectAndChange(async () => {
       fireEvent.change(dateFrom, { target: { value: '2026-12-01' } })
     })
@@ -1473,16 +1508,15 @@ describe('MovementHistory (Extrato)', () => {
     renderHistory()
     await screen.findByText('Compras')
 
-    const group = screen.getByRole('group', { name: 'Período' })
-    const dateFrom = within(group).getByLabelText('De') as HTMLInputElement
-    const dateTo = within(group).getByLabelText('Até') as HTMLInputElement
+    const dateFrom = screen.getByLabelText('Data inicial') as HTMLInputElement
+    const dateTo = screen.getByLabelText('Data final') as HTMLInputElement
     expect(dateFrom).toHaveAttribute('type', 'date')
     expect(dateTo).toHaveAttribute('type', 'date')
     expect(
       screen.queryByRole('combobox', { name: 'Período' }),
     ).not.toBeInTheDocument()
     expect(
-      within(group).queryByRole('button', { name: 'Limpar período' }),
+      screen.queryByRole('button', { name: 'Limpar período' }),
     ).not.toBeInTheDocument()
 
     const bodyText = () =>
@@ -1497,7 +1531,7 @@ describe('MovementHistory (Extrato)', () => {
     // Only Até: 01/12 and 05/12 stay; 10/12 is out.
     fireEvent.change(dateFrom, { target: { value: '' } })
     expect(
-      within(group).queryByRole('button', { name: 'Limpar período' }),
+      screen.queryByRole('button', { name: 'Limpar período' }),
     ).not.toBeInTheDocument()
     fireEvent.change(dateTo, { target: { value: '2026-12-05' } })
     expect(bodyText()).toContain('Salário')
@@ -1531,9 +1565,8 @@ describe('MovementHistory (Extrato)', () => {
     renderHistory()
     await screen.findByText(/Mostrando 1–10 de 11/)
 
-    const group = screen.getByRole('group', { name: 'Período' })
-    const dateFrom = within(group).getByLabelText('De') as HTMLInputElement
-    const dateTo = within(group).getByLabelText('Até') as HTMLInputElement
+    const dateFrom = screen.getByLabelText('Data inicial') as HTMLInputElement
+    const dateTo = screen.getByLabelText('Data final') as HTMLInputElement
 
     fireEvent.change(dateFrom, { target: { value: '2026-11-10' } })
     expect(dateTo).toHaveAttribute('min', '2026-11-10')
@@ -1545,7 +1578,7 @@ describe('MovementHistory (Extrato)', () => {
     expect(dateFrom).toHaveAttribute('max', '2026-11-05')
     expect(dateTo).toHaveAttribute('min', '2026-11-10')
 
-    const error = within(group).getByRole('alert')
+    const error = screen.getByRole('alert')
     expect(error).toHaveTextContent(
       'A data inicial deve ser anterior ou igual à data final.',
     )
@@ -1563,20 +1596,18 @@ describe('MovementHistory (Extrato)', () => {
 
     // Fixing the end date removes the error and restores the inclusive range.
     fireEvent.change(dateTo, { target: { value: '2026-11-15' } })
-    expect(within(group).queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(dateFrom).not.toHaveAttribute('aria-invalid')
     expect(dateTo).not.toHaveAttribute('aria-invalid')
     expect(await screen.findByText(/Mostrando 1–2 de 2/)).toBeInTheDocument()
 
     // Clearing the period also clears the error.
     fireEvent.change(dateTo, { target: { value: '2026-11-05' } })
-    expect(within(group).getByRole('alert')).toBeInTheDocument()
-    fireEvent.click(
-      within(group).getByRole('button', { name: 'Limpar período' }),
-    )
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Limpar período' }))
     expect(dateFrom).toHaveValue('')
     expect(dateTo).toHaveValue('')
-    expect(within(group).queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(await screen.findByText(/Mostrando 1–10 de 11/)).toBeInTheDocument()
   })
 
@@ -1586,9 +1617,8 @@ describe('MovementHistory (Extrato)', () => {
     const user = userEvent.setup()
     await screen.findByText(/Mostrando 1–10 de 15/)
 
-    const group = screen.getByRole('group', { name: 'Período' })
-    const dateFrom = within(group).getByLabelText('De') as HTMLInputElement
-    const dateTo = within(group).getByLabelText('Até') as HTMLInputElement
+    const dateFrom = screen.getByLabelText('Data inicial') as HTMLInputElement
+    const dateTo = screen.getByLabelText('Data final') as HTMLInputElement
 
     await user.click(screen.getByRole('button', { name: 'Próxima página' }))
     await screen.findByText(/Mostrando 11–15 de 15/)
@@ -1599,20 +1629,18 @@ describe('MovementHistory (Extrato)', () => {
     expect(await screen.findByText(/Mostrando 1–10 de 15/)).toBeInTheDocument()
     expect(scroller.scrollTop).toBe(0)
     expect(
-      within(group).getByRole('button', { name: 'Limpar período' }),
+      screen.getByRole('button', { name: 'Limpar período' }),
     ).toBeInTheDocument()
 
     // Limpar período clears both dates and resets the view.
     await user.click(screen.getByRole('button', { name: 'Próxima página' }))
     await screen.findByText(/Mostrando 11–15 de 15/)
     scroller.scrollTop = 80
-    await user.click(
-      within(group).getByRole('button', { name: 'Limpar período' }),
-    )
+    await user.click(screen.getByRole('button', { name: 'Limpar período' }))
     expect(dateFrom).toHaveValue('')
     expect(dateTo).toHaveValue('')
     expect(
-      within(group).queryByRole('button', { name: 'Limpar período' }),
+      screen.queryByRole('button', { name: 'Limpar período' }),
     ).not.toBeInTheDocument()
     expect(await screen.findByText(/Mostrando 1–10 de 15/)).toBeInTheDocument()
     expect(scroller.scrollTop).toBe(0)
@@ -1635,7 +1663,7 @@ describe('MovementHistory (Extrato)', () => {
     expect(await screen.findByText(/Mostrando 1–10 de 15/)).toBeInTheDocument()
     expect(scroller.scrollTop).toBe(0)
     expect(
-      within(group).queryByRole('button', { name: 'Limpar período' }),
+      screen.queryByRole('button', { name: 'Limpar período' }),
     ).not.toBeInTheDocument()
   })
 

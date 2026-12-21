@@ -939,35 +939,71 @@ export function MovementList({
             aria-labelledby={`${idPrefix}-filters-title`}
             className="mt-4 grid gap-4"
           >
-            {/* Linha 1: Data inicial (De) | Data final (Até) | Descrição | Tipo */}
-            <div className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {/* Linha 1: Período | Descrição | Tipo */}
+            <div className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <div className="min-w-0">
-                <label
-                  htmlFor={`${idPrefix}-date-from`}
-                  className="mb-2 block text-xs font-medium text-slate-600"
-                >
-                  Data inicial
-                </label>
-                <input
-                  id={`${idPrefix}-date-from`}
-                  type="date"
-                  value={dateFrom}
-                  max={dateTo !== '' ? dateTo : undefined}
-                  aria-invalid={invertedDateRange || undefined}
-                  aria-describedby={
-                    invertedDateRange
-                      ? `${idPrefix}-date-range-error`
-                      : undefined
-                  }
-                  onChange={(event) => handleDateFromChange(event.target.value)}
-                  className={`w-full rounded-lg border px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-slate-500 ${
-                    dateFrom === '' ? 'text-slate-400' : 'text-slate-900'
-                  } ${
-                    invertedDateRange
-                      ? 'border-rose-400 focus:border-rose-500'
-                      : 'border-slate-300 focus:border-slate-500'
-                  }`}
-                />
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label
+                      htmlFor={`${idPrefix}-date-from`}
+                      className="mb-2 block text-xs font-medium text-slate-600"
+                    >
+                      Data inicial
+                    </label>
+                    <input
+                      id={`${idPrefix}-date-from`}
+                      type="date"
+                      value={dateFrom}
+                      max={dateTo !== '' ? dateTo : undefined}
+                      aria-invalid={invertedDateRange || undefined}
+                      aria-describedby={
+                        invertedDateRange
+                          ? `${idPrefix}-date-range-error`
+                          : undefined
+                      }
+                      onChange={(event) =>
+                        handleDateFromChange(event.target.value)
+                      }
+                      className={`w-full rounded-lg border px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-slate-500 ${
+                        dateFrom === '' ? 'text-slate-400' : 'text-slate-900'
+                      } ${
+                        invertedDateRange
+                          ? 'border-rose-400 focus:border-rose-500'
+                          : 'border-slate-300 focus:border-slate-500'
+                      }`}
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor={`${idPrefix}-date-to`}
+                      className="mb-2 block text-xs font-medium text-slate-600"
+                    >
+                      Data final
+                    </label>
+                    <input
+                      id={`${idPrefix}-date-to`}
+                      type="date"
+                      value={dateTo}
+                      min={dateFrom !== '' ? dateFrom : undefined}
+                      aria-invalid={invertedDateRange || undefined}
+                      aria-describedby={
+                        invertedDateRange
+                          ? `${idPrefix}-date-range-error`
+                          : undefined
+                      }
+                      onChange={(event) =>
+                        handleDateToChange(event.target.value)
+                      }
+                      className={`w-full rounded-lg border px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-slate-500 ${
+                        dateTo === '' ? 'text-slate-400' : 'text-slate-900'
+                      } ${
+                        invertedDateRange
+                          ? 'border-rose-400 focus:border-rose-500'
+                          : 'border-slate-300 focus:border-slate-500'
+                      }`}
+                    />
+                  </div>
+                </div>
                 {invertedDateRange && (
                   <p
                     id={`${idPrefix}-date-range-error`}
@@ -986,34 +1022,6 @@ export function MovementList({
                     Limpar período
                   </button>
                 )}
-              </div>
-              <div className="min-w-0">
-                <label
-                  htmlFor={`${idPrefix}-date-to`}
-                  className="mb-2 block text-xs font-medium text-slate-600"
-                >
-                  Data final
-                </label>
-                <input
-                  id={`${idPrefix}-date-to`}
-                  type="date"
-                  value={dateTo}
-                  min={dateFrom !== '' ? dateFrom : undefined}
-                  aria-invalid={invertedDateRange || undefined}
-                  aria-describedby={
-                    invertedDateRange
-                      ? `${idPrefix}-date-range-error`
-                      : undefined
-                  }
-                  onChange={(event) => handleDateToChange(event.target.value)}
-                  className={`w-full rounded-lg border px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-slate-500 ${
-                    dateTo === '' ? 'text-slate-400' : 'text-slate-900'
-                  } ${
-                    invertedDateRange
-                      ? 'border-rose-400 focus:border-rose-500'
-                      : 'border-slate-300 focus:border-slate-500'
-                  }`}
-                />
               </div>
               <div>
                 <label
@@ -1062,8 +1070,8 @@ export function MovementList({
               )}
             </div>
 
-            {/* Linha 2: Fonte de saldo | Referência | Valor */}
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {/* Linha 2: Fonte de saldo | Referência | Faixa de Valor */}
+            <div className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {filterSelect(
                 'source',
                 'Fonte de saldo',
@@ -1161,38 +1169,48 @@ export function MovementList({
                   </button>
                 )}
               </div>
-              <div>
-                <label
-                  htmlFor={`${idPrefix}-min-value`}
-                  className="mb-2 block text-xs font-medium text-slate-600"
-                >
-                  Faixa de Valor
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    id={`${idPrefix}-min-value`}
-                    type="text"
-                    value={minValueFilter}
-                    onChange={(event) => {
-                      setMinValueFilter(event.target.value)
-                      clearSelection()
-                      resetView()
-                    }}
-                    placeholder="Mín."
-                    className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
-                  />
-                  <input
-                    type="text"
-                    value={maxValueFilter}
-                    onChange={(event) => {
-                      setMaxValueFilter(event.target.value)
-                      clearSelection()
-                      resetView()
-                    }}
-                    placeholder="Máx."
-                    aria-label="Valor máximo"
-                    className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
-                  />
+              <div className="min-w-0">
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label
+                      htmlFor={`${idPrefix}-min-value`}
+                      className="mb-2 block text-xs font-medium text-slate-600"
+                    >
+                      Valor mínimo
+                    </label>
+                    <input
+                      id={`${idPrefix}-min-value`}
+                      type="text"
+                      value={minValueFilter}
+                      onChange={(event) => {
+                        setMinValueFilter(event.target.value)
+                        clearSelection()
+                        resetView()
+                      }}
+                      placeholder="Mín."
+                      className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor={`${idPrefix}-max-value`}
+                      className="mb-2 block text-xs font-medium text-slate-600"
+                    >
+                      Valor máximo
+                    </label>
+                    <input
+                      id={`${idPrefix}-max-value`}
+                      type="text"
+                      value={maxValueFilter}
+                      onChange={(event) => {
+                        setMaxValueFilter(event.target.value)
+                        clearSelection()
+                        resetView()
+                      }}
+                      placeholder="Máx."
+                      className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
+                    />
+                  </div>
                 </div>
                 {hasValueRangeFilter && (
                   <button

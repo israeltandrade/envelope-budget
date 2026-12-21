@@ -242,7 +242,7 @@ describe('MovementHistory (Extrato)', () => {
     renderHistory()
 
     await screen.findByText('Compras')
-    expect(screen.getByLabelText('Faixa de Valor')).toHaveAttribute(
+    expect(screen.getByLabelText('Valor mínimo')).toHaveAttribute(
       'placeholder',
       'Mín.',
     )
@@ -768,25 +768,47 @@ describe('MovementHistory (Extrato)', () => {
     // The outer filters fieldset (first in DOM) wraps the two filter rows.
     const filtersFieldset = document.querySelector('fieldset')
     expect(filtersFieldset).not.toBeNull()
-    const firstRow = filtersFieldset!.querySelector('div.grid') as HTMLElement
-    // items-end pulls the shorter cells (Descrição, Tipo) down so their
-    // controls share the Data inicial/Data final bottom axis.
-    expect(firstRow).toHaveClass('items-end')
+    const rows = Array.from(filtersFieldset!.querySelectorAll(':scope > div.grid'))
+    expect(rows).toHaveLength(2)
 
-    // Data inicial, Data final, Descrição and Tipo share the same mb-2 spacing,
-    // keeping all four labels on the same vertical axis while the inputs stay
-    // base-aligned. The nested Período fieldset/legend is gone: the date fields
-    // are plain siblings of Descrição and Tipo on the first row.
+    // Both rows use the same 3-slot grid with items-end so their columns line
+    // up perfectly and all controls share the same baseline axis.
+    for (const row of rows) {
+      expect(row).toHaveClass(
+        'grid',
+        'items-end',
+        'gap-4',
+        'sm:grid-cols-2',
+        'lg:grid-cols-3',
+      )
+    }
+
+    // No nested Período group: date fields are plain siblings of Descrição and
+    // Tipo on the first row.
     expect(
       screen.queryByRole('group', { name: 'Período' }),
     ).not.toBeInTheDocument()
-    for (const labelText of [
-      'Data inicial',
-      'Data final',
-      'Descrição',
-      'Tipo',
-    ]) {
-      const label = within(firstRow).getByText(labelText, {
+
+    // Linha 1: Data inicial, Data final, Descrição and Tipo share the same
+    // mb-2 spacing, keeping all four labels on the same vertical axis.
+    const line1Labels = ['Data inicial', 'Data final', 'Descrição', 'Tipo']
+    for (const labelText of line1Labels) {
+      const label = within(rows[0] as HTMLElement).getByText(labelText, {
+        selector: 'label',
+      })
+      expect(label).toHaveClass(
+        'mb-2',
+        'block',
+        'text-xs',
+        'font-medium',
+        'text-slate-600',
+      )
+    }
+
+    // Linha 2: Valor mínimo and Valor máximo share the same spacing.
+    const line2Labels = ['Valor mínimo', 'Valor máximo']
+    for (const labelText of line2Labels) {
+      const label = within(rows[1] as HTMLElement).getByText(labelText, {
         selector: 'label',
       })
       expect(label).toHaveClass(
@@ -1237,9 +1259,9 @@ describe('MovementHistory (Extrato)', () => {
     await user.clear(screen.getByLabelText('Descrição'))
 
     await selectAndChange(async () => {
-      await user.type(screen.getByLabelText('Faixa de Valor'), '1')
+      await user.type(screen.getByLabelText('Valor mínimo'), '1')
     })
-    await user.clear(screen.getByLabelText('Faixa de Valor'))
+    await user.clear(screen.getByLabelText('Valor mínimo'))
 
     await selectAndChange(async () => {
       await user.type(screen.getByLabelText('Valor máximo'), '999')
@@ -1714,7 +1736,7 @@ describe('MovementHistory (Extrato)', () => {
 
     // Tipo (a no-op here) plus a Faixa de Valor minimum: two active filters.
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
-    await user.type(screen.getByLabelText('Faixa de Valor'), '10,00')
+    await user.type(screen.getByLabelText('Valor mínimo'), '10,00')
     expect(
       await screen.findByRole('button', { name: 'Limpar tipo' }),
     ).toBeInTheDocument()
@@ -1738,7 +1760,7 @@ describe('MovementHistory (Extrato)', () => {
     expect(
       screen.queryByRole('button', { name: 'Limpar faixa de valor' }),
     ).not.toBeInTheDocument()
-    expect(screen.getByLabelText('Faixa de Valor')).toHaveValue('')
+    expect(screen.getByLabelText('Valor mínimo')).toHaveValue('')
     expect(
       await screen.findByRole('button', { name: 'Limpar tipo' }),
     ).toBeInTheDocument()

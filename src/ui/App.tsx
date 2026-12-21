@@ -47,7 +47,7 @@ export function App({
   return (
     <div className="min-h-screen">
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 pt-6 pb-5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="mx-auto flex max-w-[1440px] flex-col gap-4 px-4 pt-6 pb-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-1.5">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
               Envelope Budget
@@ -83,7 +83,7 @@ export function App({
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-8">
+      <main className="mx-auto max-w-[1440px] px-4 py-8">
         {activeTab === 'plan' && (
           <PlanPage
             service={planService}

@@ -79,7 +79,7 @@ function renderReferenceCell(
         <ReferencePill kind={ref.label as 'FNT' | 'REC' | 'ENV'} />
         {type === 'TRANSFER' && <span aria-hidden="true">:</span>}
       </span>
-      <span className="mt-1 block max-w-[7rem] truncate" title={ref.name}>
+      <span className="mt-1 block max-w-[9rem] truncate" title={ref.name}>
         {ref.name}
       </span>
     </div>
@@ -161,7 +161,7 @@ function ExpandableText({
 
 function DescriptionCell({ id, text }: { id: string; text: string }) {
   return (
-    <div className="w-[12rem] max-w-[12rem] min-w-0">
+    <div className="w-[15rem] min-w-[15rem] max-w-none">
       <ExpandableText
         id={`${id}-description-text`}
         text={text}
@@ -175,13 +175,13 @@ function DescriptionCell({ id, text }: { id: string; text: string }) {
 
 function SourceCell({ id, text }: { id: string; text: string }) {
   return (
-    <div className="max-w-[7rem] min-w-0">
+    <div className="w-[9rem] max-w-[9rem] min-w-0">
       <ExpandableText
         id={`${id}-source-text`}
         text={text}
         label="fonte"
-        collapsedClassName="block max-w-[7rem] truncate"
-        expandedClassName="block max-w-[7rem] whitespace-normal break-words"
+        collapsedClassName="block max-w-[9rem] truncate"
+        expandedClassName="block max-w-[9rem] whitespace-normal break-words"
       />
     </div>
   )
@@ -758,7 +758,8 @@ export function MovementList({
                   sortKey="source"
                   sort={sort}
                   onToggle={handleSort}
-                  cellPadding="px-3"
+                  cellPadding="px-2"
+                  headerClassName="w-[9rem] max-w-[9rem]"
                 />
                 <SortableHeader
                   label={REFERENCE_COLUMN_TEXT}
@@ -766,7 +767,8 @@ export function MovementList({
                   sortKey="reference"
                   sort={sort}
                   onToggle={handleSort}
-                  cellPadding="px-3"
+                  cellPadding="px-2"
+                  headerClassName="w-[9rem] max-w-[9rem]"
                 />
                 <SortableHeader
                   label="Valor"

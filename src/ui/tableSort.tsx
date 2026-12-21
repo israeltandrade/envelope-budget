@@ -75,6 +75,8 @@ interface SortableHeaderProps<K extends string> {
   align?: 'left' | 'right'
   /** Horizontal cell padding; defaults to the global table rhythm. */
   cellPadding?: string
+  /** Extra classes for the `<th>` (e.g. a fixed column width). */
+  headerClassName?: string
 }
 
 function SortIcon({ direction }: { direction: SortDirection | null }) {
@@ -109,6 +111,7 @@ export function SortableHeader<K extends string>({
   onToggle,
   align = 'left',
   cellPadding = 'px-5',
+  headerClassName = '',
 }: SortableHeaderProps<K>) {
   const direction = sort?.key === sortKey ? sort.direction : null
   const ariaSort =
@@ -123,7 +126,7 @@ export function SortableHeader<K extends string>({
     <th
       scope="col"
       aria-sort={ariaSort}
-      className={`${TABLE_HEADER_LABEL_CLASS} whitespace-nowrap ${cellPadding} py-3 ${
+      className={`${TABLE_HEADER_LABEL_CLASS} ${headerClassName} whitespace-nowrap ${cellPadding} py-3 ${
         align === 'right' ? 'text-right' : 'text-left'
       }`}
     >

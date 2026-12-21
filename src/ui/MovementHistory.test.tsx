@@ -608,12 +608,16 @@ describe('MovementHistory (Extrato)', () => {
     headers.forEach((header, index) => {
       // The Ações sticky column (last) is w-px (shrink-to-content) with px-2,
       // and Saldo atual trims its right padding to pr-2, so the outer gaps
-      // share the same 8px rhythm as gap-2 between the buttons; the compact
-      // columns keep px-3.
+      // share the same 8px rhythm as gap-2 between the buttons. Fonte de
+      // saldo and Referência share the 9rem column budget with px-2 headers
+      // so the sort icon stays clear of the reference label; the other
+      // compact columns keep px-3.
       if (index === headers.length - 1) {
         expect(header).toHaveClass('w-px', 'px-2', 'py-3')
       } else if (index === headers.length - 2) {
         expect(header).toHaveClass('pl-3', 'pr-2', 'py-3')
+      } else if (index === 4 || index === 5) {
+        expect(header).toHaveClass('w-[9rem]', 'max-w-[9rem]', 'px-2', 'py-3')
       } else {
         expect(header).toHaveClass('px-3', 'py-3')
       }
@@ -634,17 +638,21 @@ describe('MovementHistory (Extrato)', () => {
       }
     })
 
-    // Descrição's 12rem budget balances the reference column's single-line
-    // header while letting the useful width absorb more text. The reference
-    // column is left untouched.
+    // Descrição absorbs the width freed by the 9rem source/reference caps,
+    // growing to 15rem so the useful width carries more text.
     expect(cells[2]?.firstElementChild).toHaveClass(
-      'w-[12rem]',
-      'max-w-[12rem]',
+      'w-[15rem]',
+      'min-w-[15rem]',
+      'max-w-none',
+    )
+    // Fonte de saldo name shares the 9rem cap with the reference name.
+    const sourceName = within(row as HTMLTableRowElement).getByText('Carteira')
+    expect(sourceName).toHaveClass('block', 'max-w-[9rem]', 'truncate')
+    expect(cells[4]?.firstElementChild).toHaveClass(
+      'w-[9rem]',
+      'max-w-[9rem]',
       'min-w-0',
     )
-    // Fonte de saldo name is capped at 7rem (kept whole via title).
-    const sourceName = within(row as HTMLTableRowElement).getByText('Carteira')
-    expect(sourceName).toHaveClass('block', 'max-w-[7rem]', 'truncate')
 
     const transferRow = (
       await screen.findByText('Transferência para Nubank')
@@ -678,7 +686,7 @@ describe('MovementHistory (Extrato)', () => {
     expect(referenceName).toHaveClass(
       'mt-1',
       'block',
-      'max-w-[7rem]',
+      'max-w-[9rem]',
       'truncate',
     )
     expect(referenceName).toHaveAttribute('title', 'Banco Nubank')
@@ -835,8 +843,8 @@ describe('MovementHistory (Extrato)', () => {
       initialBalance: 100_000,
       minimumBalance: 20_000,
     })
-    // Long source name overflowing the 7rem preview cell: the trigger must show.
-    mockPreviewLayout({ scrollWidth: 260, clientWidth: 112 })
+    // Long source name overflowing the 9rem preview cell: the trigger must show.
+    mockPreviewLayout({ scrollWidth: 260, clientWidth: 144 })
     await service.createExpense({
       amount: 1_000,
       date: '2026-12-06',
@@ -858,14 +866,14 @@ describe('MovementHistory (Extrato)', () => {
     })
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     expect(toggle).toHaveAttribute('aria-controls', sourceName.id)
-    expect(sourceName).toHaveClass('block', 'max-w-[7rem]', 'truncate')
+    expect(sourceName).toHaveClass('block', 'max-w-[9rem]', 'truncate')
     expect(sourceName).toHaveAttribute('title', longSourceName)
 
     await user.click(toggle)
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
     expect(sourceName).toHaveClass(
       'block',
-      'max-w-[7rem]',
+      'max-w-[9rem]',
       'whitespace-normal',
       'break-words',
     )
@@ -876,11 +884,11 @@ describe('MovementHistory (Extrato)', () => {
       name: new RegExp(`Recolher fonte: ${longSourceName}`),
     })
     await user.click(collapse)
-    expect(sourceName).toHaveClass('block', 'max-w-[7rem]', 'truncate')
+    expect(sourceName).toHaveClass('block', 'max-w-[9rem]', 'truncate')
   })
 
   it('keeps the Expandir trigger off for a short source name that fits', async () => {
-    mockPreviewLayout({ scrollWidth: 80, clientWidth: 112 })
+    mockPreviewLayout({ scrollWidth: 80, clientWidth: 144 })
     await seedExpenses()
     renderHistory()
 

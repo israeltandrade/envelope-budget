@@ -41,11 +41,18 @@ type MovementSortKey =
   | 'amount'
   | 'balance'
 
+const REFERENCE_COLUMN_LABEL =
+  'Receita / Envelope — Transferência para Fonte de saldo'
+
+/** Compact single-line label shared by the reference header and filter. */
+const REFERENCE_COLUMN_TEXT = 'REC / ENV / Transf. → FNT'
+
 /**
- * Renders the Vínculo / Destino cell based on movement type.
+ * Renders the reference cell based on movement type.
  * - Income: shows REC pill + receita name
  * - Expense: shows ENV pill + envelope name
- * - Transfer: shows arrow → + FNT pill + destination source name (with sr-only "para")
+ * - Transfer: shows "Transf. →" + FNT pill + ":" with sr-only "para" and
+ *   destination source name
  *
  * The pill always sits on its own line; the reference name is truncated on
  * the line below. Keeping the two lines stacked lets the column fit the
@@ -62,6 +69,7 @@ function renderReferenceCell(
       <span className="inline-flex items-center whitespace-nowrap">
         {type === 'TRANSFER' && (
           <>
+            <span className="mr-1">Transf.</span>
             <span aria-hidden="true" className="mr-1">
               →
             </span>
@@ -69,8 +77,9 @@ function renderReferenceCell(
           </>
         )}
         <ReferencePill kind={ref.label as 'FNT' | 'REC' | 'ENV'} />
+        {type === 'TRANSFER' && <span aria-hidden="true">:</span>}
       </span>
-      <span className="mt-1 block max-w-[7rem] truncate" title={ref.name}>
+      <span className="mt-1 block max-w-[9rem] truncate" title={ref.name}>
         {ref.name}
       </span>
     </div>
@@ -81,25 +90,36 @@ const MOVEMENT_SORT_LABELS: Record<MovementSortKey, string> = {
   date: 'Data',
   description: 'Descrição',
   type: 'Tipo',
-  source: 'Fonte / origem',
-  reference: 'Vínculo / destino',
+  source: 'Fonte de saldo',
+  reference: REFERENCE_COLUMN_LABEL,
   amount: 'Valor',
   balance: 'Saldo atual',
 }
 
 /**
- * One-line description preview with an accessible inline expansion. The
- * full text grows the row in place (natural table height), never a popover
- * and never an internal vertical scroll. The trigger follows the rendered
- * overflow of the preview — never a character count: the same string can
- * clip or fit depending on glyph widths, so the only exact condition is
- * the preview's own measured width.
+ * One-line preview with an accessible inline expansion. The full text grows
+ * the row in place (natural table height), never a popover and never an
+ * internal vertical scroll. The trigger follows the rendered overflow of the
+ * preview — never a character count: the same string can clip or fit
+ * depending on glyph widths, so the only exact condition is the preview's
+ * own measured width.
  */
-function DescriptionCell({ id, text }: { id: string; text: string }) {
+function ExpandableText({
+  id,
+  text,
+  label,
+  collapsedClassName,
+  expandedClassName,
+}: {
+  id: string
+  text: string
+  label: string
+  collapsedClassName: string
+  expandedClassName: string
+}) {
   const [expanded, setExpanded] = useState(false)
   const [overflows, setOverflows] = useState(false)
   const textRef = useRef<HTMLSpanElement | null>(null)
-  const textId = `${id}-description-text`
 
   // Measured while collapsed (truncate applied): scrollWidth is the full
   // content width, clientWidth the visible box, so the comparison is the
@@ -114,13 +134,11 @@ function DescriptionCell({ id, text }: { id: string; text: string }) {
   }, [text])
 
   return (
-    <div className="w-[10.5rem] max-w-[10.5rem] min-w-0">
+    <>
       <span
-        id={textId}
+        id={id}
         ref={textRef}
-        className={
-          expanded ? 'block whitespace-normal break-words' : 'block truncate'
-        }
+        className={expanded ? expandedClassName : collapsedClassName}
         title={expanded ? undefined : text}
       >
         {text}
@@ -129,14 +147,42 @@ function DescriptionCell({ id, text }: { id: string; text: string }) {
         <button
           type="button"
           aria-expanded={expanded}
-          aria-controls={textId}
-          aria-label={`${expanded ? 'Recolher' : 'Expandir'} descrição: ${text}`}
+          aria-controls={id}
+          aria-label={`${expanded ? 'Recolher' : 'Expandir'} ${label}: ${text}`}
           onClick={() => setExpanded((value) => !value)}
           className="rounded text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
         >
           {expanded ? 'Recolher' : 'Expandir'}
         </button>
       )}
+    </>
+  )
+}
+
+function DescriptionCell({ id, text }: { id: string; text: string }) {
+  return (
+    <div className="w-[15rem] min-w-[15rem] max-w-none">
+      <ExpandableText
+        id={`${id}-description-text`}
+        text={text}
+        label="descrição"
+        collapsedClassName="block truncate"
+        expandedClassName="block whitespace-normal break-words"
+      />
+    </div>
+  )
+}
+
+function SourceCell({ id, text }: { id: string; text: string }) {
+  return (
+    <div className="w-[9rem] max-w-[9rem] min-w-0">
+      <ExpandableText
+        id={`${id}-source-text`}
+        text={text}
+        label="fonte"
+        collapsedClassName="block max-w-[9rem] truncate"
+        expandedClassName="block max-w-[9rem] whitespace-normal break-words"
+      />
     </div>
   )
 }
@@ -708,18 +754,21 @@ export function MovementList({
                   cellPadding="px-3"
                 />
                 <SortableHeader
-                  label="Fonte / origem"
+                  label="Fonte de saldo"
                   sortKey="source"
                   sort={sort}
                   onToggle={handleSort}
-                  cellPadding="px-3"
+                  cellPadding="px-2"
+                  headerClassName="w-[9rem] max-w-[9rem]"
                 />
                 <SortableHeader
-                  label="Vínculo / destino"
+                  label={REFERENCE_COLUMN_TEXT}
+                  accessibleLabel={REFERENCE_COLUMN_LABEL}
                   sortKey="reference"
                   sort={sort}
                   onToggle={handleSort}
-                  cellPadding="px-3"
+                  cellPadding="px-2"
+                  headerClassName="w-[9rem] max-w-[9rem]"
                 />
                 <SortableHeader
                   label="Valor"
@@ -739,7 +788,7 @@ export function MovementList({
                 />
                 <th
                   scope="col"
-                  className={`${TABLE_HEADER_LABEL_CLASS} whitespace-nowrap px-2 py-3 text-center bg-slate-50 sm:sticky sm:right-0 sm:z-20 sm:border-l sm:border-slate-200`}
+                  className={`${TABLE_HEADER_LABEL_CLASS} w-px whitespace-nowrap px-2 py-3 text-center bg-slate-50 sm:sticky sm:right-0 sm:z-20 sm:border-l sm:border-slate-200`}
                 >
                   Ações
                 </th>
@@ -787,12 +836,10 @@ export function MovementList({
                       {movementTypeLabel(movement.type)}
                     </td>
                     <td className="px-3 py-4 text-slate-600">
-                      <span
-                        className="block max-w-[7rem] truncate"
-                        title={sourceLabelValue}
-                      >
-                        {sourceLabelValue}
-                      </span>
+                      <SourceCell
+                        id={`${idPrefix}-movement-${movement.id}`}
+                        text={sourceLabelValue}
+                      />
                     </td>
                     <td className="px-3 py-4 text-slate-600">
                       {renderReferenceCell(movement.type, ref)}
@@ -806,7 +853,7 @@ export function MovementList({
                         : '—'}
                     </td>
                     <td
-                      className={`min-w-max shrink-0 whitespace-nowrap px-2 py-4 ${typeColors.pinnedBg} group-hover:bg-slate-50 sm:sticky sm:right-0 sm:z-10 sm:border-l sm:border-slate-200`}
+                      className={`w-px min-w-max shrink-0 whitespace-nowrap px-2 py-4 ${typeColors.pinnedBg} group-hover:bg-slate-50 sm:sticky sm:right-0 sm:z-10 sm:border-l sm:border-slate-200`}
                     >
                       <div className="flex items-center justify-center gap-2">
                         <button
@@ -1029,11 +1076,11 @@ export function MovementList({
               )}
             </div>
 
-            {/* Linha 2: Fonte | Vínculo / Destino | Valor */}
+            {/* Linha 2: Fonte de saldo | Referência | Valor */}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {filterSelect(
                 'source',
-                'Fonte',
+                'Fonte de saldo',
                 sourceFilter,
                 setSourceFilter,
                 sources.map((source) => ({
@@ -1043,18 +1090,19 @@ export function MovementList({
                 {
                   active: sourceFilter !== 'all',
                   onClick: clearSource,
-                  label: 'Limpar fonte',
+                  label: 'Limpar fonte de saldo',
                 },
               )}
               <div>
                 <label
                   htmlFor={`${idPrefix}-reference`}
-                  className="mb-2 block text-xs font-medium text-slate-600"
+                  className="mb-2 block whitespace-nowrap text-xs font-medium text-slate-600"
                 >
-                  Vínculo / destino
+                  {REFERENCE_COLUMN_TEXT}
                 </label>
                 <select
                   id={`${idPrefix}-reference`}
+                  aria-label={REFERENCE_COLUMN_LABEL}
                   value={
                     categoryFilter !== 'all'
                       ? `income:${categoryFilter}`
@@ -1123,7 +1171,7 @@ export function MovementList({
                     onClick={clearReference}
                     className={FILTER_CLEAR_BUTTON_CLASS}
                   >
-                    Limpar vínculo / destino
+                    Limpar referência
                   </button>
                 )}
               </div>

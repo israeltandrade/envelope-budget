@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useState } from 'react'
 
 import { TABLE_HEADER_LABEL_CLASS } from './tableStyles'
@@ -65,13 +66,17 @@ export function useTableSort<T, K extends string>(
 }
 
 interface SortableHeaderProps<K extends string> {
-  label: string
+  label: ReactNode
+  /** Plain-text name for the sort title and accessible name when `label` is visual only. */
+  accessibleLabel?: string
   sortKey: K
   sort: SortState<K> | null
   onToggle: (key: K) => void
   align?: 'left' | 'right'
   /** Horizontal cell padding; defaults to the global table rhythm. */
   cellPadding?: string
+  /** Extra classes for the `<th>` (e.g. a fixed column width). */
+  headerClassName?: string
 }
 
 function SortIcon({ direction }: { direction: SortDirection | null }) {
@@ -100,11 +105,13 @@ function SortIcon({ direction }: { direction: SortDirection | null }) {
 /** Clickable column header: click cycles asc → desc → default. */
 export function SortableHeader<K extends string>({
   label,
+  accessibleLabel,
   sortKey,
   sort,
   onToggle,
   align = 'left',
   cellPadding = 'px-5',
+  headerClassName = '',
 }: SortableHeaderProps<K>) {
   const direction = sort?.key === sortKey ? sort.direction : null
   const ariaSort =
@@ -113,19 +120,21 @@ export function SortableHeader<K extends string>({
       : direction === 'asc'
         ? 'ascending'
         : 'descending'
+  const labelText = accessibleLabel ?? (typeof label === 'string' ? label : '')
 
   return (
     <th
       scope="col"
       aria-sort={ariaSort}
-      className={`${TABLE_HEADER_LABEL_CLASS} whitespace-nowrap ${cellPadding} py-3 ${
+      className={`${TABLE_HEADER_LABEL_CLASS} ${headerClassName} whitespace-nowrap ${cellPadding} py-3 ${
         align === 'right' ? 'text-right' : 'text-left'
       }`}
     >
       <button
         type="button"
         onClick={() => onToggle(sortKey)}
-        title={`Ordenar por ${label}`}
+        title={`Ordenar por ${labelText}`}
+        aria-label={accessibleLabel}
         className={`inline-flex items-center gap-1 whitespace-nowrap rounded transition hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 ${
           direction === null ? 'text-slate-500' : 'text-slate-900'
         } ${align === 'right' ? 'flex-row-reverse' : ''}`}

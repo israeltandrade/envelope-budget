@@ -151,7 +151,7 @@ describe('MovementsPage', () => {
 
     await user.selectOptions(within(intake()).getByLabelText('Tipo'), 'Saída')
     await user.selectOptions(
-      within(intake()).getByLabelText('Fonte de Saldo'),
+      within(intake()).getByLabelText('Fonte de saldo'),
       'Carteira',
     )
     await user.clear(within(intake()).getByLabelText('Valor'))
@@ -308,17 +308,47 @@ describe('MovementsPage', () => {
     const headers = await screen.findAllByRole('columnheader')
     const headerNames = headers.map((h) => h.textContent?.trim())
 
-    // Expected order: Seleção, Data, Descrição, Tipo, Fonte / origem, Vínculo / destino, Valor, Saldo atual, Ações
+    // Expected order: Seleção, Data, Descrição, Tipo, Fonte de saldo, REC / ENV / Transf. → FNT, Valor, Saldo atual, Ações
     expect(headerNames).toEqual([
       '',
       'Data',
       'Descrição',
       'Tipo',
-      'Fonte / origem',
-      'Vínculo / destino',
+      'Fonte de saldo',
+      'REC / ENV / Transf. → FNT',
       'Valor',
       'Saldo atual',
       'Ações',
     ])
+  })
+
+  it('shows the six Movimentações info lines in sentence case', async () => {
+    renderPage()
+    const user = userEvent.setup()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Sobre Movimentações' }),
+    )
+
+    const note = await screen.findByRole('note')
+    expect(note.querySelectorAll('p')).toHaveLength(6)
+    expect(note).toHaveTextContent(
+      'Fontes de saldo: Onde o dinheiro fica guardado no dia a dia (ex.: conta bancária, carteira).',
+    )
+    expect(note).toHaveTextContent(
+      'Saldo mínimo: Referência de segurança para acompanhar quando uma fonte se aproxima do limite.',
+    )
+    expect(note).toHaveTextContent(
+      'Receitas: Entradas previstas que ajudam a planejar o mês (ex.: salário).',
+    )
+    expect(note).toHaveTextContent(
+      'Envelopes: Limites de gasto definidos por categoria para orientar o consumo.',
+    )
+    expect(note).toHaveTextContent(
+      'Valor previsto: Meta de planejamento do envelope, não um saldo separado.',
+    )
+    expect(note).toHaveTextContent(
+      'Itens arquivados: Mantêm o histórico sem poluir o uso atual e podem ser restaurados quando necessário.',
+    )
   })
 })

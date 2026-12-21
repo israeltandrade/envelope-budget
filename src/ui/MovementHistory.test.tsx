@@ -29,13 +29,16 @@ import { formatBRL } from '../domain/money'
  */
 const brl = (cents: number) => formatBRL(cents).replace(/\u00a0/g, ' ')
 
+const REFERENCE_COLUMN_LABEL =
+  'Receita / Envelope — Transferência para Fonte de saldo'
+const REFERENCE_COLUMN_TEXT = 'REC / ENV / Transf. → FNT'
+
 type LayoutMetrics = { scrollWidth: number; clientWidth: number }
 
 /**
  * jsdom computes no layout: scrollWidth/clientWidth are permanently 0.
  * These prototype getters stand in for the browser's layout engine so the
- * description cell's overflow measurement observes real values. The
- * description preview cell is 8rem (128px) wide.
+ * description and source-name overflow measurements observe real values.
  */
 function mockPreviewLayout({ scrollWidth, clientWidth }: LayoutMetrics) {
   Object.defineProperty(HTMLElement.prototype, 'scrollWidth', {
@@ -249,28 +252,28 @@ describe('MovementHistory (Extrato)', () => {
     )
   })
 
-  it('shows column headers in the correct order: Fonte / origem and Vínculo / destino', async () => {
+  it('shows column headers in the correct order with a single-line reference label', async () => {
     await seedExpenses()
     renderHistory()
 
     const headers = await screen.findAllByRole('columnheader')
     const headerNames = headers.map((h) => h.textContent?.trim())
 
-    // Expected order: Seleção, Data, Descrição, Tipo, Fonte / origem, Vínculo / destino, Valor, Saldo atual, Ações
+    // Expected order: Seleção, Data, Descrição, Tipo, Fonte de saldo, REC / ENV / Transf. → FNT, Valor, Saldo atual, Ações
     expect(headerNames).toEqual([
       '',
       'Data',
       'Descrição',
       'Tipo',
-      'Fonte / origem',
-      'Vínculo / destino',
+      'Fonte de saldo',
+      REFERENCE_COLUMN_TEXT,
       'Valor',
       'Saldo atual',
       'Ações',
     ])
 
     // Column headers share the same label scale, in sentence case, and never
-    // wrap mid-label ("Vínculo / destino", "Saldo atual").
+    // wrap mid-label ("Fonte de saldo", "Saldo atual").
     for (const header of headers.slice(1)) {
       expect(header).toHaveClass(
         'text-xs',
@@ -280,9 +283,39 @@ describe('MovementHistory (Extrato)', () => {
         'whitespace-nowrap',
       )
     }
+
+    // The reference column header uses a compact single-line text label
+    // (no pills) and keeps the full accessible name for screen readers.
+    const referenceHeader = headers[5] as HTMLElement
+    const referenceSortButton = within(referenceHeader).getByRole('button', {
+      name: REFERENCE_COLUMN_LABEL,
+    })
+    expect(referenceSortButton).toHaveClass('whitespace-nowrap')
+    expect(
+      within(referenceHeader).getByText(REFERENCE_COLUMN_TEXT),
+    ).toBeInTheDocument()
+    expect(within(referenceHeader).queryByText('REC')).not.toBeInTheDocument()
   })
 
-  it('shows expense reference as ENV pill with envelope name in Vínculo / Destino column', async () => {
+  it('shows the reference filter label on one line with the accessible name', async () => {
+    await seedExpenses()
+    renderHistory()
+    await screen.findByText('Compras')
+
+    const referenceSelect = screen.getByRole('combobox', {
+      name: REFERENCE_COLUMN_LABEL,
+    })
+    expect(referenceSelect.tagName).toBe('SELECT')
+    const filterLabel = document.querySelector(
+      'label[for="extrato-reference"]',
+    ) as HTMLElement | null
+    expect(filterLabel).not.toBeNull()
+    expect(filterLabel).toHaveTextContent(REFERENCE_COLUMN_TEXT)
+    expect(filterLabel).toHaveClass('whitespace-nowrap')
+    expect(within(filterLabel!).queryByText('REC')).not.toBeInTheDocument()
+  })
+
+  it('shows expense reference as ENV pill with envelope name in the reference column', async () => {
     await seedExpenses()
     renderHistory()
 
@@ -424,16 +457,16 @@ describe('MovementHistory (Extrato)', () => {
     // "Salário" names both the description and the Receita reference.
     expect((await screen.findAllByText('Salário')).length).toBeGreaterThan(0)
 
-    // Filter by Vínculo / Destino (Receita "Salário") - should still show the row
+    // Filter by reference (Receita "Salário") - should still show the row
     await user.selectOptions(
-      screen.getByLabelText('Vínculo / destino'),
+      screen.getByRole('combobox', { name: REFERENCE_COLUMN_LABEL }),
       'Salário',
     )
     expect((await screen.findAllByText('Salário')).length).toBeGreaterThan(0)
 
-    // Filter by Vínculo / Destino (Envelope "Mercado") - should hide the row
+    // Filter by reference (Envelope "Mercado") - should hide the row
     await user.selectOptions(
-      screen.getByLabelText('Vínculo / destino'),
+      screen.getByRole('combobox', { name: REFERENCE_COLUMN_LABEL }),
       'Mercado',
     )
     expect(
@@ -543,7 +576,7 @@ describe('MovementHistory (Extrato)', () => {
     expect(await screen.findByText(/Mostrando 1–10 de 15/)).toBeInTheDocument()
   })
 
-  it('shows transfer reference as arrow + FNT pill + destination name in Vínculo / Destino column', async () => {
+  it('shows transfer reference as Transf. → FNT pill with destination name in the reference column', async () => {
     await seedTransfer()
     renderHistory()
 
@@ -552,10 +585,11 @@ describe('MovementHistory (Extrato)', () => {
     ).closest('tr')
     expect(transferRow).not.toBeNull()
 
-    // Fonte / Origem shows the source (Carteira)
+    // Fonte de saldo shows the source (Carteira)
     expect(within(transferRow!).getByText('Carteira')).toBeInTheDocument()
 
-    // Vínculo / Destino shows the FNT pill and destination name
+    // Reference cell shows Transf. → FNT pill + colon and destination name
+    expect(within(transferRow!).getByText('Transf.')).toBeInTheDocument()
     expect(within(transferRow!).getByText('FNT')).toBeInTheDocument()
     expect(within(transferRow!).getByText('Banco Nubank')).toBeInTheDocument()
 
@@ -565,20 +599,25 @@ describe('MovementHistory (Extrato)', () => {
     ).toBeInTheDocument()
   })
 
-  it('uses the compact Extrato widths and stacks the Vínculo pill above the reference name', async () => {
+  it('uses the compact Extrato widths and stacks the reference pill above the reference name', async () => {
     await seedExpenses()
     await seedTransfer()
     renderHistory()
 
     const headers = await screen.findAllByRole('columnheader')
     headers.forEach((header, index) => {
-      // The Ações sticky column (last) tightens to px-2 and Saldo atual trims
-      // its right padding to pr-2, so the divider and outer-edge gaps share
-      // the same 8px rhythm; the compact columns keep px-3.
+      // The Ações sticky column (last) is w-px (shrink-to-content) with px-2,
+      // and Saldo atual trims its right padding to pr-2, so the outer gaps
+      // share the same 8px rhythm as gap-2 between the buttons. Fonte de
+      // saldo and Referência share the 9rem column budget with px-2 headers
+      // so the sort icon stays clear of the reference label; the other
+      // compact columns keep px-3.
       if (index === headers.length - 1) {
-        expect(header).toHaveClass('px-2', 'py-3')
+        expect(header).toHaveClass('w-px', 'px-2', 'py-3')
       } else if (index === headers.length - 2) {
         expect(header).toHaveClass('pl-3', 'pr-2', 'py-3')
+      } else if (index === 4 || index === 5) {
+        expect(header).toHaveClass('w-[9rem]', 'max-w-[9rem]', 'px-2', 'py-3')
       } else {
         expect(header).toHaveClass('px-3', 'py-3')
       }
@@ -588,9 +627,10 @@ describe('MovementHistory (Extrato)', () => {
     expect(row).not.toBeNull()
     const cells = (row as HTMLTableRowElement).cells
     Array.from(cells).forEach((cell, index) => {
-      // The Ações cell (last) is px-2; Saldo atual is pl-3 pr-2; the rest px-3.
+      // The Ações cell (last) is w-px with px-2; Saldo atual is pl-3 pr-2;
+      // the rest px-3.
       if (index === cells.length - 1) {
-        expect(cell).toHaveClass('px-2', 'py-4')
+        expect(cell).toHaveClass('w-px', 'px-2', 'py-4')
       } else if (index === cells.length - 2) {
         expect(cell).toHaveClass('pl-3', 'pr-2', 'py-4')
       } else {
@@ -598,17 +638,21 @@ describe('MovementHistory (Extrato)', () => {
       }
     })
 
-    // Descrição keeps the compact 10.5rem budget — the +0.5rem absorbs the
-    // slack freed by the tighter, centered Ações column — so long labels cut
-    // later. Vínculo / destino is left untouched.
+    // Descrição absorbs the width freed by the 9rem source/reference caps,
+    // growing to 15rem so the useful width carries more text.
     expect(cells[2]?.firstElementChild).toHaveClass(
-      'w-[10.5rem]',
-      'max-w-[10.5rem]',
+      'w-[15rem]',
+      'min-w-[15rem]',
+      'max-w-none',
+    )
+    // Fonte de saldo name shares the 9rem cap with the reference name.
+    const sourceName = within(row as HTMLTableRowElement).getByText('Carteira')
+    expect(sourceName).toHaveClass('block', 'max-w-[9rem]', 'truncate')
+    expect(cells[4]?.firstElementChild).toHaveClass(
+      'w-[9rem]',
+      'max-w-[9rem]',
       'min-w-0',
     )
-    // Fonte / origem name is capped at 7rem (kept whole via title).
-    const sourceName = within(row as HTMLTableRowElement).getByText('Carteira')
-    expect(sourceName).toHaveClass('block', 'max-w-[7rem]', 'truncate')
 
     const transferRow = (
       await screen.findByText('Transferência para Nubank')
@@ -642,7 +686,7 @@ describe('MovementHistory (Extrato)', () => {
     expect(referenceName).toHaveClass(
       'mt-1',
       'block',
-      'max-w-[7rem]',
+      'max-w-[9rem]',
       'truncate',
     )
     expect(referenceName).toHaveAttribute('title', 'Banco Nubank')
@@ -659,7 +703,7 @@ describe('MovementHistory (Extrato)', () => {
 
     const cells = (row as HTMLTableRowElement).cells
 
-    // Column order: Seleção(0), Data(1), Descrição(2), Tipo(3), Fonte(4), Vínculo(5), Valor(6), Saldo atual(7), Ações(8)
+    // Column order: Seleção(0), Data(1), Descrição(2), Tipo(3), Fonte de saldo(4), Referência(5), Valor(6), Saldo atual(7), Ações(8)
     expect(cells[6]).toHaveClass(
       'min-w-[8rem]',
       'shrink-0',
@@ -674,6 +718,7 @@ describe('MovementHistory (Extrato)', () => {
       'text-right',
     )
     expect(cells[8]).toHaveClass(
+      'w-px',
       'min-w-max',
       'px-2',
       'sm:sticky',
@@ -681,9 +726,10 @@ describe('MovementHistory (Extrato)', () => {
       'sm:border-l',
       'sm:border-slate-200',
     )
-    // The Ações cell is a compact, centered sticky column: px-2 plus pr-2 on
-    // Saldo atual keeps the four horizontal gaps in the 8px rhythm, and the
-    // buttons stay centered under the centered header.
+    // The Ações cell is a compact, centered sticky column: w-px prevents the
+    // table's extra width from inflating it, while px-2 plus pr-2 on Saldo
+    // atual keeps the four horizontal gaps in the 8px rhythm, matching gap-2
+    // between Editar and Excluir.
     expect(
       within(row as HTMLTableRowElement)
         .getByRole('button', { name: /^Editar Movimentação:/ })
@@ -695,6 +741,7 @@ describe('MovementHistory (Extrato)', () => {
     const headers = screen.getAllByRole('columnheader')
     expect(headers[headers.length - 1]).toHaveClass(
       'bg-slate-50',
+      'w-px',
       'px-2',
       'sm:sticky',
       'sm:right-0',
@@ -789,6 +836,71 @@ describe('MovementHistory (Extrato)', () => {
     ).toHaveClass('truncate')
   })
 
+  it('expands a long source name inline without a popover', async () => {
+    const longSourceName = 'Conta Corrente Principal de Longo Nome'
+    const source = await sourcesService.create({
+      name: longSourceName,
+      initialBalance: 100_000,
+      minimumBalance: 20_000,
+    })
+    // Long source name overflowing the 9rem preview cell: the trigger must show.
+    mockPreviewLayout({ scrollWidth: 260, clientWidth: 144 })
+    await service.createExpense({
+      amount: 1_000,
+      date: '2026-12-06',
+      description: 'Compra fonte longa',
+      sourceId: source.id,
+      envelopeId: 'market',
+    })
+    renderHistory()
+    const user = userEvent.setup()
+
+    const row = (await screen.findByText('Compra fonte longa')).closest('tr')
+    expect(row).not.toBeNull()
+    const sourceName = within(row as HTMLTableRowElement).getByText(
+      longSourceName,
+    )
+
+    const toggle = within(row as HTMLTableRowElement).getByRole('button', {
+      name: new RegExp(`Expandir fonte: ${longSourceName}`),
+    })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(toggle).toHaveAttribute('aria-controls', sourceName.id)
+    expect(sourceName).toHaveClass('block', 'max-w-[9rem]', 'truncate')
+    expect(sourceName).toHaveAttribute('title', longSourceName)
+
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(sourceName).toHaveClass(
+      'block',
+      'max-w-[9rem]',
+      'whitespace-normal',
+      'break-words',
+    )
+    expect(sourceName).not.toHaveAttribute('title')
+
+    // Collapse back: the trigger becomes "Recolher" and the name truncates again.
+    const collapse = within(row as HTMLTableRowElement).getByRole('button', {
+      name: new RegExp(`Recolher fonte: ${longSourceName}`),
+    })
+    await user.click(collapse)
+    expect(sourceName).toHaveClass('block', 'max-w-[9rem]', 'truncate')
+  })
+
+  it('keeps the Expandir trigger off for a short source name that fits', async () => {
+    mockPreviewLayout({ scrollWidth: 80, clientWidth: 144 })
+    await seedExpenses()
+    renderHistory()
+
+    const row = (await screen.findByText('Compras')).closest('tr')
+    expect(row).not.toBeNull()
+    expect(
+      within(row as HTMLTableRowElement).queryByRole('button', {
+        name: /Expandir fonte/,
+      }),
+    ).toBeNull()
+  })
+
   it('shows the Expandir trigger for a mid-length description that visually overflows (regression: #69)', async () => {
     // 35 characters — the reported case ("Compras no supermercado Menor Pr…").
     // The old character-count rule (limit 40) rendered the preview truncated
@@ -823,7 +935,7 @@ describe('MovementHistory (Extrato)', () => {
     mockPreviewLayout({ scrollWidth: 100, clientWidth: 128 })
 
     // "Padaria" avoids the seeded "Mercado" envelope name, which also
-    // renders in the Vínculo / destino cell.
+    // renders in the reference cell.
     await service.createExpense({
       amount: 500,
       date: '2026-12-07',
@@ -1063,17 +1175,20 @@ describe('MovementHistory (Extrato)', () => {
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Todos')
 
     await selectAndChange(async () => {
-      await user.selectOptions(screen.getByLabelText('Fonte'), 'banco')
+      await user.selectOptions(screen.getByLabelText('Fonte de saldo'), 'banco')
     })
-    await user.selectOptions(screen.getByLabelText('Fonte'), 'all')
+    await user.selectOptions(screen.getByLabelText('Fonte de saldo'), 'all')
 
     await selectAndChange(async () => {
       await user.selectOptions(
-        screen.getByLabelText('Vínculo / destino'),
+        screen.getByRole('combobox', { name: REFERENCE_COLUMN_LABEL }),
         'envelope:market',
       )
     })
-    await user.selectOptions(screen.getByLabelText('Vínculo / destino'), 'all')
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: REFERENCE_COLUMN_LABEL }),
+      'all',
+    )
 
     const dateFrom = screen.getByLabelText('De') as HTMLInputElement
     await selectAndChange(async () => {
@@ -1538,10 +1653,10 @@ describe('MovementHistory (Extrato)', () => {
       screen.queryByRole('button', { name: 'Limpar tipo' }),
     ).not.toBeInTheDocument()
     expect(
-      screen.queryByRole('button', { name: 'Limpar fonte' }),
+      screen.queryByRole('button', { name: 'Limpar fonte de saldo' }),
     ).not.toBeInTheDocument()
     expect(
-      screen.queryByRole('button', { name: 'Limpar vínculo / destino' }),
+      screen.queryByRole('button', { name: 'Limpar referência' }),
     ).not.toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: 'Limpar faixa de valor' }),
@@ -1612,7 +1727,7 @@ describe('MovementHistory (Extrato)', () => {
     expect(screen.getByLabelText('Tipo')).toHaveValue('all')
   })
 
-  it('the Vínculo / destino clear button zeroes category, envelope and destination source together', async () => {
+  it('the reference clear button zeroes category, envelope and destination source together', async () => {
     await seedExpenses()
     await seedTransfer()
     renderHistory()
@@ -1621,38 +1736,43 @@ describe('MovementHistory (Extrato)', () => {
 
     // Select an envelope via the reference filter: its clear button appears.
     await user.selectOptions(
-      screen.getByLabelText('Vínculo / destino'),
+      screen.getByRole('combobox', { name: REFERENCE_COLUMN_LABEL }),
       'Mercado',
     )
     expect(
-      await screen.findByRole('button', { name: 'Limpar vínculo / destino' }),
+      await screen.findByRole('button', { name: 'Limpar referência' }),
     ).toBeInTheDocument()
 
-    await user.click(
-      screen.getByRole('button', { name: 'Limpar vínculo / destino' }),
-    )
-    expect(screen.getByLabelText('Vínculo / destino')).toHaveValue('all')
+    await user.click(screen.getByRole('button', { name: 'Limpar referência' }))
     expect(
-      screen.queryByRole('button', { name: 'Limpar vínculo / destino' }),
+      screen.getByRole('combobox', { name: REFERENCE_COLUMN_LABEL }),
+    ).toHaveValue('all')
+    expect(
+      screen.queryByRole('button', { name: 'Limpar referência' }),
     ).not.toBeInTheDocument()
   })
 
-  it('the Fonte clear button returns the source filter to "Todos"', async () => {
+  it('the Fonte de saldo clear button returns the source filter to "Todos"', async () => {
     await seedExpenses()
     await seedTransfer()
     renderHistory()
     const user = userEvent.setup()
     await screen.findAllByText('Compras')
 
-    await user.selectOptions(screen.getByLabelText('Fonte'), 'Banco Nubank')
+    await user.selectOptions(
+      screen.getByLabelText('Fonte de saldo'),
+      'Banco Nubank',
+    )
     expect(
-      await screen.findByRole('button', { name: 'Limpar fonte' }),
+      await screen.findByRole('button', { name: 'Limpar fonte de saldo' }),
     ).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Limpar fonte' }))
-    expect(screen.getByLabelText('Fonte')).toHaveValue('all')
+    await user.click(
+      screen.getByRole('button', { name: 'Limpar fonte de saldo' }),
+    )
+    expect(screen.getByLabelText('Fonte de saldo')).toHaveValue('all')
     expect(
-      screen.queryByRole('button', { name: 'Limpar fonte' }),
+      screen.queryByRole('button', { name: 'Limpar fonte de saldo' }),
     ).not.toBeInTheDocument()
   })
 })

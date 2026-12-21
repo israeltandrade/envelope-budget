@@ -94,7 +94,7 @@ describe('MovementIntake', () => {
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
     await user.selectOptions(
-      screen.getByLabelText('Fonte de Saldo'),
+      screen.getByLabelText('Fonte de saldo'),
       'Carteira',
     )
     await user.clear(screen.getByLabelText('Valor'))
@@ -124,7 +124,7 @@ describe('MovementIntake', () => {
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Entrada')
     await user.selectOptions(
-      screen.getByLabelText('Fonte de Saldo'),
+      screen.getByLabelText('Fonte de saldo'),
       'Carteira',
     )
     await user.clear(screen.getByLabelText('Valor'))
@@ -152,7 +152,7 @@ describe('MovementIntake', () => {
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
     await user.selectOptions(
-      screen.getByLabelText('Fonte de Saldo'),
+      screen.getByLabelText('Fonte de saldo'),
       'Carteira',
     )
     await user.selectOptions(screen.getByLabelText('Envelope'), 'Mercado')
@@ -177,10 +177,13 @@ describe('MovementIntake', () => {
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Transferência')
     await user.selectOptions(
-      screen.getByLabelText('Fonte de Origem'),
+      screen.getByLabelText('Fonte de saldo (origem)'),
       'Carteira',
     )
-    await user.selectOptions(screen.getByLabelText('Fonte de Destino'), 'Banco')
+    await user.selectOptions(
+      screen.getByLabelText('Fonte de saldo (destino)'),
+      'Banco',
+    )
     await user.clear(screen.getByLabelText('Valor'))
     await user.type(screen.getByLabelText('Valor'), '50,00')
     await user.type(screen.getByLabelText('Descrição'), 'Move para o banco')
@@ -226,7 +229,7 @@ describe('MovementIntake', () => {
       screen.getByRole('button', { name: 'Criar envelope' }),
     ).toBeInTheDocument()
     await user.selectOptions(
-      screen.getByLabelText('Fonte de Saldo'),
+      screen.getByLabelText('Fonte de saldo'),
       'Carteira',
     )
     await user.clear(screen.getByLabelText('Valor'))
@@ -252,7 +255,9 @@ describe('MovementIntake', () => {
     // When kind is empty, no conditional fields should appear
     expect(screen.queryByLabelText('Envelope')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Receita')).not.toBeInTheDocument()
-    expect(screen.queryByLabelText('Fonte de Destino')).not.toBeInTheDocument()
+    expect(
+      screen.queryByLabelText('Fonte de saldo (destino)'),
+    ).not.toBeInTheDocument()
     expect(
       screen.queryByText('Selecione o Tipo para completar o registro.'),
     ).toBeInTheDocument()
@@ -260,13 +265,15 @@ describe('MovementIntake', () => {
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
 
     // Now the conditional fields should appear
-    expect(screen.getByLabelText('Fonte de Saldo')).toBeInTheDocument()
+    expect(screen.getByLabelText('Fonte de saldo')).toBeInTheDocument()
     expect(screen.getByLabelText('Envelope')).toBeInTheDocument()
     expect(screen.queryByLabelText('Receita')).not.toBeInTheDocument()
-    expect(screen.queryByLabelText('Fonte de Destino')).not.toBeInTheDocument()
+    expect(
+      screen.queryByLabelText('Fonte de saldo (destino)'),
+    ).not.toBeInTheDocument()
   })
 
-  it('shows Fonte de Origem and Fonte de Destino for Transferência', async () => {
+  it('shows Fonte de saldo (origem) and Fonte de saldo (destino) for Transferência', async () => {
     const user = userEvent.setup()
     renderIntake()
 
@@ -274,9 +281,11 @@ describe('MovementIntake', () => {
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Transferência')
 
-    // For transfer, we should see Fonte de Origem and Fonte de Destino
-    expect(screen.getByLabelText('Fonte de Origem')).toBeInTheDocument()
-    expect(screen.getByLabelText('Fonte de Destino')).toBeInTheDocument()
+    // For transfer, we should see the origin and destination source fields
+    expect(screen.getByLabelText('Fonte de saldo (origem)')).toBeInTheDocument()
+    expect(
+      screen.getByLabelText('Fonte de saldo (destino)'),
+    ).toBeInTheDocument()
   })
 
   it('marks every required field with a red label when submitting empty', async () => {
@@ -309,7 +318,7 @@ describe('MovementIntake', () => {
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
     await user.selectOptions(
-      screen.getByLabelText('Fonte de Saldo'),
+      screen.getByLabelText('Fonte de saldo'),
       'Carteira',
     )
     await user.selectOptions(screen.getByLabelText('Envelope'), 'Mercado')
@@ -331,7 +340,7 @@ describe('MovementIntake', () => {
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
     await user.selectOptions(
-      screen.getByLabelText('Fonte de Saldo'),
+      screen.getByLabelText('Fonte de saldo'),
       'Carteira',
     )
     await user.clear(screen.getByLabelText('Valor'))
@@ -404,7 +413,7 @@ describe('MovementIntake', () => {
     const source = summaries[0]?.source
     expect(source?.name).toBe('Banco')
     await waitFor(() =>
-      expect(screen.getByLabelText('Fonte de Saldo')).toHaveValue(source!.id),
+      expect(screen.getByLabelText('Fonte de saldo')).toHaveValue(source!.id),
     )
     expect(screen.getByLabelText('Descrição')).toHaveValue('Padaria')
     expect(screen.getByLabelText('Valor')).toHaveValue('20,00')
@@ -437,7 +446,7 @@ describe('MovementIntake', () => {
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
     await user.selectOptions(
-      screen.getByLabelText('Fonte de Saldo'),
+      screen.getByLabelText('Fonte de saldo'),
       'Carteira',
     )
     await user.clear(screen.getByLabelText('Valor'))

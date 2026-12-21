@@ -354,7 +354,9 @@ export function MovementEditDialog({
               htmlFor={`${id}-source`}
               className="mb-1 block text-sm font-medium text-slate-700"
             >
-              {kind === 'transfer' ? 'Fonte de Origem' : 'Fonte de Saldo'}
+              {kind === 'transfer'
+                ? 'Fonte de saldo (origem)'
+                : 'Fonte de saldo'}
             </label>
             <select
               id={`${id}-source`}
@@ -371,8 +373,8 @@ export function MovementEditDialog({
               ) : null}
               <option value="" disabled hidden data-placeholder="true">
                 {kind === 'transfer'
-                  ? 'Selecione a Fonte de origem'
-                  : 'Selecione a Fonte de Saldo'}
+                  ? 'Selecione a fonte de saldo (origem)'
+                  : 'Selecione a fonte de saldo'}
               </option>
               {sourceOptions.map((option) => (
                 <option

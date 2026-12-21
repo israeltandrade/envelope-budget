@@ -123,7 +123,7 @@ export const REFERENCE_FIELD_LABELS: Record<
 > = {
   INCOME: 'Receita',
   EXPENSE: 'Envelope',
-  TRANSFER: 'Fonte de Destino',
+  TRANSFER: 'Fonte de saldo (destino)',
 }
 
 export const REFERENCE_FIELD_PLACEHOLDERS: Record<
@@ -132,5 +132,5 @@ export const REFERENCE_FIELD_PLACEHOLDERS: Record<
 > = {
   INCOME: 'Selecione a Receita',
   EXPENSE: 'Selecione o Envelope',
-  TRANSFER: 'Selecione a Fonte de destino',
+  TRANSFER: 'Selecione a fonte de saldo (destino)',
 }

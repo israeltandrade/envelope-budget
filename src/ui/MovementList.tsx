@@ -194,7 +194,7 @@ const PAGE_SIZE_STORAGE_KEY = 'extrato.page-size'
 
 /** Native checkbox used for row selection and the page-level header toggle. */
 const SELECTION_CHECKBOX_CLASS =
-  'h-4 w-4 cursor-pointer rounded border-slate-300 accent-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1'
+  'h-4 w-4 block mx-auto cursor-pointer rounded border-slate-300 accent-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1'
 
 /**
  * Discrete textual clear button, one per active filter (same pattern as
@@ -719,10 +719,7 @@ export function MovementList({
           <table className="min-w-full divide-y divide-slate-200 text-sm">
             <thead className={TABLE_HEADER_ROW_CLASS}>
               <tr>
-                <th
-                  scope="col"
-                  className="w-10 px-3 py-3 text-left align-middle"
-                >
+                <th scope="col" className="w-10 px-3 py-3 align-middle">
                   <input
                     ref={headerCheckboxRef}
                     type="checkbox"
@@ -944,17 +941,14 @@ export function MovementList({
           >
             {/* Linha 1: Período | Descrição | Tipo */}
             <div className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <fieldset className="min-w-0">
-                <legend className="mb-2 block text-xs font-medium text-slate-600">
-                  Período
-                </legend>
+              <div className="min-w-0">
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label
                       htmlFor={`${idPrefix}-date-from`}
                       className="mb-2 block text-xs font-medium text-slate-600"
                     >
-                      De
+                      Data inicial
                     </label>
                     <input
                       id={`${idPrefix}-date-from`}
@@ -984,7 +978,7 @@ export function MovementList({
                       htmlFor={`${idPrefix}-date-to`}
                       className="mb-2 block text-xs font-medium text-slate-600"
                     >
-                      Até
+                      Data final
                     </label>
                     <input
                       id={`${idPrefix}-date-to`}
@@ -1028,7 +1022,7 @@ export function MovementList({
                     Limpar período
                   </button>
                 )}
-              </fieldset>
+              </div>
               <div>
                 <label
                   htmlFor={`${idPrefix}-description`}
@@ -1076,8 +1070,8 @@ export function MovementList({
               )}
             </div>
 
-            {/* Linha 2: Fonte de saldo | Referência | Valor */}
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {/* Linha 2: Fonte de saldo | Referência | Faixa de Valor */}
+            <div className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {filterSelect(
                 'source',
                 'Fonte de saldo',
@@ -1175,38 +1169,48 @@ export function MovementList({
                   </button>
                 )}
               </div>
-              <div>
-                <label
-                  htmlFor={`${idPrefix}-min-value`}
-                  className="mb-2 block text-xs font-medium text-slate-600"
-                >
-                  Faixa de Valor
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    id={`${idPrefix}-min-value`}
-                    type="text"
-                    value={minValueFilter}
-                    onChange={(event) => {
-                      setMinValueFilter(event.target.value)
-                      clearSelection()
-                      resetView()
-                    }}
-                    placeholder="Mín."
-                    className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
-                  />
-                  <input
-                    type="text"
-                    value={maxValueFilter}
-                    onChange={(event) => {
-                      setMaxValueFilter(event.target.value)
-                      clearSelection()
-                      resetView()
-                    }}
-                    placeholder="Máx."
-                    aria-label="Valor máximo"
-                    className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
-                  />
+              <div className="min-w-0">
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label
+                      htmlFor={`${idPrefix}-min-value`}
+                      className="mb-2 block text-xs font-medium text-slate-600"
+                    >
+                      Valor mínimo
+                    </label>
+                    <input
+                      id={`${idPrefix}-min-value`}
+                      type="text"
+                      value={minValueFilter}
+                      onChange={(event) => {
+                        setMinValueFilter(event.target.value)
+                        clearSelection()
+                        resetView()
+                      }}
+                      placeholder="Mín."
+                      className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor={`${idPrefix}-max-value`}
+                      className="mb-2 block text-xs font-medium text-slate-600"
+                    >
+                      Valor máximo
+                    </label>
+                    <input
+                      id={`${idPrefix}-max-value`}
+                      type="text"
+                      value={maxValueFilter}
+                      onChange={(event) => {
+                        setMaxValueFilter(event.target.value)
+                        clearSelection()
+                        resetView()
+                      }}
+                      placeholder="Máx."
+                      className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
+                    />
+                  </div>
                 </div>
                 {hasValueRangeFilter && (
                   <button

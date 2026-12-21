@@ -118,7 +118,7 @@ export function ArchivedItemsTable({
               />
               <th
                 scope="col"
-                className={`${TABLE_ACTIONS_HEAD_CLASS} bg-slate-50 sm:sticky sm:right-0 sm:z-20 sm:border-l sm:border-slate-200`}
+                className={`${TABLE_ACTIONS_HEAD_CLASS} border-l border-slate-200 bg-slate-50 sm:sticky sm:right-0 sm:z-20`}
               >
                 Ações
               </th>
@@ -136,8 +136,8 @@ export function ArchivedItemsTable({
                 <td className="px-5 py-4 text-right tabular-nums text-slate-600">
                   {row.movementCount}
                 </td>
-                <td className="min-w-max bg-white px-5 py-4 sm:sticky sm:right-0 sm:z-10 sm:border-l sm:border-slate-200">
-                  <div className="flex justify-end gap-2">
+                <td className="w-px min-w-max shrink-0 whitespace-nowrap border-l border-slate-200 bg-white px-2 py-4 sm:sticky sm:right-0 sm:z-10">
+                  <div className="flex items-center justify-center gap-2">
                     <button
                       type="button"
                       onClick={row.onUnarchive}

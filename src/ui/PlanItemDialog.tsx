@@ -136,7 +136,7 @@ export function PlanItemDialog({
 
         <AmountField
           id={`plan-item-${kind}-planned-amount`}
-          label="Valor Previsto"
+          label="Valor previsto"
           value={plannedAmount}
           onChange={setPlannedAmount}
           onFeedback={handleAmountFeedback}

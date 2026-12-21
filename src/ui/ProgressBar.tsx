@@ -20,9 +20,11 @@ export interface ProgressBarProps {
 /**
  * Barra única de progresso percentual (realizado vs. previsto), conforme a
  * escala única da spec:
- * - `< 50%` azul (sky), `50–75%` amarelo (amber), `> 75–100%` verde progressivo;
- * - `> 100%`: Envelopes em rosa (**Estouro**), Receitas em esmeralda escuro
- *   (**Excedente**), sempre com a barra limitada a `100%`;
+ * - Envelopes: neutro (slate) abaixo de 75%, âmbar de 75% a 100% (incluindo
+ *   `100,0%` exato — limite atingido, sem ser estouro) e rosa acima de 100%
+ *   (**Estouro**), sempre com a barra limitada a `100%`;
+ * - Receitas: neutro (slate) abaixo de 100% e esmeralda escuro ao atingir ou
+ *   superar `100%` (**Excedente**);
  * - Previsto `0` com Realizado `> 0`: barra cheia com `100,0%+`;
  * - Previsto `0` e Realizado `0`: barra vazia com `—`.
  */

@@ -151,4 +151,19 @@ describe('balance core (Seam B)', () => {
     // Destino has 1 movement: transfer-in.
     expect(movementCountForSource(destination.id, transactions)).toBe(1)
   })
+
+  it('counts a self-transfer (same origin and destination) only once', () => {
+    const transactions = [
+      transaction({
+        type: 'TRANSFER',
+        amount: 3_000,
+        sourceId: 'source-1',
+        destinationSourceId: 'source-1',
+      }),
+    ]
+
+    // Uma única transação tocando a fonte: sem dupla contagem.
+    expect(movementCountForSource('source-1', transactions)).toBe(1)
+    expect(summarizeSource(source(), transactions).movementCount).toBe(1)
+  })
 })

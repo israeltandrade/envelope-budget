@@ -10,8 +10,12 @@ export const TABLE_HEADER_LABEL_CLASS =
 /** Sticky header row for tables inside a horizontal scroll container. */
 export const TABLE_HEADER_ROW_CLASS = 'sticky top-0 z-10 bg-slate-50'
 
-/** Non-sortable trailing "Ações" header aligned with the row buttons. */
-export const TABLE_ACTIONS_HEAD_CLASS = `${TABLE_HEADER_LABEL_CLASS} whitespace-nowrap px-5 py-3 text-right`
+/**
+ * Non-sortable trailing "Ações" header, centered over the compact action
+ * column (Extrato pattern): `w-px` keeps it shrink-to-content so the outer
+ * gaps match `gap-2` between the buttons.
+ */
+export const TABLE_ACTIONS_HEAD_CLASS = `${TABLE_HEADER_LABEL_CLASS} w-px whitespace-nowrap px-2 py-3 text-center`
 
 /**
  * Shared layout for the two priority-alert mini-tables ("Envelopes

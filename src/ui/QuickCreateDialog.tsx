@@ -191,7 +191,7 @@ export function QuickCreateDialog({
           ) : (
             <AmountField
               id="quick-create-planned-amount"
-              label="Valor Previsto"
+              label="Valor previsto"
               value={plannedAmount}
               onChange={setPlannedAmount}
               onFeedback={handleAmountFeedback}

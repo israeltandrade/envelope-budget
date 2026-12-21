@@ -104,10 +104,10 @@ describe('ProgressListSection', () => {
     })
 
     const bars = screen.getAllByRole('progressbar')
-    // Alpha 60% -> amber (50–75); Beta 110% -> rose (Estouro); Delta 50% -> amber
-    expect(bars[0]!.firstElementChild).toHaveClass('bg-amber-500')
+    // Alpha 60% -> neutro (slate); Beta 110% -> rose (Estouro); Delta 50% -> neutro
+    expect(bars[0]!.firstElementChild).toHaveClass('bg-slate-400')
     expect(bars[1]!.firstElementChild).toHaveClass('bg-rose-600')
-    expect(bars[2]!.firstElementChild).toHaveClass('bg-amber-500')
+    expect(bars[2]!.firstElementChild).toHaveClass('bg-slate-400')
 
     const beta = screen.getByText('Beta').closest('li')!
     expect(within(beta as HTMLElement).getByText('Estourou')).toHaveClass(
@@ -122,9 +122,9 @@ describe('ProgressListSection', () => {
     renderSection()
 
     const bars = screen.getAllByRole('progressbar')
-    expect(bars[0]!.firstElementChild).toHaveClass('bg-amber-500') // 60% amber
+    expect(bars[0]!.firstElementChild).toHaveClass('bg-slate-400') // 60% neutro
     expect(bars[1]!.firstElementChild).toHaveClass('bg-emerald-700') // 110% excedente
-    expect(bars[2]!.firstElementChild).toHaveClass('bg-amber-500') // 50% amber
+    expect(bars[2]!.firstElementChild).toHaveClass('bg-slate-400') // 50% neutro
 
     const beta = screen.getByText('Beta').closest('li')!
     expect(within(beta as HTMLElement).getByText('Excedente')).toHaveClass(

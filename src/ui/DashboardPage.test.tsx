@@ -2327,10 +2327,10 @@ describe('DashboardPage (UI smoke)', () => {
     // Default: "Ocultar sem realização" hides the zero-realized income.
     expect(scope.queryByText('Zerada')).not.toBeInTheDocument()
 
-    expect(scope.getByText('40,0%')).toHaveClass('text-sky-500')
+    expect(scope.getByText('40,0%')).toHaveClass('text-slate-600')
     expect(scope.getByText('100,0%+')).toHaveClass('text-emerald-700')
     expect(scope.getByText('120,0%')).toHaveClass('text-rose-600')
-    expect(scope.getByText('50,0%')).toHaveClass('text-amber-500')
+    expect(scope.getByText('50,0%')).toHaveClass('text-slate-600')
 
     const overPct = scope.getByText('120,0%')
     const overFill = overPct.parentElement?.querySelector(
@@ -2343,7 +2343,7 @@ describe('DashboardPage (UI smoke)', () => {
       scope.getByRole('checkbox', { name: 'Ocultar sem realização' }),
     )
     expect(scope.getByText('Zerada')).toBeInTheDocument()
-    expect(scope.getByText('0,0%')).toHaveClass('text-sky-500')
+    expect(scope.getByText('0,0%')).toHaveClass('text-slate-600')
   })
 
   it('shows a neutral empty state when there is no data yet', async () => {

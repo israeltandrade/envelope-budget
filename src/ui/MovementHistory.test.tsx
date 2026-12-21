@@ -38,8 +38,7 @@ type LayoutMetrics = { scrollWidth: number; clientWidth: number }
 /**
  * jsdom computes no layout: scrollWidth/clientWidth are permanently 0.
  * These prototype getters stand in for the browser's layout engine so the
- * description cell's overflow measurement observes real values. The
- * description preview cell is 8rem (128px) wide.
+ * description and source-name overflow measurements observe real values.
  */
 function mockPreviewLayout({ scrollWidth, clientWidth }: LayoutMetrics) {
   Object.defineProperty(HTMLElement.prototype, 'scrollWidth', {
@@ -607,11 +606,12 @@ describe('MovementHistory (Extrato)', () => {
 
     const headers = await screen.findAllByRole('columnheader')
     headers.forEach((header, index) => {
-      // The Ações sticky column (last) tightens to px-2 and Saldo atual trims
-      // its right padding to pr-2, so the divider and outer-edge gaps share
-      // the same 8px rhythm; the compact columns keep px-3.
+      // The Ações sticky column (last) is w-px (shrink-to-content) with px-2,
+      // and Saldo atual trims its right padding to pr-2, so the outer gaps
+      // share the same 8px rhythm as gap-2 between the buttons; the compact
+      // columns keep px-3.
       if (index === headers.length - 1) {
-        expect(header).toHaveClass('px-2', 'py-3')
+        expect(header).toHaveClass('w-px', 'px-2', 'py-3')
       } else if (index === headers.length - 2) {
         expect(header).toHaveClass('pl-3', 'pr-2', 'py-3')
       } else {
@@ -623,9 +623,10 @@ describe('MovementHistory (Extrato)', () => {
     expect(row).not.toBeNull()
     const cells = (row as HTMLTableRowElement).cells
     Array.from(cells).forEach((cell, index) => {
-      // The Ações cell (last) is px-2; Saldo atual is pl-3 pr-2; the rest px-3.
+      // The Ações cell (last) is w-px with px-2; Saldo atual is pl-3 pr-2;
+      // the rest px-3.
       if (index === cells.length - 1) {
-        expect(cell).toHaveClass('px-2', 'py-4')
+        expect(cell).toHaveClass('w-px', 'px-2', 'py-4')
       } else if (index === cells.length - 2) {
         expect(cell).toHaveClass('pl-3', 'pr-2', 'py-4')
       } else {
@@ -633,12 +634,12 @@ describe('MovementHistory (Extrato)', () => {
       }
     })
 
-    // Descrição keeps the compact 10.5rem budget — the +0.5rem absorbs the
-    // slack freed by the tighter, centered Ações column — so long labels cut
-    // later. The reference column is left untouched.
+    // Descrição's 12rem budget balances the reference column's single-line
+    // header while letting the useful width absorb more text. The reference
+    // column is left untouched.
     expect(cells[2]?.firstElementChild).toHaveClass(
-      'w-[10.5rem]',
-      'max-w-[10.5rem]',
+      'w-[12rem]',
+      'max-w-[12rem]',
       'min-w-0',
     )
     // Fonte de saldo name is capped at 7rem (kept whole via title).
@@ -709,6 +710,7 @@ describe('MovementHistory (Extrato)', () => {
       'text-right',
     )
     expect(cells[8]).toHaveClass(
+      'w-px',
       'min-w-max',
       'px-2',
       'sm:sticky',
@@ -716,9 +718,10 @@ describe('MovementHistory (Extrato)', () => {
       'sm:border-l',
       'sm:border-slate-200',
     )
-    // The Ações cell is a compact, centered sticky column: px-2 plus pr-2 on
-    // Saldo atual keeps the four horizontal gaps in the 8px rhythm, and the
-    // buttons stay centered under the centered header.
+    // The Ações cell is a compact, centered sticky column: w-px prevents the
+    // table's extra width from inflating it, while px-2 plus pr-2 on Saldo
+    // atual keeps the four horizontal gaps in the 8px rhythm, matching gap-2
+    // between Editar and Excluir.
     expect(
       within(row as HTMLTableRowElement)
         .getByRole('button', { name: /^Editar Movimentação:/ })
@@ -730,6 +733,7 @@ describe('MovementHistory (Extrato)', () => {
     const headers = screen.getAllByRole('columnheader')
     expect(headers[headers.length - 1]).toHaveClass(
       'bg-slate-50',
+      'w-px',
       'px-2',
       'sm:sticky',
       'sm:right-0',
@@ -822,6 +826,71 @@ describe('MovementHistory (Extrato)', () => {
     expect(
       within(row as HTMLTableRowElement).getByText(longDescription),
     ).toHaveClass('truncate')
+  })
+
+  it('expands a long source name inline without a popover', async () => {
+    const longSourceName = 'Conta Corrente Principal de Longo Nome'
+    const source = await sourcesService.create({
+      name: longSourceName,
+      initialBalance: 100_000,
+      minimumBalance: 20_000,
+    })
+    // Long source name overflowing the 7rem preview cell: the trigger must show.
+    mockPreviewLayout({ scrollWidth: 260, clientWidth: 112 })
+    await service.createExpense({
+      amount: 1_000,
+      date: '2026-12-06',
+      description: 'Compra fonte longa',
+      sourceId: source.id,
+      envelopeId: 'market',
+    })
+    renderHistory()
+    const user = userEvent.setup()
+
+    const row = (await screen.findByText('Compra fonte longa')).closest('tr')
+    expect(row).not.toBeNull()
+    const sourceName = within(row as HTMLTableRowElement).getByText(
+      longSourceName,
+    )
+
+    const toggle = within(row as HTMLTableRowElement).getByRole('button', {
+      name: new RegExp(`Expandir fonte: ${longSourceName}`),
+    })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(toggle).toHaveAttribute('aria-controls', sourceName.id)
+    expect(sourceName).toHaveClass('block', 'max-w-[7rem]', 'truncate')
+    expect(sourceName).toHaveAttribute('title', longSourceName)
+
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(sourceName).toHaveClass(
+      'block',
+      'max-w-[7rem]',
+      'whitespace-normal',
+      'break-words',
+    )
+    expect(sourceName).not.toHaveAttribute('title')
+
+    // Collapse back: the trigger becomes "Recolher" and the name truncates again.
+    const collapse = within(row as HTMLTableRowElement).getByRole('button', {
+      name: new RegExp(`Recolher fonte: ${longSourceName}`),
+    })
+    await user.click(collapse)
+    expect(sourceName).toHaveClass('block', 'max-w-[7rem]', 'truncate')
+  })
+
+  it('keeps the Expandir trigger off for a short source name that fits', async () => {
+    mockPreviewLayout({ scrollWidth: 80, clientWidth: 112 })
+    await seedExpenses()
+    renderHistory()
+
+    const row = (await screen.findByText('Compras')).closest('tr')
+    expect(row).not.toBeNull()
+    expect(
+      within(row as HTMLTableRowElement).queryByRole('button', {
+        name: /Expandir fonte/,
+      }),
+    ).toBeNull()
   })
 
   it('shows the Expandir trigger for a mid-length description that visually overflows (regression: #69)', async () => {

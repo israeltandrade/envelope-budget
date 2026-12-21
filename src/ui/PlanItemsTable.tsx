@@ -12,7 +12,6 @@ import {
   useTableSort,
   type Comparators,
 } from './tableSort'
-import { signToneClass } from './signTone'
 import { usePagedRows } from './usePagedRows'
 
 export type PlanVariant = 'income' | 'envelope'
@@ -69,12 +68,12 @@ export function PlanItemsTable({
     toggleSort,
     resetSort,
   } = useTableSort(rows, PLAN_COMPARATORS, {
-    item: 'Item',
+    item: variant === 'income' ? 'Receita' : 'Envelope',
     planned: 'Valor previsto',
     share: 'Participação',
     realized: variant === 'envelope' ? 'Gasto' : 'Realizado',
     occasions: 'Ocasiões',
-    progress: variant === 'envelope' ? 'Consumo' : '% do previsto',
+    progress: '% do previsto',
   })
 
   // Fixed pages of ten; a sort change restarts at the first page.
@@ -103,11 +102,11 @@ export function PlanItemsTable({
         onReset={handleResetSort}
       />
       <div className={LIST_NATURAL_CLASS}>
-        <table className="min-w-full divide-y divide-slate-200 text-sm">
+        <table className="min-w-full divide-y divide-slate-200 text-sm sm:w-full">
           <thead className={TABLE_HEADER_ROW_CLASS}>
             <tr>
               <SortableHeader
-                label="Item"
+                label={variant === 'income' ? 'Receita' : 'Envelope'}
                 sortKey="item"
                 sort={sort}
                 onToggle={handleSort}
@@ -141,13 +140,16 @@ export function PlanItemsTable({
                 align="right"
               />
               <SortableHeader
-                label={variant === 'envelope' ? 'Consumo' : '% do previsto'}
+                label="% do previsto"
                 sortKey="progress"
                 sort={sort}
                 onToggle={handleSort}
                 align="right"
               />
-              <th scope="col" className={TABLE_ACTIONS_HEAD_CLASS}>
+              <th
+                scope="col"
+                className={`${TABLE_ACTIONS_HEAD_CLASS} border-l border-slate-200 bg-slate-50 sm:sticky sm:right-0 sm:z-20`}
+              >
                 Ações
               </th>
             </tr>
@@ -184,40 +186,20 @@ export function PlanItemsTable({
                             Sem teto
                           </span>
                         ) : (
-                          <div className="space-y-1">
-                            <div className="text-sm font-medium text-rose-600">
-                              Acima em{' '}
-                              {formatBRL(row.overBudget ?? row.realized)}
-                            </div>
-                            <ProgressBar
-                              planned={item.plannedAmount}
-                              realized={row.realized}
-                              kind="consumption"
-                              className="ml-auto w-32"
-                            />
-                          </div>
-                        )
-                      ) : (
-                        <div className="space-y-1">
-                          {row.overBudget !== undefined &&
-                          row.overBudget > 0 ? (
-                            <div className="text-sm font-medium text-rose-600">
-                              Acima em {formatBRL(row.overBudget)}
-                            </div>
-                          ) : (
-                            <div
-                              className={`text-sm font-medium ${signToneClass(row.remaining ?? 0)}`}
-                            >
-                              {formatBRL(row.remaining ?? 0)}
-                            </div>
-                          )}
                           <ProgressBar
                             planned={item.plannedAmount}
                             realized={row.realized}
                             kind="consumption"
                             className="ml-auto w-32"
                           />
-                        </div>
+                        )
+                      ) : (
+                        <ProgressBar
+                          planned={item.plannedAmount}
+                          realized={row.realized}
+                          kind="consumption"
+                          className="ml-auto w-32"
+                        />
                       )
                     ) : row.realizedShare === null ||
                       row.realizedShare === undefined ? (
@@ -240,19 +222,19 @@ export function PlanItemsTable({
                       />
                     )}
                   </td>
-                  <td className="px-5 py-4">
-                    <div className="flex justify-end gap-2">
+                  <td className="w-px min-w-max shrink-0 whitespace-nowrap border-l border-slate-200 bg-white px-2 py-4 sm:sticky sm:right-0 sm:z-10">
+                    <div className="flex items-center justify-center gap-2">
                       <button
                         type="button"
                         onClick={() => onEdit?.(item)}
-                        className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+                        className="whitespace-nowrap rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
                       >
                         Editar
                       </button>
                       <button
                         type="button"
                         onClick={() => onArchive?.(item)}
-                        className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
+                        className="whitespace-nowrap rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
                       >
                         Arquivar
                       </button>

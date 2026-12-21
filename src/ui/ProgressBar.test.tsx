@@ -4,63 +4,64 @@ import { ProgressBar } from './ProgressBar'
 
 describe('ProgressBar', () => {
   describe('escala única (planned > 0)', () => {
-    it('consumption < 50% — azul (sky)', () => {
+    it('consumption < 75% — neutro (slate)', () => {
       render(
         <ProgressBar planned={10_000} realized={2_500} kind="consumption" />,
       )
       const bar = screen.getByRole('progressbar')
-      expect(bar.firstElementChild).toHaveClass('bg-sky-500')
-      expect(screen.getByText('25,0%')).toHaveClass('text-sky-500')
+      expect(bar.firstElementChild).toHaveClass('bg-slate-400')
+      expect(screen.getByText('25,0%')).toHaveClass('text-slate-600')
       expect(bar).toHaveAttribute('aria-valuenow', '25')
     })
 
-    it('consumption 50% — amarelo (amber)', () => {
+    it('consumption 50% — ainda neutro (slate)', () => {
       render(
         <ProgressBar planned={10_000} realized={5_000} kind="consumption" />,
       )
       expect(screen.getByRole('progressbar').firstElementChild).toHaveClass(
-        'bg-amber-500',
+        'bg-slate-400',
       )
-      expect(screen.getByText('50,0%')).toHaveClass('text-amber-500')
+      expect(screen.getByText('50,0%')).toHaveClass('text-slate-600')
     })
 
-    it('consumption 75% — ainda amarelo (limite da faixa 50–75%)', () => {
+    it('consumption 75% — âmbar (início da faixa de alerta)', () => {
       render(
         <ProgressBar planned={10_000} realized={7_500} kind="consumption" />,
       )
       expect(screen.getByRole('progressbar').firstElementChild).toHaveClass(
         'bg-amber-500',
       )
+      expect(screen.getByText('75,0%')).toHaveClass('text-amber-500')
     })
 
-    it('consumption > 75% — verde progressivo (emerald-500)', () => {
+    it('consumption 80% — âmbar (faixa de alerta)', () => {
       render(
         <ProgressBar planned={10_000} realized={8_000} kind="consumption" />,
       )
       expect(screen.getByRole('progressbar').firstElementChild).toHaveClass(
-        'bg-emerald-500',
+        'bg-amber-500',
       )
-      expect(screen.getByText('80,0%')).toHaveClass('text-emerald-500')
+      expect(screen.getByText('80,0%')).toHaveClass('text-amber-500')
     })
 
-    it('consumption 90–100% — verde mais escuro (emerald-600)', () => {
+    it('consumption 95% — âmbar (faixa de alerta)', () => {
       render(
         <ProgressBar planned={10_000} realized={9_500} kind="consumption" />,
       )
       expect(screen.getByRole('progressbar').firstElementChild).toHaveClass(
-        'bg-emerald-600',
+        'bg-amber-500',
       )
-      expect(screen.getByText('95,0%')).toHaveClass('text-emerald-600')
+      expect(screen.getByText('95,0%')).toHaveClass('text-amber-500')
     })
 
-    it('consumption exatamente 100% — emerald-700 (não é estouro)', () => {
+    it('consumption exatamente 100% — âmbar (limite atingido, não é estouro)', () => {
       render(
         <ProgressBar planned={10_000} realized={10_000} kind="consumption" />,
       )
       expect(screen.getByRole('progressbar').firstElementChild).toHaveClass(
-        'bg-emerald-700',
+        'bg-amber-500',
       )
-      expect(screen.getByText('100,0%')).toHaveClass('text-emerald-700')
+      expect(screen.getByText('100,0%')).toHaveClass('text-amber-500')
     })
 
     it('consumption > 100% — rosa (Estouro), barra limitada a 100%', () => {
@@ -74,12 +75,20 @@ describe('ProgressBar', () => {
       expect(screen.getByText('120,0%')).toHaveClass('text-rose-600')
     })
 
-    it('realized < 50% segue a mesma escala (azul)', () => {
+    it('realized < 100% — neutro (slate)', () => {
       render(<ProgressBar planned={10_000} realized={4_000} kind="realized" />)
       expect(screen.getByRole('progressbar').firstElementChild).toHaveClass(
-        'bg-sky-500',
+        'bg-slate-400',
       )
-      expect(screen.getByText('40,0%')).toHaveClass('text-sky-500')
+      expect(screen.getByText('40,0%')).toHaveClass('text-slate-600')
+    })
+
+    it('realized exatamente 100% — esmeralda escuro (meta atingida)', () => {
+      render(<ProgressBar planned={10_000} realized={10_000} kind="realized" />)
+      expect(screen.getByRole('progressbar').firstElementChild).toHaveClass(
+        'bg-emerald-700',
+      )
+      expect(screen.getByText('100,0%')).toHaveClass('text-emerald-700')
     })
 
     it('realized > 100% — esmeralda escuro (Excedente), barra limitada a 100%', () => {

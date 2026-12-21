@@ -330,11 +330,8 @@ describe('App smoke (Fontes e planejamento)', () => {
     expect(
       within(row as HTMLTableRowElement).getByText(brl(4_000)),
     ).toBeInTheDocument()
-    expect(
-      within(row as HTMLTableRowElement).getByText(brl(100_000 - 4_000)),
-    ).toBeInTheDocument()
     expect(within(row as HTMLTableRowElement).getByText('4,0%')).toHaveClass(
-      'text-sky-500',
+      'text-slate-600',
     )
 
     // The source balance updated in place on the same screen.

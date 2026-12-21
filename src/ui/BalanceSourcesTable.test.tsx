@@ -43,7 +43,7 @@ function rowFor(name: string): HTMLElement {
 }
 
 describe('BalanceSourcesTable color rules', () => {
-  it('renders healthy values with the default body color, without alert tones', () => {
+  it('renders positive values in green, without alert tones or redundant suffixes', () => {
     render(
       <BalanceSourcesTable
         summaries={[
@@ -57,24 +57,24 @@ describe('BalanceSourcesTable color rules', () => {
 
     const row = rowFor('Carteira')
 
-    // Saldo Atual neutro: mesma cor dos demais dados, sem destaque.
+    // Saldo atual > 0: verde; sem destaque de alerta.
     const balanceCell = within(row).getByText(brl(80_000)).closest('td')
-    expect(balanceCell).toHaveClass('text-slate-600')
+    expect(balanceCell).toHaveClass('text-emerald-600')
     expect(balanceCell).not.toHaveClass('text-rose-600')
-    expect(balanceCell).not.toHaveClass('text-emerald-600')
+    expect(balanceCell).not.toHaveClass('text-slate-600')
 
-    // Distância ao mínimo neutra: sem verde (verde só existiria com evento).
+    // Distância do mínimo > 0: verde (folga acima do piso).
     const distanceCell = within(row).getByText(brl(60_000)).closest('td')
-    expect(distanceCell).toHaveClass('text-slate-600')
-    expect(distanceCell).not.toHaveClass('text-emerald-600')
+    expect(distanceCell).toHaveClass('text-emerald-600')
     expect(distanceCell).not.toHaveClass('text-rose-600')
+    expect(distanceCell).not.toHaveClass('text-slate-600')
 
-    // Sem mensagens de evento.
+    // Sem sufixos redundantes de evento.
     expect(within(row).queryByText('abaixo do mínimo')).not.toBeInTheDocument()
     expect(within(row).queryByText('negativo')).not.toBeInTheDocument()
   })
 
-  it('renders zero values with the default body color', () => {
+  it('renders zero values with the neutral body color', () => {
     render(
       <BalanceSourcesTable
         summaries={[
@@ -98,9 +98,10 @@ describe('BalanceSourcesTable color rules', () => {
     const distanceCell = row.querySelectorAll('td')[4]
     expect(distanceCell).toHaveClass('text-slate-600')
     expect(distanceCell).not.toHaveClass('text-emerald-600')
+    expect(distanceCell).not.toHaveClass('text-rose-600')
   })
 
-  it('marks a negative current balance in red with the "negativo" event message', () => {
+  it('marks negative current balance and distance in red, without redundant suffixes', () => {
     render(
       <BalanceSourcesTable
         summaries={[
@@ -116,12 +117,11 @@ describe('BalanceSourcesTable color rules', () => {
 
     const balanceCell = within(row).getByText(brl(-5_000)).closest('td')
     expect(balanceCell).toHaveClass('text-rose-600')
-    expect(within(row).getByText('negativo')).toBeInTheDocument()
+    expect(within(row).queryByText('negativo')).not.toBeInTheDocument()
 
-    // A distância também entra em alerta, com a mensagem do evento.
     const distanceCell = within(row).getByText(brl(-25_000)).closest('td')
     expect(distanceCell).toHaveClass('text-rose-600')
-    expect(within(row).getByText('abaixo do mínimo')).toBeInTheDocument()
+    expect(within(row).queryByText('abaixo do mínimo')).not.toBeInTheDocument()
   })
 
   it('marks a below-minimum distance in red even when the balance is positive', () => {
@@ -138,14 +138,79 @@ describe('BalanceSourcesTable color rules', () => {
 
     const row = rowFor('Carteira')
 
-    // Saldo positivo é neutro…
+    // Saldo positivo: verde…
     const balanceCell = within(row).getByText(brl(10_000)).closest('td')
-    expect(balanceCell).toHaveClass('text-slate-600')
+    expect(balanceCell).toHaveClass('text-emerald-600')
     expect(within(row).queryByText('negativo')).not.toBeInTheDocument()
 
-    // …e a distância negativa recebe o alerta com a mensagem.
+    // …e a distância negativa recebe o vermelho de alerta.
     const distanceCell = within(row).getByText(brl(-10_000)).closest('td')
     expect(distanceCell).toHaveClass('text-rose-600')
-    expect(within(row).getByText('abaixo do mínimo')).toBeInTheDocument()
+    expect(within(row).queryByText('abaixo do mínimo')).not.toBeInTheDocument()
+  })
+})
+
+describe('BalanceSourcesTable labels and Ações column', () => {
+  it('uses the canonical labels and the Extrato pattern for Ações', () => {
+    render(<BalanceSourcesTable summaries={[summary()]} />)
+
+    const headers = screen.getAllByRole('columnheader')
+    const labels = headers.map((header) => header.textContent)
+    expect(labels).toEqual([
+      'Fonte de saldo',
+      'Saldo inicial',
+      'Saldo mínimo',
+      'Saldo atual',
+      'Distância do mínimo',
+      'Ações',
+    ])
+
+    const actionsHeader = headers[headers.length - 1]
+    expect(actionsHeader).toHaveClass(
+      'w-px',
+      'whitespace-nowrap',
+      'px-2',
+      'py-3',
+      'text-center',
+      'border-l',
+      'border-slate-200',
+      'bg-slate-50',
+      'sm:sticky',
+      'sm:right-0',
+      'sm:z-20',
+    )
+
+    const row = rowFor('Carteira')
+    const actionsCell = row.querySelectorAll('td')[5] as HTMLElement
+    expect(actionsCell).toHaveClass(
+      'w-px',
+      'min-w-max',
+      'shrink-0',
+      'whitespace-nowrap',
+      'border-l',
+      'border-slate-200',
+      'bg-white',
+      'px-2',
+      'py-4',
+      'sm:sticky',
+      'sm:right-0',
+      'sm:z-10',
+    )
+
+    const buttons = within(actionsCell).getByRole('button', {
+      name: 'Editar',
+    }).parentElement
+    expect(buttons).toHaveClass(
+      'flex',
+      'items-center',
+      'justify-center',
+      'gap-2',
+    )
+    expect(
+      within(actionsCell).getByRole('button', { name: 'Editar' }),
+    ).toHaveClass('whitespace-nowrap')
+    expect(
+      within(actionsCell).getByRole('button', { name: 'Arquivar' }),
+    ).toHaveClass('whitespace-nowrap')
   })
 })

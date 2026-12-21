@@ -260,18 +260,28 @@ export function PlanPage({
           </h2>
           <InfoHint label="Sobre Fontes e planejamento">
             <p>
-              Fontes de Saldo: onde o dinheiro está (banco, carteira); o Saldo
-              Mínimo alimenta os alertas do Dashboard.
+              Fontes de saldo: Onde o dinheiro fica guardado no dia a dia (ex.:
+              conta bancária, carteira).
             </p>
             <p>
-              Receitas: origens previstas de entrada de recursos (ex.: salário).
+              Saldo mínimo: Referência de segurança para acompanhar quando uma
+              fonte se aproxima do limite.
             </p>
             <p>
-              Envelopes: tetos de gasto planejados por categoria — o Valor
-              Previsto é plano, não custódia.
+              Receitas: Entradas previstas que ajudam a planejar o mês (ex.:
+              salário).
             </p>
             <p>
-              Itens arquivados: preservam o histórico e podem ser desarquivados.
+              Envelopes: Limites de gasto definidos por categoria para orientar
+              o consumo.
+            </p>
+            <p>
+              Valor previsto: Meta de planejamento do envelope, não um saldo
+              separado.
+            </p>
+            <p>
+              Itens arquivados: Mantêm o histórico sem poluir o uso atual e
+              podem ser restaurados quando necessário.
             </p>
           </InfoHint>
         </div>

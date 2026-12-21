@@ -220,7 +220,7 @@ describe('MovementIntake', () => {
 
     // When kind is empty, the message should be shown
     expect(
-      screen.getByText('Selecione o Tipo para completar o registro.'),
+      screen.queryByText('Selecione o Tipo para completar o registro.'),
     ).toBeInTheDocument()
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
@@ -242,7 +242,7 @@ describe('MovementIntake', () => {
 
     // After registering, form resets and kind is empty again
     expect(
-      screen.getByText('Selecione o Tipo para completar o registro.'),
+      screen.queryByText('Selecione o Tipo para completar o registro.'),
     ).toBeInTheDocument()
   })
 
@@ -352,7 +352,7 @@ describe('MovementIntake', () => {
 
     await user.type(within(dialog).getByLabelText('Nome'), 'Feira')
     // The value typed in the movement is the starting point for the plan.
-    expect(within(dialog).getByLabelText('Valor Previsto')).toHaveValue('35,00')
+    expect(within(dialog).getByLabelText('Valor previsto')).toHaveValue('35,00')
     await user.click(
       within(dialog).getByRole('button', { name: 'Criar envelope' }),
     )

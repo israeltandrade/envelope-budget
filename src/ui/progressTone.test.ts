@@ -2,42 +2,50 @@ import { describe, expect, it } from 'vitest'
 
 import { progressTone } from './progressTone'
 
+const slate = { bar: 'bg-slate-400', text: 'text-slate-600' }
+const amber = { bar: 'bg-amber-500', text: 'text-amber-500' }
+const emerald700 = { bar: 'bg-emerald-700', text: 'text-emerald-700' }
+const rose = { bar: 'bg-rose-600', text: 'text-rose-600' }
+
 describe('progressTone', () => {
-  it.each([
-    [0, 'bg-sky-500', 'text-sky-500'],
-    [49.9, 'bg-sky-500', 'text-sky-500'],
-    [50, 'bg-amber-500', 'text-amber-500'],
-    [60, 'bg-amber-500', 'text-amber-500'],
-    [75, 'bg-amber-500', 'text-amber-500'],
-    [75.1, 'bg-emerald-500', 'text-emerald-500'],
-    [89.9, 'bg-emerald-500', 'text-emerald-500'],
-    [90, 'bg-emerald-600', 'text-emerald-600'],
-    [99.9, 'bg-emerald-600', 'text-emerald-600'],
-    [100, 'bg-emerald-700', 'text-emerald-700'],
-  ])('grades %s%% as emerald/sky/amber scale', (pct, bar, text) => {
-    expect(progressTone(pct, 'envelope')).toEqual({ bar, text })
-    expect(progressTone(pct, 'income')).toEqual({ bar, text })
+  it.each([0, 49.9, 50, 60, 74.9])(
+    'keeps Envelopes neutral (slate) below 75%% (%s%%)',
+    (pct) => {
+      expect(progressTone(pct, 'envelope')).toEqual(slate)
+    },
+  )
+
+  it.each([75, 89.9, 90, 99.9, 100])(
+    'uses amber for Envelopes from 75%% up to 100%% (%s%%)',
+    (pct) => {
+      expect(progressTone(pct, 'envelope')).toEqual(amber)
+    },
+  )
+
+  it('keeps 100% exact in amber for Envelopes (limite atingido, not Estouro)', () => {
+    expect(progressTone(100, 'envelope')).toEqual(amber)
   })
 
-  it('uses rose for Envelope Estouro and emerald-700 for Receita Excedente above 100%', () => {
-    expect(progressTone(113, 'envelope')).toEqual({
-      bar: 'bg-rose-600',
-      text: 'text-rose-600',
-    })
-    expect(progressTone(113, 'income')).toEqual({
-      bar: 'bg-emerald-700',
-      text: 'text-emerald-700',
-    })
+  it.each([0, 49.9, 60, 99.9])(
+    'keeps Receitas neutral (slate) below 100%% (%s%%)',
+    (pct) => {
+      expect(progressTone(pct, 'income')).toEqual(slate)
+    },
+  )
+
+  it.each([100, 100.1, 113])(
+    'uses emerald-700 for Receitas at or above 100%% (%s%%)',
+    (pct) => {
+      expect(progressTone(pct, 'income')).toEqual(emerald700)
+    },
+  )
+
+  it('uses rose for Envelope Estouro above 100%', () => {
+    expect(progressTone(113, 'envelope')).toEqual(rose)
   })
 
   it('supports the sem-base override at 100%+', () => {
-    expect(progressTone(100, 'envelope', true)).toEqual({
-      bar: 'bg-rose-600',
-      text: 'text-rose-600',
-    })
-    expect(progressTone(100, 'income', true)).toEqual({
-      bar: 'bg-emerald-700',
-      text: 'text-emerald-700',
-    })
+    expect(progressTone(100, 'envelope', true)).toEqual(rose)
+    expect(progressTone(100, 'income', true)).toEqual(emerald700)
   })
 })

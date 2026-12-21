@@ -386,42 +386,45 @@ export function MovementIntake({
               </select>
             </div>
 
-            {/* Linha 2: Descrição (opcional) | Valor */}
+            {/* Linha 2: Descrição e Valor — ambos ficam ocultos até Tipo ser selecionado */}
             <div className="sm:col-span-2">
-              <label
-                htmlFor="movement-description"
-                className="mb-1 block text-sm font-medium text-slate-700 after:ml-1 after:font-normal after:text-slate-400 after:content-['(opcional)']"
-              >
-                Descrição
-              </label>
-              <input
-                id="movement-description"
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-                placeholder="Ex.: compras da semana"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 placeholder:text-slate-400"
-              />
+              {kind === '' ? (
+                <p className="text-sm text-slate-600">
+                  Selecione o Tipo para completar o registro.
+                </p>
+              ) : (
+                <>
+                  <label
+                    htmlFor="movement-description"
+                    className="mb-1 block text-sm font-medium text-slate-700 after:ml-1 after:font-normal after:text-slate-400 after:content-['(opcional)']"
+                  >
+                    Descrição
+                  </label>
+                  <input
+                    id="movement-description"
+                    value={description}
+                    onChange={(event) => setDescription(event.target.value)}
+                    placeholder="Ex.: compras da semana"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 placeholder:text-slate-400"
+                  />
+                </>
+              )}
             </div>
 
-            <AmountField
-              id="movement-amount"
-              label="Valor"
-              value={amount}
-              onChange={(next) => {
-                setAmount(next)
-                clearInvalid('amount')
-              }}
-              onFeedback={handleAmountFeedback}
-              invalid={isInvalid('amount')}
-              showRequired
-              emptyAsPlaceholder
-            />
-
-            {/* Linha 3: Condicional */}
-            {kind === '' && (
-              <p className="sm:col-span-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
-                Selecione o Tipo para completar o registro.
-              </p>
+            {kind !== '' && (
+              <AmountField
+                id="movement-amount"
+                label="Valor"
+                value={amount}
+                onChange={(next) => {
+                  setAmount(next)
+                  clearInvalid('amount')
+                }}
+                onFeedback={handleAmountFeedback}
+                invalid={isInvalid('amount')}
+                showRequired
+                emptyAsPlaceholder
+              />
             )}
 
             {kind !== '' && (

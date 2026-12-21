@@ -97,8 +97,8 @@ describe('PlanPage (UI smoke)', () => {
   ) {
     const dialog = screen.getByRole('dialog', { name: dialogTitle })
     await user.type(within(dialog).getByLabelText('Nome'), name)
-    await user.clear(within(dialog).getByLabelText('Valor Previsto'))
-    await user.type(within(dialog).getByLabelText('Valor Previsto'), amount)
+    await user.clear(within(dialog).getByLabelText('Valor previsto'))
+    await user.type(within(dialog).getByLabelText('Valor previsto'), amount)
     await user.click(within(dialog).getByRole('button', { name: submitLabel }))
     // Wait for dialog to close
     await waitFor(() => {
@@ -184,9 +184,9 @@ describe('PlanPage (UI smoke)', () => {
     const editDialog = await screen.findByRole('dialog', {
       name: 'Editar receita',
     })
-    await user.clear(within(editDialog).getByLabelText('Valor Previsto'))
+    await user.clear(within(editDialog).getByLabelText('Valor previsto'))
     await user.type(
-      within(editDialog).getByLabelText('Valor Previsto'),
+      within(editDialog).getByLabelText('Valor previsto'),
       '3.000,00',
     )
     await user.click(
@@ -294,13 +294,7 @@ describe('PlanPage (UI smoke)', () => {
     expect(rowScope.getByText(brl(7_000))).toBeInTheDocument()
     expect(rowScope.getByText(brl(5_000))).toBeInTheDocument()
 
-    // Estouro: indicação única do excesso, sem saldo negativo nem selo repetido.
-    expect(rowScope.getByText(`Acima em ${brl(2_000)}`)).toHaveClass(
-      'text-rose-600',
-    )
-    expect(rowScope.queryByText('Estouro')).not.toBeInTheDocument()
-    expect(rowScope.queryByText(/Estouro de/)).not.toBeInTheDocument()
-
+    // Estouro: barra de progresso vermelha 100% com percentual 140%.
     const pct = rowScope.getByText('140,0%')
     expect(pct).toHaveClass('text-rose-600')
     const fill = pct.parentElement?.querySelector(
@@ -308,6 +302,9 @@ describe('PlanPage (UI smoke)', () => {
     ) as HTMLElement
     expect(fill).toHaveClass('bg-rose-600')
     expect(fill).toHaveStyle({ width: '100%' })
+    // Não existe mais o texto "Acima em ..."
+    expect(rowScope.queryByText('Estouro')).not.toBeInTheDocument()
+    expect(rowScope.queryByText(/Estouro de/)).not.toBeInTheDocument()
   })
 
   it('formats percentages with one decimal and handles zero and no-ceiling rows', async () => {
@@ -348,6 +345,11 @@ describe('PlanPage (UI smoke)', () => {
         name: 'Envelope parcial',
         plannedAmount: 10_000,
       }),
+      makeEnvelope({
+        id: 'env-exact',
+        name: 'Envelope no limite',
+        plannedAmount: 10_000,
+      }),
     ])
     transactions.seed([
       makeTransaction({
@@ -380,6 +382,14 @@ describe('PlanPage (UI smoke)', () => {
         sourceId: 'source-1',
         envelopeId: 'env-partial',
         amount: 2_000,
+        date: '2026-12-05',
+      }),
+      makeTransaction({
+        id: 'env-exact-tx',
+        type: 'EXPENSE',
+        sourceId: 'source-1',
+        envelopeId: 'env-exact',
+        amount: 10_000,
         date: '2026-12-05',
       }),
     ])
@@ -433,15 +443,13 @@ describe('PlanPage (UI smoke)', () => {
     expect(noBaseFill).toHaveStyle({ width: '100%' })
 
     const partialIncome = await progressCell('Receita parcial')
-    expect(partialIncome.getByText('20,0%')).toHaveClass('text-sky-500')
+    expect(partialIncome.getByText('20,0%')).toHaveClass('text-slate-600')
 
     const noCeilingZero = await progressCell('Envelope sem teto zerado')
     expect(noCeilingZero.getByText('Sem teto')).toHaveClass('text-slate-500')
 
     const noCeilingSpent = await progressCell('Envelope sem teto gasto')
-    expect(noCeilingSpent.getByText(`Acima em ${brl(500)}`)).toHaveClass(
-      'text-rose-600',
-    )
+    // Quando plannedAmount=0 mas há gasto, mostra barra 100% + 100,0%+
     const noCeilingPct = noCeilingSpent.getByText('100,0%+')
     expect(noCeilingPct).toHaveClass('text-rose-600')
     const noCeilingFill = noCeilingPct.parentElement?.querySelector(
@@ -449,10 +457,27 @@ describe('PlanPage (UI smoke)', () => {
     ) as HTMLElement
     expect(noCeilingFill).toHaveClass('bg-rose-600')
     expect(noCeilingFill).toHaveStyle({ width: '100%' })
+    // Não existe "Sem teto" quando há gasto com planned=0
+    expect(noCeilingSpent.queryByText('Sem teto')).not.toBeInTheDocument()
 
     const partialEnvelope = await progressCell('Envelope parcial')
-    expect(partialEnvelope.getByText(brl(8_000))).toBeInTheDocument()
-    expect(partialEnvelope.getByText('20,0%')).toHaveClass('text-sky-500')
+    // Linha de envelope parcial: 20% do previsto (abaixo de 75%) fica neutro.
+    const pct = partialEnvelope.getByText('20,0%')
+    expect(pct).toHaveClass('text-slate-600')
+    const fill = pct.parentElement?.querySelector(
+      '[aria-hidden="true"]',
+    ) as HTMLElement
+    expect(fill).toHaveClass('bg-slate-400')
+    expect(fill).toHaveStyle({ width: '20%' })
+
+    const exactEnvelope = await progressCell('Envelope no limite')
+    const exactPct = exactEnvelope.getByText('100,0%')
+    expect(exactPct).toHaveClass('text-amber-500')
+    const exactFill = exactPct.parentElement?.querySelector(
+      '[aria-hidden="true"]',
+    ) as HTMLElement
+    expect(exactFill).toHaveClass('bg-amber-500')
+    expect(exactFill).toHaveStyle({ width: '100%' })
   })
 
   it('shows a validation error for a duplicated name', async () => {

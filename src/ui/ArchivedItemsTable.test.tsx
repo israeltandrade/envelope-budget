@@ -117,12 +117,18 @@ describe('ArchivedItemsTable', () => {
       (row as HTMLTableRowElement).cells.length - 1
     ]
     expect(actionsCell).toHaveClass(
+      'w-px',
       'min-w-max',
+      'shrink-0',
+      'whitespace-nowrap',
+      'border-l',
+      'border-slate-200',
       'bg-white',
+      'px-2',
+      'py-4',
       'sm:sticky',
       'sm:right-0',
-      'sm:border-l',
-      'sm:border-slate-200',
+      'sm:z-10',
     )
 
     // The Ações header is pinned to the same right edge as its cells.
@@ -130,10 +136,16 @@ describe('ArchivedItemsTable', () => {
     const actionsHeader = headers[headers.length - 1]
     expect(actionsHeader).toHaveTextContent('Ações')
     expect(actionsHeader).toHaveClass(
+      'w-px',
+      'px-2',
+      'py-3',
+      'text-center',
+      'border-l',
+      'border-slate-200',
       'bg-slate-50',
       'sm:sticky',
       'sm:right-0',
-      'sm:border-l',
+      'sm:z-20',
     )
 
     const rowWithin = within(row as HTMLTableRowElement)

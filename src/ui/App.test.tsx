@@ -292,7 +292,7 @@ describe('App smoke (Fontes e planejamento)', () => {
       screen.getByRole('region', { name: 'Registrar movimentação' })
     await user.selectOptions(within(intake()).getByLabelText('Tipo'), 'Saída')
     await user.selectOptions(
-      within(intake()).getByLabelText('Fonte de Saldo'),
+      within(intake()).getByLabelText('Fonte de saldo'),
       'Carteira',
     )
     await user.clear(within(intake()).getByLabelText('Valor'))

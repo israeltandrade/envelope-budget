@@ -38,13 +38,28 @@ export function MovementsPage({
           </h2>
           <InfoHint label="Sobre Movimentações">
             <p>
-              Entrada credita uma Fonte. Saída debita. Transferência apenas move
-              dinheiro entre Fontes.
+              Fontes de saldo: Onde o dinheiro fica guardado no dia a dia (ex.:
+              conta bancária, carteira).
             </p>
-            <p>Não é preciso digitar sinal negativo.</p>
             <p>
-              O Extrato abaixo reúne o histórico completo, com filtros e
-              paginação.
+              Saldo mínimo: Referência de segurança para acompanhar quando uma
+              fonte se aproxima do limite.
+            </p>
+            <p>
+              Receitas: Entradas previstas que ajudam a planejar o mês (ex.:
+              salário).
+            </p>
+            <p>
+              Envelopes: Limites de gasto definidos por categoria para orientar
+              o consumo.
+            </p>
+            <p>
+              Valor previsto: Meta de planejamento do envelope, não um saldo
+              separado.
+            </p>
+            <p>
+              Itens arquivados: Mantêm o histórico sem poluir o uso atual e
+              podem ser restaurados quando necessário.
             </p>
           </InfoHint>
         </div>

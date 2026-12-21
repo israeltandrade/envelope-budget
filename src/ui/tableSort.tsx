@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useState } from 'react'
 
 import { TABLE_HEADER_LABEL_CLASS } from './tableStyles'
@@ -65,7 +66,9 @@ export function useTableSort<T, K extends string>(
 }
 
 interface SortableHeaderProps<K extends string> {
-  label: string
+  label: ReactNode
+  /** Plain-text name for the sort title and accessible name when `label` is visual only. */
+  accessibleLabel?: string
   sortKey: K
   sort: SortState<K> | null
   onToggle: (key: K) => void
@@ -100,6 +103,7 @@ function SortIcon({ direction }: { direction: SortDirection | null }) {
 /** Clickable column header: click cycles asc → desc → default. */
 export function SortableHeader<K extends string>({
   label,
+  accessibleLabel,
   sortKey,
   sort,
   onToggle,
@@ -113,6 +117,7 @@ export function SortableHeader<K extends string>({
       : direction === 'asc'
         ? 'ascending'
         : 'descending'
+  const labelText = accessibleLabel ?? (typeof label === 'string' ? label : '')
 
   return (
     <th
@@ -125,7 +130,8 @@ export function SortableHeader<K extends string>({
       <button
         type="button"
         onClick={() => onToggle(sortKey)}
-        title={`Ordenar por ${label}`}
+        title={`Ordenar por ${labelText}`}
+        aria-label={accessibleLabel}
         className={`inline-flex items-center gap-1 whitespace-nowrap rounded transition hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 ${
           direction === null ? 'text-slate-500' : 'text-slate-900'
         } ${align === 'right' ? 'flex-row-reverse' : ''}`}

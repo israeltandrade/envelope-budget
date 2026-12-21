@@ -29,6 +29,9 @@ import { formatBRL } from '../domain/money'
  */
 const brl = (cents: number) => formatBRL(cents).replace(/\u00a0/g, ' ')
 
+const REFERENCE_COLUMN_LABEL =
+  'Receita / Envelope — Transferência para Fonte de saldo'
+
 type LayoutMetrics = { scrollWidth: number; clientWidth: number }
 
 /**
@@ -249,28 +252,28 @@ describe('MovementHistory (Extrato)', () => {
     )
   })
 
-  it('shows column headers in the correct order: Fonte / origem and Vínculo / destino', async () => {
+  it('shows column headers in the correct order: Fonte de saldo and REC/ENV → FNT', async () => {
     await seedExpenses()
     renderHistory()
 
     const headers = await screen.findAllByRole('columnheader')
     const headerNames = headers.map((h) => h.textContent?.trim())
 
-    // Expected order: Seleção, Data, Descrição, Tipo, Fonte / origem, Vínculo / destino, Valor, Saldo atual, Ações
+    // Expected order: Seleção, Data, Descrição, Tipo, Fonte de saldo, REC/ENV → FNT, Valor, Saldo atual, Ações
     expect(headerNames).toEqual([
       '',
       'Data',
       'Descrição',
       'Tipo',
-      'Fonte / origem',
-      'Vínculo / destino',
+      'Fonte de saldo',
+      'REC/ENV→FNT',
       'Valor',
       'Saldo atual',
       'Ações',
     ])
 
     // Column headers share the same label scale, in sentence case, and never
-    // wrap mid-label ("Vínculo / destino", "Saldo atual").
+    // wrap mid-label ("Fonte de saldo", "Saldo atual").
     for (const header of headers.slice(1)) {
       expect(header).toHaveClass(
         'text-xs',
@@ -280,9 +283,43 @@ describe('MovementHistory (Extrato)', () => {
         'whitespace-nowrap',
       )
     }
+
+    // The reference column header shows the two-line pill mirror and keeps
+    // the full accessible name for screen readers and tests.
+    const referenceHeader = headers[5] as HTMLElement
+    expect(
+      within(referenceHeader).getByRole('button', {
+        name: REFERENCE_COLUMN_LABEL,
+      }),
+    ).toBeInTheDocument()
+    expect(within(referenceHeader).getByText('REC')).toBeInTheDocument()
+    expect(within(referenceHeader).getByText('ENV')).toBeInTheDocument()
+    expect(within(referenceHeader).getByText('FNT')).toBeInTheDocument()
+    expect(within(referenceHeader).getByText('/')).toBeInTheDocument()
+    expect(within(referenceHeader).getByText('→')).toBeInTheDocument()
   })
 
-  it('shows expense reference as ENV pill with envelope name in Vínculo / Destino column', async () => {
+  it('mirrors the reference filter label in two pill lines with the accessible name', async () => {
+    await seedExpenses()
+    renderHistory()
+    await screen.findByText('Compras')
+
+    const referenceSelect = screen.getByRole('combobox', {
+      name: REFERENCE_COLUMN_LABEL,
+    })
+    expect(referenceSelect.tagName).toBe('SELECT')
+    const filterLabel = document.querySelector(
+      'label[for="extrato-reference"]',
+    ) as HTMLElement | null
+    expect(filterLabel).not.toBeNull()
+    expect(within(filterLabel!).getByText('REC')).toBeInTheDocument()
+    expect(within(filterLabel!).getByText('ENV')).toBeInTheDocument()
+    expect(within(filterLabel!).getByText('FNT')).toBeInTheDocument()
+    expect(within(filterLabel!).getByText('/')).toBeInTheDocument()
+    expect(within(filterLabel!).getByText('→')).toBeInTheDocument()
+  })
+
+  it('shows expense reference as ENV pill with envelope name in the reference column', async () => {
     await seedExpenses()
     renderHistory()
 
@@ -424,16 +461,16 @@ describe('MovementHistory (Extrato)', () => {
     // "Salário" names both the description and the Receita reference.
     expect((await screen.findAllByText('Salário')).length).toBeGreaterThan(0)
 
-    // Filter by Vínculo / Destino (Receita "Salário") - should still show the row
+    // Filter by reference (Receita "Salário") - should still show the row
     await user.selectOptions(
-      screen.getByLabelText('Vínculo / destino'),
+      screen.getByRole('combobox', { name: REFERENCE_COLUMN_LABEL }),
       'Salário',
     )
     expect((await screen.findAllByText('Salário')).length).toBeGreaterThan(0)
 
-    // Filter by Vínculo / Destino (Envelope "Mercado") - should hide the row
+    // Filter by reference (Envelope "Mercado") - should hide the row
     await user.selectOptions(
-      screen.getByLabelText('Vínculo / destino'),
+      screen.getByRole('combobox', { name: REFERENCE_COLUMN_LABEL }),
       'Mercado',
     )
     expect(
@@ -543,7 +580,7 @@ describe('MovementHistory (Extrato)', () => {
     expect(await screen.findByText(/Mostrando 1–10 de 15/)).toBeInTheDocument()
   })
 
-  it('shows transfer reference as arrow + FNT pill + destination name in Vínculo / Destino column', async () => {
+  it('shows transfer reference as Transf. → FNT pill with destination name in the reference column', async () => {
     await seedTransfer()
     renderHistory()
 
@@ -552,10 +589,11 @@ describe('MovementHistory (Extrato)', () => {
     ).closest('tr')
     expect(transferRow).not.toBeNull()
 
-    // Fonte / Origem shows the source (Carteira)
+    // Fonte de saldo shows the source (Carteira)
     expect(within(transferRow!).getByText('Carteira')).toBeInTheDocument()
 
-    // Vínculo / Destino shows the FNT pill and destination name
+    // Reference cell shows Transf. → FNT pill + colon and destination name
+    expect(within(transferRow!).getByText('Transf.')).toBeInTheDocument()
     expect(within(transferRow!).getByText('FNT')).toBeInTheDocument()
     expect(within(transferRow!).getByText('Banco Nubank')).toBeInTheDocument()
 
@@ -565,7 +603,7 @@ describe('MovementHistory (Extrato)', () => {
     ).toBeInTheDocument()
   })
 
-  it('uses the compact Extrato widths and stacks the Vínculo pill above the reference name', async () => {
+  it('uses the compact Extrato widths and stacks the reference pill above the reference name', async () => {
     await seedExpenses()
     await seedTransfer()
     renderHistory()
@@ -600,13 +638,13 @@ describe('MovementHistory (Extrato)', () => {
 
     // Descrição keeps the compact 10.5rem budget — the +0.5rem absorbs the
     // slack freed by the tighter, centered Ações column — so long labels cut
-    // later. Vínculo / destino is left untouched.
+    // later. The reference column is left untouched.
     expect(cells[2]?.firstElementChild).toHaveClass(
       'w-[10.5rem]',
       'max-w-[10.5rem]',
       'min-w-0',
     )
-    // Fonte / origem name is capped at 7rem (kept whole via title).
+    // Fonte de saldo name is capped at 7rem (kept whole via title).
     const sourceName = within(row as HTMLTableRowElement).getByText('Carteira')
     expect(sourceName).toHaveClass('block', 'max-w-[7rem]', 'truncate')
 
@@ -659,7 +697,7 @@ describe('MovementHistory (Extrato)', () => {
 
     const cells = (row as HTMLTableRowElement).cells
 
-    // Column order: Seleção(0), Data(1), Descrição(2), Tipo(3), Fonte(4), Vínculo(5), Valor(6), Saldo atual(7), Ações(8)
+    // Column order: Seleção(0), Data(1), Descrição(2), Tipo(3), Fonte de saldo(4), Referência(5), Valor(6), Saldo atual(7), Ações(8)
     expect(cells[6]).toHaveClass(
       'min-w-[8rem]',
       'shrink-0',
@@ -823,7 +861,7 @@ describe('MovementHistory (Extrato)', () => {
     mockPreviewLayout({ scrollWidth: 100, clientWidth: 128 })
 
     // "Padaria" avoids the seeded "Mercado" envelope name, which also
-    // renders in the Vínculo / destino cell.
+    // renders in the reference cell.
     await service.createExpense({
       amount: 500,
       date: '2026-12-07',
@@ -1063,17 +1101,20 @@ describe('MovementHistory (Extrato)', () => {
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Todos')
 
     await selectAndChange(async () => {
-      await user.selectOptions(screen.getByLabelText('Fonte'), 'banco')
+      await user.selectOptions(screen.getByLabelText('Fonte de saldo'), 'banco')
     })
-    await user.selectOptions(screen.getByLabelText('Fonte'), 'all')
+    await user.selectOptions(screen.getByLabelText('Fonte de saldo'), 'all')
 
     await selectAndChange(async () => {
       await user.selectOptions(
-        screen.getByLabelText('Vínculo / destino'),
+        screen.getByRole('combobox', { name: REFERENCE_COLUMN_LABEL }),
         'envelope:market',
       )
     })
-    await user.selectOptions(screen.getByLabelText('Vínculo / destino'), 'all')
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: REFERENCE_COLUMN_LABEL }),
+      'all',
+    )
 
     const dateFrom = screen.getByLabelText('De') as HTMLInputElement
     await selectAndChange(async () => {
@@ -1538,10 +1579,10 @@ describe('MovementHistory (Extrato)', () => {
       screen.queryByRole('button', { name: 'Limpar tipo' }),
     ).not.toBeInTheDocument()
     expect(
-      screen.queryByRole('button', { name: 'Limpar fonte' }),
+      screen.queryByRole('button', { name: 'Limpar fonte de saldo' }),
     ).not.toBeInTheDocument()
     expect(
-      screen.queryByRole('button', { name: 'Limpar vínculo / destino' }),
+      screen.queryByRole('button', { name: 'Limpar referência' }),
     ).not.toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: 'Limpar faixa de valor' }),
@@ -1612,7 +1653,7 @@ describe('MovementHistory (Extrato)', () => {
     expect(screen.getByLabelText('Tipo')).toHaveValue('all')
   })
 
-  it('the Vínculo / destino clear button zeroes category, envelope and destination source together', async () => {
+  it('the reference clear button zeroes category, envelope and destination source together', async () => {
     await seedExpenses()
     await seedTransfer()
     renderHistory()
@@ -1621,38 +1662,43 @@ describe('MovementHistory (Extrato)', () => {
 
     // Select an envelope via the reference filter: its clear button appears.
     await user.selectOptions(
-      screen.getByLabelText('Vínculo / destino'),
+      screen.getByRole('combobox', { name: REFERENCE_COLUMN_LABEL }),
       'Mercado',
     )
     expect(
-      await screen.findByRole('button', { name: 'Limpar vínculo / destino' }),
+      await screen.findByRole('button', { name: 'Limpar referência' }),
     ).toBeInTheDocument()
 
-    await user.click(
-      screen.getByRole('button', { name: 'Limpar vínculo / destino' }),
-    )
-    expect(screen.getByLabelText('Vínculo / destino')).toHaveValue('all')
+    await user.click(screen.getByRole('button', { name: 'Limpar referência' }))
     expect(
-      screen.queryByRole('button', { name: 'Limpar vínculo / destino' }),
+      screen.getByRole('combobox', { name: REFERENCE_COLUMN_LABEL }),
+    ).toHaveValue('all')
+    expect(
+      screen.queryByRole('button', { name: 'Limpar referência' }),
     ).not.toBeInTheDocument()
   })
 
-  it('the Fonte clear button returns the source filter to "Todos"', async () => {
+  it('the Fonte de saldo clear button returns the source filter to "Todos"', async () => {
     await seedExpenses()
     await seedTransfer()
     renderHistory()
     const user = userEvent.setup()
     await screen.findAllByText('Compras')
 
-    await user.selectOptions(screen.getByLabelText('Fonte'), 'Banco Nubank')
+    await user.selectOptions(
+      screen.getByLabelText('Fonte de saldo'),
+      'Banco Nubank',
+    )
     expect(
-      await screen.findByRole('button', { name: 'Limpar fonte' }),
+      await screen.findByRole('button', { name: 'Limpar fonte de saldo' }),
     ).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Limpar fonte' }))
-    expect(screen.getByLabelText('Fonte')).toHaveValue('all')
+    await user.click(
+      screen.getByRole('button', { name: 'Limpar fonte de saldo' }),
+    )
+    expect(screen.getByLabelText('Fonte de saldo')).toHaveValue('all')
     expect(
-      screen.queryByRole('button', { name: 'Limpar fonte' }),
+      screen.queryByRole('button', { name: 'Limpar fonte de saldo' }),
     ).not.toBeInTheDocument()
   })
 })

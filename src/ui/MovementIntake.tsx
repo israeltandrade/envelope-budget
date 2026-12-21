@@ -431,7 +431,9 @@ export function MovementIntake({
                     htmlFor="movement-source"
                     className={labelClass(isInvalid('source'))}
                   >
-                    {kind === 'transfer' ? 'Fonte de Origem' : 'Fonte de Saldo'}
+                    {kind === 'transfer'
+                      ? 'Fonte de saldo (origem)'
+                      : 'Fonte de saldo'}
                   </label>
                   <select
                     id="movement-source"
@@ -446,8 +448,8 @@ export function MovementIntake({
                   >
                     <option value="" disabled hidden data-placeholder="true">
                       {kind === 'transfer'
-                        ? 'Selecione a Fonte de origem'
-                        : 'Selecione a Fonte de Saldo'}
+                        ? 'Selecione a fonte de saldo (origem)'
+                        : 'Selecione a fonte de saldo'}
                     </option>
                     {activeSources.length === 0 ? (
                       <option disabled data-placeholder="true">
@@ -572,7 +574,7 @@ export function MovementIntake({
                       htmlFor="movement-destination"
                       className={labelClass(isInvalid('destination'))}
                     >
-                      Fonte de Destino
+                      Fonte de saldo (destino)
                     </label>
                     <select
                       id="movement-destination"
@@ -589,7 +591,7 @@ export function MovementIntake({
                       })}
                     >
                       <option value="" disabled hidden data-placeholder="true">
-                        Selecione a Fonte de destino
+                        Selecione a fonte de saldo (destino)
                       </option>
                       {activeSources.filter((source) => source.id !== sourceId)
                         .length === 0 ? (

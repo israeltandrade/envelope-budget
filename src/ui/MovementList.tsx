@@ -41,11 +41,39 @@ type MovementSortKey =
   | 'amount'
   | 'balance'
 
+const REFERENCE_COLUMN_LABEL =
+  'Receita / Envelope — Transferência para Fonte de saldo'
+
 /**
- * Renders the Vínculo / Destino cell based on movement type.
+ * Two-line visual label shared by the reference column header and filter:
+ * line 1 shows the REC / ENV pills, line 2 shows the transfer arrow + FNT
+ * pill. Decorative only; callers provide the accessible name.
+ */
+function ReferenceColumnLabel() {
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-flex flex-col items-start gap-0.5 whitespace-nowrap"
+    >
+      <span className="inline-flex items-center gap-1">
+        <ReferencePill kind="REC" interactive={false} />
+        <span>/</span>
+        <ReferencePill kind="ENV" interactive={false} />
+      </span>
+      <span className="inline-flex items-center gap-1">
+        <span>→</span>
+        <ReferencePill kind="FNT" interactive={false} />
+      </span>
+    </span>
+  )
+}
+
+/**
+ * Renders the reference cell based on movement type.
  * - Income: shows REC pill + receita name
  * - Expense: shows ENV pill + envelope name
- * - Transfer: shows arrow → + FNT pill + destination source name (with sr-only "para")
+ * - Transfer: shows "Transf. →" + FNT pill + ":" with sr-only "para" and
+ *   destination source name
  *
  * The pill always sits on its own line; the reference name is truncated on
  * the line below. Keeping the two lines stacked lets the column fit the
@@ -62,6 +90,7 @@ function renderReferenceCell(
       <span className="inline-flex items-center whitespace-nowrap">
         {type === 'TRANSFER' && (
           <>
+            <span className="mr-1">Transf.</span>
             <span aria-hidden="true" className="mr-1">
               →
             </span>
@@ -69,6 +98,7 @@ function renderReferenceCell(
           </>
         )}
         <ReferencePill kind={ref.label as 'FNT' | 'REC' | 'ENV'} />
+        {type === 'TRANSFER' && <span aria-hidden="true">:</span>}
       </span>
       <span className="mt-1 block max-w-[7rem] truncate" title={ref.name}>
         {ref.name}
@@ -81,8 +111,8 @@ const MOVEMENT_SORT_LABELS: Record<MovementSortKey, string> = {
   date: 'Data',
   description: 'Descrição',
   type: 'Tipo',
-  source: 'Fonte / origem',
-  reference: 'Vínculo / destino',
+  source: 'Fonte de saldo',
+  reference: REFERENCE_COLUMN_LABEL,
   amount: 'Valor',
   balance: 'Saldo atual',
 }
@@ -708,14 +738,15 @@ export function MovementList({
                   cellPadding="px-3"
                 />
                 <SortableHeader
-                  label="Fonte / origem"
+                  label="Fonte de saldo"
                   sortKey="source"
                   sort={sort}
                   onToggle={handleSort}
                   cellPadding="px-3"
                 />
                 <SortableHeader
-                  label="Vínculo / destino"
+                  label={<ReferenceColumnLabel />}
+                  accessibleLabel={REFERENCE_COLUMN_LABEL}
                   sortKey="reference"
                   sort={sort}
                   onToggle={handleSort}
@@ -1029,11 +1060,11 @@ export function MovementList({
               )}
             </div>
 
-            {/* Linha 2: Fonte | Vínculo / Destino | Valor */}
+            {/* Linha 2: Fonte de saldo | Referência | Valor */}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {filterSelect(
                 'source',
-                'Fonte',
+                'Fonte de saldo',
                 sourceFilter,
                 setSourceFilter,
                 sources.map((source) => ({
@@ -1043,7 +1074,7 @@ export function MovementList({
                 {
                   active: sourceFilter !== 'all',
                   onClick: clearSource,
-                  label: 'Limpar fonte',
+                  label: 'Limpar fonte de saldo',
                 },
               )}
               <div>
@@ -1051,10 +1082,11 @@ export function MovementList({
                   htmlFor={`${idPrefix}-reference`}
                   className="mb-2 block text-xs font-medium text-slate-600"
                 >
-                  Vínculo / destino
+                  <ReferenceColumnLabel />
                 </label>
                 <select
                   id={`${idPrefix}-reference`}
+                  aria-label={REFERENCE_COLUMN_LABEL}
                   value={
                     categoryFilter !== 'all'
                       ? `income:${categoryFilter}`
@@ -1123,7 +1155,7 @@ export function MovementList({
                     onClick={clearReference}
                     className={FILTER_CLEAR_BUTTON_CLASS}
                   >
-                    Limpar vínculo / destino
+                    Limpar referência
                   </button>
                 )}
               </div>

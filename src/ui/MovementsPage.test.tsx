@@ -308,14 +308,14 @@ describe('MovementsPage', () => {
     const headers = await screen.findAllByRole('columnheader')
     const headerNames = headers.map((h) => h.textContent?.trim())
 
-    // Expected order: Seleção, Data, Descrição, Tipo, Fonte de saldo, REC/ENV/Transf.→FNT, Valor, Saldo atual, Ações
+    // Expected order: Seleção, Data, Descrição, Tipo, Fonte de saldo, REC / ENV / Transf. → FNT, Valor, Saldo atual, Ações
     expect(headerNames).toEqual([
       '',
       'Data',
       'Descrição',
       'Tipo',
       'Fonte de saldo',
-      'REC/ENV/Transf.→FNT',
+      'REC / ENV / Transf. → FNT',
       'Valor',
       'Saldo atual',
       'Ações',

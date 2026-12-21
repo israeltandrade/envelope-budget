@@ -44,32 +44,8 @@ type MovementSortKey =
 const REFERENCE_COLUMN_LABEL =
   'Receita / Envelope — Transferência para Fonte de saldo'
 
-/**
- * Two-line visual label shared by the reference column header and filter:
- * line 1 shows the REC / ENV pills with a trailing slash, line 2 shows the
- * transfer prefix + arrow + FNT pill. Decorative only; callers provide the
- * accessible name.
- */
-function ReferenceColumnLabel() {
-  return (
-    <span
-      aria-hidden="true"
-      className="inline-flex flex-col items-start gap-y-1.5 whitespace-nowrap"
-    >
-      <span className="inline-flex items-center gap-1">
-        <ReferencePill kind="REC" interactive={false} />
-        <span>/</span>
-        <ReferencePill kind="ENV" interactive={false} />
-        <span>/</span>
-      </span>
-      <span className="inline-flex items-center gap-1">
-        <span>Transf.</span>
-        <span>→</span>
-        <ReferencePill kind="FNT" interactive={false} />
-      </span>
-    </span>
-  )
-}
+/** Compact single-line label shared by the reference header and filter. */
+const REFERENCE_COLUMN_TEXT = 'REC / ENV / Transf. → FNT'
 
 /**
  * Renders the reference cell based on movement type.
@@ -103,7 +79,7 @@ function renderReferenceCell(
         <ReferencePill kind={ref.label as 'FNT' | 'REC' | 'ENV'} />
         {type === 'TRANSFER' && <span aria-hidden="true">:</span>}
       </span>
-      <span className="mt-1.5 block max-w-[7rem] truncate" title={ref.name}>
+      <span className="mt-1 block max-w-[7rem] truncate" title={ref.name}>
         {ref.name}
       </span>
     </div>
@@ -748,7 +724,7 @@ export function MovementList({
                   cellPadding="px-3"
                 />
                 <SortableHeader
-                  label={<ReferenceColumnLabel />}
+                  label={REFERENCE_COLUMN_TEXT}
                   accessibleLabel={REFERENCE_COLUMN_LABEL}
                   sortKey="reference"
                   sort={sort}
@@ -1083,9 +1059,9 @@ export function MovementList({
               <div>
                 <label
                   htmlFor={`${idPrefix}-reference`}
-                  className="mb-2 block text-xs font-medium text-slate-600"
+                  className="mb-2 block whitespace-nowrap text-xs font-medium text-slate-600"
                 >
-                  <ReferenceColumnLabel />
+                  {REFERENCE_COLUMN_TEXT}
                 </label>
                 <select
                   id={`${idPrefix}-reference`}

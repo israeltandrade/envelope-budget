@@ -31,6 +31,7 @@ const brl = (cents: number) => formatBRL(cents).replace(/\u00a0/g, ' ')
 
 const REFERENCE_COLUMN_LABEL =
   'Receita / Envelope — Transferência para Fonte de saldo'
+const REFERENCE_COLUMN_TEXT = 'REC / ENV / Transf. → FNT'
 
 type LayoutMetrics = { scrollWidth: number; clientWidth: number }
 
@@ -252,21 +253,21 @@ describe('MovementHistory (Extrato)', () => {
     )
   })
 
-  it('shows column headers in the correct order: Fonte de saldo and REC/ENV → FNT', async () => {
+  it('shows column headers in the correct order with a single-line reference label', async () => {
     await seedExpenses()
     renderHistory()
 
     const headers = await screen.findAllByRole('columnheader')
     const headerNames = headers.map((h) => h.textContent?.trim())
 
-    // Expected order: Seleção, Data, Descrição, Tipo, Fonte de saldo, REC/ENV/Transf.→FNT, Valor, Saldo atual, Ações
+    // Expected order: Seleção, Data, Descrição, Tipo, Fonte de saldo, REC / ENV / Transf. → FNT, Valor, Saldo atual, Ações
     expect(headerNames).toEqual([
       '',
       'Data',
       'Descrição',
       'Tipo',
       'Fonte de saldo',
-      'REC/ENV/Transf.→FNT',
+      REFERENCE_COLUMN_TEXT,
       'Valor',
       'Saldo atual',
       'Ações',
@@ -284,23 +285,20 @@ describe('MovementHistory (Extrato)', () => {
       )
     }
 
-    // The reference column header shows the two-line pill mirror and keeps
-    // the full accessible name for screen readers and tests.
+    // The reference column header uses a compact single-line text label
+    // (no pills) and keeps the full accessible name for screen readers.
     const referenceHeader = headers[5] as HTMLElement
+    const referenceSortButton = within(referenceHeader).getByRole('button', {
+      name: REFERENCE_COLUMN_LABEL,
+    })
+    expect(referenceSortButton).toHaveClass('whitespace-nowrap')
     expect(
-      within(referenceHeader).getByRole('button', {
-        name: REFERENCE_COLUMN_LABEL,
-      }),
+      within(referenceHeader).getByText(REFERENCE_COLUMN_TEXT),
     ).toBeInTheDocument()
-    expect(within(referenceHeader).getByText('REC')).toBeInTheDocument()
-    expect(within(referenceHeader).getByText('ENV')).toBeInTheDocument()
-    expect(within(referenceHeader).getByText('FNT')).toBeInTheDocument()
-    expect(within(referenceHeader).getAllByText('/')).toHaveLength(2)
-    expect(within(referenceHeader).getByText('Transf.')).toBeInTheDocument()
-    expect(within(referenceHeader).getByText('→')).toBeInTheDocument()
+    expect(within(referenceHeader).queryByText('REC')).not.toBeInTheDocument()
   })
 
-  it('mirrors the reference filter label in two pill lines with the accessible name', async () => {
+  it('shows the reference filter label on one line with the accessible name', async () => {
     await seedExpenses()
     renderHistory()
     await screen.findByText('Compras')
@@ -313,12 +311,9 @@ describe('MovementHistory (Extrato)', () => {
       'label[for="extrato-reference"]',
     ) as HTMLElement | null
     expect(filterLabel).not.toBeNull()
-    expect(within(filterLabel!).getByText('REC')).toBeInTheDocument()
-    expect(within(filterLabel!).getByText('ENV')).toBeInTheDocument()
-    expect(within(filterLabel!).getByText('FNT')).toBeInTheDocument()
-    expect(within(filterLabel!).getAllByText('/')).toHaveLength(2)
-    expect(within(filterLabel!).getByText('Transf.')).toBeInTheDocument()
-    expect(within(filterLabel!).getByText('→')).toBeInTheDocument()
+    expect(filterLabel).toHaveTextContent(REFERENCE_COLUMN_TEXT)
+    expect(filterLabel).toHaveClass('whitespace-nowrap')
+    expect(within(filterLabel!).queryByText('REC')).not.toBeInTheDocument()
   })
 
   it('shows expense reference as ENV pill with envelope name in the reference column', async () => {
@@ -680,7 +675,7 @@ describe('MovementHistory (Extrato)', () => {
 
     const referenceName = within(refCell).getByText('Banco Nubank')
     expect(referenceName).toHaveClass(
-      'mt-1.5',
+      'mt-1',
       'block',
       'max-w-[7rem]',
       'truncate',

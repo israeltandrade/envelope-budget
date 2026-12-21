@@ -72,7 +72,7 @@ export function PlanItemsTable({
     planned: 'Valor previsto',
     share: 'Participação',
     realized: variant === 'envelope' ? 'Gasto' : 'Realizado',
-    occasions: 'Ocasiões',
+    occasions: 'Movimentações',
     progress: '% do previsto',
   })
 
@@ -103,6 +103,15 @@ export function PlanItemsTable({
       />
       <div className={LIST_NATURAL_CLASS}>
         <table className="min-w-full divide-y divide-slate-200 text-sm sm:w-full">
+          <colgroup>
+            <col className="sm:w-[22%]" />
+            <col className="sm:w-[13%]" />
+            <col className="sm:w-[12%]" />
+            <col className="sm:w-[15%]" />
+            <col className="sm:w-[11%]" />
+            <col className="sm:w-[15%]" />
+            <col />
+          </colgroup>
           <thead className={TABLE_HEADER_ROW_CLASS}>
             <tr>
               <SortableHeader
@@ -110,6 +119,8 @@ export function PlanItemsTable({
                 sortKey="item"
                 sort={sort}
                 onToggle={handleSort}
+                cellPadding="px-4"
+                headerClassName="min-w-[12rem]"
               />
               <SortableHeader
                 label="Valor previsto"
@@ -117,6 +128,8 @@ export function PlanItemsTable({
                 sort={sort}
                 onToggle={handleSort}
                 align="right"
+                cellPadding="px-4"
+                headerClassName="whitespace-nowrap"
               />
               <SortableHeader
                 label="Participação"
@@ -124,6 +137,8 @@ export function PlanItemsTable({
                 sort={sort}
                 onToggle={handleSort}
                 align="right"
+                cellPadding="px-4"
+                headerClassName="whitespace-nowrap"
               />
               <SortableHeader
                 label={variant === 'envelope' ? 'Gasto' : 'Realizado'}
@@ -131,13 +146,17 @@ export function PlanItemsTable({
                 sort={sort}
                 onToggle={handleSort}
                 align="right"
+                cellPadding="px-4"
+                headerClassName="whitespace-nowrap"
               />
               <SortableHeader
-                label="Ocasiões"
+                label="Movimentações"
                 sortKey="occasions"
                 sort={sort}
                 onToggle={handleSort}
                 align="right"
+                cellPadding="px-4"
+                headerClassName="whitespace-nowrap"
               />
               <SortableHeader
                 label="% do previsto"
@@ -145,6 +164,8 @@ export function PlanItemsTable({
                 sort={sort}
                 onToggle={handleSort}
                 align="right"
+                cellPadding="pl-4 pr-3"
+                headerClassName="whitespace-nowrap"
               />
               <th
                 scope="col"
@@ -160,24 +181,24 @@ export function PlanItemsTable({
 
               return (
                 <tr key={item.id}>
-                  <td className="px-5 py-4">
+                  <td className="min-w-[12rem] px-4 py-4">
                     <span className="font-medium text-slate-900">
                       {item.name}
                     </span>
                   </td>
-                  <td className="px-5 py-4 text-right tabular-nums text-slate-600">
+                  <td className="whitespace-nowrap px-4 py-4 text-right tabular-nums text-slate-600">
                     {formatBRL(item.plannedAmount)}
                   </td>
-                  <td className="px-5 py-4 text-right tabular-nums text-slate-600">
+                  <td className="whitespace-nowrap px-4 py-4 text-right tabular-nums text-slate-600">
                     {formatPercent(row.share)}
                   </td>
-                  <td className="px-5 py-4 text-right tabular-nums text-slate-600">
+                  <td className="whitespace-nowrap px-4 py-4 text-right tabular-nums text-slate-600">
                     {formatBRL(row.realized)}
                   </td>
-                  <td className="px-5 py-4 text-right tabular-nums text-slate-600">
+                  <td className="whitespace-nowrap px-4 py-4 text-right tabular-nums text-slate-600">
                     {row.occasions}
                   </td>
-                  <td className="px-5 py-4 text-right tabular-nums">
+                  <td className="whitespace-nowrap py-4 pl-4 pr-3 text-right tabular-nums">
                     {variant === 'envelope' ? (
                       row.consumedShare === null ||
                       row.consumedShare === undefined ? (

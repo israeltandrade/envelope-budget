@@ -80,6 +80,15 @@ export function BalanceSourcesTable({
       />
       <div className={LIST_NATURAL_CLASS}>
         <table className="min-w-full divide-y divide-slate-200 text-sm sm:w-full">
+          <colgroup>
+            <col className="sm:w-[22%]" />
+            <col className="sm:w-[13%]" />
+            <col className="sm:w-[12%]" />
+            <col className="sm:w-[15%]" />
+            <col className="sm:w-[11%]" />
+            <col className="sm:w-[15%]" />
+            <col />
+          </colgroup>
           <thead className={TABLE_HEADER_ROW_CLASS}>
             <tr>
               <SortableHeader
@@ -87,8 +96,8 @@ export function BalanceSourcesTable({
                 sortKey="name"
                 sort={sort}
                 onToggle={handleSort}
-                cellPadding="px-3"
-                headerClassName="min-w-[11rem] sm:w-[20%]"
+                cellPadding="px-4"
+                headerClassName="min-w-[12rem]"
               />
               <SortableHeader
                 label="Saldo inicial"
@@ -96,7 +105,7 @@ export function BalanceSourcesTable({
                 sort={sort}
                 onToggle={handleSort}
                 align="right"
-                cellPadding="px-3"
+                cellPadding="px-4"
                 headerClassName="whitespace-nowrap"
               />
               <SortableHeader
@@ -105,7 +114,7 @@ export function BalanceSourcesTable({
                 sort={sort}
                 onToggle={handleSort}
                 align="right"
-                cellPadding="px-3"
+                cellPadding="px-4"
                 headerClassName="whitespace-nowrap"
               />
               <SortableHeader
@@ -114,7 +123,7 @@ export function BalanceSourcesTable({
                 sort={sort}
                 onToggle={handleSort}
                 align="right"
-                cellPadding="px-3"
+                cellPadding="px-4"
                 headerClassName="whitespace-nowrap"
               />
               <SortableHeader
@@ -123,7 +132,7 @@ export function BalanceSourcesTable({
                 sort={sort}
                 onToggle={handleSort}
                 align="right"
-                cellPadding="px-3"
+                cellPadding="px-4"
                 headerClassName="whitespace-nowrap"
               />
               <SortableHeader
@@ -132,7 +141,7 @@ export function BalanceSourcesTable({
                 sort={sort}
                 onToggle={handleSort}
                 align="right"
-                cellPadding="pl-3 pr-2"
+                cellPadding="pl-4 pr-3"
                 headerClassName="whitespace-nowrap"
               />
               <th
@@ -152,27 +161,27 @@ export function BalanceSourcesTable({
                 movementCount,
               }) => (
                 <tr key={source.id}>
-                  <td className="min-w-[11rem] px-3 py-4 sm:w-[20%]">
+                  <td className="min-w-[12rem] px-4 py-4">
                     <span className="font-medium text-slate-900">
                       {source.name}
                     </span>
                   </td>
-                  <td className="whitespace-nowrap px-3 py-4 text-right tabular-nums text-slate-600">
+                  <td className="whitespace-nowrap px-4 py-4 text-right tabular-nums text-slate-600">
                     {formatBRL(source.initialBalance)}
                   </td>
-                  <td className="whitespace-nowrap px-3 py-4 text-right tabular-nums text-slate-600">
+                  <td className="whitespace-nowrap px-4 py-4 text-right tabular-nums text-slate-600">
                     {formatBRL(source.minimumBalance)}
                   </td>
                   <td
-                    className={`whitespace-nowrap px-3 py-4 text-right tabular-nums ${signToneClass(currentBalance)}`}
+                    className={`whitespace-nowrap px-4 py-4 text-right tabular-nums ${signToneClass(currentBalance)}`}
                   >
                     {formatBRL(currentBalance)}
                   </td>
-                  <td className="whitespace-nowrap px-3 py-4 text-right tabular-nums text-slate-600">
+                  <td className="whitespace-nowrap px-4 py-4 text-right tabular-nums text-slate-600">
                     {movementCount}
                   </td>
                   <td
-                    className={`whitespace-nowrap py-4 pl-3 pr-2 text-right tabular-nums ${signToneClass(distanceToMinimum)}`}
+                    className={`whitespace-nowrap py-4 pl-4 pr-3 text-right tabular-nums ${signToneClass(distanceToMinimum)}`}
                   >
                     {formatBRL(distanceToMinimum)}
                   </td>

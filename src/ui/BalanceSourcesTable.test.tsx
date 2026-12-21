@@ -1,8 +1,12 @@
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
-import type { BalanceSourceSummary } from '../core/balance'
-import type { BalanceSource } from '../domain/balance-source'
+import { summarizeSource, type BalanceSourceSummary } from '../core/balance'
+import type {
+  BalanceSource,
+  FinancialTransaction,
+} from '../domain/balance-source'
 import { formatBRL } from '../domain/money'
 import { BalanceSourcesTable } from './BalanceSourcesTable'
 
@@ -40,6 +44,21 @@ function summary(
 
 function rowFor(name: string): HTMLElement {
   return screen.getByText(name).closest('tr') as HTMLElement
+}
+
+function transaction(
+  overrides: Partial<FinancialTransaction> = {},
+): FinancialTransaction {
+  return {
+    id: 'transaction-1',
+    date: '2026-01-10',
+    description: 'Teste',
+    type: 'INCOME',
+    amount: 10_000,
+    sourceId: 'source-1',
+    isArchived: false,
+    ...overrides,
+  }
 }
 
 describe('BalanceSourcesTable color rules', () => {
@@ -88,14 +107,14 @@ describe('BalanceSourcesTable color rules', () => {
     )
 
     const row = rowFor('Carteira')
-    // Células: 0 Fonte, 1 inicial, 2 mínimo, 3 atual, 4 distância.
+    // Células: 0 Fonte, 1 inicial, 2 mínimo, 3 atual, 4 Movimentações, 5 distância.
     const balanceCell = row.querySelectorAll('td')[3]
     expect(balanceCell).toHaveTextContent(brl(0))
     expect(balanceCell).toHaveClass('text-slate-600')
     expect(balanceCell).not.toHaveClass('text-emerald-600')
     expect(balanceCell).not.toHaveClass('text-rose-600')
 
-    const distanceCell = row.querySelectorAll('td')[4]
+    const distanceCell = row.querySelectorAll('td')[5]
     expect(distanceCell).toHaveClass('text-slate-600')
     expect(distanceCell).not.toHaveClass('text-emerald-600')
     expect(distanceCell).not.toHaveClass('text-rose-600')
@@ -150,6 +169,97 @@ describe('BalanceSourcesTable color rules', () => {
   })
 })
 
+describe('BalanceSourcesTable Movimentações column', () => {
+  it('renders the Movimentações header and the count of each source', () => {
+    render(
+      <BalanceSourcesTable
+        summaries={[
+          summary({
+            source: source({ id: 'source-1', name: 'Carteira' }),
+            movementCount: 7,
+          }),
+          summary({
+            source: source({ id: 'source-2', name: 'Banco' }),
+            movementCount: 2,
+          }),
+        ]}
+      />,
+    )
+
+    expect(
+      screen.getByRole('columnheader', { name: 'Movimentações' }),
+    ).toBeInTheDocument()
+    expect(within(rowFor('Carteira')).getByText('7')).toHaveClass(
+      'tabular-nums',
+    )
+    expect(within(rowFor('Banco')).getByText('2')).toBeInTheDocument()
+  })
+
+  it('shows the real counted Movimentações: origin, transfer destination and self-transfer without double counting', () => {
+    const origin = source({ id: 'origin', name: 'Origem' })
+    const destination = source({ id: 'destination', name: 'Destino' })
+    const transactions = [
+      transaction({ type: 'INCOME', amount: 10_000, sourceId: 'origin' }),
+      transaction({ type: 'EXPENSE', amount: 5_000, sourceId: 'origin' }),
+      transaction({
+        id: 'transaction-transfer',
+        type: 'TRANSFER',
+        amount: 3_000,
+        sourceId: 'origin',
+        destinationSourceId: 'destination',
+      }),
+      // Auto-transferência no destino: sourceId === destinationSourceId.
+      transaction({
+        id: 'transaction-self',
+        type: 'TRANSFER',
+        amount: 4_000,
+        sourceId: 'destination',
+        destinationSourceId: 'destination',
+      }),
+    ]
+
+    render(
+      <BalanceSourcesTable
+        summaries={[
+          summarizeSource(origin, transactions),
+          summarizeSource(destination, transactions),
+        ]}
+      />,
+    )
+
+    // Origem: income + expense + transfer-out = 3 (a transferência conta uma vez).
+    expect(within(rowFor('Origem')).getByText('3')).toBeInTheDocument()
+    // Destino: transfer-in + auto-transferência = 2 (sem dupla contagem).
+    expect(within(rowFor('Destino')).getByText('2')).toBeInTheDocument()
+  })
+
+  it('sorts ascending and descending by Movimentações, restarting at page 1', async () => {
+    const user = userEvent.setup()
+    const summaries = Array.from({ length: 11 }, (_, index) =>
+      summary({
+        source: source({ id: `source-${index}`, name: `Fonte ${index}` }),
+        movementCount: index,
+      }),
+    )
+    render(<BalanceSourcesTable summaries={summaries} />)
+
+    // Vai para a última página; ordenar deve reiniciar na página 1.
+    await user.click(screen.getByRole('button', { name: 'Próxima página' }))
+    expect(screen.getByText('Mostrando 11–11 de 11')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Movimentações' }))
+
+    // Crescente: menor contagem primeiro, de volta à página 1.
+    expect(screen.getByText('Mostrando 1–10 de 11')).toBeInTheDocument()
+    expect(screen.getAllByRole('row')[1]).toHaveTextContent('Fonte 0')
+
+    await user.click(screen.getByRole('button', { name: 'Movimentações' }))
+
+    // Decrescente: maior contagem primeiro.
+    expect(screen.getAllByRole('row')[1]).toHaveTextContent('Fonte 10')
+  })
+})
+
 describe('BalanceSourcesTable labels and Ações column', () => {
   it('uses the canonical labels and the Extrato pattern for Ações', () => {
     render(<BalanceSourcesTable summaries={[summary()]} />)
@@ -161,6 +271,7 @@ describe('BalanceSourcesTable labels and Ações column', () => {
       'Saldo inicial',
       'Saldo mínimo',
       'Saldo atual',
+      'Movimentações',
       'Distância do mínimo',
       'Ações',
     ])
@@ -181,7 +292,7 @@ describe('BalanceSourcesTable labels and Ações column', () => {
     )
 
     const row = rowFor('Carteira')
-    const actionsCell = row.querySelectorAll('td')[5] as HTMLElement
+    const actionsCell = row.querySelectorAll('td')[6] as HTMLElement
     expect(actionsCell).toHaveClass(
       'w-px',
       'min-w-max',

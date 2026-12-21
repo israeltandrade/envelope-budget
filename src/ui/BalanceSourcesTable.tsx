@@ -19,13 +19,15 @@ interface BalanceSourcesTableProps {
   onArchive?: (source: BalanceSource) => void
 }
 
-type SourceSortKey = 'name' | 'initial' | 'minimum' | 'current' | 'distance'
+type SourceSortKey =
+  'name' | 'initial' | 'minimum' | 'current' | 'movements' | 'distance'
 
 const SOURCE_COMPARATORS: Comparators<BalanceSourceSummary, SourceSortKey> = {
   name: (a, b) => a.source.name.localeCompare(b.source.name, 'pt-BR'),
   initial: (a, b) => a.source.initialBalance - b.source.initialBalance,
   minimum: (a, b) => a.source.minimumBalance - b.source.minimumBalance,
   current: (a, b) => a.currentBalance - b.currentBalance,
+  movements: (a, b) => a.movementCount - b.movementCount,
   distance: (a, b) => a.distanceToMinimum - b.distanceToMinimum,
 }
 
@@ -34,6 +36,7 @@ const SOURCE_LABELS: Record<SourceSortKey, string> = {
   initial: 'Saldo inicial',
   minimum: 'Saldo mínimo',
   current: 'Saldo atual',
+  movements: 'Movimentações',
   distance: 'Distância do mínimo',
 }
 
@@ -84,6 +87,8 @@ export function BalanceSourcesTable({
                 sortKey="name"
                 sort={sort}
                 onToggle={handleSort}
+                cellPadding="px-3"
+                headerClassName="min-w-[11rem] sm:w-[20%]"
               />
               <SortableHeader
                 label="Saldo inicial"
@@ -91,6 +96,8 @@ export function BalanceSourcesTable({
                 sort={sort}
                 onToggle={handleSort}
                 align="right"
+                cellPadding="px-3"
+                headerClassName="whitespace-nowrap"
               />
               <SortableHeader
                 label="Saldo mínimo"
@@ -98,6 +105,8 @@ export function BalanceSourcesTable({
                 sort={sort}
                 onToggle={handleSort}
                 align="right"
+                cellPadding="px-3"
+                headerClassName="whitespace-nowrap"
               />
               <SortableHeader
                 label="Saldo atual"
@@ -105,6 +114,17 @@ export function BalanceSourcesTable({
                 sort={sort}
                 onToggle={handleSort}
                 align="right"
+                cellPadding="px-3"
+                headerClassName="whitespace-nowrap"
+              />
+              <SortableHeader
+                label="Movimentações"
+                sortKey="movements"
+                sort={sort}
+                onToggle={handleSort}
+                align="right"
+                cellPadding="px-3"
+                headerClassName="whitespace-nowrap"
               />
               <SortableHeader
                 label="Distância do mínimo"
@@ -112,6 +132,8 @@ export function BalanceSourcesTable({
                 sort={sort}
                 onToggle={handleSort}
                 align="right"
+                cellPadding="pl-3 pr-2"
+                headerClassName="whitespace-nowrap"
               />
               <th
                 scope="col"
@@ -122,49 +144,59 @@ export function BalanceSourcesTable({
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {pageRows.map(({ source, currentBalance, distanceToMinimum }) => (
-              <tr key={source.id}>
-                <td className="px-5 py-4">
-                  <span className="font-medium text-slate-900">
-                    {source.name}
-                  </span>
-                </td>
-                <td className="px-5 py-4 text-right tabular-nums text-slate-600">
-                  {formatBRL(source.initialBalance)}
-                </td>
-                <td className="px-5 py-4 text-right tabular-nums text-slate-600">
-                  {formatBRL(source.minimumBalance)}
-                </td>
-                <td
-                  className={`px-5 py-4 text-right tabular-nums ${signToneClass(currentBalance)}`}
-                >
-                  {formatBRL(currentBalance)}
-                </td>
-                <td
-                  className={`px-5 py-4 text-right tabular-nums ${signToneClass(distanceToMinimum)}`}
-                >
-                  {formatBRL(distanceToMinimum)}
-                </td>
-                <td className="w-px min-w-max shrink-0 whitespace-nowrap border-l border-slate-200 bg-white px-2 py-4 sm:sticky sm:right-0 sm:z-10">
-                  <div className="flex items-center justify-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onEdit?.(source)}
-                      className="whitespace-nowrap rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
-                    >
-                      Editar
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onArchive?.(source)}
-                      className="whitespace-nowrap rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
-                    >
-                      Arquivar
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
+            {pageRows.map(
+              ({
+                source,
+                currentBalance,
+                distanceToMinimum,
+                movementCount,
+              }) => (
+                <tr key={source.id}>
+                  <td className="min-w-[11rem] px-3 py-4 sm:w-[20%]">
+                    <span className="font-medium text-slate-900">
+                      {source.name}
+                    </span>
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-4 text-right tabular-nums text-slate-600">
+                    {formatBRL(source.initialBalance)}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-4 text-right tabular-nums text-slate-600">
+                    {formatBRL(source.minimumBalance)}
+                  </td>
+                  <td
+                    className={`whitespace-nowrap px-3 py-4 text-right tabular-nums ${signToneClass(currentBalance)}`}
+                  >
+                    {formatBRL(currentBalance)}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-4 text-right tabular-nums text-slate-600">
+                    {movementCount}
+                  </td>
+                  <td
+                    className={`whitespace-nowrap py-4 pl-3 pr-2 text-right tabular-nums ${signToneClass(distanceToMinimum)}`}
+                  >
+                    {formatBRL(distanceToMinimum)}
+                  </td>
+                  <td className="w-px min-w-max shrink-0 whitespace-nowrap border-l border-slate-200 bg-white px-2 py-4 sm:sticky sm:right-0 sm:z-10">
+                    <div className="flex items-center justify-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onEdit?.(source)}
+                        className="whitespace-nowrap rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onArchive?.(source)}
+                        className="whitespace-nowrap rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
+                      >
+                        Arquivar
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ),
+            )}
           </tbody>
         </table>
       </div>

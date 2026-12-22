@@ -159,32 +159,41 @@ describe('DashboardPage (UI smoke)', () => {
     expect(totalBalanceCard).toHaveClass('bg-slate-50')
   })
 
-  it('offers an InfoHint on the title and a short hint on the financial summary', async () => {
+  it('offers a 3-line InfoHint on the title and a hint-only summary header', async () => {
     seed()
     const user = userEvent.setup()
     render(<DashboardPage service={service} />)
 
     await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
 
-    // Tab-level InfoHint, mirroring the other tabs (Movimentações,
-    // Fontes e planejamento, Backup).
+    // Tab-level InfoHint consolidates the view in three short lines
+    // (same pattern as the other tabs).
     const dashboardHint = screen.getByRole('button', {
       name: 'Sobre o Dashboard',
     })
-    expect(dashboardHint).toBeInTheDocument()
-
-    // The section-level hint is reduced to the short recorte rule; the
-    // per-card definitions stay on the cards, not in a wall of text.
-    const summaryHint = screen.getByRole('button', {
-      name: 'Sobre o Resumo financeiro',
-    })
-    await user.click(summaryHint)
+    await user.click(dashboardHint)
     expect(
-      await screen.findByText('Leitura consolidada do período atual.'),
+      await screen.findByText(
+        'Visão consolidada do período atual: saldo das fontes ativas, valores planejados e realizados no mesmo recorte.',
+      ),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'O balanço (planejado ou realizado) é a diferença entre receitas e envelopes/gastos.',
+      ),
     ).toBeInTheDocument()
     expect(
       screen.getByText('Cada card traz a definição curta do próprio valor.'),
     ).toBeInTheDocument()
+
+    // The section-level InfoHint is gone: the header keeps only the title
+    // and the period hint; per-card definitions stay on the cards.
+    expect(
+      screen.queryByRole('button', {
+        name: 'Sobre o Resumo financeiro',
+      }),
+    ).not.toBeInTheDocument()
+    expect(screen.getByText(/Período:/)).toBeInTheDocument()
     expect(
       screen.queryByText(
         'Saldo Atual Total soma o saldo corrente das Fontes ativas.',

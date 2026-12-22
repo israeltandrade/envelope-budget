@@ -364,10 +364,10 @@ export function DashboardPage({ service }: DashboardPageProps) {
               valores planejados e realizados no mesmo recorte.
             </p>
             <p>
-              Relação entre saldo, planejamento e realizado: o saldo parte das
-              fontes, o planejado soma receitas e envelopes previstos e o
-              realizado registra as entradas e os gastos do período.
+              O balanço (planejado ou realizado) é a diferença entre receitas e
+              envelopes/gastos.
             </p>
+            <p>Cada card traz a definição curta do próprio valor.</p>
           </InfoHint>
         </div>
       </div>
@@ -378,12 +378,6 @@ export function DashboardPage({ service }: DashboardPageProps) {
         title="Resumo financeiro"
         hint={`Período: ${formatPeriodLabel(dashboard.period)}`}
         defaultOpen
-        titleAdornment={
-          <InfoHint label="Sobre o Resumo financeiro">
-            <p>Leitura consolidada do período atual.</p>
-            <p>Cada card traz a definição curta do próprio valor.</p>
-          </InfoHint>
-        }
       >
         <div className="p-5">
           <FinancialSummarySection summary={dashboard} specs={SUMMARY_SPECS} />

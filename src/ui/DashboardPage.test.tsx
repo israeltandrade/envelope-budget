@@ -159,6 +159,39 @@ describe('DashboardPage (UI smoke)', () => {
     expect(totalBalanceCard).toHaveClass('bg-slate-50')
   })
 
+  it('offers an InfoHint on the title and a short hint on the financial summary', async () => {
+    seed()
+    const user = userEvent.setup()
+    render(<DashboardPage service={service} />)
+
+    await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+    // Tab-level InfoHint, mirroring the other tabs (Movimentações,
+    // Fontes e planejamento, Backup).
+    const dashboardHint = screen.getByRole('button', {
+      name: 'Sobre o Dashboard',
+    })
+    expect(dashboardHint).toBeInTheDocument()
+
+    // The section-level hint is reduced to the short recorte rule; the
+    // per-card definitions stay on the cards, not in a wall of text.
+    const summaryHint = screen.getByRole('button', {
+      name: 'Sobre o Resumo financeiro',
+    })
+    await user.click(summaryHint)
+    expect(
+      await screen.findByText('Leitura consolidada do período atual.'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Cada card traz a definição curta do próprio valor.'),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByText(
+        'Saldo Atual Total soma o saldo corrente das Fontes ativas.',
+      ),
+    ).not.toBeInTheDocument()
+  })
+
   it('collapses and expands the financial summary section', async () => {
     seed()
     const user = userEvent.setup()

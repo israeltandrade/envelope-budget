@@ -312,12 +312,7 @@ export function MovementIntake({
     <Disclosure
       id="movement-form"
       title="Registrar movimentação"
-      hint={
-        <>
-          Saída consome o Envelope; Entrada realiza a Receita. Campos com{' '}
-          <span className="text-rose-500">*</span> são obrigatórios.
-        </>
-      }
+      hint={`Saída consome o envelope e entrada realiza a receita.\nCampos com * são obrigatórios.`}
       ariaLabel="Registrar movimentação"
     >
       <div className="p-5">
@@ -384,32 +379,31 @@ export function MovementIntake({
                 <option value="expense">Saída</option>
                 <option value="transfer">Transferência</option>
               </select>
-            </div>
-
-            {/* Linha 2: Descrição e Valor — ambos ficam ocultos até Tipo ser selecionado */}
-            <div className="sm:col-span-2">
-              {kind === '' ? (
-                <p className="text-sm text-slate-600">
-                  Selecione o Tipo para completar o registro.
+              {kind === '' && (
+                <p className="mt-1 text-xs text-slate-500">
+                  Escolha o tipo para exibir os campos restantes.
                 </p>
-              ) : (
-                <>
-                  <label
-                    htmlFor="movement-description"
-                    className="mb-1 block text-sm font-medium text-slate-700 after:ml-1 after:font-normal after:text-slate-400 after:content-['(opcional)']"
-                  >
-                    Descrição
-                  </label>
-                  <input
-                    id="movement-description"
-                    value={description}
-                    onChange={(event) => setDescription(event.target.value)}
-                    placeholder="Ex.: compras da semana"
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 placeholder:text-slate-400"
-                  />
-                </>
               )}
             </div>
+
+            {/* Linha 2: Descrição — fica oculta até Tipo ser selecionado */}
+            {kind !== '' && (
+              <div className="sm:col-span-2">
+                <label
+                  htmlFor="movement-description"
+                  className="mb-1 block text-sm font-medium text-slate-700 after:ml-1 after:font-normal after:text-slate-400 after:content-['(opcional)']"
+                >
+                  Descrição
+                </label>
+                <input
+                  id="movement-description"
+                  value={description}
+                  onChange={(event) => setDescription(event.target.value)}
+                  placeholder="Ex.: compras da semana"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 placeholder:text-slate-400"
+                />
+              </div>
+            )}
 
             {kind !== '' && (
               <AmountField

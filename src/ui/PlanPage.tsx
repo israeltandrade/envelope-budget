@@ -321,7 +321,7 @@ export function PlanPage({
       <Disclosure
         id="balance-sources-list"
         title="Fontes de saldo"
-        hint="Saldos atuais e distância até o Saldo Mínimo."
+        hint="Saldos atuais e distância até o saldo mínimo."
         action={
           <button
             type="button"

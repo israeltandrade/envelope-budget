@@ -354,9 +354,22 @@ export function DashboardPage({ service }: DashboardPageProps) {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-          Dashboard
-        </h2>
+        <div className="flex items-center gap-2">
+          <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+            Dashboard
+          </h2>
+          <InfoHint label="Sobre o Dashboard">
+            <p>
+              Visão consolidada do período atual: saldo das fontes ativas,
+              valores planejados e realizados no mesmo recorte.
+            </p>
+            <p>
+              Relação entre saldo, planejamento e realizado: o saldo parte das
+              fontes, o planejado soma receitas e envelopes previstos e o
+              realizado registra as entradas e os gastos do período.
+            </p>
+          </InfoHint>
+        </div>
       </div>
 
       {/* Resumo financeiro — FinancialSummarySection */}
@@ -367,26 +380,8 @@ export function DashboardPage({ service }: DashboardPageProps) {
         defaultOpen
         titleAdornment={
           <InfoHint label="Sobre o Resumo financeiro">
-            <p>Saldo Atual Total soma o saldo corrente das Fontes ativas.</p>
-            <p>Folga é esse saldo menos a soma dos Saldos Mínimos.</p>
-            <p>
-              Disponível dos Envelopes é o que sobra para gastar após o
-              planejamento.
-            </p>
-            <p>Receitas previstas são as entradas planejadas para o período.</p>
-            <p>Envelopes previstos é o total orçado para gastos.</p>
-            <p>
-              Balanço Planejado é a diferença entre receitas e envelopes
-              previstos.
-            </p>
-            <p>
-              Receitas realizadas são as entradas que efetivamente ocorreram.
-            </p>
-            <p>Gastos realizados são as saídas registradas nos envelopes.</p>
-            <p>
-              Balanço Realizado é a diferença entre receitas e gastos
-              realizados.
-            </p>
+            <p>Leitura consolidada do período atual.</p>
+            <p>Cada card traz a definição curta do próprio valor.</p>
           </InfoHint>
         }
       >

@@ -180,7 +180,7 @@ export function BackupPage({
           </InfoHint>
         </div>
         {(lastExport || lastRestore) && (
-          <div className="mt-2 flex flex-wrap gap-4 text-sm text-slate-500">
+          <div className="mt-2 flex flex-col gap-0.5 text-sm text-slate-500">
             {lastExport && <span>Última exportação: {lastExport}</span>}
             {lastRestore && <span>Última restauração: {lastRestore}</span>}
           </div>

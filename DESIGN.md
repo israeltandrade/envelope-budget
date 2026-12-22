@@ -280,7 +280,7 @@ Caráter: tudo o que precisa de atenção aparece perto do fato; nenhuma notific
 ### Backup
 Caráter: duas seções brancas de conferência — uma para o arquivo completo, outra para as planilhas — com o histórico das últimas operações em texto discreto.
 - **Cartões:** dois `<section>` `rounded-2xl border border-slate-200 bg-white p-5 shadow-sm`; título `text-lg font-semibold text-slate-900`, descrição `mt-1.5 text-sm text-slate-500` e faixa de botões `mt-4 flex flex-wrap gap-3`.
-- **Metadados:** linha de "Última exportação"/"Última restauração" em `mt-2 flex flex-wrap gap-4 text-sm text-slate-500` acima dos cartões.
+- **Metadados:** bloco `mt-2 flex flex-col gap-0.5 text-sm text-slate-500` acima dos cartões, com as linhas "Última exportação" e "Última restauração" empilhadas, uma por linha.
 - **Restauração:** o modal `max-w-2xl p-8` mostra o resumo do arquivo (Arquivo, Gerado em, Conteúdo por entidade, Arquivados em amber-700 quando houver), o banner de substituição em rose (`rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-700`, texto centralizado, largura total, frase fechada: "Esta operação substituirá todos os dados atuais do dispositivo. Para guardá-los, baixe o backup atual antes de confirmar.") e o rodapé `mt-6 flex flex-wrap justify-end gap-3` com **whitespace-nowrap em cada botão**, na ordem **Cancelar** (foco inicial) → **Baixar backup atual** (secundário) → **Restaurar e substituir** (rose-600): ao quebrar em telas estreitas, as linhas permanecem alinhadas à direita e a ação destrutiva fecha a última linha.
 
 ### Named Rules

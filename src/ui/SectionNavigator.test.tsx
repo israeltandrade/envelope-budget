@@ -211,6 +211,15 @@ describe('SectionNavigator', () => {
     expect(links[1]!.querySelectorAll('svg path')).toHaveLength(8)
   })
 
+  it('nav em xl usa posicionamento adaptativo (right: max(1rem, calc(25vw - 436px)))', () => {
+    render(<TestPage />)
+    const nav = screen.getByRole('navigation', {
+      name: 'Seções de Fontes e planejamento',
+    })
+    expect(nav.className).toContain('xl:right-[max(1rem,calc(25vw_-_436px))]')
+    expect(nav.className).not.toContain('xl:right-4')
+  })
+
   it('ativo não tem barra lateral; destaque fica no círculo, fundo, peso e aria-current', () => {
     render(<TestPage />)
     const nav = screen.getByRole('navigation', {

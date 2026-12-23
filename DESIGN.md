@@ -148,7 +148,7 @@ Paleta fria de base slate com quatro famílias semânticas estritas; a cor nunca
 **Display / Body / Label Fonts:** Inter com fallback `ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif`, declarada em `src/index.css`. Uma única família sem serifa para toda a interface; títulos em negrito com tracking apertado, rótulos em **sentence case** e números sempre tabulares.
 
 ### Hierarchy
-- **App title** (700, 1.875rem/2.25rem, tracking -0.025em — `text-3xl font-bold tracking-tight`): título "Finanças por envelopes" no cabeçalho do app.
+- **App title** (700, 1.125rem/1.75rem no mobile e 1.875rem/2.25rem a partir de `sm`, tracking -0.025em — `text-lg sm:text-3xl font-bold tracking-tight`): título "Finanças por envelopes" no cabeçalho do app.
 - **Display** (700, 1.5rem/2rem, tracking -0.025em — `text-2xl font-bold tracking-tight`): títulos de página (Fontes e planejamento, Movimentações, Dashboard, Backup).
 - **Title** (700, 1.25rem/1.75rem, tracking -0.025em — `text-xl font-bold tracking-tight`): título de diálogos e modais.
 - **Heading** (600, 1.125rem/1.75rem — `text-lg font-semibold`): títulos de cartões Disclosure e seções da página de Backup.
@@ -164,9 +164,9 @@ Paleta fria de base slate com quatro famílias semânticas estritas; a cor nunca
 **The Inline Expansion Rule.** Descrições longas e nomes longos de **Fonte de saldo** no Extrato mostram uma linha truncada por padrão (`truncate`, respectivamente na largura fixa da Descrição e em `max-w-[9rem]`) e oferecem um gatilho acessível por teclado (`aria-expanded`/`aria-controls`) que revela o texto completo no lugar, na altura natural da tabela — sem popover, sem balão e sem rolagem vertical interna; o gatilho só aparece quando `scrollWidth > clientWidth` na prévia renderizada, nunca por contagem de caracteres.
 
 ## Layout
-- **Container:** coluna centralizada `mx-auto max-w-[1360px] px-4`; cabeçalho com `pt-6 pb-5` e `border-b border-slate-200 bg-white`; conteúdo principal com `py-8`.
-- **Ritmo vertical:** páginas empilham seções com `space-y-6` (1.5rem); páginas com `SectionNavigator` usam `space-y-8` (2rem) e o alvo de seção recebe `scroll-mt-8`; dentro de cartões e formulários usa-se `gap-4`/`gap-5` e `space-y-4`; rodapés de diálogo usam `mt-6` com botões `gap-3` alinhados à direita.
-- **Cabeçalho e navegação:** marca em coluna à esquerda e abas em `flex flex-wrap gap-2` à direita; em `sm:` viram linha com `sm:flex-row sm:items-end sm:justify-between`. Cada aba é botão `rounded-lg px-3 py-2 text-sm`; a ativa recebe `bg-slate-900 font-semibold text-white`, as inativas `text-slate-600 hover:bg-slate-100`.
+- **Container:** coluna centralizada `mx-auto max-w-[1360px] px-4`; cabeçalho fixo `sticky top-0 z-30 h-16` com `border-b border-slate-200 bg-white/95 backdrop-blur`; conteúdo principal com `py-8`.
+- **Ritmo vertical:** páginas empilham seções com `space-y-6` (1.5rem); páginas com `SectionNavigator` usam `space-y-8` (2rem) e o alvo de seção recebe `scroll-mt-16` (64px, igual à altura do cabeçalho fixo); dentro de cartões e formulários usa-se `gap-4`/`gap-5` e `space-y-4`; rodapés de diálogo usam `mt-6` com botões `gap-3` alinhados à direita.
+- **Cabeçalho e navegação:** barra fixa em linha única (`mx-auto flex h-full max-w-[1360px] items-center justify-between gap-3 px-4`): marca à esquerda (eyebrow sempre visível + `h1` `text-lg sm:text-3xl`, truncável) e faixa de abas à direita (`min-w-0`, `flex gap-2 overflow-x-auto`, sem wrap, scrollbar oculta) — única região com rolagem horizontal, de modo que o cabeçalho nunca gere overflow de página. Cada aba é botão `shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-sm`; a ativa recebe `bg-slate-900 font-semibold text-white`, as inativas `text-slate-600 hover:bg-slate-100`.
 - **Grades:** cartões de resumo em `grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3`; formulários em `grid gap-4`/`gap-5` com `sm:grid-cols-2` ou `sm:grid-cols-3`; gráfico de distribuição em `sm:grid-cols-[auto_minmax(0,1fr)]` com `sm:gap-x-10`; duas colunas de progresso no Dashboard em `lg:grid-cols-2`.
 - **Breakpoints observados:** variantes padrão `sm` (640px), `lg` (1024px) e `xl` (1280px, exclusiva do `SectionNavigator`) do Tailwind; sem breakpoints customizados.
 - **Disclosure:** cartão com cabeçalho `px-5 py-4` (título + contagem + dica; toggle "Mostrar/Ocultar" à direita) e corpo com `border-t border-slate-200`. Ordem canônica das camadas: cabeçalho → faixa de ações (`px-5 py-4 border-b border-slate-200`, ex.: "Nova fonte", "Nova receita", "Novo envelope") → filtros → lista/tabela. Ocultar recolhe ações, filtros e conteúdo.
@@ -182,7 +182,7 @@ Superfícies quase planas: a hierarquia vem de cor de fundo (slate-50 → branco
 - **Camada 0 — fundo:** `body` em slate-50 (`surface-page`), sem sombra.
 - **Camada 1 — cartões:** branco, borda 1px `slate-200`, `rounded-2xl`, `shadow-sm`; é o único nível de sombra no conteúdo de página.
 - **Camada 2 — blocos internos:** `bg-slate-50` (resumo importado, cartões de resumo), `bg-slate-100` (pills, segmentos), `bg-amber-50/50` (linha em edição), `bg-emerald-50/60` e `bg-rose-50/60` (linhas por tipo de movimentação) — sem sombra.
-- **Camada 3 — popovers informativos:** callout sky em portal `fixed z-30`, borda `sky-200`, `rounded-xl`, `shadow-lg`.
+- **Camada 3 — popovers informativos e cabeçalho fixo:** callout sky em portal `fixed z-30`, borda `sky-200`, `rounded-xl`, `shadow-lg`; o cabeçalho fixo (`sticky top-0 z-30 h-16`, `bg-white/95 backdrop-blur`, `border-b border-slate-200`) compartilha o `z-30` com o popover — o portal no fim do `body` desenha por cima do cabeçalho (desempate por ordem de DOM).
 - **Camada 4 — modais:** overlay fixo `bg-slate-900/50` (`z-50`, `p-4`) com painel branco `rounded-2xl shadow-xl`; `max-w-md` para diálogos padrão e `max-w-2xl` com `max-h-[90vh] overflow-y-auto` para restauração de backup e exclusão em cascata.
 
 **Shadow Vocabulary:**
@@ -207,9 +207,9 @@ Superfícies quase planas: a hierarquia vem de cor de fundo (slate-50 → branco
 ## Components
 
 ### Cabeçalho e navegação
-Caráter: faixa branca sóbria que ancora a marca e as quatro áreas do app sem competir com o conteúdo.
-- **Estrutura:** `<header>` branco com borda inferior `slate-200`, marca em eyebrow `text-slate-400` + `h1` `text-3xl font-bold tracking-tight text-slate-900`, `nav` com `aria-label="Áreas do aplicativo"`.
-- **Abas:** "Fontes e planejamento", "Movimentações", "Dashboard" e "Backup"; botões `rounded-lg px-3 py-2 text-sm`, ativa com `bg-slate-900 text-white font-semibold` e `aria-current="page"`, inativa `text-slate-600 hover:bg-slate-100`. Sem ícones, sem sino, sem avatar.
+Caráter: faixa branca translúcida sóbria, persistente no topo, que ancora a marca e as quatro áreas do app sem competir com o conteúdo.
+- **Estrutura:** `<header>` fixo `sticky top-0 z-30 h-16 border-b border-slate-200 bg-white/95 backdrop-blur` em linha única; marca `min-w-0 shrink-0` em eyebrow `text-slate-400` sempre visível + `h1` `text-lg sm:text-3xl font-bold tracking-tight text-slate-900` (truncável); `nav` com `aria-label="Áreas do aplicativo"` e `min-w-0`.
+- **Abas:** "Fontes e planejamento", "Movimentações", "Dashboard" e "Backup"; faixa `flex gap-2 overflow-x-auto` sem quebra (`[scrollbar-width:none] [&::-webkit-scrollbar]:hidden`), botões `shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-sm`, ativa com `bg-slate-900 text-white font-semibold` e `aria-current="page"`, inativa `text-slate-600 hover:bg-slate-100`. Sem ícones, sem sino, sem avatar.
 
 ### Botões
 Caráter: retangulares, firmes e silenciosos; a hierarquia vem do preenchimento (slate-900 → branco → rose-600), nunca de tamanho.

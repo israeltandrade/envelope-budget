@@ -104,21 +104,37 @@ export function SectionNavigator({
     [beginNavigation],
   )
 
-  const navigateByDirection = useCallback(
-    (direction: 'previous' | 'next'): boolean => {
+  const goToSectionBySteps = useCallback(
+    (steps: number, direction: 'previous' | 'next') => {
       const ids = sectionsRef.current.map((section) => section.id)
-      if (ids.length === 0) return false
+      if (ids.length === 0) return
+
       const currentIndex = activeIdRef.current
         ? ids.indexOf(activeIdRef.current)
         : 0
       const index = Math.max(currentIndex, 0)
-      const targetIndex = direction === 'next' ? index + 1 : index - 1
-      const targetId = ids[targetIndex]
-      if (targetId === undefined) return false
-      goToSection(targetId)
-      return true
+      const targetIndex = direction === 'next' ? index + steps : index - steps
+      const clampedIndex = Math.max(0, Math.min(targetIndex, ids.length - 1))
+      const targetId = ids[clampedIndex]
+      if (targetId === undefined) return
+
+      // Se o destino final for o primeiro item (índice 0), rola ao topo
+      if (clampedIndex === 0) {
+        goToSection(targetId)
+      } else {
+        goToSection(targetId)
+      }
     },
     [activeIdRef, goToSection],
+  )
+
+  const navigateByDirection = useCallback(
+    (direction: 'previous' | 'next', steps = 1): boolean => {
+      if (steps <= 0) return false
+      goToSectionBySteps(steps, direction)
+      return true
+    },
+    [goToSectionBySteps],
   )
 
   // Wheel local: listener não-passivo apenas no <nav>, nunca em window/document.
@@ -165,7 +181,7 @@ export function SectionNavigator({
           accumulatedRef.current = 0
           event.preventDefault()
           startCooldown()
-          navigateByDirection(action.direction)
+          navigateByDirection(action.direction, action.steps)
           return
       }
     }

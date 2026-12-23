@@ -1,6 +1,14 @@
-export const WHEEL_COOLDOWN_MS = 550
+export const WHEEL_COOLDOWN_MS = 500
 export const SCROLL_LOCK_FALLBACK_MS = 700
-export const WHEEL_THRESHOLD_PX = 32
+export const WHEEL_THRESHOLD_PX = 24
+/**
+ * Degrau de intensidade após o limiar: cada `WHEEL_STEP_PX` adiciona 1 passo.
+ * Com 100px, um notch padrão de mouse (100–120px) permanece em 1 passo e
+ * apenas gestos mais intensos (>= 124px) alcançam 2 seções.
+ */
+export const WHEEL_STEP_PX = 100
+/** Teto de seções por gesto: gestos moderados avançam 1–2, nunca a página inteira. */
+export const MAX_WHEEL_STEPS = 2
 export const SECTION_ANCHOR_OFFSET_PX = 64
 export const SECTION_ANCHOR_GAP_PX = 24
 export const HEADER_OFFSET_CSS_VAR = '--app-header-offset'
@@ -103,7 +111,7 @@ export type WheelAction =
   | { type: 'release' }
   | { type: 'consume' }
   | { type: 'accumulate'; accumulated: number }
-  | { type: 'navigate'; direction: 'previous' | 'next' }
+  | { type: 'navigate'; direction: 'previous' | 'next'; steps: number }
 
 export function resolveWheelAction(input: WheelActionInput): WheelAction {
   if (input.ctrlKey || input.metaKey) return { type: 'ignore' }
@@ -129,7 +137,15 @@ export function resolveWheelAction(input: WheelActionInput): WheelAction {
   if (Math.abs(next) < WHEEL_THRESHOLD_PX) {
     return { type: 'accumulate', accumulated: next }
   }
-  return { type: 'navigate', direction: next > 0 ? 'next' : 'previous' }
+
+  const steps = Math.min(
+    Math.max(
+      1,
+      1 + Math.floor((Math.abs(next) - WHEEL_THRESHOLD_PX) / WHEEL_STEP_PX),
+    ),
+    MAX_WHEEL_STEPS,
+  )
+  return { type: 'navigate', direction: next > 0 ? 'next' : 'previous', steps }
 }
 
 export interface SectionPosition {

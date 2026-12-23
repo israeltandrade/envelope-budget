@@ -7,7 +7,9 @@ import {
   SECTION_PAGE_CLASS,
   SECTION_SCROLL_MARGIN_TOP,
   WHEEL_COOLDOWN_MS,
+  WHEEL_STEP_PX,
   WHEEL_THRESHOLD_PX,
+  MAX_WHEEL_STEPS,
   computeActiveSection,
   computeTrailingSectionSpace,
   findSectionTarget,
@@ -90,7 +92,90 @@ describe('resolveWheelAction', () => {
         accumulated: WHEEL_THRESHOLD_PX / 2,
       }),
     )
-    expect(second).toEqual({ type: 'navigate', direction: 'next' })
+    // Exatamente no limiar (32px) = 1 passo
+    expect(second).toEqual({ type: 'navigate', direction: 'next', steps: 1 })
+  })
+
+  it('calcula passos com degrau WHEEL_STEP_PX = 100 após o limiar', () => {
+    // 24px (limiar) = 1 passo
+    expect(
+      resolveWheelAction(wheelInput({ deltaY: WHEEL_THRESHOLD_PX })),
+    ).toEqual({ type: 'navigate', direction: 'next', steps: 1 })
+
+    // 74px = 1 + floor((74-24)/100) = 1 + 0 = 1 passo
+    expect(
+      resolveWheelAction(
+        wheelInput({ deltaY: WHEEL_THRESHOLD_PX + WHEEL_STEP_PX / 2 }),
+      ),
+    ).toEqual({ type: 'navigate', direction: 'next', steps: 1 })
+
+    // 124px = 1 + floor((124-24)/100) = 1 + 1 = 2 passos
+    expect(
+      resolveWheelAction(
+        wheelInput({ deltaY: WHEEL_THRESHOLD_PX + WHEEL_STEP_PX }),
+      ),
+    ).toEqual({ type: 'navigate', direction: 'next', steps: 2 })
+
+    // 224px = 1 + floor((224-24)/100) = 1 + 2 = 3 passos, clamped a MAX_WHEEL_STEPS = 2
+    expect(
+      resolveWheelAction(
+        wheelInput({ deltaY: WHEEL_THRESHOLD_PX + 2 * WHEEL_STEP_PX }),
+      ),
+    ).toEqual({ type: 'navigate', direction: 'next', steps: 2 })
+  })
+
+  it('notch padrão de mouse (100px/120px) permanece em 1 passo', () => {
+    expect(resolveWheelAction(wheelInput({ deltaY: 100 }))).toEqual({
+      type: 'navigate',
+      direction: 'next',
+      steps: 1,
+    })
+    expect(resolveWheelAction(wheelInput({ deltaY: 120 }))).toEqual({
+      type: 'navigate',
+      direction: 'next',
+      steps: 1,
+    })
+    expect(resolveWheelAction(wheelInput({ deltaY: -100 }))).toEqual({
+      type: 'navigate',
+      direction: 'previous',
+      steps: 1,
+    })
+    expect(resolveWheelAction(wheelInput({ deltaY: -120 }))).toEqual({
+      type: 'navigate',
+      direction: 'previous',
+      steps: 1,
+    })
+  })
+
+  it('só gestos mais intensos (>= 124px) alcançam 2 passos', () => {
+    expect(resolveWheelAction(wheelInput({ deltaY: 123 }))).toEqual({
+      type: 'navigate',
+      direction: 'next',
+      steps: 1,
+    })
+    expect(resolveWheelAction(wheelInput({ deltaY: 124 }))).toEqual({
+      type: 'navigate',
+      direction: 'next',
+      steps: 2,
+    })
+    expect(resolveWheelAction(wheelInput({ deltaY: -124 }))).toEqual({
+      type: 'navigate',
+      direction: 'previous',
+      steps: 2,
+    })
+  })
+
+  it('gesto gigante (deltaMode de página) fica no teto de 2 passos', () => {
+    expect(resolveWheelAction(wheelInput({ deltaY: 800 }))).toEqual({
+      type: 'navigate',
+      direction: 'next',
+      steps: 2,
+    })
+    expect(resolveWheelAction(wheelInput({ deltaY: -800 }))).toEqual({
+      type: 'navigate',
+      direction: 'previous',
+      steps: 2,
+    })
   })
 
   it('reinicia o acúmulo quando a direção muda', () => {
@@ -103,7 +188,7 @@ describe('resolveWheelAction', () => {
   it('normaliza deltaMode antes do limiar', () => {
     expect(
       resolveWheelAction(wheelInput({ deltaY: -2, deltaMode: 1 })),
-    ).toEqual({ type: 'navigate', direction: 'previous' })
+    ).toEqual({ type: 'navigate', direction: 'previous', steps: 1 })
   })
 
   it('consome eventos durante cooldown ou scrollLock', () => {
@@ -564,9 +649,11 @@ describe('navigation helpers', () => {
   })
 
   it('expõe as constantes fechadas do contrato', () => {
-    expect(WHEEL_COOLDOWN_MS).toBe(550)
+    expect(WHEEL_COOLDOWN_MS).toBe(500)
     expect(SCROLL_LOCK_FALLBACK_MS).toBe(700)
-    expect(WHEEL_THRESHOLD_PX).toBe(32)
+    expect(WHEEL_THRESHOLD_PX).toBe(24)
+    expect(WHEEL_STEP_PX).toBe(100)
+    expect(MAX_WHEEL_STEPS).toBe(2)
   })
 })
 

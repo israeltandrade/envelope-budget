@@ -1,13 +1,13 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { Archive, Mail, TrendingUp, Wallet } from './SectionIcons'
+import { Archive, HandMoneyBag, Mail, Wallet } from './SectionIcons'
 import { SectionNavigator, type SectionNavigatorItem } from './SectionNavigator'
 import { WHEEL_COOLDOWN_MS } from './sectionNavigation'
 
 const ALL_SECTIONS: readonly SectionNavigatorItem[] = [
   { id: 'balance-sources-list', label: 'Fontes de saldo', icon: Wallet },
-  { id: 'income-list', label: 'Receitas', icon: TrendingUp },
+  { id: 'income-list', label: 'Receitas', icon: HandMoneyBag },
   { id: 'envelope-list', label: 'Envelopes', icon: Mail },
   { id: 'archived-items', label: 'Itens arquivados', icon: Archive },
 ]
@@ -200,7 +200,53 @@ describe('SectionNavigator', () => {
       const icon = link.querySelector('svg')
       expect(icon).not.toBeNull()
       expect(icon).toHaveAttribute('aria-hidden', 'true')
+      expect(icon).toHaveAttribute('focusable', 'false')
+      expect(icon).toHaveAttribute('viewBox', '0 0 24 24')
+      expect(icon).toHaveAttribute('fill', 'none')
+      expect(icon).toHaveAttribute('stroke', 'currentColor')
+      expect(icon).toHaveAttribute('stroke-width', '2')
     }
+    // O ícone da Receitas é o HandMoneyBag: gargalo (2 flancos), corpo da
+    // sacola, cifrão (haste + S) e mão (palma + 2 dedos).
+    expect(links[1]!.querySelectorAll('svg path')).toHaveLength(8)
+  })
+
+  it('ativo não tem barra lateral; destaque fica no círculo, fundo, peso e aria-current', () => {
+    render(<TestPage />)
+    const nav = screen.getByRole('navigation', {
+      name: 'Seções de Fontes e planejamento',
+    })
+    const links = within(nav).getAllByRole('link')
+
+    const assertNoSidebarBar = () => {
+      expect(
+        nav.querySelector(
+          '.absolute.left-0.h-6.w-1.rounded-r-full.bg-slate-900',
+        ),
+      ).toBeNull()
+    }
+    const assertActiveState = (active: HTMLElement, inactive: HTMLElement) => {
+      assertNoSidebarBar()
+      expect(active).toHaveAttribute('aria-current', 'location')
+      expect(active).toHaveClass('bg-slate-100')
+      expect(active).toHaveClass('text-slate-900')
+      expect(active.querySelector('span.whitespace-nowrap')).toHaveClass(
+        'font-semibold',
+      )
+      expect(active.querySelector('span.rounded-full')).toHaveClass(
+        'border-slate-900',
+        'bg-slate-900',
+        'text-white',
+      )
+      expect(inactive).not.toHaveAttribute('aria-current')
+    }
+
+    // Estado inicial: Fontes de saldo ativa.
+    assertActiveState(links[0]!, links[1]!)
+
+    // Ao alternar para Receitas, a barra continua ausente e o destaque se move.
+    fireEvent.click(links[1]!)
+    assertActiveState(links[1]!, links[0]!)
   })
 
   it('usa aria-label genérico por padrão', () => {

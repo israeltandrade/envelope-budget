@@ -21,7 +21,7 @@ export interface SectionNavigatorProps {
 }
 
 const LINK_CLASS =
-  'group relative flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-2 py-1.5 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 motion-reduce:transition-none xl:min-h-0 xl:w-full'
+  'group flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-2 py-1.5 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 motion-reduce:transition-none xl:min-h-0 xl:w-full'
 
 const CIRCLE_CLASS =
   'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition motion-reduce:transition-none'
@@ -152,7 +152,7 @@ export function SectionNavigator({
     <nav
       ref={navRef}
       aria-label={ariaLabel}
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(15,23,42,0.06)] backdrop-blur xl:inset-x-auto xl:right-4 xl:top-1/2 xl:bottom-auto xl:w-52 xl:-translate-y-1/2 xl:rounded-2xl xl:border xl:bg-white/95 xl:p-2 xl:shadow-lg"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(15,23,42,0.06)] backdrop-blur xl:inset-x-auto xl:right-[max(1rem,calc(25vw_-_436px))] xl:top-1/2 xl:bottom-auto xl:w-52 xl:-translate-y-1/2 xl:rounded-2xl xl:border xl:bg-white/95 xl:p-2 xl:shadow-lg"
     >
       <ul className="flex gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden xl:flex-col xl:overflow-visible">
         {sections.map((section) => {
@@ -170,12 +170,6 @@ export function SectionNavigator({
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >
-                <span
-                  aria-hidden="true"
-                  className={`absolute left-0 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-slate-900 transition-opacity motion-reduce:transition-none ${
-                    isActive ? 'opacity-100' : 'opacity-0'
-                  }`}
-                />
                 <span
                   className={`${CIRCLE_CLASS} ${
                     isActive

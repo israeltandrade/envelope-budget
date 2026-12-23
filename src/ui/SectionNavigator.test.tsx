@@ -1,13 +1,13 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { Archive, Mail, MoneyBag, Wallet } from './SectionIcons'
+import { Archive, CircleDollarSign, Mail, Wallet } from './SectionIcons'
 import { SectionNavigator, type SectionNavigatorItem } from './SectionNavigator'
 import { WHEEL_COOLDOWN_MS } from './sectionNavigation'
 
 const ALL_SECTIONS: readonly SectionNavigatorItem[] = [
   { id: 'balance-sources-list', label: 'Fontes de saldo', icon: Wallet },
-  { id: 'income-list', label: 'Receitas', icon: MoneyBag },
+  { id: 'income-list', label: 'Receitas', icon: CircleDollarSign },
   { id: 'envelope-list', label: 'Envelopes', icon: Mail },
   { id: 'archived-items', label: 'Itens arquivados', icon: Archive },
 ]
@@ -206,16 +206,18 @@ describe('SectionNavigator', () => {
       expect(icon).toHaveAttribute('stroke', 'currentColor')
       expect(icon).toHaveAttribute('stroke-width', '2')
     }
-    // O ícone da Receitas é o MoneyBag: corpo arredondado com pescoço/gargalo,
-    // amarro horizontal e cifrão (haste + S) — 3 <path>.
-    const moneyBagPaths = Array.from(
-      links[1]!.querySelectorAll('svg path'),
-    ).map((path) => path.getAttribute('d'))
-    expect(moneyBagPaths).toEqual([
-      'M6.5 10.5c0-2.2 1.8-3.5 3.7-4.2L9.5 4h5l-.7 2.3c1.9.7 3.7 2 3.7 4.2v6.5a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-6.5Z',
-      'M9 8.5h6',
-      'M12 11.5v5M13.5 12.6a1.5 1.5 0 0 0-1.5-.6h-.4a1.2 1.2 0 0 0 0 2.4h2.8a1.2 1.2 0 0 1 0 2.4H12a1.5 1.5 0 0 1-1.5-.6',
-    ])
+    const revenueIcon = links[1]!.querySelector('svg')
+    expect(revenueIcon).not.toBeNull()
+    const circle = revenueIcon?.querySelector('circle')
+    expect(circle).toHaveAttribute('cx', '12')
+    expect(circle).toHaveAttribute('cy', '12')
+    expect(circle).toHaveAttribute('r', '10')
+    expect(
+      revenueIcon?.querySelector(
+        'path[d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"]',
+      ),
+    ).toBeInTheDocument()
+    expect(revenueIcon?.querySelector('path[d="M12 18V6"]')).toBeInTheDocument()
   })
 
   it('nav em xl usa posicionamento adaptativo (right: max(1rem, calc(25vw - 436px)))', () => {
@@ -257,10 +259,8 @@ describe('SectionNavigator', () => {
       expect(inactive).not.toHaveAttribute('aria-current')
     }
 
-    // Estado inicial: Fontes de saldo ativa.
     assertActiveState(links[0]!, links[1]!)
 
-    // Ao alternar para Receitas, a barra continua ausente e o destaque se move.
     fireEvent.click(links[1]!)
     assertActiveState(links[1]!, links[0]!)
   })
@@ -375,7 +375,6 @@ describe('SectionNavigator', () => {
       name: 'Seções de Fontes e planejamento',
     })
     const event = dispatchWheel(nav, { deltaY: -2, deltaMode: 1 })
-    // Já está na primeira seção: -2 linhas liberam a rolagem normal.
     expect(event.defaultPrevented).toBe(false)
 
     const forward = dispatchWheel(nav, { deltaY: 2, deltaMode: 1 })
@@ -424,7 +423,6 @@ describe('SectionNavigator', () => {
     expect(scrollIntoView).toHaveBeenCalledTimes(1)
     expect(links[1]).toHaveAttribute('aria-current', 'location')
 
-    // Geometria após a rolagem: Receitas cruza a faixa de ativação.
     rects.set('balance-sources-list', { top: -432, bottom: -32 })
     rects.set('income-list', { top: 0, bottom: 368 })
     rects.set('envelope-list', { top: 400, bottom: 800 })
@@ -459,7 +457,6 @@ describe('SectionNavigator', () => {
       within(nav).getByRole('link', { name: 'Itens arquivados' }),
     ).toHaveAttribute('aria-current', 'location')
 
-    // Layout já reagiu à saída do item: Envelopes está na faixa ativa.
     rects.set('balance-sources-list', { top: -900, bottom: -500 })
     rects.set('income-list', { top: -468, bottom: -100 })
     rects.set('envelope-list', { top: -68, bottom: 300 })

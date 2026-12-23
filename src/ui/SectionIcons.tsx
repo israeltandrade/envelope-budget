@@ -34,21 +34,13 @@ export function Wallet({ className }: { className?: string }) {
   )
 }
 
-export function HandMoneyBag({ className }: { className?: string }) {
+export function MoneyBag({ className }: { className?: string }) {
   return (
     <SectionIcon className={className}>
-      {/* Gargalo/laço da sacola (dois flancos abertos no topo) */}
-      <path d="M9.5 5.5C8.8 4.5 7.9 3.9 6.9 3.5" />
-      <path d="M14.5 5.5c0.7-1 1.6-1.6 2.6-2" />
-      {/* Corpo da sacola, do gargalo ao fundo */}
-      <path d="M9.5 5.5C7.2 7.3 6 9.8 6 12.3c0 3.3 2.7 4.5 6 4.5s6-1.2 6-4.5c0-2.5-1.2-5-3.5-6.8Z" />
-      {/* Cifrão curto: haste vertical e curva S sobre o corpo */}
-      <path d="M12 8.6v4.9" />
-      <path d="M13.2 9.8C13.2 9.3 12.6 9.2 12 9.2C11.4 9.2 10.8 9.3 10.8 9.8C10.8 10.5 11.5 11 12 11C12.5 11 13.2 11.5 13.2 12.2C13.2 12.7 12.6 12.8 12 12.8C11.4 12.8 10.8 12.7 10.8 12.2" />
-      {/* Mão segurando o corpo: palma sob a sacola e dedos */}
-      <path d="M7 18.6c.7 2.3 2.6 3.1 5 3.1s4.3-.8 5-3.1" />
-      <path d="M10 19.6v1.7" />
-      <path d="M14 19.6v1.7" />
+      {/* Corpo da sacola: silhueta ampla com base arredondada */}
+      <path d="M7 10h10l2 7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2l2-7Z" />
+      {/* Laço/gargalo: V invertido no topo */}
+      <path d="M10 10l2-4 2 4" />
     </SectionIcon>
   )
 }

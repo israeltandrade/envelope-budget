@@ -1,13 +1,13 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { Archive, HandMoneyBag, Mail, Wallet } from './SectionIcons'
+import { Archive, Mail, MoneyBag, Wallet } from './SectionIcons'
 import { SectionNavigator, type SectionNavigatorItem } from './SectionNavigator'
 import { WHEEL_COOLDOWN_MS } from './sectionNavigation'
 
 const ALL_SECTIONS: readonly SectionNavigatorItem[] = [
   { id: 'balance-sources-list', label: 'Fontes de saldo', icon: Wallet },
-  { id: 'income-list', label: 'Receitas', icon: HandMoneyBag },
+  { id: 'income-list', label: 'Receitas', icon: MoneyBag },
   { id: 'envelope-list', label: 'Envelopes', icon: Mail },
   { id: 'archived-items', label: 'Itens arquivados', icon: Archive },
 ]
@@ -206,9 +206,8 @@ describe('SectionNavigator', () => {
       expect(icon).toHaveAttribute('stroke', 'currentColor')
       expect(icon).toHaveAttribute('stroke-width', '2')
     }
-    // O ícone da Receitas é o HandMoneyBag: gargalo (2 flancos), corpo da
-    // sacola, cifrão (haste + S) e mão (palma + 2 dedos).
-    expect(links[1]!.querySelectorAll('svg path')).toHaveLength(8)
+    // O ícone da Receitas é o MoneyBag: corpo (trapezoidal) + laço (V invertido).
+    expect(links[1]!.querySelectorAll('svg path')).toHaveLength(2)
   })
 
   it('nav em xl usa posicionamento adaptativo (right: max(1rem, calc(25vw - 436px)))', () => {

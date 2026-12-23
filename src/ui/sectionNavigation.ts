@@ -1,0 +1,213 @@
+export const WHEEL_COOLDOWN_MS = 550
+export const SCROLL_LOCK_FALLBACK_MS = 700
+export const WHEEL_THRESHOLD_PX = 32
+export const SECTION_PAGE_CLASS = 'space-y-8 pb-24 xl:pb-0 xl:pr-60'
+
+const LINE_DELTA_PX = 16
+const ACTIVATION_BAND_TOP_RATIO = 0.2
+const ACTIVATION_BAND_BOTTOM_RATIO = 0.3
+const PAGE_END_EPSILON_PX = 2
+
+export interface NormalizedWheelDelta {
+  x: number
+  y: number
+}
+
+export function normalizeWheelDelta(
+  deltaX: number,
+  deltaY: number,
+  deltaMode: number,
+  viewportHeight: number,
+): NormalizedWheelDelta {
+  if (deltaMode === 1) {
+    return { x: deltaX * LINE_DELTA_PX, y: deltaY * LINE_DELTA_PX }
+  }
+  if (deltaMode === 2) {
+    return { x: deltaX * viewportHeight, y: deltaY * viewportHeight }
+  }
+  return { x: deltaX, y: deltaY }
+}
+
+export interface WheelActionInput {
+  deltaX: number
+  deltaY: number
+  deltaMode: number
+  viewportHeight: number
+  ctrlKey: boolean
+  metaKey: boolean
+  atStart: boolean
+  atEnd: boolean
+  cooldownActive: boolean
+  scrollLocked: boolean
+  accumulated: number
+}
+
+export type WheelAction =
+  | { type: 'ignore' }
+  | { type: 'release' }
+  | { type: 'consume' }
+  | { type: 'accumulate'; accumulated: number }
+  | { type: 'navigate'; direction: 'previous' | 'next' }
+
+export function resolveWheelAction(input: WheelActionInput): WheelAction {
+  if (input.ctrlKey || input.metaKey) return { type: 'ignore' }
+
+  const { x, y } = normalizeWheelDelta(
+    input.deltaX,
+    input.deltaY,
+    input.deltaMode,
+    input.viewportHeight,
+  )
+  if (Math.abs(x) > Math.abs(y)) return { type: 'ignore' }
+  if (y === 0) return { type: 'ignore' }
+
+  // Extremos liberam a rolagem normal da página; não há wrap-around.
+  if (y > 0 && input.atEnd) return { type: 'release' }
+  if (y < 0 && input.atStart) return { type: 'release' }
+
+  if (input.cooldownActive || input.scrollLocked) return { type: 'consume' }
+
+  const accumulated =
+    Math.sign(input.accumulated) === Math.sign(y) ? input.accumulated : 0
+  const next = accumulated + y
+  if (Math.abs(next) < WHEEL_THRESHOLD_PX) {
+    return { type: 'accumulate', accumulated: next }
+  }
+  return { type: 'navigate', direction: next > 0 ? 'next' : 'previous' }
+}
+
+export interface SectionPosition {
+  id: string
+  top: number
+  bottom: number
+}
+
+export interface ActiveSectionInput {
+  sections: readonly SectionPosition[]
+  viewportHeight: number
+  scrollTop: number
+  scrollHeight: number
+}
+
+export function isAtPageEnd({
+  scrollTop,
+  viewportHeight,
+  scrollHeight,
+}: Pick<
+  ActiveSectionInput,
+  'scrollTop' | 'viewportHeight' | 'scrollHeight'
+>): boolean {
+  return (
+    viewportHeight > 0 &&
+    scrollTop + viewportHeight >= scrollHeight - PAGE_END_EPSILON_PX
+  )
+}
+
+export function computeActiveSection({
+  sections,
+  viewportHeight,
+  scrollTop,
+  scrollHeight,
+}: ActiveSectionInput): string | null {
+  if (sections.length === 0) return null
+  if (viewportHeight <= 0 || scrollHeight <= viewportHeight) {
+    return sections[0]!.id
+  }
+  if (isAtPageEnd({ scrollTop, viewportHeight, scrollHeight })) {
+    return sections[sections.length - 1]!.id
+  }
+
+  const bandTop = viewportHeight * ACTIVATION_BAND_TOP_RATIO
+  const bandBottom = viewportHeight * ACTIVATION_BAND_BOTTOM_RATIO
+  const crossing = sections.find(
+    (section) => section.top <= bandBottom && section.bottom >= bandTop,
+  )
+  if (crossing) return crossing.id
+
+  for (let index = sections.length - 1; index >= 0; index -= 1) {
+    if (sections[index]!.top <= bandTop) return sections[index]!.id
+  }
+  return sections[0]!.id
+}
+
+/**
+ * Preserva a seção ativa quando a lista muda; se ela sumiu (ex.: "Itens
+ * arquivados" com zero arquivados), recua para a seção restante mais próxima
+ * no índice anterior e, sem nenhuma anterior, usa a primeira.
+ */
+export function resolveActiveAfterSectionsChange(
+  previousIds: readonly string[],
+  previousActiveId: string | null,
+  nextIds: readonly string[],
+): string | null {
+  if (nextIds.length === 0) return null
+  if (previousActiveId !== null && nextIds.includes(previousActiveId)) {
+    return previousActiveId
+  }
+  const previousIndex =
+    previousActiveId === null ? -1 : previousIds.indexOf(previousActiveId)
+  if (previousIndex >= 0) {
+    for (let index = previousIndex; index >= 0; index -= 1) {
+      const candidate = previousIds[index]
+      if (candidate !== undefined && nextIds.includes(candidate)) {
+        return candidate
+      }
+    }
+  }
+  return nextIds[0]!
+}
+
+export function findSectionTarget(
+  id: string,
+  scope: ParentNode = document,
+): HTMLElement | null {
+  const targets = scope.querySelectorAll<HTMLElement>('[data-section-id]')
+  for (const target of targets) {
+    if (target.dataset.sectionId === id) return target
+  }
+  return null
+}
+
+/**
+ * Regra para Disclosure: abrir o `<details>` antes de rolar, para que o alvo
+ * tenha a altura real quando o scroll acontecer.
+ */
+export function openSectionDisclosure(target: HTMLElement): void {
+  const details = target.querySelector<HTMLDetailsElement>('details')
+  if (details !== null && !details.open) {
+    details.open = true
+  }
+}
+
+export function prefersReducedMotion(win: Window = window): boolean {
+  return (
+    typeof win.matchMedia === 'function' &&
+    win.matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
+}
+
+export interface NavigateToSectionOptions {
+  reducedMotion?: boolean
+  doc?: Document
+}
+
+/**
+ * Helper único de navegação. O clique já chama `preventDefault`: não há
+ * roteador neste app, então `#hash` e histórico não são alterados.
+ */
+export function navigateToSection(
+  id: string,
+  options: NavigateToSectionOptions = {},
+): HTMLElement | null {
+  const doc = options.doc ?? document
+  const target = findSectionTarget(id, doc)
+  if (target === null) return null
+
+  openSectionDisclosure(target)
+  const behavior: ScrollBehavior =
+    (options.reducedMotion ?? prefersReducedMotion()) ? 'auto' : 'smooth'
+  if (typeof target.scrollIntoView === 'function') {
+    target.scrollIntoView({ behavior, block: 'start' })
+  }
+  return target
+}

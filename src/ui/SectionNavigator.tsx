@@ -1,0 +1,209 @@
+import { useCallback, useEffect, useMemo, useRef, type MouseEvent } from 'react'
+import type { SectionIconComponent } from './SectionIcons'
+import {
+  WHEEL_COOLDOWN_MS,
+  navigateToSection,
+  resolveWheelAction,
+} from './sectionNavigation'
+import { useActiveSection } from './useActiveSection'
+
+export interface SectionNavigatorItem {
+  id: string
+  label: string
+  icon: SectionIconComponent
+}
+
+export interface SectionNavigatorProps {
+  sections: readonly SectionNavigatorItem[]
+  /** Contêiner rolável real; `null`/omitido usa a `window`. */
+  root?: Element | null
+  ariaLabel?: string
+}
+
+const LINK_CLASS =
+  'group relative flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-2 py-1.5 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 motion-reduce:transition-none xl:min-h-0 xl:w-full'
+
+const CIRCLE_CLASS =
+  'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition motion-reduce:transition-none'
+
+export function SectionNavigator({
+  sections,
+  root = null,
+  ariaLabel = 'Seções da página',
+}: SectionNavigatorProps) {
+  const navRef = useRef<HTMLElement | null>(null)
+  const sectionsRef = useRef(sections)
+  sectionsRef.current = sections
+
+  const sectionIds = useMemo(
+    () => sections.map((section) => section.id),
+    [sections],
+  )
+  const { activeId, activeIdRef, beginNavigation, isNavigationLocked } =
+    useActiveSection({ sectionIds, root })
+
+  const cooldownRef = useRef(false)
+  const cooldownTimeoutRef = useRef<number | null>(null)
+  const accumulatedRef = useRef(0)
+
+  const startCooldown = useCallback(() => {
+    cooldownRef.current = true
+    if (cooldownTimeoutRef.current !== null) {
+      window.clearTimeout(cooldownTimeoutRef.current)
+    }
+    cooldownTimeoutRef.current = window.setTimeout(() => {
+      cooldownRef.current = false
+      cooldownTimeoutRef.current = null
+    }, WHEEL_COOLDOWN_MS)
+  }, [])
+
+  const goToSection = useCallback(
+    (id: string) => {
+      beginNavigation(id)
+      navigateToSection(id)
+    },
+    [beginNavigation],
+  )
+
+  const navigateByDirection = useCallback(
+    (direction: 'previous' | 'next'): boolean => {
+      const ids = sectionsRef.current.map((section) => section.id)
+      if (ids.length === 0) return false
+      const currentIndex = activeIdRef.current
+        ? ids.indexOf(activeIdRef.current)
+        : 0
+      const index = Math.max(currentIndex, 0)
+      const targetIndex = direction === 'next' ? index + 1 : index - 1
+      const targetId = ids[targetIndex]
+      if (targetId === undefined) return false
+      goToSection(targetId)
+      return true
+    },
+    [activeIdRef, goToSection],
+  )
+
+  // Wheel local: listener não-passivo apenas no <nav>, nunca em window/document.
+  useEffect(() => {
+    const nav = navRef.current
+    if (nav === null) return
+
+    const handleWheel = (event: WheelEvent) => {
+      const ids = sectionsRef.current.map((section) => section.id)
+      if (ids.length === 0) return
+
+      const currentIndex = activeIdRef.current
+        ? ids.indexOf(activeIdRef.current)
+        : 0
+      const index = Math.max(currentIndex, 0)
+      const action = resolveWheelAction({
+        deltaX: event.deltaX,
+        deltaY: event.deltaY,
+        deltaMode: event.deltaMode,
+        viewportHeight: window.innerHeight,
+        ctrlKey: event.ctrlKey,
+        metaKey: event.metaKey,
+        atStart: index <= 0,
+        atEnd: index >= ids.length - 1,
+        cooldownActive: cooldownRef.current,
+        scrollLocked: isNavigationLocked(),
+        accumulated: accumulatedRef.current,
+      })
+
+      switch (action.type) {
+        case 'ignore':
+        case 'release':
+          accumulatedRef.current = 0
+          return
+        case 'consume':
+          accumulatedRef.current = 0
+          event.preventDefault()
+          return
+        case 'accumulate':
+          accumulatedRef.current = action.accumulated
+          event.preventDefault()
+          return
+        case 'navigate':
+          accumulatedRef.current = 0
+          event.preventDefault()
+          startCooldown()
+          navigateByDirection(action.direction)
+          return
+      }
+    }
+
+    nav.addEventListener('wheel', handleWheel, { passive: false })
+    return () => {
+      nav.removeEventListener('wheel', handleWheel)
+      if (cooldownTimeoutRef.current !== null) {
+        window.clearTimeout(cooldownTimeoutRef.current)
+        cooldownTimeoutRef.current = null
+      }
+    }
+  }, [activeIdRef, isNavigationLocked, navigateByDirection, startCooldown])
+
+  const handleClick = (event: MouseEvent<HTMLAnchorElement>, id: string) => {
+    // #hash/histórico não são alterados (app sem roteador; decisão no DESIGN.md).
+    event.preventDefault()
+    accumulatedRef.current = 0
+    goToSection(id)
+  }
+
+  return (
+    <nav
+      ref={navRef}
+      aria-label={ariaLabel}
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(15,23,42,0.06)] backdrop-blur xl:inset-x-auto xl:right-4 xl:top-1/2 xl:bottom-auto xl:w-52 xl:-translate-y-1/2 xl:rounded-2xl xl:border xl:bg-white/95 xl:p-2 xl:shadow-lg"
+    >
+      <ul className="flex gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden xl:flex-col xl:overflow-visible">
+        {sections.map((section) => {
+          const isActive = section.id === activeId
+          const Icon = section.icon
+          return (
+            <li key={section.id} className="shrink-0 xl:w-full">
+              <a
+                href={`#${section.id}`}
+                aria-current={isActive ? 'location' : undefined}
+                onClick={(event) => handleClick(event, section.id)}
+                className={`${LINK_CLASS} ${
+                  isActive
+                    ? 'bg-slate-100 text-slate-900'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`absolute left-0 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-slate-900 transition-opacity motion-reduce:transition-none ${
+                    isActive ? 'opacity-100' : 'opacity-0'
+                  }`}
+                />
+                <span
+                  className={`${CIRCLE_CLASS} ${
+                    isActive
+                      ? 'border-slate-900 bg-slate-900 text-white'
+                      : 'border-slate-200 bg-white text-slate-600 group-hover:border-slate-300 group-hover:text-slate-900'
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                </span>
+                <span
+                  className={`whitespace-nowrap ${
+                    isActive ? 'font-semibold' : 'font-medium'
+                  }`}
+                >
+                  {section.label}
+                </span>
+              </a>
+            </li>
+          )
+        })}
+      </ul>
+    </nav>
+  )
+}
+
+export {
+  SCROLL_LOCK_FALLBACK_MS,
+  SECTION_PAGE_CLASS,
+  WHEEL_COOLDOWN_MS,
+  WHEEL_THRESHOLD_PX,
+} from './sectionNavigation'

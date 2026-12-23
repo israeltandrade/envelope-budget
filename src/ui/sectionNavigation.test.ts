@@ -1,0 +1,321 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  SCROLL_LOCK_FALLBACK_MS,
+  WHEEL_COOLDOWN_MS,
+  WHEEL_THRESHOLD_PX,
+  computeActiveSection,
+  findSectionTarget,
+  isAtPageEnd,
+  navigateToSection,
+  normalizeWheelDelta,
+  openSectionDisclosure,
+  prefersReducedMotion,
+  resolveActiveAfterSectionsChange,
+  resolveWheelAction,
+  type WheelActionInput,
+} from './sectionNavigation'
+
+function wheelInput(
+  overrides: Partial<WheelActionInput> = {},
+): WheelActionInput {
+  return {
+    deltaX: 0,
+    deltaY: 0,
+    deltaMode: 0,
+    viewportHeight: 800,
+    ctrlKey: false,
+    metaKey: false,
+    atStart: false,
+    atEnd: false,
+    cooldownActive: false,
+    scrollLocked: false,
+    accumulated: 0,
+    ...overrides,
+  }
+}
+
+const originalMatchMedia = Object.getOwnPropertyDescriptor(window, 'matchMedia')
+
+describe('normalizeWheelDelta', () => {
+  it('mantém pixels no deltaMode 0', () => {
+    expect(normalizeWheelDelta(10, -20, 0, 800)).toEqual({ x: 10, y: -20 })
+  })
+
+  it('converte linhas para 16px cada', () => {
+    expect(normalizeWheelDelta(0, 3, 1, 800)).toEqual({ x: 0, y: 48 })
+  })
+
+  it('converte páginas pela altura do viewport', () => {
+    expect(normalizeWheelDelta(0, -1, 2, 900)).toEqual({ x: 0, y: -900 })
+  })
+})
+
+describe('resolveWheelAction', () => {
+  it('ignora Ctrl/Meta + wheel', () => {
+    expect(
+      resolveWheelAction(wheelInput({ deltaY: 100, ctrlKey: true })),
+    ).toEqual({ type: 'ignore' })
+    expect(
+      resolveWheelAction(wheelInput({ deltaY: 100, metaKey: true })),
+    ).toEqual({ type: 'ignore' })
+  })
+
+  it('ignora rolagem horizontal predominante', () => {
+    expect(resolveWheelAction(wheelInput({ deltaX: 80, deltaY: 20 }))).toEqual({
+      type: 'ignore',
+    })
+  })
+
+  it('acumula até o limiar e navega uma seção', () => {
+    const first = resolveWheelAction(
+      wheelInput({ deltaY: WHEEL_THRESHOLD_PX / 2 }),
+    )
+    expect(first).toEqual({
+      type: 'accumulate',
+      accumulated: WHEEL_THRESHOLD_PX / 2,
+    })
+
+    const second = resolveWheelAction(
+      wheelInput({
+        deltaY: WHEEL_THRESHOLD_PX / 2,
+        accumulated: WHEEL_THRESHOLD_PX / 2,
+      }),
+    )
+    expect(second).toEqual({ type: 'navigate', direction: 'next' })
+  })
+
+  it('reinicia o acúmulo quando a direção muda', () => {
+    const result = resolveWheelAction(
+      wheelInput({ deltaY: -20, accumulated: 30 }),
+    )
+    expect(result).toEqual({ type: 'accumulate', accumulated: -20 })
+  })
+
+  it('normaliza deltaMode antes do limiar', () => {
+    expect(
+      resolveWheelAction(wheelInput({ deltaY: -2, deltaMode: 1 })),
+    ).toEqual({ type: 'navigate', direction: 'previous' })
+  })
+
+  it('consome eventos durante cooldown ou scrollLock', () => {
+    expect(
+      resolveWheelAction(wheelInput({ deltaY: 80, cooldownActive: true })),
+    ).toEqual({ type: 'consume' })
+    expect(
+      resolveWheelAction(wheelInput({ deltaY: 80, scrollLocked: true })),
+    ).toEqual({ type: 'consume' })
+  })
+
+  it('libera a rolagem normal nos extremos, antes de bloquear', () => {
+    expect(
+      resolveWheelAction(wheelInput({ deltaY: -80, atStart: true })),
+    ).toEqual({ type: 'release' })
+    expect(resolveWheelAction(wheelInput({ deltaY: 80, atEnd: true }))).toEqual(
+      { type: 'release' },
+    )
+    expect(
+      resolveWheelAction(
+        wheelInput({
+          deltaY: 80,
+          atEnd: true,
+          cooldownActive: true,
+          scrollLocked: true,
+        }),
+      ),
+    ).toEqual({ type: 'release' })
+  })
+})
+
+describe('computeActiveSection', () => {
+  const sections = [
+    { id: 'a', top: 0, bottom: 500 },
+    { id: 'b', top: 532, bottom: 1032 },
+    { id: 'c', top: 1064, bottom: 1564 },
+  ]
+
+  it('retorna null sem seções', () => {
+    expect(
+      computeActiveSection({
+        sections: [],
+        viewportHeight: 800,
+        scrollTop: 0,
+        scrollHeight: 2000,
+      }),
+    ).toBeNull()
+  })
+
+  it('ativa a primeira seção quando a página não é rolável', () => {
+    expect(
+      computeActiveSection({
+        sections,
+        viewportHeight: 800,
+        scrollTop: 0,
+        scrollHeight: 800,
+      }),
+    ).toBe('a')
+  })
+
+  it('escolhe a primeira seção que cruza a faixa de 20–30% (mais acima)', () => {
+    expect(
+      computeActiveSection({
+        sections,
+        viewportHeight: 800,
+        scrollTop: 0,
+        scrollHeight: 3000,
+      }),
+    ).toBe('a')
+    expect(
+      computeActiveSection({
+        sections: [
+          { id: 'a', top: -500, bottom: 0 },
+          { id: 'b', top: 32, bottom: 532 },
+          { id: 'c', top: 564, bottom: 1064 },
+        ],
+        viewportHeight: 800,
+        scrollTop: 500,
+        scrollHeight: 3000,
+      }),
+    ).toBe('b')
+  })
+
+  it('usa a última seção acima da faixa quando nenhuma a cruza', () => {
+    expect(
+      computeActiveSection({
+        sections: [
+          { id: 'a', top: -400, bottom: -50 },
+          { id: 'b', top: 100, bottom: 120 },
+          { id: 'c', top: 300, bottom: 700 },
+        ],
+        viewportHeight: 800,
+        scrollTop: 400,
+        scrollHeight: 3000,
+      }),
+    ).toBe('b')
+  })
+
+  it('força a última seção no fim da página', () => {
+    expect(
+      isAtPageEnd({
+        scrollTop: 2200,
+        viewportHeight: 800,
+        scrollHeight: 3000,
+      }),
+    ).toBe(true)
+    expect(
+      computeActiveSection({
+        sections,
+        viewportHeight: 800,
+        scrollTop: 2200,
+        scrollHeight: 3000,
+      }),
+    ).toBe('c')
+  })
+})
+
+describe('resolveActiveAfterSectionsChange', () => {
+  it('preserva a seção ativa quando ela continua na lista', () => {
+    expect(
+      resolveActiveAfterSectionsChange(['a', 'b'], 'b', ['a', 'b', 'c']),
+    ).toBe('b')
+  })
+
+  it('recua para a seção restante anterior quando a ativa some', () => {
+    expect(
+      resolveActiveAfterSectionsChange(
+        ['fontes', 'receitas', 'envelopes', 'arquivados'],
+        'arquivados',
+        ['fontes', 'receitas', 'envelopes'],
+      ),
+    ).toBe('envelopes')
+  })
+
+  it('recua mais de uma posição se necessário', () => {
+    expect(resolveActiveAfterSectionsChange(['a', 'b', 'c'], 'c', ['a'])).toBe(
+      'a',
+    )
+  })
+
+  it('usa a primeira seção quando não há anterior restante', () => {
+    expect(resolveActiveAfterSectionsChange(['a', 'b'], 'a', ['b', 'c'])).toBe(
+      'b',
+    )
+  })
+
+  it('retorna null quando a lista fica vazia', () => {
+    expect(resolveActiveAfterSectionsChange(['a'], 'a', [])).toBeNull()
+  })
+})
+
+describe('navigation helpers', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+    if (originalMatchMedia !== undefined) {
+      Object.defineProperty(window, 'matchMedia', originalMatchMedia)
+    } else {
+      Reflect.deleteProperty(window, 'matchMedia')
+    }
+  })
+
+  function mountSection(id: string, open: boolean) {
+    const section = document.createElement('section')
+    section.dataset.sectionId = id
+    const details = document.createElement('details')
+    details.open = open
+    const summary = document.createElement('summary')
+    summary.textContent = id
+    details.append(summary)
+    section.append(details)
+    document.body.append(section)
+    return { section, details }
+  }
+
+  it('encontra o alvo por data-section-id e abre o Disclosure fechado', () => {
+    const { section, details } = mountSection('income-list', false)
+    expect(findSectionTarget('income-list')).toBe(section)
+    openSectionDisclosure(section)
+    expect(details.open).toBe(true)
+    openSectionDisclosure(section)
+    expect(details.open).toBe(true)
+  })
+
+  it('rola com smooth por padrão e auto com reduced motion, sem tocar #hash', () => {
+    const { section, details } = mountSection('income-list', false)
+    const scrollIntoView = vi.fn()
+    section.scrollIntoView = scrollIntoView
+
+    navigateToSection('income-list')
+    expect(details.open).toBe(true)
+    expect(scrollIntoView).toHaveBeenLastCalledWith({
+      behavior: 'smooth',
+      block: 'start',
+    })
+    expect(window.location.hash).toBe('')
+
+    navigateToSection('income-list', { reducedMotion: true })
+    expect(scrollIntoView).toHaveBeenLastCalledWith({
+      behavior: 'auto',
+      block: 'start',
+    })
+  })
+
+  it('lê prefers-reduced-motion de matchMedia', () => {
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: vi.fn().mockReturnValue({ matches: true }),
+    })
+    expect(prefersReducedMotion()).toBe(true)
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: vi.fn().mockReturnValue({ matches: false }),
+    })
+    expect(prefersReducedMotion()).toBe(false)
+  })
+
+  it('expõe as constantes fechadas do contrato', () => {
+    expect(WHEEL_COOLDOWN_MS).toBe(550)
+    expect(SCROLL_LOCK_FALLBACK_MS).toBe(700)
+    expect(WHEEL_THRESHOLD_PX).toBe(32)
+  })
+})

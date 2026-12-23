@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import type { BalanceSourcesService } from '../application/balance-sources-service'
 import type { DeletionService } from '../application/deletion-service'
@@ -17,6 +17,9 @@ import { errorMessage } from './errors'
 import { InfoHint } from './InfoHint'
 import { PlanItemDialog } from './PlanItemDialog'
 import { PlanItemsTable, type PlanTableRow } from './PlanItemsTable'
+import { Archive, Mail, TrendingUp, Wallet } from './SectionIcons'
+import { SectionNavigator, type SectionNavigatorItem } from './SectionNavigator'
+import { SECTION_PAGE_CLASS } from './sectionNavigation'
 import { useBalanceSources } from './useBalanceSources'
 import { useCascadeDelete } from './useCascadeDelete'
 import { useConfirmAction } from './useConfirmAction'
@@ -251,199 +254,224 @@ export function PlanPage({
     archivedIncome.length +
     archivedEnvelopes.length
 
+  const hasArchivedItems = archivedTotal > 0
+  const navigatorSections = useMemo<SectionNavigatorItem[]>(() => {
+    const sections: SectionNavigatorItem[] = [
+      { id: 'balance-sources-list', label: 'Fontes de saldo', icon: Wallet },
+      { id: 'income-list', label: 'Receitas', icon: TrendingUp },
+      { id: 'envelope-list', label: 'Envelopes', icon: Mail },
+    ]
+    if (hasArchivedItems) {
+      sections.push({
+        id: 'archived-items',
+        label: 'Itens arquivados',
+        icon: Archive,
+      })
+    }
+    return sections
+  }, [hasArchivedItems])
+
   return (
-    <div className="space-y-6">
-      <div>
-        <div className="flex items-center gap-2">
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-            Fontes e planejamento
-          </h2>
-          <InfoHint label="Sobre Fontes e planejamento">
-            <p>
-              Fontes de saldo: Onde o dinheiro fica guardado no dia a dia (ex.:
-              conta bancária, carteira).
-            </p>
-            <p>
-              Saldo mínimo: Referência de segurança para acompanhar quando uma
-              fonte se aproxima do limite.
-            </p>
-            <p>
-              Receitas: Entradas previstas que ajudam a planejar o mês (ex.:
-              salário).
-            </p>
-            <p>
-              Envelopes: Limites de gasto definidos por categoria para orientar
-              o consumo.
-            </p>
-            <p>
-              Valor previsto: Meta de planejamento do envelope, não um saldo
-              separado.
-            </p>
-            <p>
-              Itens arquivados: Mantêm o histórico sem poluir o uso atual e
-              podem ser restaurados quando necessário.
-            </p>
-          </InfoHint>
+    <>
+      <SectionNavigator
+        sections={navigatorSections}
+        ariaLabel="Seções de Fontes e planejamento"
+      />
+      <div className={SECTION_PAGE_CLASS}>
+        <div>
+          <div className="flex items-center gap-2">
+            <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+              Fontes e planejamento
+            </h2>
+            <InfoHint label="Sobre Fontes e planejamento">
+              <p>
+                Fontes de saldo: Onde o dinheiro fica guardado no dia a dia
+                (ex.: conta bancária, carteira).
+              </p>
+              <p>
+                Saldo mínimo: Referência de segurança para acompanhar quando uma
+                fonte se aproxima do limite.
+              </p>
+              <p>
+                Receitas: Entradas previstas que ajudam a planejar o mês (ex.:
+                salário).
+              </p>
+              <p>
+                Envelopes: Limites de gasto definidos por categoria para
+                orientar o consumo.
+              </p>
+              <p>
+                Valor previsto: Meta de planejamento do envelope, não um saldo
+                separado.
+              </p>
+              <p>
+                Itens arquivados: Mantêm o histórico sem poluir o uso atual e
+                podem ser restaurados quando necessário.
+              </p>
+            </InfoHint>
+          </div>
         </div>
-      </div>
 
-      {actionError !== null && (
-        <p
-          role="alert"
-          className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700"
-        >
-          {actionError}
-        </p>
-      )}
-
-      {sources.actionError !== null && (
-        <p
-          role="alert"
-          className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700"
-        >
-          {sources.actionError}
-        </p>
-      )}
-
-      {isLoading && summary === null ? (
-        <p className="rounded-2xl border border-slate-200 bg-white px-5 py-8 text-sm text-slate-500">
-          Carregando…
-        </p>
-      ) : loadError !== null ? (
-        <p
-          role="alert"
-          className="rounded-2xl border border-slate-200 bg-white px-5 py-8 text-sm text-rose-700"
-        >
-          {loadError}
-        </p>
-      ) : null}
-
-      <Disclosure
-        id="balance-sources-list"
-        title="Fontes de saldo"
-        hint="Saldos atuais e distância até o saldo mínimo."
-        action={
-          <button
-            type="button"
-            onClick={sources.openCreate}
-            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 shrink-0 min-w-[140px]"
+        {actionError !== null && (
+          <p
+            role="alert"
+            className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700"
           >
-            Nova fonte
-          </button>
-        }
-      >
-        {sources.isLoading ? (
-          <p className="px-5 py-8 text-sm text-slate-500">Carregando…</p>
-        ) : sources.loadError !== null ? (
-          <p role="alert" className="px-5 py-8 text-sm text-rose-700">
-            {sources.loadError}
+            {actionError}
           </p>
-        ) : sources.activeSources.length === 0 ? (
-          <p className="px-5 py-8 text-sm text-slate-500">
-            Nenhuma Fonte de Saldo ativa. Use <strong>Nova fonte</strong> para
-            adicionar a primeira.
-          </p>
-        ) : (
-          <BalanceSourcesTable
-            summaries={sources.activeSources}
-            onEdit={sources.openEdit}
-            onArchive={(source) => void sources.handleArchive(source)}
-          />
         )}
-      </Disclosure>
 
-      <Disclosure
-        id="income-list"
-        title="Receitas"
-        hint="Realizado, participação e avanço sobre o previsto."
-        action={
-          <button
-            type="button"
-            onClick={() => setDialog({ kind: 'income', mode: 'create' })}
-            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 shrink-0 min-w-[140px]"
+        {sources.actionError !== null && (
+          <p
+            role="alert"
+            className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700"
           >
-            Nova receita
-          </button>
-        }
-      >
-        <PlanItemsTable
-          rows={activeIncome}
-          variant="income"
-          emptyMessage="Nenhuma Receita ativa. Adicione a primeira acima."
-          onEdit={(item) => setDialog({ kind: 'income', mode: 'edit', item })}
-          onArchive={(item) => void handleArchive('income', item)}
-        />
-      </Disclosure>
+            {sources.actionError}
+          </p>
+        )}
 
-      <Disclosure
-        id="envelope-list"
-        title="Envelopes"
-        hint="Gasto, participação e consumo sobre o previsto."
-        action={
-          <button
-            type="button"
-            onClick={() => setDialog({ kind: 'envelope', mode: 'create' })}
-            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 shrink-0 min-w-[140px]"
+        {isLoading && summary === null ? (
+          <p className="rounded-2xl border border-slate-200 bg-white px-5 py-8 text-sm text-slate-500">
+            Carregando…
+          </p>
+        ) : loadError !== null ? (
+          <p
+            role="alert"
+            className="rounded-2xl border border-slate-200 bg-white px-5 py-8 text-sm text-rose-700"
           >
-            Novo envelope
-          </button>
-        }
-      >
-        <PlanItemsTable
-          rows={activeEnvelopes}
-          variant="envelope"
-          emptyMessage="Nenhum Envelope ativo. Adicione o primeiro acima."
-          onEdit={(item) => setDialog({ kind: 'envelope', mode: 'edit', item })}
-          onArchive={(item) => void handleArchive('envelope', item)}
-        />
-      </Disclosure>
+            {loadError}
+          </p>
+        ) : null}
 
-      {archivedTotal > 0 && (
         <Disclosure
-          id="archived-items"
-          title="Itens arquivados"
-          count={archivedTotal}
-          hint="Fora das listas ativas, com histórico preservado. Desarquive para voltar a usá-los."
-          defaultOpen={false}
+          id="balance-sources-list"
+          title="Fontes de saldo"
+          hint="Saldos atuais e distância até o saldo mínimo."
+          action={
+            <button
+              type="button"
+              onClick={sources.openCreate}
+              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 shrink-0 min-w-[140px]"
+            >
+              Nova fonte
+            </button>
+          }
         >
-          <ArchivedItemsTable
-            rows={buildArchivedRows()}
-            emptyMessage="Nenhum item arquivado."
+          {sources.isLoading ? (
+            <p className="px-5 py-8 text-sm text-slate-500">Carregando…</p>
+          ) : sources.loadError !== null ? (
+            <p role="alert" className="px-5 py-8 text-sm text-rose-700">
+              {sources.loadError}
+            </p>
+          ) : sources.activeSources.length === 0 ? (
+            <p className="px-5 py-8 text-sm text-slate-500">
+              Nenhuma Fonte de Saldo ativa. Use <strong>Nova fonte</strong> para
+              adicionar a primeira.
+            </p>
+          ) : (
+            <BalanceSourcesTable
+              summaries={sources.activeSources}
+              onEdit={sources.openEdit}
+              onArchive={(source) => void sources.handleArchive(source)}
+            />
+          )}
+        </Disclosure>
+
+        <Disclosure
+          id="income-list"
+          title="Receitas"
+          hint="Realizado, participação e avanço sobre o previsto."
+          action={
+            <button
+              type="button"
+              onClick={() => setDialog({ kind: 'income', mode: 'create' })}
+              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 shrink-0 min-w-[140px]"
+            >
+              Nova receita
+            </button>
+          }
+        >
+          <PlanItemsTable
+            rows={activeIncome}
+            variant="income"
+            emptyMessage="Nenhuma Receita ativa. Adicione a primeira acima."
+            onEdit={(item) => setDialog({ kind: 'income', mode: 'edit', item })}
+            onArchive={(item) => void handleArchive('income', item)}
           />
         </Disclosure>
-      )}
 
-      {sources.dialog !== null && (
-        <BalanceSourceDialog
-          source={
-            sources.dialog.mode === 'edit' ? sources.dialog.source : undefined
+        <Disclosure
+          id="envelope-list"
+          title="Envelopes"
+          hint="Gasto, participação e consumo sobre o previsto."
+          action={
+            <button
+              type="button"
+              onClick={() => setDialog({ kind: 'envelope', mode: 'create' })}
+              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 shrink-0 min-w-[140px]"
+            >
+              Novo envelope
+            </button>
           }
-          onCancel={sources.closeDialog}
-          onSubmit={sources.submitDialog}
-        />
-      )}
-
-      {dialog !== null && (
-        <PlanItemDialog
-          kind={dialog.kind}
-          item={dialog.mode === 'edit' ? dialog.item : undefined}
-          onCancel={() => setDialog(null)}
-          onSubmit={async (input) => {
-            if (dialog.mode === 'create') {
-              await handleCreate(dialog.kind, input)
-            } else {
-              await handleSave(dialog.kind, dialog.item.id, input)
+        >
+          <PlanItemsTable
+            rows={activeEnvelopes}
+            variant="envelope"
+            emptyMessage="Nenhum Envelope ativo. Adicione o primeiro acima."
+            onEdit={(item) =>
+              setDialog({ kind: 'envelope', mode: 'edit', item })
             }
-          }}
-        />
-      )}
+            onArchive={(item) => void handleArchive('envelope', item)}
+          />
+        </Disclosure>
 
-      {sources.archiveConfirmDialog}
-      {archiveIncomeConfirm.dialog}
-      {archiveEnvelopeConfirm.dialog}
+        {archivedTotal > 0 && (
+          <Disclosure
+            id="archived-items"
+            title="Itens arquivados"
+            count={archivedTotal}
+            hint="Fora das listas ativas, com histórico preservado. Desarquive para voltar a usá-los."
+            defaultOpen={false}
+          >
+            <ArchivedItemsTable
+              rows={buildArchivedRows()}
+              emptyMessage="Nenhum item arquivado."
+            />
+          </Disclosure>
+        )}
 
-      {deletion.dialog}
-      {sources.deletionDialog}
-    </div>
+        {sources.dialog !== null && (
+          <BalanceSourceDialog
+            source={
+              sources.dialog.mode === 'edit' ? sources.dialog.source : undefined
+            }
+            onCancel={sources.closeDialog}
+            onSubmit={sources.submitDialog}
+          />
+        )}
+
+        {dialog !== null && (
+          <PlanItemDialog
+            kind={dialog.kind}
+            item={dialog.mode === 'edit' ? dialog.item : undefined}
+            onCancel={() => setDialog(null)}
+            onSubmit={async (input) => {
+              if (dialog.mode === 'create') {
+                await handleCreate(dialog.kind, input)
+              } else {
+                await handleSave(dialog.kind, dialog.item.id, input)
+              }
+            }}
+          />
+        )}
+
+        {sources.archiveConfirmDialog}
+        {archiveIncomeConfirm.dialog}
+        {archiveEnvelopeConfirm.dialog}
+
+        {deletion.dialog}
+        {sources.deletionDialog}
+      </div>
+    </>
   )
 }

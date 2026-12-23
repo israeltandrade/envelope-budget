@@ -1,0 +1,330 @@
+import { act, render, screen } from '@testing-library/react'
+import { useEffect } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { SCROLL_LOCK_FALLBACK_MS } from './sectionNavigation'
+import { useActiveSection, type ActiveSectionResult } from './useActiveSection'
+
+class MockIntersectionObserver {
+  static instances: MockIntersectionObserver[] = []
+  readonly root: Element | Document | null
+  readonly rootMargin: string
+  readonly thresholds: readonly number[]
+  observe = vi.fn()
+  unobserve = vi.fn()
+  disconnect = vi.fn()
+  takeRecords = () => []
+
+  constructor(
+    public callback: IntersectionObserverCallback,
+    public options?: IntersectionObserverInit,
+  ) {
+    this.root = options?.root ?? null
+    this.rootMargin = options?.rootMargin ?? ''
+    const threshold = options?.threshold
+    this.thresholds = Array.isArray(threshold) ? threshold : [threshold ?? 0]
+    MockIntersectionObserver.instances.push(this)
+  }
+
+  trigger() {
+    this.callback([], this as unknown as IntersectionObserver)
+  }
+}
+
+interface HarnessProps {
+  ids: readonly string[]
+  root?: Element | null
+  onResult: (result: ActiveSectionResult) => void
+}
+
+function Harness({ ids, root = null, onResult }: HarnessProps) {
+  const result = useActiveSection({ sectionIds: ids, root })
+  useEffect(() => {
+    onResult(result)
+  })
+  return <span data-testid="active">{result.activeId ?? 'none'}</span>
+}
+
+type Rect = { top: number; bottom: number }
+
+function makeRect({ top, bottom }: Rect): DOMRect {
+  return {
+    top,
+    bottom,
+    left: 0,
+    right: 0,
+    width: 0,
+    height: bottom - top,
+    x: 0,
+    y: top,
+    toJSON: () => ({}),
+  } as DOMRect
+}
+
+const originalIntersectionObserver = globalThis.IntersectionObserver
+
+function setWindowMetrics({
+  scrollY = 0,
+  innerHeight = 800,
+  scrollHeight = 3000,
+}: {
+  scrollY?: number
+  innerHeight?: number
+  scrollHeight?: number
+}) {
+  Object.defineProperty(window, 'innerHeight', {
+    configurable: true,
+    value: innerHeight,
+  })
+  Object.defineProperty(window, 'scrollY', {
+    configurable: true,
+    value: scrollY,
+  })
+  Object.defineProperty(document.documentElement, 'scrollHeight', {
+    configurable: true,
+    value: scrollHeight,
+  })
+}
+
+function mountSections(ids: readonly string[], rects: Map<string, Rect>) {
+  for (const id of ids) {
+    const section = document.createElement('section')
+    section.dataset.sectionId = id
+    section.getBoundingClientRect = () =>
+      makeRect(rects.get(id) ?? { top: 0, bottom: 0 })
+    document.body.append(section)
+  }
+}
+
+function renderHook(ids: readonly string[], root: Element | null = null) {
+  const holder: { current: ActiveSectionResult | null } = { current: null }
+  const view = render(
+    <Harness
+      ids={ids}
+      root={root}
+      onResult={(result) => {
+        holder.current = result
+      }}
+    />,
+  )
+  return {
+    holder,
+    view,
+    rerender: (nextIds: readonly string[]) =>
+      view.rerender(
+        <Harness
+          ids={nextIds}
+          root={root}
+          onResult={(result) => {
+            holder.current = result
+          }}
+        />,
+      ),
+  }
+}
+
+describe('useActiveSection', () => {
+  beforeEach(() => {
+    MockIntersectionObserver.instances = []
+    globalThis.IntersectionObserver =
+      MockIntersectionObserver as unknown as typeof IntersectionObserver
+    setWindowMetrics({})
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    document.body.innerHTML = ''
+    globalThis.IntersectionObserver = originalIntersectionObserver
+    Reflect.deleteProperty(window, 'innerHeight')
+    Reflect.deleteProperty(window, 'scrollY')
+    Reflect.deleteProperty(document.documentElement, 'scrollHeight')
+  })
+
+  it('usa a primeira seção quando a página não é rolável', () => {
+    setWindowMetrics({ innerHeight: 800, scrollHeight: 600 })
+    const rects = new Map<string, Rect>([
+      ['a', { top: 0, bottom: 400 }],
+      ['b', { top: 432, bottom: 800 }],
+    ])
+    mountSections(['a', 'b'], rects)
+    renderHook(['a', 'b'])
+    expect(screen.getByTestId('active')).toHaveTextContent('a')
+  })
+
+  it('acompanha rolagem manual e mantém activeIdRef em sincronia', () => {
+    const rects = new Map<string, Rect>([
+      ['a', { top: 0, bottom: 500 }],
+      ['b', { top: 532, bottom: 1032 }],
+      ['c', { top: 1064, bottom: 1564 }],
+    ])
+    mountSections(['a', 'b', 'c'], rects)
+    const { holder } = renderHook(['a', 'b', 'c'])
+    expect(screen.getByTestId('active')).toHaveTextContent('a')
+    expect(holder.current?.activeIdRef.current).toBe('a')
+
+    rects.set('a', { top: -500, bottom: 0 })
+    rects.set('b', { top: 32, bottom: 532 })
+    rects.set('c', { top: 564, bottom: 1064 })
+    setWindowMetrics({ scrollY: 500 })
+    act(() => {
+      window.dispatchEvent(new Event('scroll'))
+    })
+
+    expect(screen.getByTestId('active')).toHaveTextContent('b')
+    expect(holder.current?.activeIdRef.current).toBe('b')
+  })
+
+  it('dispara recálculo pelo callback do IntersectionObserver', () => {
+    const rects = new Map<string, Rect>([
+      ['a', { top: 0, bottom: 500 }],
+      ['b', { top: 532, bottom: 1032 }],
+    ])
+    mountSections(['a', 'b'], rects)
+    const { holder } = renderHook(['a', 'b'])
+    expect(screen.getByTestId('active')).toHaveTextContent('a')
+
+    rects.set('a', { top: -500, bottom: 0 })
+    rects.set('b', { top: 32, bottom: 532 })
+    const observer = MockIntersectionObserver.instances.at(-1)!
+    expect(observer.options?.rootMargin).toBe('-20% 0px -70% 0px')
+    act(() => {
+      observer.trigger()
+    })
+
+    expect(screen.getByTestId('active')).toHaveTextContent('b')
+    expect(holder.current?.activeIdRef.current).toBe('b')
+  })
+
+  it('força a última seção no fim da página', () => {
+    const rects = new Map<string, Rect>([
+      ['a', { top: 0, bottom: 500 }],
+      ['b', { top: 532, bottom: 1032 }],
+      ['c', { top: 1064, bottom: 1564 }],
+    ])
+    mountSections(['a', 'b', 'c'], rects)
+    renderHook(['a', 'b', 'c'])
+
+    setWindowMetrics({ scrollY: 2200, scrollHeight: 3000 })
+    act(() => {
+      window.dispatchEvent(new Event('scroll'))
+    })
+
+    expect(screen.getByTestId('active')).toHaveTextContent('c')
+  })
+
+  it('faz fallback para a seção anterior quando a condicional some', () => {
+    const rects = new Map<string, Rect>([
+      ['fontes', { top: 0, bottom: 300 }],
+      ['receitas', { top: 332, bottom: 600 }],
+      ['envelopes', { top: 632, bottom: 900 }],
+      ['arquivados', { top: 932, bottom: 1100 }],
+    ])
+    mountSections(['fontes', 'receitas', 'envelopes', 'arquivados'], rects)
+    const { rerender } = renderHook([
+      'fontes',
+      'receitas',
+      'envelopes',
+      'arquivados',
+    ])
+
+    setWindowMetrics({ scrollY: 2200, scrollHeight: 3000 })
+    act(() => {
+      window.dispatchEvent(new Event('scroll'))
+    })
+    expect(screen.getByTestId('active')).toHaveTextContent('arquivados')
+
+    rerender(['fontes', 'receitas', 'envelopes'])
+    expect(screen.getByTestId('active')).toHaveTextContent('envelopes')
+  })
+
+  it('fixa a seção destino no scrollLock e ignora observer/scroll até scrollend', () => {
+    const rects = new Map<string, Rect>([
+      ['a', { top: 0, bottom: 500 }],
+      ['b', { top: 532, bottom: 1032 }],
+      ['c', { top: 1064, bottom: 1564 }],
+    ])
+    mountSections(['a', 'b', 'c'], rects)
+    const { holder } = renderHook(['a', 'b', 'c'])
+
+    act(() => {
+      holder.current?.beginNavigation('c')
+    })
+    expect(screen.getByTestId('active')).toHaveTextContent('c')
+    expect(holder.current?.activeIdRef.current).toBe('c')
+    expect(holder.current?.isNavigationLocked()).toBe(true)
+
+    act(() => {
+      window.dispatchEvent(new Event('scroll'))
+      MockIntersectionObserver.instances.at(-1)?.trigger()
+    })
+    expect(screen.getByTestId('active')).toHaveTextContent('c')
+
+    act(() => {
+      window.dispatchEvent(new Event('scrollend'))
+    })
+    expect(holder.current?.isNavigationLocked()).toBe(false)
+    // Geometria real ainda mostra a primeira seção: recalcula ao liberar.
+    expect(screen.getByTestId('active')).toHaveTextContent('a')
+  })
+
+  it('libera o scrollLock pelo timeout de fallback após 700ms', () => {
+    vi.useFakeTimers()
+    const rects = new Map<string, Rect>([
+      ['a', { top: 0, bottom: 500 }],
+      ['b', { top: 532, bottom: 1032 }],
+    ])
+    mountSections(['a', 'b'], rects)
+    const { holder } = renderHook(['a', 'b'])
+
+    act(() => {
+      holder.current?.beginNavigation('b')
+    })
+    act(() => {
+      vi.advanceTimersByTime(SCROLL_LOCK_FALLBACK_MS - 1)
+    })
+    expect(holder.current?.isNavigationLocked()).toBe(true)
+    expect(screen.getByTestId('active')).toHaveTextContent('b')
+
+    act(() => {
+      vi.advanceTimersByTime(1)
+    })
+    expect(holder.current?.isNavigationLocked()).toBe(false)
+    expect(screen.getByTestId('active')).toHaveTextContent('a')
+  })
+
+  it('aceita um contêiner rolável injetado como root', () => {
+    const root = document.createElement('div')
+    root.getBoundingClientRect = () => makeRect({ top: 0, bottom: 800 })
+    Object.defineProperty(root, 'clientHeight', {
+      configurable: true,
+      value: 800,
+    })
+    Object.defineProperty(root, 'scrollHeight', {
+      configurable: true,
+      value: 3000,
+    })
+    document.body.append(root)
+
+    const rects = new Map<string, Rect>([
+      ['a', { top: 0, bottom: 500 }],
+      ['b', { top: 532, bottom: 1032 }],
+    ])
+    for (const id of ['a', 'b']) {
+      const section = document.createElement('section')
+      section.dataset.sectionId = id
+      section.getBoundingClientRect = () => makeRect(rects.get(id)!)
+      root.append(section)
+    }
+
+    renderHook(['a', 'b'], root)
+    const observer = MockIntersectionObserver.instances.at(-1)!
+    expect(observer.root).toBe(root)
+
+    rects.set('a', { top: -500, bottom: 0 })
+    rects.set('b', { top: 32, bottom: 532 })
+    root.scrollTop = 500
+    act(() => {
+      root.dispatchEvent(new Event('scroll'))
+    })
+    expect(screen.getByTestId('active')).toHaveTextContent('b')
+  })
+})

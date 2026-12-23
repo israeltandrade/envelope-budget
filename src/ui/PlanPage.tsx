@@ -17,7 +17,7 @@ import { errorMessage } from './errors'
 import { InfoHint } from './InfoHint'
 import { PlanItemDialog } from './PlanItemDialog'
 import { PlanItemsTable, type PlanTableRow } from './PlanItemsTable'
-import { Archive, Mail, MoneyBag, Wallet } from './SectionIcons'
+import { Archive, CircleDollarSign, Mail, Wallet } from './SectionIcons'
 import { SectionNavigator, type SectionNavigatorItem } from './SectionNavigator'
 import { SECTION_PAGE_CLASS } from './sectionNavigation'
 import { useBalanceSources } from './useBalanceSources'
@@ -258,7 +258,7 @@ export function PlanPage({
   const navigatorSections = useMemo<SectionNavigatorItem[]>(() => {
     const sections: SectionNavigatorItem[] = [
       { id: 'balance-sources-list', label: 'Fontes de saldo', icon: Wallet },
-      { id: 'income-list', label: 'Receitas', icon: MoneyBag },
+      { id: 'income-list', label: 'Receitas', icon: CircleDollarSign },
       { id: 'envelope-list', label: 'Envelopes', icon: Mail },
     ]
     if (hasArchivedItems) {

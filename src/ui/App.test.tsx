@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BalanceSourcesService } from '../application/balance-sources-service'
 import { BackupService } from '../application/backup-service'
@@ -25,6 +25,8 @@ import { formatBRL } from '../domain/money'
  */
 const brl = (cents: number) => formatBRL(cents).replace(/\u00a0/g, ' ')
 
+const originalScrollTo = Object.getOwnPropertyDescriptor(window, 'scrollTo')
+
 describe('App smoke (Fontes e planejamento)', () => {
   let service: BalanceSourcesService
   let movementsService: MovementsService
@@ -32,8 +34,23 @@ describe('App smoke (Fontes e planejamento)', () => {
   let dashboardService: DashboardService
   let deletionService: DeletionService
   let backupService: BackupService
+  let scrollTo: ReturnType<typeof vi.fn>
+
+  afterEach(() => {
+    if (originalScrollTo !== undefined) {
+      Object.defineProperty(window, 'scrollTo', originalScrollTo)
+    } else {
+      Reflect.deleteProperty(window, 'scrollTo')
+    }
+  })
 
   beforeEach(() => {
+    scrollTo = vi.fn()
+    Object.defineProperty(window, 'scrollTo', {
+      configurable: true,
+      writable: true,
+      value: scrollTo,
+    })
     let nextId = 0
     const sourceRepository = new InMemoryBalanceSourceRepository()
     const transactionRepository = new InMemoryTransactionRepository()
@@ -91,6 +108,122 @@ describe('App smoke (Fontes e planejamento)', () => {
       />,
     )
   }
+
+  it('mantém o cabeçalho sticky de 64px com faixa de abas rolável e sem overflow horizontal', () => {
+    renderApp()
+
+    const header = screen.getByRole('banner')
+    expect(header).toHaveClass(
+      'sticky',
+      'top-0',
+      'z-30',
+      'h-16',
+      'border-b',
+      'border-slate-200',
+      'bg-white/95',
+      'backdrop-blur',
+    )
+    expect(header).not.toHaveClass('bg-white')
+
+    const row = header.firstElementChild as HTMLElement
+    expect(row).toHaveClass(
+      'flex',
+      'h-full',
+      'items-center',
+      'justify-between',
+      'gap-3',
+      'px-4',
+    )
+    expect(row).not.toHaveClass('flex-col', 'pt-6', 'pb-5')
+
+    const brand = within(header).getByText('Envelope Budget')
+    expect(brand).toBeInTheDocument()
+    expect(brand).toHaveClass('uppercase', 'tracking-[0.2em]')
+
+    const title = within(header).getByRole('heading', {
+      level: 1,
+      name: 'Finanças por envelopes',
+    })
+    expect(title).toHaveClass('text-lg', 'sm:text-3xl', 'truncate')
+
+    const nav = within(header).getByRole('navigation', {
+      name: 'Áreas do aplicativo',
+    })
+    expect(nav).toHaveClass('min-w-0')
+    expect(nav.parentElement).toBe(row)
+
+    const list = within(nav).getByRole('list')
+    expect(list).toHaveClass('overflow-x-auto', '[scrollbar-width:none]')
+    expect(list).not.toHaveClass('flex-wrap')
+
+    const buttons = within(nav).getAllByRole('button')
+    expect(buttons.map((button) => button.textContent)).toEqual([
+      'Fontes e planejamento',
+      'Movimentações',
+      'Dashboard',
+      'Backup',
+    ])
+    for (const button of buttons) {
+      expect(button).toHaveClass('shrink-0', 'whitespace-nowrap')
+    }
+    expect(buttons[0]).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('exibe o contexto da seção ativa no cabeçalho só fora do topo e mantém Backup limpo', async () => {
+    const user = userEvent.setup()
+    renderApp()
+    const header = screen.getByRole('banner')
+    expect(within(header).queryByText(/›/)).not.toBeInTheDocument()
+
+    const sectionsNav = screen.getByRole('navigation', {
+      name: 'Seções de Fontes e planejamento',
+    })
+    await user.click(
+      within(sectionsNav).getByRole('link', { name: 'Receitas' }),
+    )
+
+    const indicator = await within(header).findByText('Receitas')
+    expect(indicator).toHaveClass(
+      'shrink-0',
+      'whitespace-nowrap',
+      'text-sm',
+      'font-medium',
+      'text-slate-600',
+    )
+    const separator = within(indicator).getByText('›')
+    expect(separator).toHaveClass('text-slate-400')
+    expect(separator).toHaveAttribute('aria-hidden', 'true')
+    const title = within(header).getByRole('heading', {
+      level: 1,
+      name: 'Finanças por envelopes',
+    })
+    expect(title).toBeInTheDocument()
+    expect(title.parentElement).toBe(indicator.parentElement)
+    expect(title.parentElement).toHaveClass(
+      'flex',
+      'min-w-0',
+      'items-center',
+      'gap-2.5',
+    )
+    expect(title.parentElement).not.toHaveClass('items-baseline')
+
+    await user.click(
+      within(sectionsNav).getByRole('link', { name: 'Fontes de saldo' }),
+    )
+    await waitFor(() => {
+      expect(within(header).queryByText(/›/)).not.toBeInTheDocument()
+    })
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
+
+    await user.click(within(header).getByRole('button', { name: 'Backup' }))
+    expect(within(header).queryByText(/›/)).not.toBeInTheDocument()
+    expect(within(header).getByText('Envelope Budget')).toBeInTheDocument()
+    expect(
+      within(header)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Fontes e planejamento', 'Movimentações', 'Dashboard', 'Backup'])
+  })
 
   it('creates and archives a Balance Source', async () => {
     const user = userEvent.setup()

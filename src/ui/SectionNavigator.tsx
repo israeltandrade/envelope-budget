@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, type MouseEvent } from 'react'
+import { useAppHeaderContext } from './appHeader'
 import type { SectionIconComponent } from './SectionIcons'
 import {
+  SECTION_ANCHOR_OFFSET_PX,
   WHEEL_COOLDOWN_MS,
+  navigateToPageTop,
   navigateToSection,
   resolveWheelAction,
 } from './sectionNavigation'
@@ -17,6 +20,8 @@ export interface SectionNavigatorProps {
   sections: readonly SectionNavigatorItem[]
   /** Contêiner rolável real; `null`/omitido usa a `window`. */
   root?: Element | null
+  /** Altura do cabeçalho fixo descontada da viewport (default: altura real do header no App, com fallback SECTION_ANCHOR_OFFSET_PX). */
+  offsetTop?: number
   ariaLabel?: string
 }
 
@@ -29,18 +34,48 @@ const CIRCLE_CLASS =
 export function SectionNavigator({
   sections,
   root = null,
+  offsetTop,
   ariaLabel = 'Seções da página',
 }: SectionNavigatorProps) {
   const navRef = useRef<HTMLElement | null>(null)
   const sectionsRef = useRef(sections)
   sectionsRef.current = sections
+  const headerContext = useAppHeaderContext()
+  const resolvedOffsetTop =
+    offsetTop ?? headerContext?.headerOffset ?? SECTION_ANCHOR_OFFSET_PX
 
   const sectionIds = useMemo(
     () => sections.map((section) => section.id),
     [sections],
   )
   const { activeId, activeIdRef, beginNavigation, isNavigationLocked } =
-    useActiveSection({ sectionIds, root })
+    useActiveSection({ sectionIds, root, offsetTop: resolvedOffsetTop })
+
+  const activeSection =
+    activeId === null
+      ? null
+      : (sections.find((section) => section.id === activeId) ?? null)
+  const headerSection =
+    activeSection !== null && activeSection.id !== sections[0]?.id
+      ? activeSection
+      : null
+  const headerSectionId = headerSection?.id ?? null
+  const headerSectionLabel = headerSection?.label ?? null
+  const setActiveSection = headerContext?.setActiveSection ?? null
+
+  useEffect(() => {
+    if (setActiveSection === null) return
+    if (headerSectionId === null || headerSectionLabel === null) {
+      setActiveSection(null)
+    } else {
+      setActiveSection({ id: headerSectionId, label: headerSectionLabel })
+    }
+  }, [headerSectionId, headerSectionLabel, setActiveSection])
+
+  useEffect(() => {
+    if (setActiveSection === null) return
+    return () => setActiveSection(null)
+  }, [setActiveSection])
 
   const cooldownRef = useRef(false)
   const cooldownTimeoutRef = useRef<number | null>(null)
@@ -60,7 +95,11 @@ export function SectionNavigator({
   const goToSection = useCallback(
     (id: string) => {
       beginNavigation(id)
-      navigateToSection(id)
+      if (sectionsRef.current[0]?.id === id) {
+        navigateToPageTop(id)
+      } else {
+        navigateToSection(id)
+      }
     },
     [beginNavigation],
   )

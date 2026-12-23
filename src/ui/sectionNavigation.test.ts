@@ -1,17 +1,24 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  HEADER_OFFSET_CSS_VAR,
   SCROLL_LOCK_FALLBACK_MS,
+  SECTION_ANCHOR_GAP_PX,
+  SECTION_ANCHOR_OFFSET_PX,
   SECTION_PAGE_CLASS,
+  SECTION_SCROLL_MARGIN_TOP,
   WHEEL_COOLDOWN_MS,
   WHEEL_THRESHOLD_PX,
   computeActiveSection,
+  computeTrailingSectionSpace,
   findSectionTarget,
   isAtPageEnd,
+  navigateToPageTop,
   navigateToSection,
   normalizeWheelDelta,
   openSectionDisclosure,
   prefersReducedMotion,
   resolveActiveAfterSectionsChange,
+  resolveHeaderOffset,
   resolveWheelAction,
   type WheelActionInput,
 } from './sectionNavigation'
@@ -36,6 +43,7 @@ function wheelInput(
 }
 
 const originalMatchMedia = Object.getOwnPropertyDescriptor(window, 'matchMedia')
+const originalScrollTo = Object.getOwnPropertyDescriptor(window, 'scrollTo')
 
 describe('normalizeWheelDelta', () => {
   it('mantém pixels no deltaMode 0', () => {
@@ -213,6 +221,218 @@ describe('computeActiveSection', () => {
   })
 })
 
+describe('computeActiveSection com offsetTop', () => {
+  // 'b' (topo 256) só cruza a faixa deslocada de 64px (211,2–284,8);
+  // na faixa padrão (160–240) o resultado é 'a'.
+  const offsetSections = [
+    { id: 'a', top: -500, bottom: 0 },
+    { id: 'b', top: 256, bottom: 756 },
+  ]
+
+  it('desloca a faixa de 20–30% sobre a viewport descontada do offset', () => {
+    expect(
+      computeActiveSection({
+        sections: offsetSections,
+        viewportHeight: 800,
+        scrollTop: 500,
+        scrollHeight: 3000,
+        offsetTop: 0,
+      }),
+    ).toBe('a')
+    expect(
+      computeActiveSection({
+        sections: offsetSections,
+        viewportHeight: 800,
+        scrollTop: 500,
+        scrollHeight: 3000,
+        offsetTop: SECTION_ANCHOR_OFFSET_PX,
+      }),
+    ).toBe('b')
+  })
+
+  it('ativa a primeira seção quando viewportHeight − offsetTop <= 0', () => {
+    expect(
+      computeActiveSection({
+        sections: offsetSections,
+        viewportHeight: SECTION_ANCHOR_OFFSET_PX,
+        scrollTop: 0,
+        scrollHeight: 3000,
+        offsetTop: SECTION_ANCHOR_OFFSET_PX,
+      }),
+    ).toBe('a')
+    expect(
+      computeActiveSection({
+        sections: offsetSections,
+        viewportHeight: 800,
+        scrollTop: 0,
+        scrollHeight: 3000,
+        offsetTop: 800,
+      }),
+    ).toBe('a')
+  })
+
+  it('ativa a primeira seção quando o conteúdo cabe na viewport descontada', () => {
+    expect(
+      computeActiveSection({
+        sections: offsetSections,
+        viewportHeight: 800,
+        scrollTop: 0,
+        scrollHeight: 736,
+        offsetTop: SECTION_ANCHOR_OFFSET_PX,
+      }),
+    ).toBe('a')
+  })
+
+  it('mantém a regra de fim de página inalterada com offset', () => {
+    expect(
+      computeActiveSection({
+        sections: offsetSections,
+        viewportHeight: 800,
+        scrollTop: 2200,
+        scrollHeight: 3000,
+        offsetTop: SECTION_ANCHOR_OFFSET_PX,
+      }),
+    ).toBe('b')
+  })
+})
+
+describe('resolveHeaderOffset', () => {
+  it('usa a altura real medida (arredondada) do cabeçalho', () => {
+    expect(resolveHeaderOffset(72)).toBe(72)
+    expect(resolveHeaderOffset(71.6)).toBe(72)
+  })
+
+  it('cai no fallback SECTION_ANCHOR_OFFSET_PX para medidas inválidas', () => {
+    expect(resolveHeaderOffset()).toBe(SECTION_ANCHOR_OFFSET_PX)
+    expect(resolveHeaderOffset(null)).toBe(SECTION_ANCHOR_OFFSET_PX)
+    expect(resolveHeaderOffset(0)).toBe(SECTION_ANCHOR_OFFSET_PX)
+    expect(resolveHeaderOffset(-10)).toBe(SECTION_ANCHOR_OFFSET_PX)
+    expect(resolveHeaderOffset(Number.NaN)).toBe(SECTION_ANCHOR_OFFSET_PX)
+    expect(resolveHeaderOffset(Number.POSITIVE_INFINITY)).toBe(
+      SECTION_ANCHOR_OFFSET_PX,
+    )
+  })
+})
+
+describe('respiro e offset das âncoras', () => {
+  it('combina a altura real do header com um respiro explícito e fallback de 64px', () => {
+    expect(SECTION_ANCHOR_GAP_PX).toBe(24)
+    expect(HEADER_OFFSET_CSS_VAR).toBe('--app-header-offset')
+    expect(SECTION_SCROLL_MARGIN_TOP).toBe(
+      'calc(var(--app-header-offset, 64px) + 24px)',
+    )
+  })
+})
+
+describe('computeTrailingSectionSpace', () => {
+  it('devolve 0 quando o conteúdo natural já permite alinhar o topo da última seção', () => {
+    // Topo 600, alvo 64+24=88, rolagem necessária 512; conteúdo 2000 em
+    // viewport 800 deixa 1200 de rolagem disponível.
+    expect(
+      computeTrailingSectionSpace({
+        lastSectionTop: 600,
+        contentBottom: 2000,
+        viewportHeight: 800,
+        headerOffset: 64,
+      }),
+    ).toBe(0)
+    expect(
+      computeTrailingSectionSpace({
+        lastSectionTop: 600,
+        contentBottom: 1312,
+        viewportHeight: 800,
+        headerOffset: 64,
+      }),
+    ).toBe(0)
+  })
+
+  it('calcula a folga mínima em página curta, incluindo o piso da viewport', () => {
+    // Conteúdo natural 700 < viewport 800; topo 600, alvo 88 → rolagem 512.
+    // Para rolar 512 com viewport 800 o conteúdo precisa de 1312; faltam 612.
+    expect(
+      computeTrailingSectionSpace({
+        lastSectionTop: 600,
+        contentBottom: 700,
+        viewportHeight: 800,
+        headerOffset: 64,
+      }),
+    ).toBe(612)
+  })
+
+  it('usa a altura real do header no alvo e arredonda a folga para cima', () => {
+    expect(
+      computeTrailingSectionSpace({
+        lastSectionTop: 600,
+        contentBottom: 700,
+        viewportHeight: 800,
+        headerOffset: 72,
+      }),
+    ).toBe(604)
+    expect(
+      computeTrailingSectionSpace({
+        lastSectionTop: 700.2,
+        contentBottom: 800,
+        viewportHeight: 800,
+        headerOffset: 64,
+      }),
+    ).toBe(613)
+  })
+
+  it('não adiciona folga quando o topo da última seção já está no alvo ou acima', () => {
+    expect(
+      computeTrailingSectionSpace({
+        lastSectionTop: 88,
+        contentBottom: 700,
+        viewportHeight: 800,
+        headerOffset: 64,
+      }),
+    ).toBe(0)
+    expect(
+      computeTrailingSectionSpace({
+        lastSectionTop: 40,
+        contentBottom: 700,
+        viewportHeight: 800,
+        headerOffset: 64,
+      }),
+    ).toBe(0)
+  })
+
+  it('degrada para 0 sem viewport ou com medidas inválidas e usa fallback de header', () => {
+    expect(
+      computeTrailingSectionSpace({
+        lastSectionTop: 600,
+        contentBottom: 700,
+        viewportHeight: 0,
+        headerOffset: 64,
+      }),
+    ).toBe(0)
+    expect(
+      computeTrailingSectionSpace({
+        lastSectionTop: Number.NaN,
+        contentBottom: 700,
+        viewportHeight: 800,
+        headerOffset: 64,
+      }),
+    ).toBe(0)
+    expect(
+      computeTrailingSectionSpace({
+        lastSectionTop: 600,
+        contentBottom: Number.POSITIVE_INFINITY,
+        viewportHeight: 800,
+        headerOffset: 64,
+      }),
+    ).toBe(0)
+    expect(
+      computeTrailingSectionSpace({
+        lastSectionTop: 600,
+        contentBottom: 700,
+        viewportHeight: 800,
+        headerOffset: 0,
+      }),
+    ).toBe(612)
+  })
+})
+
 describe('resolveActiveAfterSectionsChange', () => {
   it('preserva a seção ativa quando ela continua na lista', () => {
     expect(
@@ -254,6 +474,11 @@ describe('navigation helpers', () => {
       Object.defineProperty(window, 'matchMedia', originalMatchMedia)
     } else {
       Reflect.deleteProperty(window, 'matchMedia')
+    }
+    if (originalScrollTo !== undefined) {
+      Object.defineProperty(window, 'scrollTo', originalScrollTo)
+    } else {
+      Reflect.deleteProperty(window, 'scrollTo')
     }
   })
 
@@ -299,6 +524,30 @@ describe('navigation helpers', () => {
     })
   })
 
+  it('rola para o topo no primeiro item, abrindo o Disclosure da primeira seção e respeitando reduced motion', () => {
+    const { section, details } = mountSection('balance-sources-list', false)
+    const scrollTo = vi.fn()
+    Object.defineProperty(window, 'scrollTo', {
+      configurable: true,
+      writable: true,
+      value: scrollTo,
+    })
+
+    expect(navigateToPageTop('balance-sources-list')).toBe(section)
+    expect(details.open).toBe(true)
+    expect(scrollTo).toHaveBeenLastCalledWith({
+      top: 0,
+      behavior: 'smooth',
+    })
+    expect(window.location.hash).toBe('')
+
+    navigateToPageTop('balance-sources-list', { reducedMotion: true })
+    expect(scrollTo).toHaveBeenLastCalledWith({
+      top: 0,
+      behavior: 'auto',
+    })
+  })
+
   it('lê prefers-reduced-motion de matchMedia', () => {
     Object.defineProperty(window, 'matchMedia', {
       configurable: true,
@@ -318,6 +567,12 @@ describe('navigation helpers', () => {
     expect(WHEEL_COOLDOWN_MS).toBe(550)
     expect(SCROLL_LOCK_FALLBACK_MS).toBe(700)
     expect(WHEEL_THRESHOLD_PX).toBe(32)
+  })
+})
+
+describe('SECTION_ANCHOR_OFFSET_PX', () => {
+  it('ancora o offset único de 64px do cabeçalho fixo', () => {
+    expect(SECTION_ANCHOR_OFFSET_PX).toBe(64)
   })
 })
 

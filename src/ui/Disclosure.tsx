@@ -1,4 +1,5 @@
-import type { ReactNode, DetailsHTMLAttributes } from 'react'
+import type { CSSProperties, DetailsHTMLAttributes, ReactNode } from 'react'
+import { SECTION_SCROLL_MARGIN_TOP } from './sectionNavigation'
 
 interface DisclosureProps {
   /** Title of the section (without count) */
@@ -15,6 +16,8 @@ interface DisclosureProps {
   id?: string
   /** Additional className for the container section */
   className?: string
+  /** Additional inline style merged with the section anchor offset */
+  style?: CSSProperties
   /** Optional aria-label for the content section (when title is not descriptive enough) */
   ariaLabel?: string
   /**
@@ -39,6 +42,7 @@ export function Disclosure({
   defaultOpen = true,
   id,
   className,
+  style,
   ariaLabel,
   action,
   titleAdornment,
@@ -56,7 +60,8 @@ export function Disclosure({
   return (
     <section
       data-section-id={id}
-      className={`overflow-hidden scroll-mt-8 rounded-2xl border border-slate-200 bg-white shadow-sm ${className ?? ''}`}
+      style={{ ...style, scrollMarginTop: SECTION_SCROLL_MARGIN_TOP }}
+      className={`overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm ${className ?? ''}`}
     >
       <details {...detailsProps}>
         <summary

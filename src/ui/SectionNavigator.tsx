@@ -152,7 +152,7 @@ export function SectionNavigator({
     <nav
       ref={navRef}
       aria-label={ariaLabel}
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(15,23,42,0.06)] backdrop-blur xl:inset-x-auto xl:right-4 xl:top-1/2 xl:bottom-auto xl:w-52 xl:-translate-y-1/2 xl:rounded-2xl xl:border xl:bg-white/95 xl:p-2 xl:shadow-lg"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(15,23,42,0.06)] backdrop-blur xl:inset-x-auto xl:right-[max(1rem,calc(25vw_-_436px))] xl:top-1/2 xl:bottom-auto xl:w-52 xl:-translate-y-1/2 xl:rounded-2xl xl:border xl:bg-white/95 xl:p-2 xl:shadow-lg"
     >
       <ul className="flex gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden xl:flex-col xl:overflow-visible">
         {sections.map((section) => {

@@ -1,7 +1,7 @@
 export const WHEEL_COOLDOWN_MS = 550
 export const SCROLL_LOCK_FALLBACK_MS = 700
 export const WHEEL_THRESHOLD_PX = 32
-export const SECTION_PAGE_CLASS = 'space-y-8 pb-24 xl:pb-0 xl:pr-60'
+export const SECTION_PAGE_CLASS = 'space-y-8 pb-24 xl:pb-0'
 
 const LINE_DELTA_PX = 16
 const ACTIVATION_BAND_TOP_RATIO = 0.2

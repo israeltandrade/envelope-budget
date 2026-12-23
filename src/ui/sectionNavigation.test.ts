@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   SCROLL_LOCK_FALLBACK_MS,
+  SECTION_PAGE_CLASS,
   WHEEL_COOLDOWN_MS,
   WHEEL_THRESHOLD_PX,
   computeActiveSection,
@@ -317,5 +318,17 @@ describe('navigation helpers', () => {
     expect(WHEEL_COOLDOWN_MS).toBe(550)
     expect(SCROLL_LOCK_FALLBACK_MS).toBe(700)
     expect(WHEEL_THRESHOLD_PX).toBe(32)
+  })
+})
+
+describe('SECTION_PAGE_CLASS', () => {
+  it('não reserva mais gutter lateral (sem xl:pr-60)', () => {
+    expect(SECTION_PAGE_CLASS).not.toContain('xl:pr-60')
+  })
+
+  it('mantém o ritmo vertical e o respiro inferior em mobile', () => {
+    expect(SECTION_PAGE_CLASS).toContain('space-y-8')
+    expect(SECTION_PAGE_CLASS).toContain('pb-24')
+    expect(SECTION_PAGE_CLASS).toContain('xl:pb-0')
   })
 })

@@ -532,7 +532,7 @@ describe('SectionNavigator', () => {
     expect(scrollIntoView).not.toHaveBeenCalled()
   })
 
-  it('cooldown consome o resíduo do trackpad e expira após 550ms', () => {
+  it('cooldown consome o resíduo do trackpad e expira após 500ms', () => {
     vi.useFakeTimers()
     render(<TestPage sections={THREE_SECTIONS} />)
     const nav = screen.getByRole('navigation', {
@@ -593,14 +593,14 @@ describe('SectionNavigator', () => {
     ).toHaveAttribute('aria-current', 'location')
   })
 
-  it('wheel gesto no limiar (32px) avança 1 seção', () => {
+  it('wheel gesto no limiar (24px) avança 1 seção', () => {
     render(<TestPage sections={THREE_SECTIONS} />)
     const nav = screen.getByRole('navigation', {
       name: 'Seções de Fontes e planejamento',
     })
     const links = within(nav).getAllByRole('link')
 
-    // Gesto exatamente no limiar: 32px = 1 passo
+    // Gesto exatamente no limiar: 24px = 1 passo
     const event = dispatchWheel(nav, { deltaY: WHEEL_THRESHOLD_PX })
     expect(event.defaultPrevented).toBe(true)
     expect(scrollIntoView).toHaveBeenCalledTimes(1)
@@ -614,7 +614,7 @@ describe('SectionNavigator', () => {
     })
     const links = within(nav).getAllByRole('link')
 
-    // Notch padrão: ~100px = 1 + floor((100-32)/150) = 1 passo
+    // Notch padrão: ~100px = 1 + floor((100-24)/100) = 1 passo
     const event = dispatchWheel(nav, { deltaY: 100 })
     expect(event.defaultPrevented).toBe(true)
     expect(scrollIntoView).toHaveBeenCalledTimes(1)
@@ -628,21 +628,21 @@ describe('SectionNavigator', () => {
     })
     const links = within(nav).getAllByRole('link')
 
-    // Notch padrão: ~120px = 1 + floor((120-32)/150) = 1 passo
+    // Notch padrão: ~120px = 1 + floor((120-24)/100) = 1 passo
     const event = dispatchWheel(nav, { deltaY: 120 })
     expect(event.defaultPrevented).toBe(true)
     expect(scrollIntoView).toHaveBeenCalledTimes(1)
     expect(links[1]).toHaveAttribute('aria-current', 'location')
   })
 
-  it('wheel gesto no limiar + 1 degrau (182px) avança 2 seções', () => {
+  it('wheel gesto no limiar + 1 degrau (124px) avança 2 seções', () => {
     render(<TestPage sections={ALL_SECTIONS} />)
     const nav = screen.getByRole('navigation', {
       name: 'Seções de Fontes e planejamento',
     })
     const links = within(nav).getAllByRole('link')
 
-    // Gesto bem mais intenso: 32 + 150 = 182px = 1 + floor((182-32)/150) = 2 passos
+    // Gesto mais intenso: 24 + 100 = 124px = 1 + floor((124-24)/100) = 2 passos
     const event = dispatchWheel(nav, {
       deltaY: WHEEL_THRESHOLD_PX + WHEEL_STEP_PX,
     })
@@ -659,7 +659,7 @@ describe('SectionNavigator', () => {
     const links = within(nav).getAllByRole('link')
 
     // Resíduo de trackpad (16px) + gesto intenso (180px) = 196px
-    // 1 + floor((196-32)/150) = 2 passos
+    // 1 + floor((196-24)/100) = 2 passos
     const partial = dispatchWheel(nav, { deltaY: 16 })
     expect(partial.defaultPrevented).toBe(true)
     expect(scrollIntoView).not.toHaveBeenCalled()
@@ -708,7 +708,7 @@ describe('SectionNavigator', () => {
       window.dispatchEvent(new Event('scrollend'))
     })
 
-    // Gesto para cima (negativo): 182px = 2 passos a partir do índice 1,
+    // Gesto para cima (negativo): 124px = 2 passos a partir do índice 1,
     // clamp ao índice 0 → rola ao topo (scrollTo), não scrollIntoView
     const event = dispatchWheel(nav, {
       deltaY: -(WHEEL_THRESHOLD_PX + WHEEL_STEP_PX),

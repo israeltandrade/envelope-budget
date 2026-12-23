@@ -96,27 +96,27 @@ describe('resolveWheelAction', () => {
     expect(second).toEqual({ type: 'navigate', direction: 'next', steps: 1 })
   })
 
-  it('calcula passos com degrau WHEEL_STEP_PX = 150 após o limiar', () => {
-    // 32px (limiar) = 1 passo
+  it('calcula passos com degrau WHEEL_STEP_PX = 100 após o limiar', () => {
+    // 24px (limiar) = 1 passo
     expect(
       resolveWheelAction(wheelInput({ deltaY: WHEEL_THRESHOLD_PX })),
     ).toEqual({ type: 'navigate', direction: 'next', steps: 1 })
 
-    // 107px = 1 + floor((107-32)/150) = 1 + 0 = 1 passo
+    // 74px = 1 + floor((74-24)/100) = 1 + 0 = 1 passo
     expect(
       resolveWheelAction(
         wheelInput({ deltaY: WHEEL_THRESHOLD_PX + WHEEL_STEP_PX / 2 }),
       ),
     ).toEqual({ type: 'navigate', direction: 'next', steps: 1 })
 
-    // 182px = 1 + floor((182-32)/150) = 1 + 1 = 2 passos
+    // 124px = 1 + floor((124-24)/100) = 1 + 1 = 2 passos
     expect(
       resolveWheelAction(
         wheelInput({ deltaY: WHEEL_THRESHOLD_PX + WHEEL_STEP_PX }),
       ),
     ).toEqual({ type: 'navigate', direction: 'next', steps: 2 })
 
-    // 332px = 1 + floor((332-32)/150) = 1 + 2 = 3 passos, clamped a MAX_WHEEL_STEPS = 2
+    // 224px = 1 + floor((224-24)/100) = 1 + 2 = 3 passos, clamped a MAX_WHEEL_STEPS = 2
     expect(
       resolveWheelAction(
         wheelInput({ deltaY: WHEEL_THRESHOLD_PX + 2 * WHEEL_STEP_PX }),
@@ -147,18 +147,18 @@ describe('resolveWheelAction', () => {
     })
   })
 
-  it('só gestos bem mais intensos (>= 182px) alcançam 2 passos', () => {
-    expect(resolveWheelAction(wheelInput({ deltaY: 181 }))).toEqual({
+  it('só gestos mais intensos (>= 124px) alcançam 2 passos', () => {
+    expect(resolveWheelAction(wheelInput({ deltaY: 123 }))).toEqual({
       type: 'navigate',
       direction: 'next',
       steps: 1,
     })
-    expect(resolveWheelAction(wheelInput({ deltaY: 182 }))).toEqual({
+    expect(resolveWheelAction(wheelInput({ deltaY: 124 }))).toEqual({
       type: 'navigate',
       direction: 'next',
       steps: 2,
     })
-    expect(resolveWheelAction(wheelInput({ deltaY: -182 }))).toEqual({
+    expect(resolveWheelAction(wheelInput({ deltaY: -124 }))).toEqual({
       type: 'navigate',
       direction: 'previous',
       steps: 2,
@@ -649,10 +649,10 @@ describe('navigation helpers', () => {
   })
 
   it('expõe as constantes fechadas do contrato', () => {
-    expect(WHEEL_COOLDOWN_MS).toBe(550)
+    expect(WHEEL_COOLDOWN_MS).toBe(500)
     expect(SCROLL_LOCK_FALLBACK_MS).toBe(700)
-    expect(WHEEL_THRESHOLD_PX).toBe(32)
-    expect(WHEEL_STEP_PX).toBe(150)
+    expect(WHEEL_THRESHOLD_PX).toBe(24)
+    expect(WHEEL_STEP_PX).toBe(100)
     expect(MAX_WHEEL_STEPS).toBe(2)
   })
 })

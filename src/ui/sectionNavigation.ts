@@ -3,8 +3,8 @@ export const SCROLL_LOCK_FALLBACK_MS = 700
 export const WHEEL_THRESHOLD_PX = 24
 /**
  * Degrau de intensidade após o limiar: cada `WHEEL_STEP_PX` adiciona 1 passo.
- * Com 150px, um notch padrão de mouse (100–120px) permanece em 1 passo e
- * apenas gestos bem mais intensos (>= 182px) alcançam 2 seções.
+ * Com 100px, um notch padrão de mouse (100–120px) permanece em 1 passo e
+ * apenas gestos mais intensos (>= 124px) alcançam 2 seções.
  */
 export const WHEEL_STEP_PX = 100
 /** Teto de seções por gesto: gestos moderados avançam 1–2, nunca a página inteira. */

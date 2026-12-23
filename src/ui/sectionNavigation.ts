@@ -22,6 +22,43 @@ export function resolveHeaderOffset(measuredHeightPx?: number | null): number {
   return SECTION_ANCHOR_OFFSET_PX
 }
 
+export interface TrailingSectionSpaceInput {
+  /** Posição do topo da última seção renderizada, em px a partir do topo do documento. */
+  lastSectionTop: number
+  /** Posição do fim do conteúdo natural (sem a folga), em px a partir do topo do documento. */
+  contentBottom: number
+  viewportHeight: number
+  /** Altura real do cabeçalho fixo (fallback `SECTION_ANCHOR_OFFSET_PX`). */
+  headerOffset?: number
+  /** Respiro alvo acima do cartão (default `SECTION_ANCHOR_GAP_PX`). */
+  gapPx?: number
+}
+
+/**
+ * Folga inferior mínima (px) para que o topo da última seção renderizada
+ * alcance o alvo do `scroll-margin-top` (altura real do cabeçalho + respiro),
+ * sem esticar o cartão com `min-h`. Retorna 0 quando o conteúdo natural
+ * restante já permite rolar até esse alinhamento.
+ */
+export function computeTrailingSectionSpace({
+  lastSectionTop,
+  contentBottom,
+  viewportHeight,
+  headerOffset,
+  gapPx = SECTION_ANCHOR_GAP_PX,
+}: TrailingSectionSpaceInput): number {
+  if (!(viewportHeight > 0)) return 0
+  if (!Number.isFinite(lastSectionTop) || !Number.isFinite(contentBottom)) {
+    return 0
+  }
+  const targetTop = resolveHeaderOffset(headerOffset) + gapPx
+  const requiredScroll = lastSectionTop - targetTop
+  if (requiredScroll <= 0) return 0
+  const missing = requiredScroll + viewportHeight - contentBottom
+  if (missing <= 0) return 0
+  return Math.ceil(missing)
+}
+
 const LINE_DELTA_PX = 16
 const ACTIVATION_BAND_TOP_RATIO = 0.2
 const ACTIVATION_BAND_BOTTOM_RATIO = 0.3

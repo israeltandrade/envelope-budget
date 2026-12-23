@@ -9,6 +9,7 @@ import {
   WHEEL_COOLDOWN_MS,
   WHEEL_THRESHOLD_PX,
   computeActiveSection,
+  computeTrailingSectionSpace,
   findSectionTarget,
   isAtPageEnd,
   navigateToPageTop,
@@ -320,6 +321,115 @@ describe('respiro e offset das âncoras', () => {
     expect(SECTION_SCROLL_MARGIN_TOP).toBe(
       'calc(var(--app-header-offset, 64px) + 24px)',
     )
+  })
+})
+
+describe('computeTrailingSectionSpace', () => {
+  it('devolve 0 quando o conteúdo natural já permite alinhar o topo da última seção', () => {
+    // Topo 600, alvo 64+24=88, rolagem necessária 512; conteúdo 2000 em
+    // viewport 800 deixa 1200 de rolagem disponível.
+    expect(
+      computeTrailingSectionSpace({
+        lastSectionTop: 600,
+        contentBottom: 2000,
+        viewportHeight: 800,
+        headerOffset: 64,
+      }),
+    ).toBe(0)
+    expect(
+      computeTrailingSectionSpace({
+        lastSectionTop: 600,
+        contentBottom: 1312,
+        viewportHeight: 800,
+        headerOffset: 64,
+      }),
+    ).toBe(0)
+  })
+
+  it('calcula a folga mínima em página curta, incluindo o piso da viewport', () => {
+    // Conteúdo natural 700 < viewport 800; topo 600, alvo 88 → rolagem 512.
+    // Para rolar 512 com viewport 800 o conteúdo precisa de 1312; faltam 612.
+    expect(
+      computeTrailingSectionSpace({
+        lastSectionTop: 600,
+        contentBottom: 700,
+        viewportHeight: 800,
+        headerOffset: 64,
+      }),
+    ).toBe(612)
+  })
+
+  it('usa a altura real do header no alvo e arredonda a folga para cima', () => {
+    expect(
+      computeTrailingSectionSpace({
+        lastSectionTop: 600,
+        contentBottom: 700,
+        viewportHeight: 800,
+        headerOffset: 72,
+      }),
+    ).toBe(604)
+    expect(
+      computeTrailingSectionSpace({
+        lastSectionTop: 700.2,
+        contentBottom: 800,
+        viewportHeight: 800,
+        headerOffset: 64,
+      }),
+    ).toBe(613)
+  })
+
+  it('não adiciona folga quando o topo da última seção já está no alvo ou acima', () => {
+    expect(
+      computeTrailingSectionSpace({
+        lastSectionTop: 88,
+        contentBottom: 700,
+        viewportHeight: 800,
+        headerOffset: 64,
+      }),
+    ).toBe(0)
+    expect(
+      computeTrailingSectionSpace({
+        lastSectionTop: 40,
+        contentBottom: 700,
+        viewportHeight: 800,
+        headerOffset: 64,
+      }),
+    ).toBe(0)
+  })
+
+  it('degrada para 0 sem viewport ou com medidas inválidas e usa fallback de header', () => {
+    expect(
+      computeTrailingSectionSpace({
+        lastSectionTop: 600,
+        contentBottom: 700,
+        viewportHeight: 0,
+        headerOffset: 64,
+      }),
+    ).toBe(0)
+    expect(
+      computeTrailingSectionSpace({
+        lastSectionTop: Number.NaN,
+        contentBottom: 700,
+        viewportHeight: 800,
+        headerOffset: 64,
+      }),
+    ).toBe(0)
+    expect(
+      computeTrailingSectionSpace({
+        lastSectionTop: 600,
+        contentBottom: Number.POSITIVE_INFINITY,
+        viewportHeight: 800,
+        headerOffset: 64,
+      }),
+    ).toBe(0)
+    expect(
+      computeTrailingSectionSpace({
+        lastSectionTop: 600,
+        contentBottom: 700,
+        viewportHeight: 800,
+        headerOffset: 0,
+      }),
+    ).toBe(612)
   })
 })
 

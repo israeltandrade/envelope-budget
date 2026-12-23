@@ -92,4 +92,23 @@ describe('Disclosure', () => {
     )
     expect(section).not.toHaveClass('scroll-mt-8', 'scroll-mt-16')
   })
+
+  it('mescla o estilo externo (folga final dinâmica) preservando o scroll-margin-top', () => {
+    const { container } = render(
+      <Disclosure
+        id="envelope-list"
+        title="Envelopes"
+        style={{ marginBottom: '480px' }}
+      >
+        conteúdo
+      </Disclosure>,
+    )
+
+    const section = container.querySelector(
+      '[data-section-id="envelope-list"]',
+    ) as HTMLElement
+    expect(section.style.marginBottom).toBe('480px')
+    expect(section.style.scrollMarginTop).toBe(SECTION_SCROLL_MARGIN_TOP)
+    expect(section).not.toHaveClass('min-h-screen')
+  })
 })

@@ -182,14 +182,30 @@ describe('App smoke (Fontes e planejamento)', () => {
       within(sectionsNav).getByRole('link', { name: 'Receitas' }),
     )
 
-    const indicator = await within(header).findByText('› Receitas')
-    expect(indicator).toHaveClass('text-xs', 'font-medium', 'text-slate-500')
-    expect(
-      within(header).getByRole('heading', {
-        level: 1,
-        name: 'Finanças por envelopes',
-      }),
-    ).toBeInTheDocument()
+    const indicator = await within(header).findByText('Receitas')
+    expect(indicator).toHaveClass(
+      'shrink-0',
+      'whitespace-nowrap',
+      'text-sm',
+      'font-medium',
+      'text-slate-600',
+    )
+    const separator = within(indicator).getByText('›')
+    expect(separator).toHaveClass('text-slate-400')
+    expect(separator).toHaveAttribute('aria-hidden', 'true')
+    const title = within(header).getByRole('heading', {
+      level: 1,
+      name: 'Finanças por envelopes',
+    })
+    expect(title).toBeInTheDocument()
+    expect(title.parentElement).toBe(indicator.parentElement)
+    expect(title.parentElement).toHaveClass(
+      'flex',
+      'min-w-0',
+      'items-center',
+      'gap-2.5',
+    )
+    expect(title.parentElement).not.toHaveClass('items-baseline')
 
     await user.click(
       within(sectionsNav).getByRole('link', { name: 'Fontes de saldo' }),

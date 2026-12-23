@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 
 import type { BalanceSourcesService } from '../application/balance-sources-service'
 import type { DeletionService } from '../application/deletion-service'
@@ -10,6 +10,7 @@ import type { IncomeLine, EnvelopeLine } from '../core/plan'
 import type { PlannedItem } from '../domain/plan'
 import type { BalanceSource } from '../domain/balance-source'
 import { ArchivedItemsTable } from './ArchivedItemsTable'
+import { useAppHeaderContext } from './appHeader'
 import { BalanceSourceDialog } from './BalanceSourceDialog'
 import { BalanceSourcesTable } from './BalanceSourcesTable'
 import { Disclosure } from './Disclosure'
@@ -19,11 +20,15 @@ import { PlanItemDialog } from './PlanItemDialog'
 import { PlanItemsTable, type PlanTableRow } from './PlanItemsTable'
 import { Archive, CircleDollarSign, Mail, Wallet } from './SectionIcons'
 import { SectionNavigator, type SectionNavigatorItem } from './SectionNavigator'
-import { SECTION_PAGE_CLASS } from './sectionNavigation'
+import {
+  SECTION_ANCHOR_OFFSET_PX,
+  SECTION_PAGE_CLASS,
+} from './sectionNavigation'
 import { useBalanceSources } from './useBalanceSources'
 import { useCascadeDelete } from './useCascadeDelete'
 import { useConfirmAction } from './useConfirmAction'
 import { useEntityList } from './useEntityList'
+import { useTrailingSectionSpace } from './useTrailingSectionSpace'
 import type { ArchiveItemRow } from './ArchivedItemsTable'
 import type { ReferenceKind } from './referenceKind'
 
@@ -81,6 +86,9 @@ export function PlanPage({
 }: PlanPageProps) {
   const [actionError, setActionError] = useState<string | null>(null)
   const [dialog, setDialog] = useState<DialogState>(null)
+  const pageRef = useRef<HTMLDivElement>(null)
+  const headerContext = useAppHeaderContext()
+  const headerOffset = headerContext?.headerOffset ?? SECTION_ANCHOR_OFFSET_PX
 
   const {
     data: summary,
@@ -271,13 +279,24 @@ export function PlanPage({
     return sections
   }, [hasArchivedItems])
 
+  const lastSectionId = navigatorSections.at(-1)?.id ?? null
+  const trailingSpace = useTrailingSectionSpace(
+    pageRef,
+    lastSectionId,
+    headerOffset,
+  )
+  const trailingStyleFor = (id: string) =>
+    id === lastSectionId && trailingSpace > 0
+      ? { marginBottom: `${trailingSpace}px` }
+      : undefined
+
   return (
     <>
       <SectionNavigator
         sections={navigatorSections}
         ariaLabel="Seções de Fontes e planejamento"
       />
-      <div className={SECTION_PAGE_CLASS}>
+      <div ref={pageRef} className={SECTION_PAGE_CLASS}>
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900">
@@ -347,6 +366,7 @@ export function PlanPage({
           id="balance-sources-list"
           title="Fontes de saldo"
           hint="Saldos atuais e distância até o saldo mínimo."
+          style={trailingStyleFor('balance-sources-list')}
           action={
             <button
               type="button"
@@ -381,6 +401,7 @@ export function PlanPage({
           id="income-list"
           title="Receitas"
           hint="Realizado, participação e avanço sobre o previsto."
+          style={trailingStyleFor('income-list')}
           action={
             <button
               type="button"
@@ -404,6 +425,7 @@ export function PlanPage({
           id="envelope-list"
           title="Envelopes"
           hint="Gasto, participação e consumo sobre o previsto."
+          style={trailingStyleFor('envelope-list')}
           action={
             <button
               type="button"
@@ -432,6 +454,7 @@ export function PlanPage({
             count={archivedTotal}
             hint="Fora das listas ativas, com histórico preservado. Desarquive para voltar a usá-los."
             defaultOpen={false}
+            style={trailingStyleFor('archived-items')}
           >
             <ArchivedItemsTable
               rows={buildArchivedRows()}

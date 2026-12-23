@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BalanceSourcesService } from '../application/balance-sources-service'
 import { DeletionService } from '../application/deletion-service'
@@ -16,6 +16,7 @@ import {
   InMemoryPurgeRepository,
   InMemoryTransactionRepository,
 } from '../test/in-memory-repositories'
+import { AppHeaderContext } from './appHeader'
 import { PlanPage } from './PlanPage'
 import { formatBRL } from '../domain/money'
 
@@ -25,6 +26,79 @@ import { formatBRL } from '../domain/money'
  * the normalized form. Keeps the cents value as the single source.
  */
 const brl = (cents: number) => formatBRL(cents).replace(/\u00a0/g, ' ')
+
+const originalGetBoundingClientRect = Object.getOwnPropertyDescriptor(
+  HTMLElement.prototype,
+  'getBoundingClientRect',
+)
+const originalInnerHeight = Object.getOwnPropertyDescriptor(
+  window,
+  'innerHeight',
+)
+const originalScrollY = Object.getOwnPropertyDescriptor(window, 'scrollY')
+
+function makeRect(top: number, bottom: number): DOMRect {
+  return {
+    top,
+    bottom,
+    left: 0,
+    right: 0,
+    width: 0,
+    height: bottom - top,
+    x: 0,
+    y: top,
+    toJSON: () => ({}),
+  } as DOMRect
+}
+
+function setWindowHeight(innerHeight: number) {
+  Object.defineProperty(window, 'innerHeight', {
+    configurable: true,
+    writable: true,
+    value: innerHeight,
+  })
+  Object.defineProperty(window, 'scrollY', {
+    configurable: true,
+    writable: true,
+    value: 0,
+  })
+}
+
+/**
+ * Simula o layout: a última seção tem o topo em `lastSectionTop` e o conteúdo
+ * natural termina em `naturalContentBottom`. O `<main>` soma a folga aplicada
+ * (margin-bottom) à sua altura, como o layout real dentro do frame do app.
+ */
+function installLayoutMock({
+  lastSectionId,
+  lastSectionTop,
+  naturalContentBottom,
+}: {
+  lastSectionId: string
+  lastSectionTop: number
+  naturalContentBottom: number
+}) {
+  Object.defineProperty(HTMLElement.prototype, 'getBoundingClientRect', {
+    configurable: true,
+    writable: true,
+    value(this: HTMLElement) {
+      if (this.tagName === 'MAIN') {
+        const appliedSpace = Array.from(
+          document.querySelectorAll<HTMLElement>('[data-section-id]'),
+        ).reduce((total, section) => {
+          const margin = Number.parseFloat(section.style.marginBottom)
+          return Number.isFinite(margin) ? total + margin : total
+        }, 0)
+        return makeRect(0, naturalContentBottom + appliedSpace)
+      }
+      const id = this.dataset?.sectionId
+      if (id === lastSectionId) {
+        return makeRect(lastSectionTop, lastSectionTop + 200)
+      }
+      return makeRect(0, 100)
+    },
+  })
+}
 
 describe('PlanPage (UI smoke)', () => {
   let service: PlanService
@@ -68,6 +142,24 @@ describe('PlanPage (UI smoke)', () => {
         transactionRepository,
       ),
     )
+  })
+
+  afterEach(() => {
+    if (originalGetBoundingClientRect !== undefined) {
+      Object.defineProperty(
+        HTMLElement.prototype,
+        'getBoundingClientRect',
+        originalGetBoundingClientRect,
+      )
+    } else {
+      Reflect.deleteProperty(HTMLElement.prototype, 'getBoundingClientRect')
+    }
+    if (originalInnerHeight !== undefined) {
+      Object.defineProperty(window, 'innerHeight', originalInnerHeight)
+    }
+    if (originalScrollY !== undefined) {
+      Object.defineProperty(window, 'scrollY', originalScrollY)
+    }
   })
 
   function renderPage() {
@@ -602,5 +694,137 @@ describe('PlanPage (UI smoke)', () => {
     expect(
       within(nav).getByRole('link', { name: 'Envelopes' }),
     ).toBeInTheDocument()
+  })
+
+  it('aplica a folga final dinâmica em Envelopes quando não há itens arquivados', async () => {
+    installLayoutMock({
+      lastSectionId: 'envelope-list',
+      lastSectionTop: 500,
+      naturalContentBottom: 700,
+    })
+    setWindowHeight(800)
+    render(
+      <AppHeaderContext.Provider
+        value={{
+          headerOffset: 72,
+          activeSection: null,
+          setActiveSection: vi.fn(),
+        }}
+      >
+        <main>
+          <PlanPage
+            service={service}
+            sourcesService={sourcesService}
+            deletionService={deletionService}
+          />
+        </main>
+      </AppHeaderContext.Provider>,
+    )
+
+    const envelopeSection = document.querySelector(
+      '[data-section-id="envelope-list"]',
+    ) as HTMLElement
+    // Alvo = 72 + 24 = 96; rolagem necessária = 500 - 96 = 404; com viewport
+    // 800 e conteúdo natural 700 faltam 404 + 800 - 700 = 504px.
+    await waitFor(() => {
+      expect(envelopeSection.style.marginBottom).toBe('504px')
+    })
+    expect(envelopeSection.style.minHeight).toBe('')
+    expect(envelopeSection.className).not.toContain('min-h')
+    expect(
+      (
+        document.querySelector(
+          '[data-section-id="balance-sources-list"]',
+        ) as HTMLElement
+      ).style.marginBottom,
+    ).toBe('')
+    expect(
+      (document.querySelector('[data-section-id="income-list"]') as HTMLElement)
+        .style.marginBottom,
+    ).toBe('')
+    expect(
+      document.querySelector('[data-section-id="archived-items"]'),
+    ).toBeNull()
+  })
+
+  it('aplica a folga final dinâmica em Itens arquivados quando há arquivados, e não em Envelopes', async () => {
+    const income = await service.createIncomeCategory({
+      name: 'Salário',
+      plannedAmount: 0,
+    })
+    await service.archiveIncomeCategory(income.id)
+    installLayoutMock({
+      lastSectionId: 'archived-items',
+      lastSectionTop: 900,
+      naturalContentBottom: 1000,
+    })
+    setWindowHeight(800)
+    render(
+      <main>
+        <PlanPage
+          service={service}
+          sourcesService={sourcesService}
+          deletionService={deletionService}
+        />
+      </main>,
+    )
+
+    await waitFor(() => {
+      expect(
+        document.querySelector('[data-section-id="archived-items"]'),
+      ).not.toBeNull()
+    })
+    const archivedSection = document.querySelector(
+      '[data-section-id="archived-items"]',
+    ) as HTMLElement
+    // Fallback 64 + 24 = 88; rolagem necessária = 900 - 88 = 812; com viewport
+    // 800 e conteúdo natural 1000 faltam 812 + 800 - 1000 = 612px.
+    await waitFor(() => {
+      expect(archivedSection.style.marginBottom).toBe('612px')
+    })
+    expect(archivedSection.style.minHeight).toBe('')
+    expect(archivedSection.className).not.toContain('min-h')
+    expect(
+      (
+        document.querySelector(
+          '[data-section-id="envelope-list"]',
+        ) as HTMLElement
+      ).style.marginBottom,
+    ).toBe('')
+    expect(
+      await screen.findByRole('link', { name: 'Itens arquivados' }),
+    ).toHaveAttribute('href', '#archived-items')
+  })
+
+  it('não aplica folga quando o conteúdo restante já permite rolar a última seção até o alvo', async () => {
+    installLayoutMock({
+      lastSectionId: 'envelope-list',
+      lastSectionTop: 500,
+      naturalContentBottom: 2000,
+    })
+    setWindowHeight(800)
+    render(
+      <main>
+        <PlanPage
+          service={service}
+          sourcesService={sourcesService}
+          deletionService={deletionService}
+        />
+      </main>,
+    )
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', {
+          level: 2,
+          name: 'Fontes e planejamento',
+        }),
+      ).toBeInTheDocument()
+    })
+    const envelopeSection = document.querySelector(
+      '[data-section-id="envelope-list"]',
+    ) as HTMLElement
+    expect(envelopeSection.style.marginBottom).toBe('')
+    expect(envelopeSection.style.minHeight).toBe('')
   })
 })

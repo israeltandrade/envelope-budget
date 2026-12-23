@@ -4,7 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppHeaderContext } from './appHeader'
 import { Archive, CircleDollarSign, Mail, Wallet } from './SectionIcons'
 import { SectionNavigator, type SectionNavigatorItem } from './SectionNavigator'
-import { WHEEL_COOLDOWN_MS } from './sectionNavigation'
+import {
+  WHEEL_COOLDOWN_MS,
+  WHEEL_STEP_PX,
+  WHEEL_THRESHOLD_PX,
+} from './sectionNavigation'
 
 const ALL_SECTIONS: readonly SectionNavigatorItem[] = [
   { id: 'balance-sources-list', label: 'Fontes de saldo', icon: Wallet },
@@ -587,5 +591,177 @@ describe('SectionNavigator', () => {
     expect(
       within(nav).getByRole('link', { name: 'Envelopes' }),
     ).toHaveAttribute('aria-current', 'location')
+  })
+
+  it('wheel gesto no limiar (32px) avança 1 seção', () => {
+    render(<TestPage sections={THREE_SECTIONS} />)
+    const nav = screen.getByRole('navigation', {
+      name: 'Seções de Fontes e planejamento',
+    })
+    const links = within(nav).getAllByRole('link')
+
+    // Gesto exatamente no limiar: 32px = 1 passo
+    const event = dispatchWheel(nav, { deltaY: WHEEL_THRESHOLD_PX })
+    expect(event.defaultPrevented).toBe(true)
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+    expect(links[1]).toHaveAttribute('aria-current', 'location')
+  })
+
+  it('wheel notch padrão de mouse (100px) permanece em 1 seção', () => {
+    render(<TestPage sections={ALL_SECTIONS} />)
+    const nav = screen.getByRole('navigation', {
+      name: 'Seções de Fontes e planejamento',
+    })
+    const links = within(nav).getAllByRole('link')
+
+    // Notch padrão: ~100px = 1 + floor((100-32)/150) = 1 passo
+    const event = dispatchWheel(nav, { deltaY: 100 })
+    expect(event.defaultPrevented).toBe(true)
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+    expect(links[1]).toHaveAttribute('aria-current', 'location')
+  })
+
+  it('wheel notch padrão de mouse (120px) permanece em 1 seção', () => {
+    render(<TestPage sections={ALL_SECTIONS} />)
+    const nav = screen.getByRole('navigation', {
+      name: 'Seções de Fontes e planejamento',
+    })
+    const links = within(nav).getAllByRole('link')
+
+    // Notch padrão: ~120px = 1 + floor((120-32)/150) = 1 passo
+    const event = dispatchWheel(nav, { deltaY: 120 })
+    expect(event.defaultPrevented).toBe(true)
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+    expect(links[1]).toHaveAttribute('aria-current', 'location')
+  })
+
+  it('wheel gesto no limiar + 1 degrau (182px) avança 2 seções', () => {
+    render(<TestPage sections={ALL_SECTIONS} />)
+    const nav = screen.getByRole('navigation', {
+      name: 'Seções de Fontes e planejamento',
+    })
+    const links = within(nav).getAllByRole('link')
+
+    // Gesto bem mais intenso: 32 + 150 = 182px = 1 + floor((182-32)/150) = 2 passos
+    const event = dispatchWheel(nav, {
+      deltaY: WHEEL_THRESHOLD_PX + WHEEL_STEP_PX,
+    })
+    expect(event.defaultPrevented).toBe(true)
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+    expect(links[2]).toHaveAttribute('aria-current', 'location')
+  })
+
+  it('wheel gesto acumulado (16px + 180px = 196px) avança 2 seções', () => {
+    render(<TestPage sections={ALL_SECTIONS} />)
+    const nav = screen.getByRole('navigation', {
+      name: 'Seções de Fontes e planejamento',
+    })
+    const links = within(nav).getAllByRole('link')
+
+    // Resíduo de trackpad (16px) + gesto intenso (180px) = 196px
+    // 1 + floor((196-32)/150) = 2 passos
+    const partial = dispatchWheel(nav, { deltaY: 16 })
+    expect(partial.defaultPrevented).toBe(true)
+    expect(scrollIntoView).not.toHaveBeenCalled()
+
+    const event = dispatchWheel(nav, { deltaY: 180 })
+    expect(event.defaultPrevented).toBe(true)
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+    expect(links[2]).toHaveAttribute('aria-current', 'location')
+  })
+
+  it('wheel gesto gigante fica no teto de MAX_WHEEL_STEPS (2) sem atravessar a página', () => {
+    render(<TestPage sections={ALL_SECTIONS} />)
+    const nav = screen.getByRole('navigation', {
+      name: 'Seções de Fontes e planejamento',
+    })
+    const links = within(nav).getAllByRole('link')
+
+    // Gesto gigante (deltaMode de página): teoricamente 5 passos,
+    // mas clamped a MAX_WHEEL_STEPS = 2 → para na seção intermediária
+    const event = dispatchWheel(nav, {
+      deltaY: WHEEL_THRESHOLD_PX + 4 * WHEEL_STEP_PX,
+    })
+    expect(event.defaultPrevented).toBe(true)
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+    expect(links[2]).toHaveAttribute('aria-current', 'location')
+    expect(links[3]).not.toHaveAttribute('aria-current')
+  })
+
+  it('wheel recuo até o índice 0 rola ao topo em vez de scrollIntoView', () => {
+    render(<TestPage sections={THREE_SECTIONS} />)
+    const nav = screen.getByRole('navigation', {
+      name: 'Seções de Fontes e planejamento',
+    })
+    const links = within(nav).getAllByRole('link')
+
+    // Primeiro vai para a segunda seção (índice 1)
+    fireEvent.click(links[1]!)
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+    expect(links[1]).toHaveAttribute('aria-current', 'location')
+
+    // Atualiza retângulos para simular scroll para a seção de receitas
+    rects.set('balance-sources-list', { top: -432, bottom: -32 })
+    rects.set('income-list', { top: 0, bottom: 368 })
+    rects.set('envelope-list', { top: 400, bottom: 800 })
+    act(() => {
+      window.dispatchEvent(new Event('scrollend'))
+    })
+
+    // Gesto para cima (negativo): 182px = 2 passos a partir do índice 1,
+    // clamp ao índice 0 → rola ao topo (scrollTo), não scrollIntoView
+    const event = dispatchWheel(nav, {
+      deltaY: -(WHEEL_THRESHOLD_PX + WHEEL_STEP_PX),
+    })
+    expect(event.defaultPrevented).toBe(true)
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
+    expect(scrollIntoView).toHaveBeenCalledTimes(1) // Não deve ter chamado novamente
+    expect(links[0]).toHaveAttribute('aria-current', 'location')
+  })
+
+  it('wheel recuo forte não ultrapassa a primeira seção', () => {
+    render(<TestPage sections={THREE_SECTIONS} />)
+    const nav = screen.getByRole('navigation', {
+      name: 'Seções de Fontes e planejamento',
+    })
+    const links = within(nav).getAllByRole('link')
+
+    // Vai para a última seção (índice 2)
+    fireEvent.click(links[2]!)
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+    expect(links[2]).toHaveAttribute('aria-current', 'location')
+
+    rects.set('balance-sources-list', { top: -900, bottom: -500 })
+    rects.set('income-list', { top: -468, bottom: -100 })
+    rects.set('envelope-list', { top: -68, bottom: 300 })
+    act(() => {
+      window.dispatchEvent(new Event('scrollend'))
+    })
+
+    // Gesto muito forte para cima (volta 5+ seções teóricas, mas teto = 2)
+    // Deve parar no índice 0 e rolar ao topo
+    const event = dispatchWheel(nav, {
+      deltaY: -(WHEEL_THRESHOLD_PX + 4 * WHEEL_STEP_PX),
+    })
+    expect(event.defaultPrevented).toBe(true)
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
+    expect(links[0]).toHaveAttribute('aria-current', 'location')
+  })
+
+  it('wheel avanço forte não ultrapassa a última seção', () => {
+    render(<TestPage sections={THREE_SECTIONS} />)
+    const nav = screen.getByRole('navigation', {
+      name: 'Seções de Fontes e planejamento',
+    })
+    const links = within(nav).getAllByRole('link')
+
+    // Gesto muito forte para baixo (avança 5+ seções teóricas, mas só tem 3
+    // e o teto é MAX_WHEEL_STEPS = 2) → deve parar no índice 2 (último)
+    const event = dispatchWheel(nav, {
+      deltaY: WHEEL_THRESHOLD_PX + 4 * WHEEL_STEP_PX,
+    })
+    expect(event.defaultPrevented).toBe(true)
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+    expect(links[2]).toHaveAttribute('aria-current', 'location')
   })
 })

@@ -46,32 +46,32 @@ export function App({
 
   return (
     <div className="min-h-screen">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-[1360px] flex-col gap-4 px-4 pt-6 pb-5 sm:flex-row sm:items-end sm:justify-between">
-          <div className="space-y-1.5">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
+      <header className="sticky top-0 z-30 h-16 border-b border-slate-200 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex h-full max-w-[1360px] items-center justify-between gap-3 px-4">
+          <div className="min-w-0 shrink-0 space-y-0.5">
+            <p className="truncate text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
               Envelope Budget
             </p>
-            <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+            <h1 className="truncate text-lg font-bold tracking-tight text-slate-900 sm:text-3xl">
               Finanças por envelopes
             </h1>
           </div>
 
-          <nav aria-label="Áreas do aplicativo">
-            <ul className="flex flex-wrap gap-2">
+          <nav aria-label="Áreas do aplicativo" className="min-w-0">
+            <ul className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {TABS.map((tab) => {
                 const isActive = tab.id === activeTab
                 return (
-                  <li key={tab.id}>
+                  <li key={tab.id} className="shrink-0">
                     <button
                       type="button"
                       aria-current={isActive ? 'page' : undefined}
                       onClick={() => setActiveTab(tab.id)}
-                      className={
+                      className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-sm ${
                         isActive
-                          ? 'rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white'
-                          : 'rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100'
-                      }
+                          ? 'bg-slate-900 font-semibold text-white'
+                          : 'font-medium text-slate-600 transition hover:bg-slate-100'
+                      }`}
                     >
                       {tab.label}
                     </button>

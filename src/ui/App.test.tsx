@@ -92,6 +92,66 @@ describe('App smoke (Fontes e planejamento)', () => {
     )
   }
 
+  it('mantém o cabeçalho sticky de 64px com faixa de abas rolável e sem overflow horizontal', () => {
+    renderApp()
+
+    const header = screen.getByRole('banner')
+    expect(header).toHaveClass(
+      'sticky',
+      'top-0',
+      'z-30',
+      'h-16',
+      'border-b',
+      'border-slate-200',
+      'bg-white/95',
+      'backdrop-blur',
+    )
+    expect(header).not.toHaveClass('bg-white')
+
+    const row = header.firstElementChild as HTMLElement
+    expect(row).toHaveClass(
+      'flex',
+      'h-full',
+      'items-center',
+      'justify-between',
+      'gap-3',
+      'px-4',
+    )
+    expect(row).not.toHaveClass('flex-col', 'pt-6', 'pb-5')
+
+    const brand = within(header).getByText('Envelope Budget')
+    expect(brand).toBeInTheDocument()
+    expect(brand).toHaveClass('uppercase', 'tracking-[0.2em]')
+
+    const title = within(header).getByRole('heading', {
+      level: 1,
+      name: 'Finanças por envelopes',
+    })
+    expect(title).toHaveClass('text-lg', 'sm:text-3xl', 'truncate')
+
+    const nav = within(header).getByRole('navigation', {
+      name: 'Áreas do aplicativo',
+    })
+    expect(nav).toHaveClass('min-w-0')
+    expect(nav.parentElement).toBe(row)
+
+    const list = within(nav).getByRole('list')
+    expect(list).toHaveClass('overflow-x-auto', '[scrollbar-width:none]')
+    expect(list).not.toHaveClass('flex-wrap')
+
+    const buttons = within(nav).getAllByRole('button')
+    expect(buttons.map((button) => button.textContent)).toEqual([
+      'Fontes e planejamento',
+      'Movimentações',
+      'Dashboard',
+      'Backup',
+    ])
+    for (const button of buttons) {
+      expect(button).toHaveClass('shrink-0', 'whitespace-nowrap')
+    }
+    expect(buttons[0]).toHaveAttribute('aria-current', 'page')
+  })
+
   it('creates and archives a Balance Source', async () => {
     const user = userEvent.setup()
     renderApp()

@@ -1,7 +1,10 @@
 import { act, render, screen } from '@testing-library/react'
 import { useEffect } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { SCROLL_LOCK_FALLBACK_MS } from './sectionNavigation'
+import {
+  SCROLL_LOCK_FALLBACK_MS,
+  SECTION_ANCHOR_OFFSET_PX,
+} from './sectionNavigation'
 import { useActiveSection, type ActiveSectionResult } from './useActiveSection'
 
 class MockIntersectionObserver {
@@ -33,11 +36,12 @@ class MockIntersectionObserver {
 interface HarnessProps {
   ids: readonly string[]
   root?: Element | null
+  offsetTop?: number
   onResult: (result: ActiveSectionResult) => void
 }
 
-function Harness({ ids, root = null, onResult }: HarnessProps) {
-  const result = useActiveSection({ sectionIds: ids, root })
+function Harness({ ids, root = null, offsetTop = 0, onResult }: HarnessProps) {
+  const result = useActiveSection({ sectionIds: ids, root, offsetTop })
   useEffect(() => {
     onResult(result)
   })
@@ -95,12 +99,17 @@ function mountSections(ids: readonly string[], rects: Map<string, Rect>) {
   }
 }
 
-function renderHook(ids: readonly string[], root: Element | null = null) {
+function renderHook(
+  ids: readonly string[],
+  root: Element | null = null,
+  offsetTop: number = 0,
+) {
   const holder: { current: ActiveSectionResult | null } = { current: null }
   const view = render(
     <Harness
       ids={ids}
       root={root}
+      offsetTop={offsetTop}
       onResult={(result) => {
         holder.current = result
       }}
@@ -114,6 +123,7 @@ function renderHook(ids: readonly string[], root: Element | null = null) {
         <Harness
           ids={nextIds}
           root={root}
+          offsetTop={offsetTop}
           onResult={(result) => {
             holder.current = result
           }}
@@ -173,21 +183,28 @@ describe('useActiveSection', () => {
     expect(holder.current?.activeIdRef.current).toBe('b')
   })
 
-  it('dispara recálculo pelo callback do IntersectionObserver', () => {
+  it('acompanha rolagem manual com offsetTop 64: topo a 64px do topo é a ativa', () => {
     const rects = new Map<string, Rect>([
       ['a', { top: 0, bottom: 500 }],
       ['b', { top: 532, bottom: 1032 }],
+      ['c', { top: 1064, bottom: 1564 }],
     ])
-    mountSections(['a', 'b'], rects)
-    const { holder } = renderHook(['a', 'b'])
+    mountSections(['a', 'b', 'c'], rects)
+    const { holder } = renderHook(
+      ['a', 'b', 'c'],
+      null,
+      SECTION_ANCHOR_OFFSET_PX,
+    )
     expect(screen.getByTestId('active')).toHaveTextContent('a')
 
+    // Sob a barra fixa de 64px, o topo de 'b' assenta a 64px do topo da
+    // viewport: dentro da faixa deslocada (211,2–284,8), 'b' é a ativa.
     rects.set('a', { top: -500, bottom: 0 })
-    rects.set('b', { top: 32, bottom: 532 })
-    const observer = MockIntersectionObserver.instances.at(-1)!
-    expect(observer.options?.rootMargin).toBe('-20% 0px -70% 0px')
+    rects.set('b', { top: SECTION_ANCHOR_OFFSET_PX, bottom: 564 })
+    rects.set('c', { top: 596, bottom: 1096 })
+    setWindowMetrics({ scrollY: 500 })
     act(() => {
-      observer.trigger()
+      window.dispatchEvent(new Event('scroll'))
     })
 
     expect(screen.getByTestId('active')).toHaveTextContent('b')

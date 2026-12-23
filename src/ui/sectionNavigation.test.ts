@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   SCROLL_LOCK_FALLBACK_MS,
+  SECTION_ANCHOR_OFFSET_PX,
   SECTION_PAGE_CLASS,
   WHEEL_COOLDOWN_MS,
   WHEEL_THRESHOLD_PX,
@@ -213,6 +214,81 @@ describe('computeActiveSection', () => {
   })
 })
 
+describe('computeActiveSection com offsetTop', () => {
+  // 'b' (topo 256) só cruza a faixa deslocada de 64px (211,2–284,8);
+  // na faixa padrão (160–240) o resultado é 'a'.
+  const offsetSections = [
+    { id: 'a', top: -500, bottom: 0 },
+    { id: 'b', top: 256, bottom: 756 },
+  ]
+
+  it('desloca a faixa de 20–30% sobre a viewport descontada do offset', () => {
+    expect(
+      computeActiveSection({
+        sections: offsetSections,
+        viewportHeight: 800,
+        scrollTop: 500,
+        scrollHeight: 3000,
+        offsetTop: 0,
+      }),
+    ).toBe('a')
+    expect(
+      computeActiveSection({
+        sections: offsetSections,
+        viewportHeight: 800,
+        scrollTop: 500,
+        scrollHeight: 3000,
+        offsetTop: SECTION_ANCHOR_OFFSET_PX,
+      }),
+    ).toBe('b')
+  })
+
+  it('ativa a primeira seção quando viewportHeight − offsetTop <= 0', () => {
+    expect(
+      computeActiveSection({
+        sections: offsetSections,
+        viewportHeight: SECTION_ANCHOR_OFFSET_PX,
+        scrollTop: 0,
+        scrollHeight: 3000,
+        offsetTop: SECTION_ANCHOR_OFFSET_PX,
+      }),
+    ).toBe('a')
+    expect(
+      computeActiveSection({
+        sections: offsetSections,
+        viewportHeight: 800,
+        scrollTop: 0,
+        scrollHeight: 3000,
+        offsetTop: 800,
+      }),
+    ).toBe('a')
+  })
+
+  it('ativa a primeira seção quando o conteúdo cabe na viewport descontada', () => {
+    expect(
+      computeActiveSection({
+        sections: offsetSections,
+        viewportHeight: 800,
+        scrollTop: 0,
+        scrollHeight: 736,
+        offsetTop: SECTION_ANCHOR_OFFSET_PX,
+      }),
+    ).toBe('a')
+  })
+
+  it('mantém a regra de fim de página inalterada com offset', () => {
+    expect(
+      computeActiveSection({
+        sections: offsetSections,
+        viewportHeight: 800,
+        scrollTop: 2200,
+        scrollHeight: 3000,
+        offsetTop: SECTION_ANCHOR_OFFSET_PX,
+      }),
+    ).toBe('b')
+  })
+})
+
 describe('resolveActiveAfterSectionsChange', () => {
   it('preserva a seção ativa quando ela continua na lista', () => {
     expect(
@@ -318,6 +394,12 @@ describe('navigation helpers', () => {
     expect(WHEEL_COOLDOWN_MS).toBe(550)
     expect(SCROLL_LOCK_FALLBACK_MS).toBe(700)
     expect(WHEEL_THRESHOLD_PX).toBe(32)
+  })
+})
+
+describe('SECTION_ANCHOR_OFFSET_PX', () => {
+  it('ancora o offset único de 64px do cabeçalho fixo', () => {
+    expect(SECTION_ANCHOR_OFFSET_PX).toBe(64)
   })
 })
 

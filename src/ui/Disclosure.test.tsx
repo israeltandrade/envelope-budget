@@ -74,4 +74,18 @@ describe('Disclosure', () => {
       screen.getByRole('region', { name: 'Movimentações ativas' }),
     ).toBeInTheDocument()
   })
+
+  it('assenta o alvo de seção a 64px do topo (scroll-mt-16, casa com SECTION_ANCHOR_OFFSET_PX)', () => {
+    const { container } = render(
+      <Disclosure id="income-list" title="Receitas">
+        conteúdo
+      </Disclosure>,
+    )
+
+    const section = container.querySelector(
+      '[data-section-id="income-list"]',
+    ) as HTMLElement
+    expect(section).toHaveClass('scroll-mt-16')
+    expect(section).not.toHaveClass('scroll-mt-8')
+  })
 })

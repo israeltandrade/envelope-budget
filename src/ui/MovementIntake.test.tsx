@@ -220,7 +220,7 @@ describe('MovementIntake', () => {
 
     // When kind is empty, the message should be shown
     expect(
-      screen.queryByText('Selecione o Tipo para completar o registro.'),
+      screen.queryByText('Escolha o tipo para exibir os campos restantes.'),
     ).toBeInTheDocument()
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
@@ -242,7 +242,7 @@ describe('MovementIntake', () => {
 
     // After registering, form resets and kind is empty again
     expect(
-      screen.queryByText('Selecione o Tipo para completar o registro.'),
+      screen.queryByText('Escolha o tipo para exibir os campos restantes.'),
     ).toBeInTheDocument()
   })
 
@@ -259,17 +259,23 @@ describe('MovementIntake', () => {
       screen.queryByLabelText('Fonte de saldo (destino)'),
     ).not.toBeInTheDocument()
     expect(
-      screen.queryByText('Selecione o Tipo para completar o registro.'),
+      screen.queryByText('Escolha o tipo para exibir os campos restantes.'),
     ).toBeInTheDocument()
+    // The helper is a neutral instruction: no alert semantics in the initial
+    // state — rose alerts are reserved for post-submit validation errors.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
 
-    // Now the conditional fields should appear
+    // Now the conditional fields should appear and the helper is gone
     expect(screen.getByLabelText('Fonte de saldo')).toBeInTheDocument()
     expect(screen.getByLabelText('Envelope')).toBeInTheDocument()
     expect(screen.queryByLabelText('Receita')).not.toBeInTheDocument()
     expect(
       screen.queryByLabelText('Fonte de saldo (destino)'),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByText('Escolha o tipo para exibir os campos restantes.'),
     ).not.toBeInTheDocument()
   })
 

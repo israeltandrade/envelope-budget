@@ -562,4 +562,45 @@ describe('PlanPage (UI smoke)', () => {
       expect(summary.textContent).toContain(title)
     }
   })
+  it('renderiza o SectionNavigator com as três seções fixas e sem Itens arquivados quando vazio', () => {
+    renderPage()
+    const nav = screen.getByRole('navigation', {
+      name: 'Seções de Fontes e planejamento',
+    })
+    const links = within(nav).getAllByRole('link')
+    expect(links.map((link) => link.textContent)).toEqual([
+      'Fontes de saldo',
+      'Receitas',
+      'Envelopes',
+    ])
+    expect(within(nav).getByRole('link', { name: 'Receitas' })).toHaveAttribute(
+      'href',
+      '#income-list',
+    )
+  })
+
+  it('inclui Itens arquivados no SectionNavigator apenas quando há itens arquivados', async () => {
+    const income = await service.createIncomeCategory({
+      name: 'Salário',
+      plannedAmount: 0,
+    })
+    await service.archiveIncomeCategory(income.id)
+    renderPage()
+
+    const nav = screen.getByRole('navigation', {
+      name: 'Seções de Fontes e planejamento',
+    })
+    expect(
+      await within(nav).findByRole('link', { name: 'Itens arquivados' }),
+    ).toHaveAttribute('href', '#archived-items')
+    expect(
+      within(nav).getByRole('link', { name: 'Fontes de saldo' }),
+    ).toBeInTheDocument()
+    expect(
+      within(nav).getByRole('link', { name: 'Receitas' }),
+    ).toBeInTheDocument()
+    expect(
+      within(nav).getByRole('link', { name: 'Envelopes' }),
+    ).toBeInTheDocument()
+  })
 })

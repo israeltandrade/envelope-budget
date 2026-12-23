@@ -55,7 +55,8 @@ export function Disclosure({
 
   return (
     <section
-      className={`overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm ${className ?? ''}`}
+      data-section-id={id}
+      className={`overflow-hidden scroll-mt-8 rounded-2xl border border-slate-200 bg-white shadow-sm ${className ?? ''}`}
     >
       <details {...detailsProps}>
         <summary

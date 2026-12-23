@@ -206,8 +206,16 @@ describe('SectionNavigator', () => {
       expect(icon).toHaveAttribute('stroke', 'currentColor')
       expect(icon).toHaveAttribute('stroke-width', '2')
     }
-    // O ícone da Receitas é o MoneyBag: corpo (trapezoidal) + laço (V invertido).
-    expect(links[1]!.querySelectorAll('svg path')).toHaveLength(2)
+    // O ícone da Receitas é o MoneyBag: corpo arredondado com pescoço/gargalo,
+    // amarro horizontal e cifrão (haste + S) — 3 <path>.
+    const moneyBagPaths = Array.from(
+      links[1]!.querySelectorAll('svg path'),
+    ).map((path) => path.getAttribute('d'))
+    expect(moneyBagPaths).toEqual([
+      'M6.5 10.5c0-2.2 1.8-3.5 3.7-4.2L9.5 4h5l-.7 2.3c1.9.7 3.7 2 3.7 4.2v6.5a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-6.5Z',
+      'M9 8.5h6',
+      'M12 11.5v5M13.5 12.6a1.5 1.5 0 0 0-1.5-.6h-.4a1.2 1.2 0 0 0 0 2.4h2.8a1.2 1.2 0 0 1 0 2.4H12a1.5 1.5 0 0 1-1.5-.6',
+    ])
   })
 
   it('nav em xl usa posicionamento adaptativo (right: max(1rem, calc(25vw - 436px)))', () => {

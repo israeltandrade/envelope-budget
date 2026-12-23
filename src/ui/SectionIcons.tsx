@@ -37,10 +37,12 @@ export function Wallet({ className }: { className?: string }) {
 export function MoneyBag({ className }: { className?: string }) {
   return (
     <SectionIcon className={className}>
-      {/* Corpo da sacola: silhueta ampla com base arredondada */}
-      <path d="M7 10h10l2 7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2l2-7Z" />
-      {/* Laço/gargalo: V invertido no topo */}
-      <path d="M10 10l2-4 2 4" />
+      {/* Corpo da sacola: silhueta arredondada com pescoço/gargalo no topo */}
+      <path d="M6.5 10.5c0-2.2 1.8-3.5 3.7-4.2L9.5 4h5l-.7 2.3c1.9.7 3.7 2 3.7 4.2v6.5a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-6.5Z" />
+      {/* Amarro: linha horizontal que cincha a sacola */}
+      <path d="M9 8.5h6" />
+      {/* Cifrão: haste vertical + S, legível em 16px */}
+      <path d="M12 11.5v5M13.5 12.6a1.5 1.5 0 0 0-1.5-.6h-.4a1.2 1.2 0 0 0 0 2.4h2.8a1.2 1.2 0 0 1 0 2.4H12a1.5 1.5 0 0 1-1.5-.6" />
     </SectionIcon>
   )
 }

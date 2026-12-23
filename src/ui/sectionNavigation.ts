@@ -1,6 +1,7 @@
 export const WHEEL_COOLDOWN_MS = 550
 export const SCROLL_LOCK_FALLBACK_MS = 700
 export const WHEEL_THRESHOLD_PX = 32
+export const SECTION_ANCHOR_OFFSET_PX = 64
 export const SECTION_PAGE_CLASS = 'space-y-8 pb-24 xl:pb-0'
 
 const LINE_DELTA_PX = 16
@@ -87,6 +88,8 @@ export interface ActiveSectionInput {
   viewportHeight: number
   scrollTop: number
   scrollHeight: number
+  /** Altura do cabeçalho fixo descontada da viewport (default 0). */
+  offsetTop?: number
 }
 
 export function isAtPageEnd({
@@ -108,17 +111,19 @@ export function computeActiveSection({
   viewportHeight,
   scrollTop,
   scrollHeight,
+  offsetTop = 0,
 }: ActiveSectionInput): string | null {
   if (sections.length === 0) return null
-  if (viewportHeight <= 0 || scrollHeight <= viewportHeight) {
+  const visibleHeight = viewportHeight - offsetTop
+  if (visibleHeight <= 0 || scrollHeight <= visibleHeight) {
     return sections[0]!.id
   }
   if (isAtPageEnd({ scrollTop, viewportHeight, scrollHeight })) {
     return sections[sections.length - 1]!.id
   }
 
-  const bandTop = viewportHeight * ACTIVATION_BAND_TOP_RATIO
-  const bandBottom = viewportHeight * ACTIVATION_BAND_BOTTOM_RATIO
+  const bandTop = offsetTop + visibleHeight * ACTIVATION_BAND_TOP_RATIO
+  const bandBottom = offsetTop + visibleHeight * ACTIVATION_BAND_BOTTOM_RATIO
   const crossing = sections.find(
     (section) => section.top <= bandBottom && section.bottom >= bandTop,
   )

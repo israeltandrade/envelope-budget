@@ -10,6 +10,8 @@ export interface UseActiveSectionOptions {
   sectionIds: readonly string[]
   /** Contêiner rolável real; `null`/omitido usa a `window`. */
   root?: Element | null
+  /** Altura do cabeçalho fixo descontada da viewport (default 0). */
+  offsetTop?: number
 }
 
 export interface ActiveSectionResult {
@@ -23,6 +25,7 @@ export interface ActiveSectionResult {
 export function useActiveSection({
   sectionIds,
   root = null,
+  offsetTop = 0,
 }: UseActiveSectionOptions): ActiveSectionResult {
   const [activeId, setActiveId] = useState<string | null>(sectionIds[0] ?? null)
   const activeIdRef = useRef<string | null>(sectionIds[0] ?? null)
@@ -30,6 +33,8 @@ export function useActiveSection({
   sectionIdsRef.current = sectionIds
   const rootRef = useRef<Element | null>(root)
   rootRef.current = root
+  const offsetTopRef = useRef(offsetTop)
+  offsetTopRef.current = offsetTop
 
   const lockedRef = useRef(false)
   const lockTimeoutRef = useRef<number | null>(null)
@@ -77,6 +82,7 @@ export function useActiveSection({
       viewportHeight,
       scrollTop,
       scrollHeight,
+      offsetTop: offsetTopRef.current,
     })
     const resolved = next ?? ids[0]!
     if (resolved !== activeIdRef.current) commitActive(resolved)

@@ -17,6 +17,8 @@ export interface SectionNavigatorProps {
   sections: readonly SectionNavigatorItem[]
   /** Contêiner rolável real; `null`/omitido usa a `window`. */
   root?: Element | null
+  /** Altura do cabeçalho fixo descontada da viewport (default 0). */
+  offsetTop?: number
   ariaLabel?: string
 }
 
@@ -29,6 +31,7 @@ const CIRCLE_CLASS =
 export function SectionNavigator({
   sections,
   root = null,
+  offsetTop = 0,
   ariaLabel = 'Seções da página',
 }: SectionNavigatorProps) {
   const navRef = useRef<HTMLElement | null>(null)
@@ -40,7 +43,7 @@ export function SectionNavigator({
     [sections],
   )
   const { activeId, activeIdRef, beginNavigation, isNavigationLocked } =
-    useActiveSection({ sectionIds, root })
+    useActiveSection({ sectionIds, root, offsetTop })
 
   const cooldownRef = useRef(false)
   const cooldownTimeoutRef = useRef<number | null>(null)

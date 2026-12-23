@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
 import { Disclosure } from './Disclosure'
+import { SECTION_SCROLL_MARGIN_TOP } from './sectionNavigation'
 
 describe('Disclosure', () => {
   it('starts expanded by default', () => {
@@ -75,7 +76,7 @@ describe('Disclosure', () => {
     ).toBeInTheDocument()
   })
 
-  it('assenta o alvo de seção a 64px do topo (scroll-mt-16, casa com SECTION_ANCHOR_OFFSET_PX)', () => {
+  it('assenta o alvo de seção na altura real do cabeçalho + respiro (scroll-margin-top sincronizado)', () => {
     const { container } = render(
       <Disclosure id="income-list" title="Receitas">
         conteúdo
@@ -85,7 +86,10 @@ describe('Disclosure', () => {
     const section = container.querySelector(
       '[data-section-id="income-list"]',
     ) as HTMLElement
-    expect(section).toHaveClass('scroll-mt-16')
-    expect(section).not.toHaveClass('scroll-mt-8')
+    expect(section.style.scrollMarginTop).toBe(SECTION_SCROLL_MARGIN_TOP)
+    expect(SECTION_SCROLL_MARGIN_TOP).toBe(
+      'calc(var(--app-header-offset, 64px) + 24px)',
+    )
+    expect(section).not.toHaveClass('scroll-mt-8', 'scroll-mt-16')
   })
 })

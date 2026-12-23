@@ -1,18 +1,23 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  HEADER_OFFSET_CSS_VAR,
   SCROLL_LOCK_FALLBACK_MS,
+  SECTION_ANCHOR_GAP_PX,
   SECTION_ANCHOR_OFFSET_PX,
   SECTION_PAGE_CLASS,
+  SECTION_SCROLL_MARGIN_TOP,
   WHEEL_COOLDOWN_MS,
   WHEEL_THRESHOLD_PX,
   computeActiveSection,
   findSectionTarget,
   isAtPageEnd,
+  navigateToPageTop,
   navigateToSection,
   normalizeWheelDelta,
   openSectionDisclosure,
   prefersReducedMotion,
   resolveActiveAfterSectionsChange,
+  resolveHeaderOffset,
   resolveWheelAction,
   type WheelActionInput,
 } from './sectionNavigation'
@@ -37,6 +42,7 @@ function wheelInput(
 }
 
 const originalMatchMedia = Object.getOwnPropertyDescriptor(window, 'matchMedia')
+const originalScrollTo = Object.getOwnPropertyDescriptor(window, 'scrollTo')
 
 describe('normalizeWheelDelta', () => {
   it('mantém pixels no deltaMode 0', () => {
@@ -289,6 +295,34 @@ describe('computeActiveSection com offsetTop', () => {
   })
 })
 
+describe('resolveHeaderOffset', () => {
+  it('usa a altura real medida (arredondada) do cabeçalho', () => {
+    expect(resolveHeaderOffset(72)).toBe(72)
+    expect(resolveHeaderOffset(71.6)).toBe(72)
+  })
+
+  it('cai no fallback SECTION_ANCHOR_OFFSET_PX para medidas inválidas', () => {
+    expect(resolveHeaderOffset()).toBe(SECTION_ANCHOR_OFFSET_PX)
+    expect(resolveHeaderOffset(null)).toBe(SECTION_ANCHOR_OFFSET_PX)
+    expect(resolveHeaderOffset(0)).toBe(SECTION_ANCHOR_OFFSET_PX)
+    expect(resolveHeaderOffset(-10)).toBe(SECTION_ANCHOR_OFFSET_PX)
+    expect(resolveHeaderOffset(Number.NaN)).toBe(SECTION_ANCHOR_OFFSET_PX)
+    expect(resolveHeaderOffset(Number.POSITIVE_INFINITY)).toBe(
+      SECTION_ANCHOR_OFFSET_PX,
+    )
+  })
+})
+
+describe('respiro e offset das âncoras', () => {
+  it('combina a altura real do header com um respiro explícito e fallback de 64px', () => {
+    expect(SECTION_ANCHOR_GAP_PX).toBe(24)
+    expect(HEADER_OFFSET_CSS_VAR).toBe('--app-header-offset')
+    expect(SECTION_SCROLL_MARGIN_TOP).toBe(
+      'calc(var(--app-header-offset, 64px) + 24px)',
+    )
+  })
+})
+
 describe('resolveActiveAfterSectionsChange', () => {
   it('preserva a seção ativa quando ela continua na lista', () => {
     expect(
@@ -331,6 +365,11 @@ describe('navigation helpers', () => {
     } else {
       Reflect.deleteProperty(window, 'matchMedia')
     }
+    if (originalScrollTo !== undefined) {
+      Object.defineProperty(window, 'scrollTo', originalScrollTo)
+    } else {
+      Reflect.deleteProperty(window, 'scrollTo')
+    }
   })
 
   function mountSection(id: string, open: boolean) {
@@ -372,6 +411,30 @@ describe('navigation helpers', () => {
     expect(scrollIntoView).toHaveBeenLastCalledWith({
       behavior: 'auto',
       block: 'start',
+    })
+  })
+
+  it('rola para o topo no primeiro item, abrindo o Disclosure da primeira seção e respeitando reduced motion', () => {
+    const { section, details } = mountSection('balance-sources-list', false)
+    const scrollTo = vi.fn()
+    Object.defineProperty(window, 'scrollTo', {
+      configurable: true,
+      writable: true,
+      value: scrollTo,
+    })
+
+    expect(navigateToPageTop('balance-sources-list')).toBe(section)
+    expect(details.open).toBe(true)
+    expect(scrollTo).toHaveBeenLastCalledWith({
+      top: 0,
+      behavior: 'smooth',
+    })
+    expect(window.location.hash).toBe('')
+
+    navigateToPageTop('balance-sources-list', { reducedMotion: true })
+    expect(scrollTo).toHaveBeenLastCalledWith({
+      top: 0,
+      behavior: 'auto',
     })
   })
 

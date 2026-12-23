@@ -211,6 +211,30 @@ describe('useActiveSection', () => {
     expect(holder.current?.activeIdRef.current).toBe('b')
   })
 
+  it('acompanha rolagem manual com offset real de 72px (altura medida do header)', () => {
+    const rects = new Map<string, Rect>([
+      ['a', { top: 0, bottom: 500 }],
+      ['b', { top: 532, bottom: 1032 }],
+      ['c', { top: 1064, bottom: 1564 }],
+    ])
+    mountSections(['a', 'b', 'c'], rects)
+    const { holder } = renderHook(['a', 'b', 'c'], null, 72)
+    expect(screen.getByTestId('active')).toHaveTextContent('a')
+
+    // 'b' com topo a 288px cruza só a faixa deslocada por 72px
+    // (217,6–290,4); com o fallback de 64px (211,2–284,8) ficaria em 'a'.
+    rects.set('a', { top: -500, bottom: 0 })
+    rects.set('b', { top: 288, bottom: 788 })
+    rects.set('c', { top: 820, bottom: 1320 })
+    setWindowMetrics({ scrollY: 244 })
+    act(() => {
+      window.dispatchEvent(new Event('scroll'))
+    })
+
+    expect(screen.getByTestId('active')).toHaveTextContent('b')
+    expect(holder.current?.activeIdRef.current).toBe('b')
+  })
+
   it('força a última seção no fim da página', () => {
     const rects = new Map<string, Rect>([
       ['a', { top: 0, bottom: 500 }],

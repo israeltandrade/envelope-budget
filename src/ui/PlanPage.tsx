@@ -19,10 +19,7 @@ import { PlanItemDialog } from './PlanItemDialog'
 import { PlanItemsTable, type PlanTableRow } from './PlanItemsTable'
 import { Archive, CircleDollarSign, Mail, Wallet } from './SectionIcons'
 import { SectionNavigator, type SectionNavigatorItem } from './SectionNavigator'
-import {
-  SECTION_ANCHOR_OFFSET_PX,
-  SECTION_PAGE_CLASS,
-} from './sectionNavigation'
+import { SECTION_PAGE_CLASS } from './sectionNavigation'
 import { useBalanceSources } from './useBalanceSources'
 import { useCascadeDelete } from './useCascadeDelete'
 import { useConfirmAction } from './useConfirmAction'
@@ -278,7 +275,6 @@ export function PlanPage({
     <>
       <SectionNavigator
         sections={navigatorSections}
-        offsetTop={SECTION_ANCHOR_OFFSET_PX}
         ariaLabel="Seções de Fontes e planejamento"
       />
       <div className={SECTION_PAGE_CLASS}>

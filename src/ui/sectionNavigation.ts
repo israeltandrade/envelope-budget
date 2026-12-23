@@ -2,7 +2,25 @@ export const WHEEL_COOLDOWN_MS = 550
 export const SCROLL_LOCK_FALLBACK_MS = 700
 export const WHEEL_THRESHOLD_PX = 32
 export const SECTION_ANCHOR_OFFSET_PX = 64
+export const SECTION_ANCHOR_GAP_PX = 24
+export const HEADER_OFFSET_CSS_VAR = '--app-header-offset'
+export const SECTION_SCROLL_MARGIN_TOP = `calc(var(${HEADER_OFFSET_CSS_VAR}, ${SECTION_ANCHOR_OFFSET_PX}px) + ${SECTION_ANCHOR_GAP_PX}px)`
 export const SECTION_PAGE_CLASS = 'space-y-8 pb-24 xl:pb-0'
+
+/**
+ * Altura real do cabeçalho fixo em px; medidas inválidas ou ausentes caem no
+ * fallback único `SECTION_ANCHOR_OFFSET_PX`.
+ */
+export function resolveHeaderOffset(measuredHeightPx?: number | null): number {
+  if (
+    typeof measuredHeightPx === 'number' &&
+    Number.isFinite(measuredHeightPx) &&
+    measuredHeightPx > 0
+  ) {
+    return Math.round(measuredHeightPx)
+  }
+  return SECTION_ANCHOR_OFFSET_PX
+}
 
 const LINE_DELTA_PX = 16
 const ACTIVATION_BAND_TOP_RATIO = 0.2
@@ -196,6 +214,13 @@ export interface NavigateToSectionOptions {
   doc?: Document
 }
 
+function scrollBehaviorFor(
+  reducedMotion: boolean | undefined,
+  win: Window,
+): ScrollBehavior {
+  return (reducedMotion ?? prefersReducedMotion(win)) ? 'auto' : 'smooth'
+}
+
 /**
  * Helper único de navegação. O clique já chama `preventDefault`: não há
  * roteador neste app, então `#hash` e histórico não são alterados.
@@ -209,10 +234,37 @@ export function navigateToSection(
   if (target === null) return null
 
   openSectionDisclosure(target)
-  const behavior: ScrollBehavior =
-    (options.reducedMotion ?? prefersReducedMotion()) ? 'auto' : 'smooth'
+  const behavior = scrollBehaviorFor(options.reducedMotion, window)
   if (typeof target.scrollIntoView === 'function') {
     target.scrollIntoView({ behavior, block: 'start' })
+  }
+  return target
+}
+
+export interface NavigateToPageTopOptions {
+  reducedMotion?: boolean
+  doc?: Document
+  win?: Window
+}
+
+/**
+ * Primeiro item do `SectionNavigator`: rola a página ao topo para que o `<h2>`
+ * (e seu `InfoHint`) fique sempre visível abaixo do cabeçalho fixo, em vez de
+ * encostar a primeira seção no topo. Abre o Disclosure da primeira seção, se
+ * estiver fechado, antes de rolar.
+ */
+export function navigateToPageTop(
+  firstSectionId: string,
+  options: NavigateToPageTopOptions = {},
+): HTMLElement | null {
+  const doc = options.doc ?? document
+  const win = options.win ?? window
+  const target = findSectionTarget(firstSectionId, doc)
+  if (target !== null) openSectionDisclosure(target)
+
+  const behavior = scrollBehaviorFor(options.reducedMotion, win)
+  if (typeof win.scrollTo === 'function') {
+    win.scrollTo({ top: 0, behavior })
   }
   return target
 }

@@ -1,4 +1,5 @@
 import type { ReactNode, DetailsHTMLAttributes } from 'react'
+import { SECTION_SCROLL_MARGIN_TOP } from './sectionNavigation'
 
 interface DisclosureProps {
   /** Title of the section (without count) */
@@ -56,7 +57,8 @@ export function Disclosure({
   return (
     <section
       data-section-id={id}
-      className={`overflow-hidden scroll-mt-16 rounded-2xl border border-slate-200 bg-white shadow-sm ${className ?? ''}`}
+      style={{ scrollMarginTop: SECTION_SCROLL_MARGIN_TOP }}
+      className={`overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm ${className ?? ''}`}
     >
       <details {...detailsProps}>
         <summary

@@ -33,8 +33,6 @@ export function useActiveSection({
   sectionIdsRef.current = sectionIds
   const rootRef = useRef<Element | null>(root)
   rootRef.current = root
-  const offsetTopRef = useRef(offsetTop)
-  offsetTopRef.current = offsetTop
 
   const lockedRef = useRef(false)
   const lockTimeoutRef = useRef<number | null>(null)
@@ -82,11 +80,11 @@ export function useActiveSection({
       viewportHeight,
       scrollTop,
       scrollHeight,
-      offsetTop: offsetTopRef.current,
+      offsetTop,
     })
     const resolved = next ?? ids[0]!
     if (resolved !== activeIdRef.current) commitActive(resolved)
-  }, [commitActive])
+  }, [commitActive, offsetTop])
 
   const releaseLock = useCallback(() => {
     if (!lockedRef.current) return

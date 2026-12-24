@@ -267,6 +267,7 @@ describe('BalanceSourcesTable labels and Ações column', () => {
     const headers = screen.getAllByRole('columnheader')
     const labels = headers.map((header) => header.textContent)
     expect(labels).toEqual([
+      '',
       'Fonte de saldo',
       'Saldo inicial',
       'Saldo mínimo',
@@ -292,7 +293,7 @@ describe('BalanceSourcesTable labels and Ações column', () => {
     )
 
     const row = rowFor('Carteira')
-    const actionsCell = row.querySelectorAll('td')[6] as HTMLElement
+    const actionsCell = row.querySelectorAll('td')[7] as HTMLElement
     expect(actionsCell).toHaveClass(
       'w-px',
       'min-w-max',
@@ -323,5 +324,57 @@ describe('BalanceSourcesTable labels and Ações column', () => {
     expect(
       within(actionsCell).getByRole('button', { name: 'Arquivar' }),
     ).toHaveClass('whitespace-nowrap')
+  })
+})
+
+describe('BalanceSourcesTable selection column', () => {
+  it('renders a selection checkbox as the first column with correct styling', () => {
+    render(
+      <BalanceSourcesTable
+        summaries={[summary({ source: source({ id: 's-1', name: 'Carteira' }) })]}
+        selectedIds={new Set(['s-1'])}
+        onToggleSelection={() => {}}
+        onToggleAllPage={() => {}}
+        allPageSelected={false}
+        somePageSelected={false}
+      />,
+    )
+
+    const headers = screen.getAllByRole('columnheader')
+    const firstHeader = headers[0]
+    expect(firstHeader).toHaveClass('w-10', 'px-3', 'py-3', 'align-middle')
+
+    const headerCheckbox = within(firstHeader).getByRole('checkbox', {
+      name: /selecionar todas as fontes/i,
+    })
+    expect(headerCheckbox).toHaveClass(
+      'h-4',
+      'w-4',
+      'block',
+      'mx-auto',
+      'cursor-pointer',
+      'rounded',
+      'border-slate-300',
+      'accent-slate-900',
+    )
+
+    const row = rowFor('Carteira')
+    const firstCell = row.querySelectorAll('td')[0]
+    expect(firstCell).toHaveClass('w-10', 'px-3', 'py-4', 'align-middle')
+
+    const rowCheckbox = within(firstCell).getByRole('checkbox', {
+      name: /selecionar fonte de saldo: carteira/i,
+    })
+    expect(rowCheckbox).toBeChecked()
+    expect(rowCheckbox).toHaveClass(
+      'h-4',
+      'w-4',
+      'block',
+      'mx-auto',
+      'cursor-pointer',
+      'rounded',
+      'border-slate-300',
+      'accent-slate-900',
+    )
   })
 })

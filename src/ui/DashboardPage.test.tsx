@@ -24,6 +24,13 @@ import {
   InMemoryPlannedItemRepository,
   InMemoryTransactionRepository,
 } from '../test/in-memory-repositories'
+import {
+  installLayoutMock,
+  restoreSectionPageMocks,
+  setReducedMotion,
+  setWindowHeight,
+  type SectionLayoutMock,
+} from '../test/sectionPageMocks'
 import { AppHeaderContext } from './appHeader'
 import { DashboardPage } from './DashboardPage'
 import {
@@ -38,83 +45,6 @@ import { formatBRL } from '../domain/money'
  * the normalized form. Keeps the cents value as the single source.
  */
 const brl = (cents: number) => formatBRL(cents).replace(/\u00a0/g, ' ')
-
-const originalGetBoundingClientRect = Object.getOwnPropertyDescriptor(
-  HTMLElement.prototype,
-  'getBoundingClientRect',
-)
-const originalInnerHeight = Object.getOwnPropertyDescriptor(
-  window,
-  'innerHeight',
-)
-const originalScrollY = Object.getOwnPropertyDescriptor(window, 'scrollY')
-const originalScrollIntoView = Object.getOwnPropertyDescriptor(
-  Element.prototype,
-  'scrollIntoView',
-)
-const originalScrollTo = Object.getOwnPropertyDescriptor(window, 'scrollTo')
-const originalMatchMedia = Object.getOwnPropertyDescriptor(window, 'matchMedia')
-
-function makeRect(top: number, bottom: number): DOMRect {
-  return {
-    top,
-    bottom,
-    left: 0,
-    right: 0,
-    width: 0,
-    height: bottom - top,
-    x: 0,
-    y: top,
-    toJSON: () => ({}),
-  } as DOMRect
-}
-
-function setWindowHeight(innerHeight: number) {
-  Object.defineProperty(window, 'innerHeight', {
-    configurable: true,
-    writable: true,
-    value: innerHeight,
-  })
-  Object.defineProperty(window, 'scrollY', {
-    configurable: true,
-    writable: true,
-    value: 0,
-  })
-}
-
-interface LayoutMock {
-  lastSectionId: string
-  lastSectionTop: number
-  naturalContentBottom: number
-}
-
-/**
- * Simula o layout: a última seção tem o topo em `lastSectionTop` e o conteúdo
- * natural termina em `naturalContentBottom`. O `<main>` soma a folga aplicada
- * (margin-bottom) à sua altura, como o layout real dentro do frame do app.
- */
-function installLayoutMock(layout: LayoutMock) {
-  Object.defineProperty(HTMLElement.prototype, 'getBoundingClientRect', {
-    configurable: true,
-    writable: true,
-    value(this: HTMLElement) {
-      if (this.tagName === 'MAIN') {
-        const appliedSpace = Array.from(
-          document.querySelectorAll<HTMLElement>('[data-section-id]'),
-        ).reduce((total, section) => {
-          const margin = Number.parseFloat(section.style.marginBottom)
-          return Number.isFinite(margin) ? total + margin : total
-        }, 0)
-        return makeRect(0, layout.naturalContentBottom + appliedSpace)
-      }
-      const id = this.dataset?.sectionId
-      if (id === layout.lastSectionId) {
-        return makeRect(layout.lastSectionTop, layout.lastSectionTop + 200)
-      }
-      return makeRect(0, 100)
-    },
-  })
-}
 
 describe('DashboardPage (UI smoke)', () => {
   let service: DashboardService
@@ -2938,30 +2868,7 @@ describe('DashboardPage (UI smoke)', () => {
       })
     })
 
-    afterEach(() => {
-      if (originalGetBoundingClientRect !== undefined) {
-        Object.defineProperty(
-          HTMLElement.prototype,
-          'getBoundingClientRect',
-          originalGetBoundingClientRect,
-        )
-      } else {
-        Reflect.deleteProperty(HTMLElement.prototype, 'getBoundingClientRect')
-      }
-      for (const [target, key, descriptor] of [
-        [window, 'innerHeight', originalInnerHeight],
-        [window, 'scrollY', originalScrollY],
-        [window, 'scrollTo', originalScrollTo],
-        [window, 'matchMedia', originalMatchMedia],
-        [Element.prototype, 'scrollIntoView', originalScrollIntoView],
-      ] as const) {
-        if (descriptor !== undefined) {
-          Object.defineProperty(target, key, descriptor)
-        } else {
-          Reflect.deleteProperty(target, key)
-        }
-      }
-    })
+    afterEach(restoreSectionPageMocks)
 
     it('renderiza um único SectionNavigator com as quatro seções, ícones inline e wrapper compartilhado', async () => {
       seed()
@@ -3055,11 +2962,7 @@ describe('DashboardPage (UI smoke)', () => {
     })
 
     it('primeiro item respeita prefers-reduced-motion', async () => {
-      Object.defineProperty(window, 'matchMedia', {
-        configurable: true,
-        writable: true,
-        value: vi.fn().mockReturnValue({ matches: true }),
-      })
+      setReducedMotion(true)
       const user = userEvent.setup()
       render(<DashboardPage service={service} />)
       await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
@@ -3176,7 +3079,7 @@ describe('DashboardPage (UI smoke)', () => {
     })
 
     it('aplica a folga final dinâmica em Alertas prioritários e recalcula em resize', async () => {
-      const layout: LayoutMock = {
+      const layout: SectionLayoutMock = {
         lastSectionId: 'alerts',
         lastSectionTop: 500,
         naturalContentBottom: 700,

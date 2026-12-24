@@ -217,6 +217,10 @@ describe('SectionNavigator', () => {
     expect(links[0]).toHaveAttribute('aria-current', 'location')
     expect(links[1]).not.toHaveAttribute('aria-current')
     for (const link of links) {
+      expect(link).not.toHaveAttribute('aria-label')
+      expect(
+        link.querySelector('span.whitespace-nowrap')?.childNodes,
+      ).toHaveLength(1)
       const icon = link.querySelector('svg')
       expect(icon).not.toBeNull()
       expect(icon).toHaveAttribute('aria-hidden', 'true')

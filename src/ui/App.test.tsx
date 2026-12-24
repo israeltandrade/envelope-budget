@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, type vi } from 'vitest'
 
 import { BalanceSourcesService } from '../application/balance-sources-service'
 import { BackupService } from '../application/backup-service'
@@ -15,6 +15,10 @@ import {
   InMemoryPurgeRepository,
   InMemoryTransactionRepository,
 } from '../test/in-memory-repositories'
+import {
+  installScrollMocks,
+  restoreSectionPageMocks,
+} from '../test/sectionPageMocks'
 import { App } from './App'
 import { formatBRL } from '../domain/money'
 
@@ -24,12 +28,6 @@ import { formatBRL } from '../domain/money'
  * the normalized form. Keeps the cents value as the single source.
  */
 const brl = (cents: number) => formatBRL(cents).replace(/\u00a0/g, ' ')
-
-const originalScrollTo = Object.getOwnPropertyDescriptor(window, 'scrollTo')
-const originalScrollIntoView = Object.getOwnPropertyDescriptor(
-  Element.prototype,
-  'scrollIntoView',
-)
 
 describe('App smoke (Fontes e planejamento)', () => {
   let service: BalanceSourcesService
@@ -41,36 +39,10 @@ describe('App smoke (Fontes e planejamento)', () => {
   let scrollTo: ReturnType<typeof vi.fn>
   let scrollIntoView: ReturnType<typeof vi.fn>
 
-  afterEach(() => {
-    if (originalScrollTo !== undefined) {
-      Object.defineProperty(window, 'scrollTo', originalScrollTo)
-    } else {
-      Reflect.deleteProperty(window, 'scrollTo')
-    }
-    if (originalScrollIntoView !== undefined) {
-      Object.defineProperty(
-        Element.prototype,
-        'scrollIntoView',
-        originalScrollIntoView,
-      )
-    } else {
-      Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
-    }
-  })
+  afterEach(restoreSectionPageMocks)
 
   beforeEach(() => {
-    scrollTo = vi.fn()
-    scrollIntoView = vi.fn()
-    Object.defineProperty(window, 'scrollTo', {
-      configurable: true,
-      writable: true,
-      value: scrollTo,
-    })
-    Object.defineProperty(Element.prototype, 'scrollIntoView', {
-      configurable: true,
-      writable: true,
-      value: scrollIntoView,
-    })
+    ;({ scrollTo, scrollIntoView } = installScrollMocks())
     let nextId = 0
     const sourceRepository = new InMemoryBalanceSourceRepository()
     const transactionRepository = new InMemoryTransactionRepository()
@@ -259,7 +231,7 @@ describe('App smoke (Fontes e planejamento)', () => {
     expect(
       within(movementsNav)
         .getAllByRole('link')
-        .map((link) => link.getAttribute('aria-label')),
+        .map((link) => link.textContent),
     ).toEqual(['Registrar movimentação', 'Extrato'])
     expect(within(header).queryByText(/›/)).not.toBeInTheDocument()
 
@@ -290,7 +262,7 @@ describe('App smoke (Fontes e planejamento)', () => {
     expect(
       within(dashboardNav)
         .getAllByRole('link')
-        .map((link) => link.getAttribute('aria-label')),
+        .map((link) => link.textContent),
     ).toEqual([
       'Resumo financeiro',
       'Previsto × Realizado',
@@ -558,7 +530,7 @@ describe('App smoke (Fontes e planejamento)', () => {
     renderApp()
 
     await user.click(screen.getByRole('button', { name: 'Movimentações' }))
-    await screen.findByText('Registrar movimentação')
+    await screen.findByRole('region', { name: 'Registrar movimentação' })
 
     const intake = () =>
       screen.getByRole('region', { name: 'Registrar movimentação' })

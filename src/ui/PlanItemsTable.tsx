@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import type { Cents } from '../domain/money'
 import { formatBRL } from '../domain/money'
 import { formatPercent } from '../domain/percent'
@@ -36,6 +37,12 @@ interface PlanItemsTableProps {
   rows: readonly PlanTableRow[]
   variant: PlanVariant
   emptyMessage: string
+  /** Ids atualmente selecionados (estado controlado pelo pai). */
+  selectedIds?: Set<string>
+  /** Alterna a seleção de uma linha do corpo da tabela. */
+  onToggleSelection?: (id: string) => void
+  /** Seleciona ou desmarca todas as linhas da página atual (cabeçalho). */
+  onTogglePageSelection?: (pageIds: readonly string[]) => void
   onEdit?: (item: PlannedItem) => void
   onArchive?: (item: PlannedItem) => void
 }
@@ -54,12 +61,19 @@ const PLAN_COMPARATORS: Comparators<PlanTableRow, PlanSortKey> = {
     (b.consumedShare ?? b.realizedShare ?? 0),
 }
 
+/** Native checkbox used for row selection and the page-level header toggle. */
+const SELECTION_CHECKBOX_CLASS =
+  'h-4 w-4 block mx-auto cursor-pointer rounded border-slate-300 accent-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1'
+
 export function PlanItemsTable({
   rows,
   variant,
   emptyMessage,
   onEdit,
   onArchive,
+  selectedIds = new Set(),
+  onToggleSelection,
+  onTogglePageSelection,
 }: PlanItemsTableProps) {
   const {
     rows: sortedRows,
@@ -79,6 +93,27 @@ export function PlanItemsTable({
   // Fixed pages of ten; a sort change restarts at the first page.
   const { pageRows, currentPage, totalPages, pageStart, setPage } =
     usePagedRows(sortedRows, PLAN_PAGE_SIZE)
+
+  // Estado da seleção da página atual, derivado do estado controlado pelo
+  // pai (não há estado próprio de seleção nesta tabela).
+  const pageSelectedIds = pageRows.map((row) => row.item.id)
+  const selectedOnPage = pageSelectedIds.filter((id) =>
+    selectedIds.has(id),
+  ).length
+  const allPageSelected =
+    pageRows.length > 0 && selectedOnPage === pageRows.length
+  const somePageSelected = selectedOnPage > 0 && !allPageSelected
+
+  // O checkbox do cabeçalho reflete marcado/indeterminado/desmarcado apenas
+  // da página atual, controlado por ref + useEffect (mesmo mecanismo do
+  // hook useRowSelection do ticket #123). `indeterminate` é uma propriedade
+  // do DOM, não um atributo React, então é atualizada aqui.
+  const headerCheckboxRef = useRef<HTMLInputElement | null>(null)
+  useEffect(() => {
+    if (headerCheckboxRef.current !== null) {
+      headerCheckboxRef.current.indeterminate = somePageSelected
+    }
+  }, [somePageSelected])
 
   function handleSort(key: PlanSortKey) {
     toggleSort(key)
@@ -104,6 +139,7 @@ export function PlanItemsTable({
       <div className={LIST_NATURAL_CLASS}>
         <table className="min-w-full divide-y divide-slate-200 text-sm sm:w-full">
           <colgroup>
+            <col className="w-10" />
             <col className="sm:w-[21%]" />
             <col className="sm:w-[13%]" />
             <col className="sm:w-[14%]" />
@@ -114,6 +150,20 @@ export function PlanItemsTable({
           </colgroup>
           <thead className={TABLE_HEADER_ROW_CLASS}>
             <tr>
+              <th scope="col" className="w-10 px-3 py-3 align-middle">
+                <input
+                  ref={headerCheckboxRef}
+                  type="checkbox"
+                  checked={allPageSelected}
+                  onChange={() => onTogglePageSelection?.(pageSelectedIds)}
+                  aria-label={
+                    variant === 'income'
+                      ? 'Selecionar todas as Receitas da página'
+                      : 'Selecionar todos os Envelopes da página'
+                  }
+                  className={SELECTION_CHECKBOX_CLASS}
+                />
+              </th>
               <SortableHeader
                 label={variant === 'income' ? 'Receita' : 'Envelope'}
                 sortKey="item"
@@ -181,6 +231,15 @@ export function PlanItemsTable({
 
               return (
                 <tr key={item.id}>
+                  <td className="w-10 px-3 py-4 align-middle">
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.has(item.id)}
+                      onChange={() => onToggleSelection?.(item.id)}
+                      aria-label={`Selecionar ${item.name}`}
+                      className={SELECTION_CHECKBOX_CLASS}
+                    />
+                  </td>
                   <td className="min-w-[12rem] px-4 py-4">
                     <span className="font-medium text-slate-900">
                       {item.name}

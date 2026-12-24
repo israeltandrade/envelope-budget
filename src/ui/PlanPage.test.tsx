@@ -438,7 +438,8 @@ describe('PlanPage (UI smoke)', () => {
 
     const progressCell = async (name: string) => {
       const row = (await screen.findByText(name)).closest('tr') as HTMLElement
-      return within(row.querySelectorAll('td')[5] as HTMLElement)
+      // A coluna de seleção (nova, primeira coluna) desloca o progresso para o índice 6.
+      return within(row.querySelectorAll('td')[6] as HTMLElement)
     }
 
     const zeroIncome = await progressCell('Receita zerada')

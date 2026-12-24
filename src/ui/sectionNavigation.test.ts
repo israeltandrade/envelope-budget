@@ -116,12 +116,26 @@ describe('resolveWheelAction', () => {
       ),
     ).toEqual({ type: 'navigate', direction: 'next', steps: 2 })
 
-    // 224px = 1 + floor((224-24)/100) = 1 + 2 = 3 passos, clamped a MAX_WHEEL_STEPS = 2
+    // 224px = 1 + floor((224-24)/100) = 1 + 2 = 3 passos
     expect(
       resolveWheelAction(
         wheelInput({ deltaY: WHEEL_THRESHOLD_PX + 2 * WHEEL_STEP_PX }),
       ),
-    ).toEqual({ type: 'navigate', direction: 'next', steps: 2 })
+    ).toEqual({ type: 'navigate', direction: 'next', steps: 3 })
+
+    // 324px = 1 + 3 = 4 passos (teto MAX_WHEEL_STEPS = 4)
+    expect(
+      resolveWheelAction(
+        wheelInput({ deltaY: WHEEL_THRESHOLD_PX + 3 * WHEEL_STEP_PX }),
+      ),
+    ).toEqual({ type: 'navigate', direction: 'next', steps: 4 })
+
+    // 424px = 1 + 4 = 5, clamped a MAX_WHEEL_STEPS = 4
+    expect(
+      resolveWheelAction(
+        wheelInput({ deltaY: WHEEL_THRESHOLD_PX + 4 * WHEEL_STEP_PX }),
+      ),
+    ).toEqual({ type: 'navigate', direction: 'next', steps: 4 })
   })
 
   it('notch padrão de mouse (100px/120px) permanece em 1 passo', () => {
@@ -165,16 +179,16 @@ describe('resolveWheelAction', () => {
     })
   })
 
-  it('gesto gigante (deltaMode de página) fica no teto de 2 passos', () => {
+  it('gesto gigante (deltaMode de página) fica no teto de 4 passos', () => {
     expect(resolveWheelAction(wheelInput({ deltaY: 800 }))).toEqual({
       type: 'navigate',
       direction: 'next',
-      steps: 2,
+      steps: 4,
     })
     expect(resolveWheelAction(wheelInput({ deltaY: -800 }))).toEqual({
       type: 'navigate',
       direction: 'previous',
-      steps: 2,
+      steps: 4,
     })
   })
 
@@ -649,11 +663,11 @@ describe('navigation helpers', () => {
   })
 
   it('expõe as constantes fechadas do contrato', () => {
-    expect(WHEEL_COOLDOWN_MS).toBe(500)
-    expect(SCROLL_LOCK_FALLBACK_MS).toBe(700)
+    expect(WHEEL_COOLDOWN_MS).toBe(30)
+    expect(SCROLL_LOCK_FALLBACK_MS).toBe(30)
     expect(WHEEL_THRESHOLD_PX).toBe(24)
     expect(WHEEL_STEP_PX).toBe(100)
-    expect(MAX_WHEEL_STEPS).toBe(2)
+    expect(MAX_WHEEL_STEPS).toBe(4)
   })
 })
 

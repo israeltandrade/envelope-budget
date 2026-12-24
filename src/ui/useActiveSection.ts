@@ -6,6 +6,11 @@ import {
   resolveActiveAfterSectionsChange,
 } from './sectionNavigation'
 
+/** Janela mínima após iniciar a navegação antes de aceitar geometria divergente do alvo. */
+const NAVIGATION_SETTLE_MS = 120
+/** Tolerância (px) para considerar o scroll parado entre duas verificações. */
+const SCROLL_STABILITY_EPSILON_PX = 1
+
 export interface UseActiveSectionOptions {
   sectionIds: readonly string[]
   /** Contêiner rolável real; `null`/omitido usa a `window`. */
@@ -37,16 +42,40 @@ export function useActiveSection({
   const lockedRef = useRef(false)
   const lockTimeoutRef = useRef<number | null>(null)
   const scrollEndHandlerRef = useRef<(() => void) | null>(null)
+  const rafIdRef = useRef<number | null>(null)
+  const targetIdRef = useRef<string | null>(null)
+  const navigationStartedAtRef = useRef(0)
+  const settlingRef = useRef(false)
+  const pendingCandidateRef = useRef<string | null>(null)
+  const lastObservedScrollTopRef = useRef<number | null>(null)
+
+  const clearSettlement = useCallback(() => {
+    settlingRef.current = false
+    pendingCandidateRef.current = null
+    lastObservedScrollTopRef.current = null
+  }, [])
 
   const commitActive = useCallback((id: string | null) => {
     activeIdRef.current = id
     setActiveId(id)
   }, [])
 
+  const recalculateRef = useRef<() => void>(() => {})
+
+  const scheduleRecalculate = useCallback(() => {
+    if (rafIdRef.current !== null) return
+    rafIdRef.current = window.requestAnimationFrame(() => {
+      rafIdRef.current = null
+      recalculateRef.current()
+    })
+  }, [])
+
   const recalculate = useCallback(() => {
     if (lockedRef.current) return
     const ids = sectionIdsRef.current
     if (ids.length === 0) {
+      targetIdRef.current = null
+      clearSettlement()
       if (activeIdRef.current !== null) commitActive(null)
       return
     }
@@ -83,44 +112,99 @@ export function useActiveSection({
       offsetTop,
     })
     const resolved = next ?? ids[0]!
-    if (resolved !== activeIdRef.current) commitActive(resolved)
-  }, [commitActive, offsetTop])
 
-  const releaseLock = useCallback(() => {
-    if (!lockedRef.current) return
-    lockedRef.current = false
-    if (lockTimeoutRef.current !== null) {
-      window.clearTimeout(lockTimeoutRef.current)
-      lockTimeoutRef.current = null
+    // Durante a navegação programada, não deixa uma transição suave em curso
+    // sobrescrever o destino com uma seção intermediária espúria.
+    const targetId = targetIdRef.current
+    if (settlingRef.current && targetId !== null) {
+      if (resolved === targetId) {
+        clearSettlement()
+        if (resolved !== activeIdRef.current) commitActive(resolved)
+        return
+      }
+
+      const elapsed = Date.now() - navigationStartedAtRef.current
+      const candidateStable = pendingCandidateRef.current === resolved
+      const previousScrollTop = lastObservedScrollTopRef.current
+      const scrollStable =
+        previousScrollTop !== null &&
+        Math.abs(scrollTop - previousScrollTop) < SCROLL_STABILITY_EPSILON_PX
+
+      if (elapsed >= NAVIGATION_SETTLE_MS && candidateStable && scrollStable) {
+        clearSettlement()
+        if (resolved !== activeIdRef.current) commitActive(resolved)
+        return
+      }
+
+      pendingCandidateRef.current = resolved
+      lastObservedScrollTopRef.current = scrollTop
+      scheduleRecalculate()
+      return
     }
-    const handler = scrollEndHandlerRef.current
-    if (handler !== null) {
-      ;(rootRef.current ?? window).removeEventListener('scrollend', handler)
-      scrollEndHandlerRef.current = null
-    }
-    recalculate()
-  }, [recalculate])
+
+    if (resolved !== activeIdRef.current) commitActive(resolved)
+  }, [clearSettlement, commitActive, offsetTop, scheduleRecalculate])
+
+  recalculateRef.current = recalculate
+
+  const releaseLock = useCallback(
+    (scrollEnded = false) => {
+      if (!lockedRef.current) return
+      lockedRef.current = false
+      if (rafIdRef.current !== null) {
+        window.cancelAnimationFrame(rafIdRef.current)
+        rafIdRef.current = null
+      }
+      if (lockTimeoutRef.current !== null) {
+        window.clearTimeout(lockTimeoutRef.current)
+        lockTimeoutRef.current = null
+      }
+      const handler = scrollEndHandlerRef.current
+      if (handler !== null) {
+        ;(rootRef.current ?? window).removeEventListener('scrollend', handler)
+        scrollEndHandlerRef.current = null
+      }
+      if (scrollEnded) clearSettlement()
+      scheduleRecalculate()
+    },
+    [clearSettlement, scheduleRecalculate],
+  )
 
   const beginNavigation = useCallback(
     (id: string) => {
-      lockedRef.current = true
-      commitActive(id)
-
+      if (rafIdRef.current !== null) {
+        window.cancelAnimationFrame(rafIdRef.current)
+        rafIdRef.current = null
+      }
       if (lockTimeoutRef.current !== null) {
         window.clearTimeout(lockTimeoutRef.current)
+        lockTimeoutRef.current = null
       }
       if (scrollEndHandlerRef.current !== null) {
         ;(rootRef.current ?? window).removeEventListener(
           'scrollend',
           scrollEndHandlerRef.current,
         )
+        scrollEndHandlerRef.current = null
       }
 
-      const handler = () => releaseLock()
+      targetIdRef.current = id
+      navigationStartedAtRef.current = Date.now()
+      settlingRef.current = true
+      pendingCandidateRef.current = null
+      lastObservedScrollTopRef.current = null
+      lockedRef.current = true
+      commitActive(id)
+
+      const scrollTarget: EventTarget = rootRef.current ?? window
+      const handler = () => {
+        releaseLock(true)
+      }
       scrollEndHandlerRef.current = handler
-      ;(rootRef.current ?? window).addEventListener('scrollend', handler)
+      scrollTarget.addEventListener('scrollend', handler)
       lockTimeoutRef.current = window.setTimeout(() => {
-        releaseLock()
+        lockTimeoutRef.current = null
+        releaseLock(false)
       }, SCROLL_LOCK_FALLBACK_MS)
     },
     [commitActive, releaseLock],
@@ -133,16 +217,22 @@ export function useActiveSection({
   useEffect(() => {
     const previousIds = previousIdsRef.current
     previousIdsRef.current = sectionIds
+    const targetId = targetIdRef.current
+    if (targetId !== null && !sectionIds.includes(targetId)) {
+      targetIdRef.current = null
+      clearSettlement()
+    }
     const next = resolveActiveAfterSectionsChange(
       previousIds,
       activeIdRef.current,
       sectionIds,
     )
     if (next !== activeIdRef.current) commitActive(next)
-  }, [sectionIds, commitActive])
+  }, [sectionIds, commitActive, clearSettlement])
 
   // IntersectionObserver no contêiner rolável real + scroll/resize para a
-  // regra de fim de página e para recalcular no fim do lock.
+  // regra de fim de página e para recalcular no fim do lock. Os eventos são
+  // coalescidos em um único rAF por frame para evitar alternância de activeId.
   useEffect(() => {
     const currentRoot = root
     const scope: ParentNode =
@@ -157,7 +247,7 @@ export function useActiveSection({
     if (typeof IntersectionObserver !== 'undefined') {
       observer = new IntersectionObserver(
         () => {
-          recalculate()
+          scheduleRecalculate()
         },
         {
           root: currentRoot instanceof Element ? currentRoot : null,
@@ -169,27 +259,37 @@ export function useActiveSection({
     }
 
     const scrollEventTarget: EventTarget = currentRoot ?? window
-    scrollEventTarget.addEventListener('scroll', recalculate, {
+    scrollEventTarget.addEventListener('scroll', scheduleRecalculate, {
       passive: true,
     })
-    window.addEventListener('resize', recalculate)
+    window.addEventListener('resize', scheduleRecalculate)
     recalculate()
 
     return () => {
+      if (rafIdRef.current !== null) {
+        window.cancelAnimationFrame(rafIdRef.current)
+        rafIdRef.current = null
+      }
       observer?.disconnect()
-      scrollEventTarget.removeEventListener('scroll', recalculate)
-      window.removeEventListener('resize', recalculate)
+      scrollEventTarget.removeEventListener('scroll', scheduleRecalculate)
+      window.removeEventListener('resize', scheduleRecalculate)
     }
-  }, [sectionIds, root, recalculate])
+  }, [sectionIds, root, recalculate, scheduleRecalculate])
 
   useEffect(
     () => () => {
+      if (rafIdRef.current !== null) {
+        window.cancelAnimationFrame(rafIdRef.current)
+        rafIdRef.current = null
+      }
       if (lockTimeoutRef.current !== null) {
         window.clearTimeout(lockTimeoutRef.current)
+        lockTimeoutRef.current = null
       }
       const handler = scrollEndHandlerRef.current
       if (handler !== null) {
         ;(rootRef.current ?? window).removeEventListener('scrollend', handler)
+        scrollEndHandlerRef.current = null
       }
     },
     [],

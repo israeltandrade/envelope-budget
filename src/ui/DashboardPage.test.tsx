@@ -3010,7 +3010,7 @@ describe('DashboardPage (UI smoke)', () => {
       }
     })
 
-    it('publica a seção ativa no contexto do cabeçalho somente fora da primeira e limpa ao voltar', async () => {
+    it('mantém a seção ativa no cabeçalho (inclusive a 1ª no topo) e republica ao navegar', async () => {
       const user = userEvent.setup()
       const setActiveSection = vi.fn()
       render(
@@ -3029,9 +3029,13 @@ describe('DashboardPage (UI smoke)', () => {
         name: 'Seções do Dashboard',
       })
 
-      expect(setActiveSection).not.toHaveBeenCalledWith(
-        expect.objectContaining({ id: 'financial-summary' }),
-      )
+      // A 1ª seção é publicada no topo absoluto.
+      await waitFor(() => {
+        expect(setActiveSection).toHaveBeenCalledWith({
+          id: 'financial-summary',
+          label: 'Resumo financeiro',
+        })
+      })
 
       await user.click(
         within(nav).getByRole('link', { name: 'Previsto × Realizado' }),
@@ -3044,7 +3048,12 @@ describe('DashboardPage (UI smoke)', () => {
       await user.click(
         within(nav).getByRole('link', { name: 'Resumo financeiro' }),
       )
-      expect(setActiveSection).toHaveBeenLastCalledWith(null)
+      await waitFor(() => {
+        expect(setActiveSection).toHaveBeenLastCalledWith({
+          id: 'financial-summary',
+          label: 'Resumo financeiro',
+        })
+      })
     })
 
     it('limpa o indicador contextual ao desmontar a aba', async () => {

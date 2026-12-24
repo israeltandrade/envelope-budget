@@ -1,14 +1,14 @@
-export const WHEEL_COOLDOWN_MS = 500
-export const SCROLL_LOCK_FALLBACK_MS = 700
+export const WHEEL_COOLDOWN_MS = 30
+export const SCROLL_LOCK_FALLBACK_MS = 30
 export const WHEEL_THRESHOLD_PX = 24
 /**
- * Degrau de intensidade após o limiar: cada `WHEEL_STEP_PX` adiciona 1 passo.
+ * Degrau de intensidade após o limiar: cada `WHEEL_STEP_PX` (100px) adiciona 1 passo.
  * Com 100px, um notch padrão de mouse (100–120px) permanece em 1 passo e
  * apenas gestos mais intensos (>= 124px) alcançam 2 seções.
  */
 export const WHEEL_STEP_PX = 100
-/** Teto de seções por gesto: gestos moderados avançam 1–2, nunca a página inteira. */
-export const MAX_WHEEL_STEPS = 2
+/** Teto de seções por gesto: até `MAX_WHEEL_STEPS` (4) seções, nunca a página inteira. */
+export const MAX_WHEEL_STEPS = 4
 export const SECTION_ANCHOR_OFFSET_PX = 64
 export const SECTION_ANCHOR_GAP_PX = 24
 export const HEADER_OFFSET_CSS_VAR = '--app-header-offset'

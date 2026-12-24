@@ -55,26 +55,41 @@ export function SectionNavigator({
     activeId === null
       ? null
       : (sections.find((section) => section.id === activeId) ?? null)
-  const headerSection =
-    activeSection !== null && activeSection.id !== sections[0]?.id
-      ? activeSection
-      : null
+  // A seção ativa permanece no breadcrumb em qualquer posição de rolagem
+  // (inclusive a 1ª seção no topo absoluto); só fica `null` quando não há
+  // seção ativa ou em abas sem `SectionNavigator` (Backup).
+  const headerSection = activeSection
   const headerSectionId = headerSection?.id ?? null
   const headerSectionLabel = headerSection?.label ?? null
   const setActiveSection = headerContext?.setActiveSection ?? null
+  const lastPublishedSectionRef = useRef<
+    { id: string; label: string } | null | undefined
+  >(undefined)
 
   useEffect(() => {
     if (setActiveSection === null) return
-    if (headerSectionId === null || headerSectionLabel === null) {
-      setActiveSection(null)
-    } else {
-      setActiveSection({ id: headerSectionId, label: headerSectionLabel })
+    const next =
+      headerSectionId === null || headerSectionLabel === null
+        ? null
+        : { id: headerSectionId, label: headerSectionLabel }
+    const previous = lastPublishedSectionRef.current
+    if (
+      previous !== undefined &&
+      previous?.id === next?.id &&
+      previous?.label === next?.label
+    ) {
+      return
     }
+    lastPublishedSectionRef.current = next
+    setActiveSection(next)
   }, [headerSectionId, headerSectionLabel, setActiveSection])
 
   useEffect(() => {
     if (setActiveSection === null) return
-    return () => setActiveSection(null)
+    return () => {
+      lastPublishedSectionRef.current = undefined
+      setActiveSection(null)
+    }
   }, [setActiveSection])
 
   const cooldownRef = useRef(false)
@@ -172,6 +187,9 @@ export function SectionNavigator({
         case 'consume':
           accumulatedRef.current = 0
           event.preventDefault()
+          // Renova o cooldown para absorver rebotes/inércia encadeados do
+          // mesmo gesto e impedir uma segunda navegação no mesmo tick.
+          startCooldown()
           return
         case 'accumulate':
           accumulatedRef.current = action.accumulated
@@ -207,7 +225,7 @@ export function SectionNavigator({
     <nav
       ref={navRef}
       aria-label={ariaLabel}
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(15,23,42,0.06)] backdrop-blur xl:inset-x-auto xl:right-[max(1rem,calc(25vw_-_436px))] xl:top-1/2 xl:bottom-auto xl:w-52 xl:-translate-y-1/2 xl:rounded-2xl xl:border xl:bg-white/95 xl:p-2 xl:shadow-lg"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(15,23,42,0.06)] backdrop-blur xl:inset-x-auto xl:right-[max(1rem,calc(25vw_-_452px))] xl:top-1/2 xl:bottom-auto xl:w-60 xl:-translate-y-1/2 xl:rounded-2xl xl:border xl:bg-white/95 xl:p-2 xl:shadow-lg"
     >
       <ul className="flex gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden xl:flex-col xl:overflow-visible">
         {sections.map((section) => {
@@ -235,7 +253,7 @@ export function SectionNavigator({
                   <Icon className="h-4 w-4" />
                 </span>
                 <span
-                  className={`whitespace-nowrap ${
+                  className={`min-w-0 flex-1 whitespace-nowrap truncate ${
                     isActive ? 'font-semibold' : 'font-medium'
                   }`}
                 >

@@ -37,7 +37,7 @@ export function MovementsPage({
     () => [
       {
         id: 'movement-form',
-        label: 'Registrar movimentação',
+        label: 'Nova movimentação',
         icon: PencilLine,
       },
       { id: 'extrato', label: 'Extrato', icon: ReceiptText },
@@ -62,28 +62,16 @@ export function MovementsPage({
             </h2>
             <InfoHint label="Sobre Movimentações">
               <p>
-                Fontes de saldo: Onde o dinheiro fica guardado no dia a dia
-                (ex.: conta bancária, carteira).
+                Nova movimentação: registre uma entrada, uma saída ou uma
+                transferência de saldo entre as fontes.
               </p>
               <p>
-                Saldo mínimo: Referência de segurança para acompanhar quando uma
-                fonte se aproxima do limite.
+                Tipos: ENTRADA realiza a receita prevista, SAÍDA consome o
+                envelope e TRANSFERÊNCIA move o saldo entre as fontes.
               </p>
               <p>
-                Receitas: Entradas previstas que ajudam a planejar o mês (ex.:
-                salário).
-              </p>
-              <p>
-                Envelopes: Limites de gasto definidos por categoria para
-                orientar o consumo.
-              </p>
-              <p>
-                Valor previsto: Meta de planejamento do envelope, não um saldo
-                separado.
-              </p>
-              <p>
-                Itens arquivados: Mantêm o histórico sem poluir o uso atual e
-                podem ser restaurados quando necessário.
+                Extrato: histórico consultável das movimentações, com filtros
+                por período, tipo, fonte, categoria/envelope e faixa de valor.
               </p>
             </InfoHint>
           </div>

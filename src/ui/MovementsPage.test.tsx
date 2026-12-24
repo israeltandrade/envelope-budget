@@ -137,7 +137,7 @@ describe('MovementsPage', () => {
     renderPage()
 
     expect(
-      await screen.findByRole('region', { name: 'Registrar movimentação' }),
+      await screen.findByRole('region', { name: 'Nova movimentação' }),
     ).toBeInTheDocument()
     expect(
       await screen.findByRole('heading', { name: 'Extrato' }),
@@ -157,7 +157,7 @@ describe('MovementsPage', () => {
     ).toBeInTheDocument()
 
     const intake = () =>
-      screen.getByRole('region', { name: 'Registrar movimentação' })
+      screen.getByRole('region', { name: 'Nova movimentação' })
 
     await user.selectOptions(within(intake()).getByLabelText('Tipo'), 'Saída')
     await user.selectOptions(
@@ -288,12 +288,12 @@ describe('MovementsPage', () => {
     })
   })
 
-  it('collapses and expands the Registrar movimentação section', async () => {
+  it('collapses and expands the Nova movimentação section', async () => {
     renderPage()
     const user = userEvent.setup()
 
     const region = await screen.findByRole('region', {
-      name: 'Registrar movimentação',
+      name: 'Nova movimentação',
     })
     const details = region.closest('details') as HTMLDetailsElement
     expect(details).toHaveAttribute('open')
@@ -332,7 +332,7 @@ describe('MovementsPage', () => {
     ])
   })
 
-  it('shows the six Movimentações info lines in sentence case', async () => {
+  it('shows the contextualized Movimentações info lines in sentence case', async () => {
     renderPage()
     const user = userEvent.setup()
 
@@ -341,24 +341,15 @@ describe('MovementsPage', () => {
     )
 
     const note = await screen.findByRole('note')
-    expect(note.querySelectorAll('p')).toHaveLength(6)
+    expect(note.querySelectorAll('p')).toHaveLength(3)
     expect(note).toHaveTextContent(
-      'Fontes de saldo: Onde o dinheiro fica guardado no dia a dia (ex.: conta bancária, carteira).',
+      'Nova movimentação: registre uma entrada, uma saída ou uma transferência de saldo entre as fontes.',
     )
     expect(note).toHaveTextContent(
-      'Saldo mínimo: Referência de segurança para acompanhar quando uma fonte se aproxima do limite.',
+      'Tipos: ENTRADA realiza a receita prevista, SAÍDA consome o envelope e TRANSFERÊNCIA move o saldo entre as fontes.',
     )
     expect(note).toHaveTextContent(
-      'Receitas: Entradas previstas que ajudam a planejar o mês (ex.: salário).',
-    )
-    expect(note).toHaveTextContent(
-      'Envelopes: Limites de gasto definidos por categoria para orientar o consumo.',
-    )
-    expect(note).toHaveTextContent(
-      'Valor previsto: Meta de planejamento do envelope, não um saldo separado.',
-    )
-    expect(note).toHaveTextContent(
-      'Itens arquivados: Mantêm o histórico sem poluir o uso atual e podem ser restaurados quando necessário.',
+      'Extrato: histórico consultável das movimentações, com filtros por período, tipo, fonte, categoria/envelope e faixa de valor.',
     )
   })
 
@@ -371,13 +362,23 @@ describe('MovementsPage', () => {
 
     const links = within(nav).getAllByRole('link')
     expect(links.map((link) => link.textContent)).toEqual([
-      'Registrar movimentação',
+      'Nova movimentação',
       'Extrato',
     ])
     expect(links[0]).toHaveAttribute('href', '#movement-form')
     expect(links[0]).toHaveAttribute('aria-current', 'location')
     expect(links[1]).toHaveAttribute('href', '#extrato')
     expect(links[1]).not.toHaveAttribute('aria-current')
+
+    // O rótulo nunca estoura a borda do card: `min-w-0 flex-1` permite quebra
+    // controlada (`truncate`) sem o círculo do ícone (shrink-0) ser cortado.
+    for (const link of links) {
+      const label = link.querySelector('span.min-w-0')
+      expect(label).not.toBeNull()
+      expect(label).toHaveClass('min-w-0', 'flex-1', 'truncate')
+      const circle = link.querySelector('span.rounded-full')
+      expect(circle).toHaveClass('shrink-0')
+    }
 
     for (const link of links) {
       const icon = link.querySelector('svg')
@@ -417,7 +418,7 @@ describe('MovementsPage', () => {
       name: 'Seções de Movimentações',
     })
     const firstLink = within(nav).getByRole('link', {
-      name: 'Registrar movimentação',
+      name: 'Nova movimentação',
     })
     const details = document.querySelector(
       '[data-section-id="movement-form"] details',
@@ -444,7 +445,7 @@ describe('MovementsPage', () => {
       name: 'Seções de Movimentações',
     })
     await user.click(
-      within(nav).getByRole('link', { name: 'Registrar movimentação' }),
+      within(nav).getByRole('link', { name: 'Nova movimentação' }),
     )
     expect(window.scrollTo).toHaveBeenCalledWith({
       top: 0,
@@ -483,7 +484,7 @@ describe('MovementsPage', () => {
     expect(extratoLink).toHaveAttribute('aria-current', 'location')
   })
 
-  it('publica a seção ativa no cabeçalho somente fora da primeira e limpa ao voltar e desmontar', async () => {
+  it('mantém a seção ativa no cabeçalho (inclusive a 1ª no topo) e limpa ao desmontar', async () => {
     installScrollMocks()
     const setActiveSection = vi.fn()
     const user = userEvent.setup()
@@ -503,7 +504,13 @@ describe('MovementsPage', () => {
     const nav = screen.getByRole('navigation', {
       name: 'Seções de Movimentações',
     })
-    expect(setActiveSection).toHaveBeenLastCalledWith(null)
+    // A 1ª seção é publicada no topo absoluto.
+    await waitFor(() => {
+      expect(setActiveSection).toHaveBeenLastCalledWith({
+        id: 'movement-form',
+        label: 'Nova movimentação',
+      })
+    })
 
     await user.click(within(nav).getByRole('link', { name: 'Extrato' }))
     await waitFor(() => {
@@ -514,10 +521,13 @@ describe('MovementsPage', () => {
     })
 
     await user.click(
-      within(nav).getByRole('link', { name: 'Registrar movimentação' }),
+      within(nav).getByRole('link', { name: 'Nova movimentação' }),
     )
     await waitFor(() => {
-      expect(setActiveSection).toHaveBeenLastCalledWith(null)
+      expect(setActiveSection).toHaveBeenLastCalledWith({
+        id: 'movement-form',
+        label: 'Nova movimentação',
+      })
     })
 
     await user.click(within(nav).getByRole('link', { name: 'Extrato' }))

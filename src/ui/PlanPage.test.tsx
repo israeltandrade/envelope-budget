@@ -659,7 +659,7 @@ describe('PlanPage (UI smoke)', () => {
     expect(window.location.hash).toBe('')
   })
 
-  it('publica a seção ativa no cabeçalho somente fora da primeira e limpa ao voltar', async () => {
+  it('mantém a seção ativa no cabeçalho (inclusive a 1ª no topo) e republica ao navegar', async () => {
     installScrollMocks()
     const setActiveSection = vi.fn()
     const user = userEvent.setup()
@@ -677,7 +677,13 @@ describe('PlanPage (UI smoke)', () => {
     const nav = screen.getByRole('navigation', {
       name: 'Seções de Fontes e planejamento',
     })
-    expect(setActiveSection).toHaveBeenLastCalledWith(null)
+    // A 1ª seção permanece no breadcrumb mesmo no topo absoluto.
+    await waitFor(() => {
+      expect(setActiveSection).toHaveBeenLastCalledWith({
+        id: 'balance-sources-list',
+        label: 'Fontes de saldo',
+      })
+    })
 
     await user.click(within(nav).getByRole('link', { name: 'Receitas' }))
     await waitFor(() => {
@@ -689,7 +695,10 @@ describe('PlanPage (UI smoke)', () => {
 
     await user.click(within(nav).getByRole('link', { name: 'Fontes de saldo' }))
     await waitFor(() => {
-      expect(setActiveSection).toHaveBeenLastCalledWith(null)
+      expect(setActiveSection).toHaveBeenLastCalledWith({
+        id: 'balance-sources-list',
+        label: 'Fontes de saldo',
+      })
     })
   })
 

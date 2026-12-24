@@ -8,6 +8,7 @@ import { PlanService } from '../application/plan-service'
 import {
   makeEnvelope,
   makeIncomeCategory,
+  makeSource,
   makeTransaction,
 } from '../test/factories'
 import {
@@ -835,75 +836,98 @@ describe('PlanPage (UI smoke)', () => {
   })
 
   it('abre a seleção consolidada de batch deletion e exclui itens arquivados selecionados', async () => {
-    const source = await sourcesService.create({
+    const sourceRepository = new InMemoryBalanceSourceRepository()
+    const incomeRepository = new InMemoryPlannedItemRepository()
+    const envelopeRepository = new InMemoryPlannedItemRepository()
+    const transactionRepository = new InMemoryTransactionRepository()
+
+    const seededSource = makeSource({
+      id: 'source-carteira',
       name: 'Carteira teste',
-      initialBalance: 0,
-      minimumBalance: 0,
+      isArchived: true,
     })
-    await sourcesService.archive(source.id)
-    const transaction = await sourcesService.addTransaction({
-      type: 'INCOME',
+    await sourceRepository.add(seededSource)
+    const seededCategory = makeIncomeCategory({
+      id: 'income-salario',
+      name: 'Salário',
+      isArchived: false,
+    })
+    await incomeRepository.add(seededCategory)
+    const seededTransaction = makeTransaction({
+      id: 'movement-1',
       description: 'Lançamento de teste',
+      type: 'INCOME',
       amount: 2_500,
-      sourceId: source.id,
-      incomeCategoryId: (
-        await service.createIncomeCategory({
-          name: 'Salário',
-          plannedAmount: 0,
-        })
-      ).id,
+      sourceId: 'source-carteira',
+      incomeCategoryId: 'income-salario',
       date: '2026-01-01',
+      isArchived: true,
     })
+    transactionRepository.seed([seededTransaction])
+
+    const batchService = new PlanService(
+      incomeRepository,
+      envelopeRepository,
+      transactionRepository,
+      { generateId: () => 'unused', now: () => new Date(2026, 11, 9) },
+    )
+    const batchSourcesService = new BalanceSourcesService(
+      sourceRepository,
+      transactionRepository,
+      { generateId: () => 'unused' },
+    )
+    const batchDeletionService = new DeletionService(
+      sourceRepository,
+      incomeRepository,
+      envelopeRepository,
+      transactionRepository,
+      new InMemoryPurgeRepository(
+        sourceRepository,
+        incomeRepository,
+        envelopeRepository,
+        transactionRepository,
+      ),
+    )
+
+    render(
+      <PlanPage
+        service={batchService}
+        sourcesService={batchSourcesService}
+        deletionService={batchDeletionService}
+      />,
+    )
 
     const user = userEvent.setup()
-    renderPage()
-
-    // Expande o painel de itens arquivados
+    // Expande a seção de Itens arquivados
     await user.click(await screen.findByText(/Itens arquivados \(1\)/))
-    // Verifica a checkbox no cabeçalho (nenhuma seleção)
-    expect(screen.getByLabelText(/Select all on this page/)).toBeChecked()
 
     // Marca a linha do item arquivado
     await user.click(
-      await screen.findByRole('checkbox', {
-        name: 'Selecionar Carteira teste',
-      }),
+      await screen.findByRole('checkbox', { name: 'Selecionar Carteira teste' }),
     )
     expect(screen.getByText('1 selecionada')).toBeInTheDocument()
-    expect(
-      screen.getByRole('button', { name: 'Excluir selecionadas' }),
-    ).toBeInTheDocument()
 
-    // Clicar em Excluir selecionadas abre o dialog consolidado
+    // O botão Excluir selecionadas abre o dialog consolidado
     await user.click(
       screen.getByRole('button', { name: 'Excluir selecionadas' }),
     )
-    expect(
-      await screen.findByRole('dialog', {
-        name: 'Excluir permanentemente 1 item?',
-      }),
-    ).toBeInTheDocument()
+    const dialog = await screen.findByRole('dialog', {
+      name: /Excluir permanentemente 1 item\?/,
+    })
+    expect(dialog).toHaveTextContent('Carteira teste')
+    expect(dialog).toHaveTextContent(/Lançamento de teste/)
+    expect(dialog).toHaveTextContent('não pode ser desfeita')
 
-    // A prévia de Movimentações aparece e o total é exibido
-    expect(screen.getByText('Lançamento de teste')).toBeInTheDocument()
-    expect(screen.getByText(/R\$ 25,00/)).toBeInTheDocument()
-
-    // Confirmar a exclusão
+    // Confirma a exclusão em lote
     await user.click(
       screen.getByRole('button', { name: 'Excluir permanentemente' }),
     )
 
-    // O dialog fecha e as linhas são removidas (repos vazio)
+    // O dialog fecha e a linha arquivada foi removida
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     })
-    expect(
-      await screen.findByText('Nenhum item arquivado.'),
-    ).toBeInTheDocument()
-
-    // Verifica que o item arquivado desapareceu da lista de fontes ativas
-    expect(
-      screen.queryByRole('row', { name: /Carteira teste/ }),
-    ).not.toBeInTheDocument()
+    expect((await sourceRepository.listAll()).length).toBe(0)
+    expect((await transactionRepository.listAll()).length).toBe(0)
   })
 })

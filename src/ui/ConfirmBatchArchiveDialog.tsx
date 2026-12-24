@@ -37,10 +37,10 @@ export function ConfirmBatchArchiveDialog({
       <div
         role="dialog"
         aria-modal="true"
-        aria-labelledby="batch-archive-dialog-title"
+        aria-label={`Arquivar ${items.length} item${items.length === 1 ? '' : 's'} em ${sectionLabel.toLowerCase()}?`}
         className="max-w-md w-full rounded-2xl bg-white p-6 shadow-xl"
       >
-        <h2 id="batch-archive-dialog-title" className="text-xl font-bold tracking-tight text-slate-900">
+        <h2 className="text-xl font-bold tracking-tight text-slate-900">
           Arquivar {items.length} item{items.length === 1 ? '' : 's'} em {sectionLabel.toLowerCase()}?
         </h2>
 

@@ -26,6 +26,7 @@ import { useCascadeDelete } from './useCascadeDelete'
 import { useConfirmAction } from './useConfirmAction'
 import { useEntityList } from './useEntityList'
 import { useSectionPage } from './useSectionPage'
+import { useRowSelection, type UseRowSelectionResult } from './useRowSelection'
 import type { ArchiveItemRow } from './ArchivedItemsTable'
 import type { ReferenceKind } from './referenceKind'
 
@@ -206,6 +207,38 @@ export function PlanPage({
   )
   const archivedEnvelopes =
     summary?.envelopes.filter(({ item }) => item.isArchived) ?? []
+
+  // Seleções para as tabelas de Receitas e Envelopes
+  const incomeSelection = useRowSelection<PlanTableRow>({
+    rows: activeIncome,
+    pageRows: activeIncome,
+    getId: (row) => row.item.id,
+  })
+  const envelopeSelection = useRowSelection<PlanTableRow>({
+    rows: activeEnvelopes,
+    pageRows: activeEnvelopes,
+    getId: (row) => row.item.id,
+  })
+
+  // Helpers para toggle de página (selecionar/desmarcar todas as linhas da página)
+  function toggleIncomePageSelection(pageIds: readonly string[]) {
+    const allSelected =
+      pageIds.length > 0 && pageIds.every((id) => incomeSelection.selectedIds.has(id))
+    for (const id of pageIds) {
+      if (allSelected === incomeSelection.selectedIds.has(id)) {
+        incomeSelection.toggleSelection(id)
+      }
+    }
+  }
+  function toggleEnvelopePageSelection(pageIds: readonly string[]) {
+    const allSelected =
+      pageIds.length > 0 && pageIds.every((id) => envelopeSelection.selectedIds.has(id))
+    for (const id of pageIds) {
+      if (allSelected === envelopeSelection.selectedIds.has(id)) {
+        envelopeSelection.toggleSelection(id)
+      }
+    }
+  }
 
   // Build the unified list of archived items for the single "Itens arquivados" table.
   function buildArchivedRows(): ArchiveItemRow[] {
@@ -405,6 +438,9 @@ export function PlanPage({
             rows={activeIncome}
             variant="income"
             emptyMessage="Nenhuma Receita ativa. Adicione a primeira acima."
+            selectedIds={incomeSelection.selectedIds}
+            onToggleSelection={incomeSelection.toggleSelection}
+            onTogglePageSelection={toggleIncomePageSelection}
             onEdit={(item) => setDialog({ kind: 'income', mode: 'edit', item })}
             onArchive={(item) => void handleArchive('income', item)}
           />
@@ -429,6 +465,9 @@ export function PlanPage({
             rows={activeEnvelopes}
             variant="envelope"
             emptyMessage="Nenhum Envelope ativo. Adicione o primeiro acima."
+            selectedIds={envelopeSelection.selectedIds}
+            onToggleSelection={envelopeSelection.toggleSelection}
+            onTogglePageSelection={toggleEnvelopePageSelection}
             onEdit={(item) =>
               setDialog({ kind: 'envelope', mode: 'edit', item })
             }

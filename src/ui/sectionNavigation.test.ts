@@ -92,7 +92,7 @@ describe('resolveWheelAction', () => {
         accumulated: WHEEL_THRESHOLD_PX / 2,
       }),
     )
-    // Exatamente no limiar (32px) = 1 passo
+    // Exatamente no limiar (24px) = 1 passo
     expect(second).toEqual({ type: 'navigate', direction: 'next', steps: 1 })
   })
 

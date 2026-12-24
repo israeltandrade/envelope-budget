@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { DashboardService } from '../application/dashboard-service'
 import type { DashboardSummary } from '../core/dashboard'
 import {
@@ -8,7 +8,6 @@ import {
 } from '../core/dashboard'
 import { formatBRL } from '../domain/money'
 import { formatPeriodLabel } from '../domain/period'
-import { useAppHeaderContext } from './appHeader'
 import { Disclosure } from './Disclosure'
 import { DistributionChart, type DistributionItem } from './DistributionChart'
 import {
@@ -28,13 +27,10 @@ import {
   TriangleAlert,
 } from './SectionIcons'
 import { SectionNavigator, type SectionNavigatorItem } from './SectionNavigator'
-import {
-  SECTION_ANCHOR_OFFSET_PX,
-  SECTION_PAGE_CLASS,
-} from './sectionNavigation'
+import { SECTION_PAGE_CLASS } from './sectionNavigation'
 import { useEntityList } from './useEntityList'
 import { usePagedRows } from './usePagedRows'
-import { useTrailingSectionSpace } from './useTrailingSectionSpace'
+import { useSectionPage } from './useSectionPage'
 import { deficitToneClass, signToneClass } from './signTone'
 import {
   ALERT_NUMERIC_COL_CLASS,
@@ -285,15 +281,22 @@ export function DashboardPage({ service }: DashboardPageProps) {
   const [hideZeroRealized, setHideZeroRealized] = useState(true)
   const [distributionCut, setDistributionCut] =
     useState<DistributionCut>('sources')
-  const pageRef = useRef<HTMLDivElement>(null)
-  const headerContext = useAppHeaderContext()
-  const headerOffset = headerContext?.headerOffset ?? SECTION_ANCHOR_OFFSET_PX
 
   const {
     data: summary,
     isLoading,
     loadError,
   } = useEntityList(() => service.getDashboard(), [service])
+
+  // A medição da folga final só entra em vigor com o conteúdo real montado:
+  // durante carregamento/erro a página nem é renderizada (sem alvo no DOM),
+  // então desabilitamos a medição; quando o conteúdo real monta, o alvo
+  // derivado de DASHBOARD_SECTIONS muda de null para o último id e o efeito
+  // mede o DOM real (com ResizeObserver para alterações de altura).
+  const { pageRef, lastSectionStyle } = useSectionPage({
+    sections: DASHBOARD_SECTIONS,
+    measure: summary !== null && loadError === null,
+  })
 
   // Paginação compacta (decisão #31): estado de página independente por
   // subseção de Alertas — o toggle de recolher preserva a página.
@@ -304,17 +307,6 @@ export function DashboardPage({ service }: DashboardPageProps) {
   const deficitPaged = usePagedRows(
     summary?.sourceDeficits ?? [],
     PLAN_PAGE_SIZE,
-  )
-
-  // A medição da folga final só pode entrar em vigor com o conteúdo real
-  // montado: durante carregamento/erro o alvo fica desabilitado e, quando o
-  // Dashboard carrega, a mudança de alvo reexecuta a medição no DOM real.
-  const trailingTargetId =
-    summary !== null && loadError === null ? 'alerts' : null
-  const trailingSpace = useTrailingSectionSpace(
-    pageRef,
-    trailingTargetId,
-    headerOffset,
   )
 
   if (isLoading && summary === null) {
@@ -392,8 +384,6 @@ export function DashboardPage({ service }: DashboardPageProps) {
   )
   const distributionItems = mapCoreToUiItems(coreDistributionItems)
   const cutConfig = DISTRIBUTION_CUTS[distributionCut]
-  const trailingStyle =
-    trailingSpace > 0 ? { marginBottom: `${trailingSpace}px` } : undefined
 
   return (
     <>
@@ -547,7 +537,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
           id="alerts"
           title="Alertas prioritários"
           hint={alertSummary}
-          style={trailingStyle}
+          style={lastSectionStyle}
           titleAdornment={
             <span
               className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${

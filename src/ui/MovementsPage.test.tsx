@@ -15,6 +15,13 @@ import {
   InMemoryPurgeRepository,
   InMemoryTransactionRepository,
 } from '../test/in-memory-repositories'
+import {
+  installLayoutMock,
+  installScrollMocks,
+  restoreSectionPageMocks,
+  setReducedMotion,
+  setWindowHeight,
+} from '../test/sectionPageMocks'
 import { AppHeaderContext } from './appHeader'
 import { MovementsPage } from './MovementsPage'
 
@@ -24,110 +31,6 @@ import { MovementsPage } from './MovementsPage'
  * the normalized form. Keeps the cents value as the single source.
  */
 const brl = (cents: number) => formatBRL(cents).replace(/\u00a0/g, ' ')
-
-const originalGetBoundingClientRect = Object.getOwnPropertyDescriptor(
-  HTMLElement.prototype,
-  'getBoundingClientRect',
-)
-const originalInnerHeight = Object.getOwnPropertyDescriptor(
-  window,
-  'innerHeight',
-)
-const originalScrollY = Object.getOwnPropertyDescriptor(window, 'scrollY')
-const originalScrollTo = Object.getOwnPropertyDescriptor(window, 'scrollTo')
-const originalScrollIntoView = Object.getOwnPropertyDescriptor(
-  Element.prototype,
-  'scrollIntoView',
-)
-const originalMatchMedia = Object.getOwnPropertyDescriptor(window, 'matchMedia')
-
-function makeRect(top: number, bottom: number): DOMRect {
-  return {
-    top,
-    bottom,
-    left: 0,
-    right: 0,
-    width: 0,
-    height: bottom - top,
-    x: 0,
-    y: top,
-    toJSON: () => ({}),
-  } as DOMRect
-}
-
-function setWindowHeight(innerHeight: number) {
-  Object.defineProperty(window, 'innerHeight', {
-    configurable: true,
-    writable: true,
-    value: innerHeight,
-  })
-  Object.defineProperty(window, 'scrollY', {
-    configurable: true,
-    writable: true,
-    value: 0,
-  })
-}
-
-function installScrollMocks() {
-  const scrollIntoView = vi.fn()
-  const scrollTo = vi.fn()
-  Object.defineProperty(Element.prototype, 'scrollIntoView', {
-    configurable: true,
-    writable: true,
-    value: scrollIntoView,
-  })
-  Object.defineProperty(window, 'scrollTo', {
-    configurable: true,
-    writable: true,
-    value: scrollTo,
-  })
-  return { scrollIntoView, scrollTo }
-}
-
-function setReducedMotion(matches: boolean) {
-  Object.defineProperty(window, 'matchMedia', {
-    configurable: true,
-    writable: true,
-    value: vi.fn().mockReturnValue({ matches }),
-  })
-}
-
-/**
- * Simula o layout: a última seção (Extrato) tem o topo em `lastSectionTop` e o
- * conteúdo natural termina em `naturalContentBottom`. O `<main>` soma a folga
- * aplicada nos Disclosures à sua altura, como o layout real dentro do frame.
- */
-function installLayoutMock({
-  lastSectionId,
-  lastSectionTop,
-  naturalContentBottom,
-}: {
-  lastSectionId: string
-  lastSectionTop: number
-  naturalContentBottom: number
-}) {
-  const layout = { naturalContentBottom }
-  Object.defineProperty(HTMLElement.prototype, 'getBoundingClientRect', {
-    configurable: true,
-    writable: true,
-    value(this: HTMLElement) {
-      if (this.tagName === 'MAIN') {
-        const appliedSpace = Array.from(
-          document.querySelectorAll<HTMLElement>('[data-section-id]'),
-        ).reduce((total, section) => {
-          const margin = Number.parseFloat(section.style.marginBottom)
-          return Number.isFinite(margin) ? total + margin : total
-        }, 0)
-        return makeRect(0, layout.naturalContentBottom + appliedSpace)
-      }
-      if (this.dataset?.sectionId === lastSectionId) {
-        return makeRect(lastSectionTop, lastSectionTop + 200)
-      }
-      return makeRect(0, 100)
-    },
-  })
-  return layout
-}
 
 /**
  * The page is composition: the intake of Movimentações has its own suite
@@ -210,27 +113,7 @@ describe('MovementsPage', () => {
     )
   })
 
-  afterEach(() => {
-    const restores = [
-      [
-        HTMLElement.prototype,
-        'getBoundingClientRect',
-        originalGetBoundingClientRect,
-      ],
-      [window, 'innerHeight', originalInnerHeight],
-      [window, 'scrollY', originalScrollY],
-      [window, 'scrollTo', originalScrollTo],
-      [Element.prototype, 'scrollIntoView', originalScrollIntoView],
-      [window, 'matchMedia', originalMatchMedia],
-    ] as const
-    for (const [target, key, descriptor] of restores) {
-      if (descriptor !== undefined) {
-        Object.defineProperty(target, key, descriptor)
-      } else {
-        Reflect.deleteProperty(target, key)
-      }
-    }
-  })
+  afterEach(restoreSectionPageMocks)
 
   function renderPage() {
     return render(
@@ -254,7 +137,7 @@ describe('MovementsPage', () => {
     renderPage()
 
     expect(
-      await screen.findByText('Registrar movimentação'),
+      await screen.findByRole('region', { name: 'Registrar movimentação' }),
     ).toBeInTheDocument()
     expect(
       await screen.findByRole('heading', { name: 'Extrato' }),

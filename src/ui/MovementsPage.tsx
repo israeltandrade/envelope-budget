@@ -1,20 +1,16 @@
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import type { BalanceSourcesService } from '../application/balance-sources-service'
 import type { DeletionService } from '../application/deletion-service'
 import type { MovementsService } from '../application/movements-service'
 import type { PlanService } from '../application/plan-service'
-import { useAppHeaderContext } from './appHeader'
 import { InfoHint } from './InfoHint'
 import { MovementHistory } from './MovementHistory'
 import { MovementIntake } from './MovementIntake'
 import { PencilLine, ReceiptText } from './SectionIcons'
 import { SectionNavigator, type SectionNavigatorItem } from './SectionNavigator'
-import {
-  SECTION_ANCHOR_OFFSET_PX,
-  SECTION_PAGE_CLASS,
-} from './sectionNavigation'
-import { useTrailingSectionSpace } from './useTrailingSectionSpace'
+import { SECTION_PAGE_CLASS } from './sectionNavigation'
+import { useSectionPage } from './useSectionPage'
 
 interface MovementsPageProps {
   service: MovementsService
@@ -36,9 +32,6 @@ export function MovementsPage({
 }: MovementsPageProps) {
   // The intake never reads the history; it only says "something changed".
   const [historyVersion, setHistoryVersion] = useState(0)
-  const pageRef = useRef<HTMLDivElement>(null)
-  const headerContext = useAppHeaderContext()
-  const headerOffset = headerContext?.headerOffset ?? SECTION_ANCHOR_OFFSET_PX
 
   const navigatorSections = useMemo<SectionNavigatorItem[]>(
     () => [
@@ -51,16 +44,9 @@ export function MovementsPage({
     ],
     [],
   )
-  const lastSectionId = navigatorSections.at(-1)?.id ?? null
-  const trailingSpace = useTrailingSectionSpace(
-    pageRef,
-    lastSectionId,
-    headerOffset,
-  )
-  const trailingStyle =
-    lastSectionId !== null && trailingSpace > 0
-      ? { marginBottom: `${trailingSpace}px` }
-      : undefined
+  const { pageRef, trailingStyleFor } = useSectionPage({
+    sections: navigatorSections,
+  })
 
   return (
     <>
@@ -116,7 +102,7 @@ export function MovementsPage({
           planService={planService}
           deletionService={deletionService}
           reloadKey={historyVersion}
-          style={trailingStyle}
+          style={trailingStyleFor('extrato')}
         />
       </div>
     </>

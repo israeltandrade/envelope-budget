@@ -41,6 +41,32 @@ interface AppProps {
   backupService: BackupService
 }
 
+/**
+ * Revela a aba ativa em overflow horizontal da faixa de abas, sem tocar no
+ * eixo vertical: `scrollIntoView({ block: 'nearest', inline: 'nearest' })`
+ * só rola quando a aba ativa está fora da visão horizontal do `<ul>`.
+ */
+function revealActiveTab(nav: HTMLElement | null): void {
+  if (nav === null) return
+  const list = nav.querySelector<HTMLUListElement>('ul')
+  if (list === null) return
+
+  const activeButton = list.querySelector<HTMLButtonElement>(
+    '[aria-current="page"]',
+  )
+  if (activeButton === null) return
+
+  const listRect = list.getBoundingClientRect()
+  const buttonRect = activeButton.getBoundingClientRect()
+
+  const isLeftVisible = buttonRect.left >= listRect.left
+  const isRightVisible = buttonRect.right <= listRect.right
+
+  if (!isLeftVisible || !isRightVisible) {
+    activeButton.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }
+}
+
 export function App({
   service,
   movementsService,
@@ -60,9 +86,20 @@ export function App({
   const accumulatedRef = useRef(0)
   const cooldownRef = useRef(false)
   const cooldownTimeoutRef = useRef<number | null>(null)
+  // Reveal é aplicado depois do commit, quando a nova aba já tem `aria-current`.
+  const pendingRevealRef = useRef(false)
 
   useEffect(() => {
     activeTabRef.current = activeTab
+  }, [activeTab])
+
+  // Revela a aba ativa em overflow horizontal só após a navegação por wheel
+  // (nunca no mount nem em clique), quando o DOM já reflete a nova aba.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: precisamos reagir à mudança de activeTab
+  useEffect(() => {
+    if (!pendingRevealRef.current) return
+    pendingRevealRef.current = false
+    revealActiveTab(tabsNavRef.current)
   }, [activeTab])
 
   const startCooldown = useCallback(() => {
@@ -142,6 +179,8 @@ export function App({
           accumulatedRef.current = 0
           event.preventDefault()
           startCooldown()
+          // Q2: revela a aba ativa em overflow horizontal no commit seguinte.
+          pendingRevealRef.current = true
           selectTab(nextTab)
           return
         }

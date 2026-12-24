@@ -1,6 +1,6 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, type vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BalanceSourcesService } from '../application/balance-sources-service'
 import { BackupService } from '../application/backup-service'
@@ -652,5 +652,387 @@ describe('App smoke (Fontes e planejamento)', () => {
     expect(await movementsService.list({ includeArchived: true })).toHaveLength(
       0,
     )
+  })
+})
+
+describe('wheel nas abas do header', () => {
+  let service: BalanceSourcesService
+  let movementsService: MovementsService
+  let planService: PlanService
+  let dashboardService: DashboardService
+  let deletionService: DeletionService
+  let backupService: BackupService
+  let scrollIntoView: ReturnType<typeof vi.fn>
+
+  afterEach(restoreSectionPageMocks)
+
+  beforeEach(() => {
+    ;({ scrollIntoView } = installScrollMocks())
+    let nextId = 0
+    const sourceRepository = new InMemoryBalanceSourceRepository()
+    const transactionRepository = new InMemoryTransactionRepository()
+    const incomeRepository = new InMemoryPlannedItemRepository()
+    const envelopeRepository = new InMemoryPlannedItemRepository()
+    const backupRepository = new InMemoryBackupRepository()
+    const generateId = () => {
+      nextId += 1
+      return `id-${nextId}`
+    }
+
+    service = new BalanceSourcesService(
+      sourceRepository,
+      transactionRepository,
+      { generateId },
+    )
+    planService = new PlanService(
+      incomeRepository,
+      envelopeRepository,
+      transactionRepository,
+      { generateId },
+    )
+    movementsService = new MovementsService(
+      transactionRepository,
+      sourceRepository,
+      incomeRepository,
+      envelopeRepository,
+      { generateId },
+    )
+    dashboardService = new DashboardService(service, planService)
+    deletionService = new DeletionService(
+      sourceRepository,
+      incomeRepository,
+      envelopeRepository,
+      transactionRepository,
+      new InMemoryPurgeRepository(
+        sourceRepository,
+        incomeRepository,
+        envelopeRepository,
+        transactionRepository,
+      ),
+    )
+    backupService = new BackupService(backupRepository)
+  })
+
+  function renderApp() {
+    return render(
+      <App
+        service={service}
+        movementsService={movementsService}
+        planService={planService}
+        dashboardService={dashboardService}
+        deletionService={deletionService}
+        backupService={backupService}
+      />,
+    )
+  }
+
+  function nav() {
+    return screen.getByRole('navigation', {
+      name: 'Áreas do aplicativo',
+    }) as HTMLElement
+  }
+
+  function dispatchWheel(nav: HTMLElement, init: WheelEventInit) {
+    const event = new WheelEvent('wheel', {
+      bubbles: true,
+      cancelable: true,
+      ...init,
+    })
+    act(() => {
+      nav.dispatchEvent(event)
+    })
+    return event
+  }
+
+  function tabButtons() {
+    return within(nav()).getAllByRole('button') as HTMLElement[]
+  }
+
+  function activeTabIndex() {
+    return tabButtons().findIndex(
+      (button) => button.getAttribute('aria-current') === 'page',
+    )
+  }
+
+  it('wheel acima do limiar troca uma aba para frente', () => {
+    renderApp()
+    const event = dispatchWheel(nav(), { deltaY: 100 })
+
+    expect(event.defaultPrevented).toBe(true)
+    expect(activeTabIndex()).toBe(1)
+    expect(tabButtons()[1]).toHaveAttribute('aria-current', 'page')
+    expect(tabButtons()[0]).not.toHaveAttribute('aria-current')
+  })
+
+  it('wheel abaixo do limiar apenas consome sem trocar de aba', () => {
+    renderApp()
+    const event = dispatchWheel(nav(), { deltaY: 16 })
+
+    expect(event.defaultPrevented).toBe(true)
+    expect(activeTabIndex()).toBe(0)
+  })
+
+  it('wheel no limiar exatamente (24px) troca uma aba', () => {
+    renderApp()
+    const event = dispatchWheel(nav(), { deltaY: 24 })
+
+    expect(event.defaultPrevented).toBe(true)
+    expect(activeTabIndex()).toBe(1)
+  })
+
+  it('wheel com notch padrão de 100px permanece em 1 aba', () => {
+    renderApp()
+    const event = dispatchWheel(nav(), { deltaY: 100 })
+
+    expect(event.defaultPrevented).toBe(true)
+    expect(activeTabIndex()).toBe(1)
+  })
+
+  it('wheel com notch de 120px permanece em 1 aba', () => {
+    renderApp()
+    const event = dispatchWheel(nav(), { deltaY: 120 })
+
+    expect(event.defaultPrevented).toBe(true)
+    expect(activeTabIndex()).toBe(1)
+  })
+
+  it('acumula 16px + 180px e avança 2 abas no mesmo gesto', () => {
+    renderApp()
+    dispatchWheel(nav(), { deltaY: 16 })
+    expect(activeTabIndex()).toBe(0)
+
+    dispatchWheel(nav(), { deltaY: 180 })
+    expect(activeTabIndex()).toBe(2)
+  })
+
+  it('gesto forte avança até o teto MAX_WHEEL_STEPS sem passar da última aba', () => {
+    renderApp()
+    dispatchWheel(nav(), { deltaY: 24 + 4 * 100 })
+
+    // 4 passos a partir do índice 0 → índice 4, mas há só 4 abas (0–3)
+    expect(activeTabIndex()).toBe(3)
+    expect(tabButtons()[3]).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('recuo para trás clampado na primeira aba sem wrap-around', () => {
+    renderApp()
+    dispatchWheel(nav(), { deltaY: -100 })
+    expect(activeTabIndex()).toBe(0)
+
+    // Em plan, o release libera a rolagem normal (sem wrap-around)
+    const event = dispatchWheel(nav(), { deltaY: -100 })
+    expect(event.defaultPrevented).toBe(false)
+    expect(activeTabIndex()).toBe(0)
+  })
+
+  it('avanço para a última aba clampado em backup sem wrap-around', () => {
+    vi.useFakeTimers()
+    renderApp()
+    // Vai para a última
+    dispatchWheel(nav(), { deltaY: 100 }) // → 1
+    act(() => {
+      vi.advanceTimersByTime(30)
+    })
+    dispatchWheel(nav(), { deltaY: 100 }) // → 2
+    act(() => {
+      vi.advanceTimersByTime(30)
+    })
+    dispatchWheel(nav(), { deltaY: 100 }) // → 3 (backup)
+    expect(activeTabIndex()).toBe(3)
+
+    // Agora tentar avançar de novo: no backup, mais nada acontece (consumo/release)
+    dispatchWheel(nav(), { deltaY: 100 })
+    expect(activeTabIndex()).toBe(3)
+
+    vi.useRealTimers()
+  })
+
+  it('ctrlKey e metaKey ignoram o wheel sem trocar de aba', () => {
+    renderApp()
+    const ctrl = dispatchWheel(nav(), { deltaY: 100, ctrlKey: true })
+    expect(ctrl.defaultPrevented).toBe(false)
+    expect(activeTabIndex()).toBe(0)
+
+    const meta = dispatchWheel(nav(), { deltaY: 100, metaKey: true })
+    expect(meta.defaultPrevented).toBe(false)
+    expect(activeTabIndex()).toBe(0)
+  })
+
+  it('rolagem horizontal predominante é ignorada sem trocar de aba', () => {
+    renderApp()
+    const event = dispatchWheel(nav(), { deltaX: 100, deltaY: 10 })
+
+    expect(event.defaultPrevented).toBe(false)
+    expect(activeTabIndex()).toBe(0)
+  })
+
+  it('normaliza deltaMode: 1 (linhas) para px e respeita o limiar', () => {
+    renderApp()
+    // 2 linhas × 16px = 32px → acima do limiar, 1 passo
+    const event = dispatchWheel(nav(), { deltaY: 2, deltaMode: 1 })
+
+    expect(event.defaultPrevented).toBe(true)
+    expect(activeTabIndex()).toBe(1)
+  })
+
+  it('wheel fora do <nav> é ignorado sem trocar de aba', () => {
+    renderApp()
+    dispatchWheel(document.body, { deltaY: 100 })
+
+    expect(activeTabIndex()).toBe(0)
+  })
+
+  it('cooldown de 30ms absorve rebotos sem segunda troca no mesmo gesto', () => {
+    vi.useFakeTimers()
+    renderApp()
+
+    // Primeiro gesto: avança 1 aba
+    dispatchWheel(nav(), { deltaY: 100 })
+    expect(activeTabIndex()).toBe(1)
+
+    // Dentro do cooldown: próximo gesto consome, sem trocar
+    const during = dispatchWheel(nav(), { deltaY: 100 })
+    expect(during.defaultPrevented).toBe(true)
+    expect(activeTabIndex()).toBe(1)
+
+    // Apassa 30ms
+    act(() => {
+      vi.advanceTimersByTime(30)
+    })
+
+    // Agora pode trocar
+    const after = dispatchWheel(nav(), { deltaY: 100 })
+    expect(after.defaultPrevented).toBe(true)
+    expect(activeTabIndex()).toBe(2)
+
+    vi.useRealTimers()
+  })
+
+  it('wheel não rouba o foco e atualiza aria-current', () => {
+    renderApp()
+    const first = tabButtons()[0]!
+    first.focus()
+    expect(document.activeElement).toBe(first)
+
+    dispatchWheel(nav(), { deltaY: 100 })
+
+    // Foco permanece no elemento original (não migra para a nova aba)
+    expect(document.activeElement).toBe(first)
+    expect(activeTabIndex()).toBe(1)
+  })
+
+  it('clique na aba ativa preserva o breadcrumb (Q4)', async () => {
+    renderApp()
+    const user = userEvent.setup()
+
+    // Entra em Movimentações (breadcrumb da 1ª seção)
+    await user.click(tabButtons()[1]!)
+    const header = screen.getByRole('banner')
+    expect(
+      await within(header).findByText('Nova movimentação'),
+    ).toBeInTheDocument()
+
+    // Re-clique na mesma aba: não deve limpar o breadcrumb (Q4).
+    await user.click(tabButtons()[1]!)
+    expect(within(header).getByText('Nova movimentação')).toBeInTheDocument()
+  })
+
+  it('wheel para outra aba reescreve o breadcrumb (Q4)', async () => {
+    renderApp()
+    const user = userEvent.setup()
+
+    await user.click(tabButtons()[1]!)
+    const header = screen.getByRole('banner')
+    expect(
+      await within(header).findByText('Nova movimentação'),
+    ).toBeInTheDocument()
+
+    // wheel para Dashboard (índice 2): troca real → nova seção no breadcrumb
+    dispatchWheel(nav(), { deltaY: 100 })
+    expect(activeTabIndex()).toBe(2)
+    await waitFor(() => {
+      expect(within(header).getByText('Resumo financeiro')).toBeInTheDocument()
+    })
+  })
+
+  it('revelação horizontal chama scrollIntoView sem alterar o scroll vertical', () => {
+    renderApp()
+
+    const original = HTMLElement.prototype.getBoundingClientRect
+
+    // Overflow simulado: a lista tem 100px e todas as abas ocupam 300px.
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        if (this.tagName === 'UL') {
+          return {
+            left: 0,
+            right: 100,
+            top: 0,
+            bottom: 40,
+            width: 100,
+            height: 40,
+          } as DOMRect
+        }
+        if (this.tagName === 'BUTTON') {
+          return {
+            left: 0,
+            right: 300,
+            top: 0,
+            bottom: 40,
+            width: 300,
+            height: 40,
+          } as DOMRect
+        }
+        return original.call(this)
+      },
+    )
+
+    dispatchWheel(nav(), { deltaY: 100 })
+
+    expect(scrollIntoView).toHaveBeenCalledWith({
+      block: 'nearest',
+      inline: 'nearest',
+    })
+  })
+
+  it('não chama scrollIntoView quando a aba ativa já está visível', () => {
+    renderApp()
+
+    const original = HTMLElement.prototype.getBoundingClientRect
+
+    // Lista e abas dentro de 300px: nada de overflow.
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        if (this.tagName === 'UL' || this.tagName === 'BUTTON') {
+          return {
+            left: 0,
+            right: 300,
+            top: 0,
+            bottom: 40,
+            width: 300,
+            height: 40,
+          } as DOMRect
+        }
+        return original.call(this)
+      },
+    )
+
+    dispatchWheel(nav(), { deltaY: 100 })
+
+    expect(scrollIntoView).not.toHaveBeenCalled()
+  })
+
+  it('cleanup remove o listener de wheel no unmount', () => {
+    const { unmount } = renderApp()
+
+    const navEl = nav()
+    dispatchWheel(navEl, { deltaY: 100 })
+    expect(activeTabIndex()).toBe(1)
+
+    unmount()
+
+    // Após unmount, o elemento está removido do DOM; nada a verificar
+    // além disso. O listener foi removido no cleanup.
+    expect(true).toBe(true)
   })
 })

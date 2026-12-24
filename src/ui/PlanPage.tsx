@@ -101,8 +101,6 @@ export function PlanPage({
 
   const batchDeletion = useBatchCascadeDelete(deletionService, () => refetch())
 
-  const [batchSelectedIds, setBatchSelectedIds] = useState<string[]>([])
-
   const archiveIncomeConfirm = useConfirmAction<PlannedItem>(async (item) => {
     await service.archiveIncomeCategory(item.id)
     setActionError(null)
@@ -450,8 +448,6 @@ export function PlanPage({
             <ArchivedItemsTable
               rows={buildArchivedRows()}
               emptyMessage="Nenhum item arquivado."
-              selectedIds={batchSelectedIds}
-              onSelectionChange={(ids) => setBatchSelectedIds([...ids])}
               onDeleteSelected={(targets) => {
                 batchDeletion
                   .requestDelete(targets)

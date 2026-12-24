@@ -10,6 +10,7 @@ import {
   type Comparators,
 } from './tableSort'
 import { usePagedRows } from './usePagedRows'
+import { useRowSelection } from './useRowSelection'
 import type { PurgeTarget } from '../application/ports'
 
 /** One archived item of any kind, ready for the unified list. */
@@ -46,11 +47,7 @@ export function rowPurgeTarget(row: ArchivedItemRow): PurgeTarget {
 interface ArchivedItemsTableProps {
   rows: readonly ArchivedItemRow[]
   emptyMessage: string
-  /** Ids currently selected for batch deletion. */
-  selectedIds: readonly string[]
-  /** Called whenever the selection changes (page-level toggle or row toggle). */
-  onSelectionChange: (ids: readonly string[]) => void
-  /** Batch deletion of the selected items. */
+  /** Batch deletion of the selected items (page-level targets). */
   onDeleteSelected?: (targets: readonly PurgeTarget[]) => void
 }
 
@@ -78,8 +75,6 @@ const ARCHIVED_LABELS: Record<ArchivedSortKey, string> = {
 export function ArchivedItemsTable({
   rows,
   emptyMessage,
-  selectedIds,
-  onSelectionChange,
   onDeleteSelected,
 }: ArchivedItemsTableProps) {
   // The default order (no active sort) is the canonical FNT/REC/ENV one.
@@ -106,37 +101,18 @@ export function ArchivedItemsTable({
     setPage(1)
   }
 
-  const selectedIdsSet = new Set(selectedIds)
-  const pageIds = pageRows.map((row) => row.id)
-  const selectedPageIds = pageIds.filter((id) => selectedIdsSet.has(id))
-  const pageSelectState =
-    selectedPageIds.length === pageIds.length
-      ? pageIds.length > 0
-        ? 'all'
-        : 'none'
-      : selectedPageIds.length > 0
-        ? 'indeterminate'
-        : 'none'
+  // Row selection across pages, following the same pattern as MovementList
+  // (Extrato). The header checkbox reflects only the current page.
+  const rowSelection = useRowSelection({
+    rows: sortedRows,
+    pageRows,
+    getId: (row) => row.id,
+  })
 
-  function togglePage() {
-    if (pageSelectState === 'all') {
-      onSelectionChange(
-        [...selectedIdsSet].filter((id) => !pageIds.includes(id)),
-      )
-    } else {
-      onSelectionChange([...selectedIdsSet, ...pageIds])
-    }
-  }
-
-  function toggleRow(rowId: string) {
-    const next = new Set(selectedIdsSet)
-    if (next.has(rowId)) {
-      next.delete(rowId)
-    } else {
-      next.add(rowId)
-    }
-    onSelectionChange([...next])
-  }
+  const selectedIdsSet = new Set(rowSelection.selectedIds)
+  const selectedPageTargets = pageRows
+    .filter((row) => selectedIdsSet.has(row.id))
+    .map(rowPurgeTarget)
 
   if (rows.length === 0) {
     return <p className="px-5 py-8 text-sm text-slate-500">{emptyMessage}</p>
@@ -149,33 +125,28 @@ export function ArchivedItemsTable({
         direction={sort?.direction ?? null}
         onReset={handleResetSort}
       />
-      {selectedIdsSet.size > 0 && (
+      {rowSelection.selectedCount > 0 && (
         <section
           aria-label="Seleção de itens arquivados"
           aria-live="polite"
           className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-3"
         >
           <p className="text-sm font-medium text-slate-700">
-            {selectedIdsSet.size}{' '}
-            {selectedIdsSet.size === 1 ? 'selecionada' : 'selecionadas'}
+            {rowSelection.selectedCount}{' '}
+            {rowSelection.selectedCount === 1 ? 'selecionada' : 'selecionadas'}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               disabled={onDeleteSelected === undefined}
-              onClick={() => {
-                const targets = pageRows
-                  .filter((row) => selectedIdsSet.has(row.id))
-                  .map(rowPurgeTarget)
-                onDeleteSelected?.(targets)
-              }}
+              onClick={() => onDeleteSelected?.(selectedPageTargets)}
               className="rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
             >
               Excluir selecionadas
             </button>
             <button
               type="button"
-              onClick={() => onSelectionChange([])}
+              onClick={rowSelection.clearSelection}
               className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
             >
               Limpar seleção
@@ -193,11 +164,12 @@ export function ArchivedItemsTable({
               >
                 <input
                   type="checkbox"
-                  checked={pageSelectState === 'all'}
-                  onChange={togglePage}
+                  ref={rowSelection.headerCheckboxRef}
+                  checked={rowSelection.allPageSelected}
+                  onChange={rowSelection.handleHeaderCheckboxChange}
                   className="h-4 w-4 accent-slate-900"
                   aria-label={
-                    pageSelectState === 'all'
+                    rowSelection.allPageSelected
                       ? 'Deselect all on this page'
                       : 'Select all on this page'
                   }
@@ -237,7 +209,7 @@ export function ArchivedItemsTable({
                   <input
                     type="checkbox"
                     checked={selectedIdsSet.has(row.id)}
-                    onChange={() => toggleRow(row.id)}
+                    onChange={() => rowSelection.toggleSelection(row.id)}
                     className="h-4 w-4 accent-slate-900"
                     aria-label={`Selecionar ${row.name}`}
                   />

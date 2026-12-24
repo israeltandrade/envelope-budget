@@ -833,4 +833,77 @@ describe('PlanPage (UI smoke)', () => {
     expect(envelopeSection.style.marginBottom).toBe('')
     expect(envelopeSection.style.minHeight).toBe('')
   })
+
+  it('abre a seleção consolidada de batch deletion e exclui itens arquivados selecionados', async () => {
+    const source = await sourcesService.create({
+      name: 'Carteira teste',
+      initialBalance: 0,
+      minimumBalance: 0,
+    })
+    await sourcesService.archive(source.id)
+    const transaction = await sourcesService.addTransaction({
+      type: 'INCOME',
+      description: 'Lançamento de teste',
+      amount: 2_500,
+      sourceId: source.id,
+      incomeCategoryId: (
+        await service.createIncomeCategory({
+          name: 'Salário',
+          plannedAmount: 0,
+        })
+      ).id,
+      date: '2026-01-01',
+    })
+
+    const user = userEvent.setup()
+    renderPage()
+
+    // Expande o painel de itens arquivados
+    await user.click(await screen.findByText(/Itens arquivados \(1\)/))
+    // Verifica a checkbox no cabeçalho (nenhuma seleção)
+    expect(screen.getByLabelText(/Select all on this page/)).toBeChecked()
+
+    // Marca a linha do item arquivado
+    await user.click(
+      await screen.findByRole('checkbox', {
+        name: 'Selecionar Carteira teste',
+      }),
+    )
+    expect(screen.getByText('1 selecionada')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Excluir selecionadas' }),
+    ).toBeInTheDocument()
+
+    // Clicar em Excluir selecionadas abre o dialog consolidado
+    await user.click(
+      screen.getByRole('button', { name: 'Excluir selecionadas' }),
+    )
+    expect(
+      await screen.findByRole('dialog', {
+        name: 'Excluir permanentemente 1 item?',
+      }),
+    ).toBeInTheDocument()
+
+    // A prévia de Movimentações aparece e o total é exibido
+    expect(screen.getByText('Lançamento de teste')).toBeInTheDocument()
+    expect(screen.getByText(/R\$ 25,00/)).toBeInTheDocument()
+
+    // Confirmar a exclusão
+    await user.click(
+      screen.getByRole('button', { name: 'Excluir permanentemente' }),
+    )
+
+    // O dialog fecha e as linhas são removidas (repos vazio)
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+    expect(
+      await screen.findByText('Nenhum item arquivado.'),
+    ).toBeInTheDocument()
+
+    // Verifica que o item arquivado desapareceu da lista de fontes ativas
+    expect(
+      screen.queryByRole('row', { name: /Carteira teste/ }),
+    ).not.toBeInTheDocument()
+  })
 })

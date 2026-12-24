@@ -10,6 +10,8 @@ import {
   type Comparators,
 } from './tableSort'
 import { usePagedRows } from './usePagedRows'
+import { useRowSelection } from './useRowSelection'
+import type { PurgeTarget } from '../application/ports'
 
 /** One archived item of any kind, ready for the unified list. */
 export interface ArchivedItemRow {
@@ -28,9 +30,25 @@ export interface ArchivedItemRow {
 /** Re-export for PlanPage to use ArchiveItemRow type. */
 export type ArchiveItemRow = ArchivedItemRow
 
+/**
+ * The purge target of an archived row, derived from its FNT/REC/ENV kind.
+ */
+export function rowPurgeTarget(row: ArchivedItemRow): PurgeTarget {
+  switch (row.kind) {
+    case 'FNT':
+      return { kind: 'balanceSource', id: row.id }
+    case 'REC':
+      return { kind: 'incomeCategory', id: row.id }
+    case 'ENV':
+      return { kind: 'expenseEnvelope', id: row.id }
+  }
+}
+
 interface ArchivedItemsTableProps {
   rows: readonly ArchivedItemRow[]
   emptyMessage: string
+  /** Batch deletion of the selected items (page-level targets). */
+  onDeleteSelected?: (targets: readonly PurgeTarget[]) => void
 }
 
 type ArchivedSortKey = 'kind' | 'name' | 'movements'
@@ -57,6 +75,7 @@ const ARCHIVED_LABELS: Record<ArchivedSortKey, string> = {
 export function ArchivedItemsTable({
   rows,
   emptyMessage,
+  onDeleteSelected,
 }: ArchivedItemsTableProps) {
   // The default order (no active sort) is the canonical FNT/REC/ENV one.
   const defaultSorted = [...rows].sort(ARCHIVED_COMPARATORS.kind)
@@ -82,6 +101,19 @@ export function ArchivedItemsTable({
     setPage(1)
   }
 
+  // Row selection across pages, following the same pattern as MovementList
+  // (Extrato). The header checkbox reflects only the current page.
+  const rowSelection = useRowSelection({
+    rows: sortedRows,
+    pageRows,
+    getId: (row) => row.id,
+  })
+
+  const selectedIdsSet = new Set(rowSelection.selectedIds)
+  const selectedPageTargets = pageRows
+    .filter((row) => selectedIdsSet.has(row.id))
+    .map(rowPurgeTarget)
+
   if (rows.length === 0) {
     return <p className="px-5 py-8 text-sm text-slate-500">{emptyMessage}</p>
   }
@@ -93,10 +125,56 @@ export function ArchivedItemsTable({
         direction={sort?.direction ?? null}
         onReset={handleResetSort}
       />
+      {rowSelection.selectedCount > 0 && (
+        <section
+          aria-label="Seleção de itens arquivados"
+          aria-live="polite"
+          className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-3"
+        >
+          <p className="text-sm font-medium text-slate-700">
+            {rowSelection.selectedCount}{' '}
+            {rowSelection.selectedCount === 1 ? 'selecionada' : 'selecionadas'}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={onDeleteSelected === undefined}
+              onClick={() => onDeleteSelected?.(selectedPageTargets)}
+              className="rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
+            >
+              Excluir selecionadas
+            </button>
+            <button
+              type="button"
+              onClick={rowSelection.clearSelection}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
+            >
+              Limpar seleção
+            </button>
+          </div>
+        </section>
+      )}
       <div className={LIST_NATURAL_CLASS}>
         <table className="min-w-full divide-y divide-slate-200 text-sm">
           <thead className={TABLE_HEADER_ROW_CLASS}>
             <tr>
+              <th
+                scope="col"
+                className="px-5 py-3 text-center shrink-0 whitespace-nowrap"
+              >
+                <input
+                  type="checkbox"
+                  ref={rowSelection.headerCheckboxRef}
+                  checked={rowSelection.allPageSelected}
+                  onChange={rowSelection.handleHeaderCheckboxChange}
+                  className="h-4 w-4 accent-slate-900"
+                  aria-label={
+                    rowSelection.allPageSelected
+                      ? 'Deselect all on this page'
+                      : 'Select all on this page'
+                  }
+                />
+              </th>
               <SortableHeader
                 label="FNT/REC/ENV"
                 sortKey="kind"
@@ -127,6 +205,15 @@ export function ArchivedItemsTable({
           <tbody className="divide-y divide-slate-100">
             {pageRows.map((row) => (
               <tr key={row.id}>
+                <td className="px-5 py-4 text-center">
+                  <input
+                    type="checkbox"
+                    checked={selectedIdsSet.has(row.id)}
+                    onChange={() => rowSelection.toggleSelection(row.id)}
+                    className="h-4 w-4 accent-slate-900"
+                    aria-label={`Selecionar ${row.name}`}
+                  />
+                </td>
                 <td className="px-5 py-4">
                   <ReferencePill kind={row.kind} />
                 </td>

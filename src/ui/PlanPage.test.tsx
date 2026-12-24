@@ -8,6 +8,7 @@ import { PlanService } from '../application/plan-service'
 import {
   makeEnvelope,
   makeIncomeCategory,
+  makeSource,
   makeTransaction,
 } from '../test/factories'
 import {
@@ -832,5 +833,103 @@ describe('PlanPage (UI smoke)', () => {
     ) as HTMLElement
     expect(envelopeSection.style.marginBottom).toBe('')
     expect(envelopeSection.style.minHeight).toBe('')
+  })
+
+  it('abre a seleção consolidada de batch deletion e exclui itens arquivados selecionados', async () => {
+    const sourceRepository = new InMemoryBalanceSourceRepository()
+    const incomeRepository = new InMemoryPlannedItemRepository()
+    const envelopeRepository = new InMemoryPlannedItemRepository()
+    const transactionRepository = new InMemoryTransactionRepository()
+
+    const seededSource = makeSource({
+      id: 'source-carteira',
+      name: 'Carteira teste',
+      isArchived: true,
+    })
+    await sourceRepository.add(seededSource)
+    const seededCategory = makeIncomeCategory({
+      id: 'income-salario',
+      name: 'Salário',
+      isArchived: false,
+    })
+    await incomeRepository.add(seededCategory)
+    const seededTransaction = makeTransaction({
+      id: 'movement-1',
+      description: 'Lançamento de teste',
+      type: 'INCOME',
+      amount: 2_500,
+      sourceId: 'source-carteira',
+      incomeCategoryId: 'income-salario',
+      date: '2026-01-01',
+      isArchived: true,
+    })
+    transactionRepository.seed([seededTransaction])
+
+    const batchService = new PlanService(
+      incomeRepository,
+      envelopeRepository,
+      transactionRepository,
+      { generateId: () => 'unused', now: () => new Date(2026, 11, 9) },
+    )
+    const batchSourcesService = new BalanceSourcesService(
+      sourceRepository,
+      transactionRepository,
+      { generateId: () => 'unused' },
+    )
+    const batchDeletionService = new DeletionService(
+      sourceRepository,
+      incomeRepository,
+      envelopeRepository,
+      transactionRepository,
+      new InMemoryPurgeRepository(
+        sourceRepository,
+        incomeRepository,
+        envelopeRepository,
+        transactionRepository,
+      ),
+    )
+
+    render(
+      <PlanPage
+        service={batchService}
+        sourcesService={batchSourcesService}
+        deletionService={batchDeletionService}
+      />,
+    )
+
+    const user = userEvent.setup()
+    // Expande a seção de Itens arquivados
+    await user.click(await screen.findByText(/Itens arquivados \(1\)/))
+
+    // Marca a linha do item arquivado
+    await user.click(
+      await screen.findByRole('checkbox', {
+        name: 'Selecionar Carteira teste',
+      }),
+    )
+    expect(screen.getByText('1 selecionada')).toBeInTheDocument()
+
+    // O botão Excluir selecionadas abre o dialog consolidado
+    await user.click(
+      screen.getByRole('button', { name: 'Excluir selecionadas' }),
+    )
+    const dialog = await screen.findByRole('dialog', {
+      name: /Excluir permanentemente 1 item\?/,
+    })
+    expect(dialog).toHaveTextContent('Carteira teste')
+    expect(dialog).toHaveTextContent(/Lançamento de teste/)
+    expect(dialog).toHaveTextContent('não pode ser desfeita')
+
+    // Confirma a exclusão em lote
+    await user.click(
+      screen.getByRole('button', { name: 'Excluir permanentemente' }),
+    )
+
+    // O dialog fecha e a linha arquivada foi removida
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+    expect((await sourceRepository.listAll()).length).toBe(0)
+    expect((await transactionRepository.listAll()).length).toBe(0)
   })
 })

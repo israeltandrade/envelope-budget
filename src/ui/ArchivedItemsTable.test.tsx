@@ -18,11 +18,25 @@ function makeArchivedItem(overrides: {
   }
 }
 
+function renderTable({
+  rows,
+  onDeleteSelected = () => {},
+}: {
+  rows: readonly ArchiveItemRow[]
+  onDeleteSelected?: () => void
+}) {
+  return render(
+    <ArchivedItemsTable
+      rows={rows}
+      emptyMessage="Nenhum item arquivado."
+      onDeleteSelected={onDeleteSelected}
+    />,
+  )
+}
+
 describe('ArchivedItemsTable', () => {
   it('renders an empty message when there are no rows', () => {
-    render(
-      <ArchivedItemsTable rows={[]} emptyMessage="Nenhum item arquivado." />,
-    )
+    renderTable({ rows: [] })
     expect(screen.getByText('Nenhum item arquivado.')).toBeInTheDocument()
   })
 
@@ -48,9 +62,7 @@ describe('ArchivedItemsTable', () => {
       }),
     ]
 
-    render(
-      <ArchivedItemsTable rows={rows} emptyMessage="Nenhum item arquivado." />,
-    )
+    renderTable({ rows })
 
     // All items are visible.
     expect(screen.getByText('Banco do Brasil')).toBeInTheDocument()
@@ -85,9 +97,7 @@ describe('ArchivedItemsTable', () => {
       }),
     )
 
-    render(
-      <ArchivedItemsTable rows={rows} emptyMessage="Nenhum item arquivado." />,
-    )
+    renderTable({ rows })
 
     expect(screen.getByText(/Mostrando 1–10 de 25/)).toBeInTheDocument()
 
@@ -105,9 +115,7 @@ describe('ArchivedItemsTable', () => {
       }),
     ]
 
-    render(
-      <ArchivedItemsTable rows={rows} emptyMessage="Nenhum item arquivado." />,
-    )
+    renderTable({ rows })
 
     const row = screen.getByText('Banco do Brasil').closest('tr')
     expect(row).not.toBeNull()
@@ -155,5 +163,63 @@ describe('ArchivedItemsTable', () => {
     expect(rowWithin.getByRole('button', { name: /^Excluir / })).toHaveClass(
       'whitespace-nowrap',
     )
+  })
+
+  it('selects one row, shows "1 selecionada" and the Excluir selecionadas button', async () => {
+    const user = userEvent.setup()
+    const rows = [
+      makeArchivedItem({
+        kind: 'FNT',
+        id: 'bank-1',
+        name: 'Banco do Brasil',
+        movementCount: 2,
+      }),
+      makeArchivedItem({
+        kind: 'REC',
+        id: 'salary',
+        name: 'Salário',
+        movementCount: 3,
+      }),
+    ]
+
+    renderTable({ rows })
+
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Selecionar Banco do Brasil' }),
+    )
+
+    expect(screen.getByText('1 selecionada')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Excluir selecionadas' }),
+    ).toBeInTheDocument()
+  })
+
+  it('header checkbox selects all rows on the page and clears the selection', async () => {
+    const user = userEvent.setup()
+    const rows = [
+      makeArchivedItem({
+        kind: 'FNT',
+        id: 'bank-1',
+        name: 'Banco do Brasil',
+        movementCount: 2,
+      }),
+      makeArchivedItem({
+        kind: 'REC',
+        id: 'salary',
+        name: 'Salário',
+        movementCount: 3,
+      }),
+    ]
+
+    renderTable({ rows })
+
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Select all on this page' }),
+    )
+
+    expect(screen.getByText('2 selecionadas')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Limpar seleção' }))
+    expect(screen.queryByText(/selecionada/)).not.toBeInTheDocument()
   })
 })

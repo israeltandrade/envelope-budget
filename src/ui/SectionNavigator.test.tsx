@@ -454,6 +454,40 @@ describe('SectionNavigator', () => {
     )
   })
 
+  it('publica a seção ativa no cabeçalho somente fora da primeira e limpa ao voltar e desmontar', async () => {
+    const user = userEvent.setup()
+    const setActiveSection = vi.fn()
+    const { unmount } = render(
+      <AppHeaderContext.Provider
+        value={{ headerOffset: 64, activeSection: null, setActiveSection }}
+      >
+        <TestPage sections={THREE_SECTIONS} />
+      </AppHeaderContext.Provider>,
+    )
+    const nav = screen.getByRole('navigation', {
+      name: 'Seções de Fontes e planejamento',
+    })
+    expect(setActiveSection).toHaveBeenLastCalledWith(null)
+
+    await user.click(within(nav).getByRole('link', { name: 'Receitas' }))
+    expect(setActiveSection).toHaveBeenLastCalledWith({
+      id: 'income-list',
+      label: 'Receitas',
+    })
+
+    await user.click(within(nav).getByRole('link', { name: 'Fontes de saldo' }))
+    expect(setActiveSection).toHaveBeenLastCalledWith(null)
+
+    await user.click(within(nav).getByRole('link', { name: 'Envelopes' }))
+    expect(setActiveSection).toHaveBeenLastCalledWith({
+      id: 'envelope-list',
+      label: 'Envelopes',
+    })
+
+    unmount()
+    expect(setActiveSection).toHaveBeenLastCalledWith(null)
+  })
+
   it('usa SECTION_ANCHOR_OFFSET_PX como fallback sem Provider', () => {
     rects.set('balance-sources-list', { top: -500, bottom: 0 })
     rects.set('income-list', { top: 288, bottom: 700 })

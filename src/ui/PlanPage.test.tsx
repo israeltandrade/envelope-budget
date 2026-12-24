@@ -18,6 +18,7 @@ import {
 } from '../test/in-memory-repositories'
 import { AppHeaderContext } from './appHeader'
 import { PlanPage } from './PlanPage'
+import { SECTION_SCROLL_MARGIN_TOP } from './sectionNavigation'
 import { formatBRL } from '../domain/money'
 
 /**
@@ -36,6 +37,27 @@ const originalInnerHeight = Object.getOwnPropertyDescriptor(
   'innerHeight',
 )
 const originalScrollY = Object.getOwnPropertyDescriptor(window, 'scrollY')
+const originalScrollTo = Object.getOwnPropertyDescriptor(window, 'scrollTo')
+const originalScrollIntoView = Object.getOwnPropertyDescriptor(
+  Element.prototype,
+  'scrollIntoView',
+)
+
+function installScrollMocks() {
+  const scrollIntoView = vi.fn()
+  const scrollTo = vi.fn()
+  Object.defineProperty(Element.prototype, 'scrollIntoView', {
+    configurable: true,
+    writable: true,
+    value: scrollIntoView,
+  })
+  Object.defineProperty(window, 'scrollTo', {
+    configurable: true,
+    writable: true,
+    value: scrollTo,
+  })
+  return { scrollIntoView, scrollTo }
+}
 
 function makeRect(top: number, bottom: number): DOMRect {
   return {
@@ -159,6 +181,20 @@ describe('PlanPage (UI smoke)', () => {
     }
     if (originalScrollY !== undefined) {
       Object.defineProperty(window, 'scrollY', originalScrollY)
+    }
+    if (originalScrollTo !== undefined) {
+      Object.defineProperty(window, 'scrollTo', originalScrollTo)
+    } else {
+      Reflect.deleteProperty(window, 'scrollTo')
+    }
+    if (originalScrollIntoView !== undefined) {
+      Object.defineProperty(
+        Element.prototype,
+        'scrollIntoView',
+        originalScrollIntoView,
+      )
+    } else {
+      Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
     }
   })
 
@@ -694,6 +730,85 @@ describe('PlanPage (UI smoke)', () => {
     expect(
       within(nav).getByRole('link', { name: 'Envelopes' }),
     ).toBeInTheDocument()
+  })
+
+  it('marca as âncoras das seções com respiro do cabeçalho e mantém o h2 no fluxo', () => {
+    renderPage()
+    const heading = screen.getByRole('heading', {
+      level: 2,
+      name: 'Fontes e planejamento',
+    })
+    const wrapper = heading.closest('.space-y-8')
+    expect(wrapper).not.toBeNull()
+    expect(wrapper).toHaveClass('space-y-8', 'pb-24', 'xl:pb-0')
+    expect(heading.closest('details')).toBeNull()
+
+    for (const id of ['balance-sources-list', 'income-list', 'envelope-list']) {
+      const section = document.querySelector(
+        `[data-section-id="${id}"]`,
+      ) as HTMLElement
+      expect(section).not.toBeNull()
+      expect(section.style.scrollMarginTop).toBe(SECTION_SCROLL_MARGIN_TOP)
+    }
+  })
+
+  it('primeiro item rola a página ao topo, abre o Disclosure e não chama scrollIntoView', async () => {
+    const { scrollIntoView, scrollTo } = installScrollMocks()
+    const user = userEvent.setup()
+    renderPage()
+    const nav = screen.getByRole('navigation', {
+      name: 'Seções de Fontes e planejamento',
+    })
+    const firstLink = within(nav).getByRole('link', {
+      name: 'Fontes de saldo',
+    })
+    const details = document.querySelector(
+      '[data-section-id="balance-sources-list"] details',
+    ) as HTMLDetailsElement
+    await user.click(details.querySelector('summary') as HTMLElement)
+    expect(details.open).toBe(false)
+
+    await user.click(firstLink)
+
+    expect(details.open).toBe(true)
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
+    expect(scrollIntoView).not.toHaveBeenCalled()
+    expect(firstLink).toHaveAttribute('aria-current', 'location')
+    expect(window.location.hash).toBe('')
+  })
+
+  it('publica a seção ativa no cabeçalho somente fora da primeira e limpa ao voltar', async () => {
+    installScrollMocks()
+    const setActiveSection = vi.fn()
+    const user = userEvent.setup()
+    render(
+      <AppHeaderContext.Provider
+        value={{ headerOffset: 72, activeSection: null, setActiveSection }}
+      >
+        <PlanPage
+          service={service}
+          sourcesService={sourcesService}
+          deletionService={deletionService}
+        />
+      </AppHeaderContext.Provider>,
+    )
+    const nav = screen.getByRole('navigation', {
+      name: 'Seções de Fontes e planejamento',
+    })
+    expect(setActiveSection).toHaveBeenLastCalledWith(null)
+
+    await user.click(within(nav).getByRole('link', { name: 'Receitas' }))
+    await waitFor(() => {
+      expect(setActiveSection).toHaveBeenLastCalledWith({
+        id: 'income-list',
+        label: 'Receitas',
+      })
+    })
+
+    await user.click(within(nav).getByRole('link', { name: 'Fontes de saldo' }))
+    await waitFor(() => {
+      expect(setActiveSection).toHaveBeenLastCalledWith(null)
+    })
   })
 
   it('aplica a folga final dinâmica em Envelopes quando não há itens arquivados', async () => {

@@ -26,6 +26,10 @@ import { formatBRL } from '../domain/money'
 const brl = (cents: number) => formatBRL(cents).replace(/\u00a0/g, ' ')
 
 const originalScrollTo = Object.getOwnPropertyDescriptor(window, 'scrollTo')
+const originalScrollIntoView = Object.getOwnPropertyDescriptor(
+  Element.prototype,
+  'scrollIntoView',
+)
 
 describe('App smoke (Fontes e planejamento)', () => {
   let service: BalanceSourcesService
@@ -35,6 +39,7 @@ describe('App smoke (Fontes e planejamento)', () => {
   let deletionService: DeletionService
   let backupService: BackupService
   let scrollTo: ReturnType<typeof vi.fn>
+  let scrollIntoView: ReturnType<typeof vi.fn>
 
   afterEach(() => {
     if (originalScrollTo !== undefined) {
@@ -42,14 +47,29 @@ describe('App smoke (Fontes e planejamento)', () => {
     } else {
       Reflect.deleteProperty(window, 'scrollTo')
     }
+    if (originalScrollIntoView !== undefined) {
+      Object.defineProperty(
+        Element.prototype,
+        'scrollIntoView',
+        originalScrollIntoView,
+      )
+    } else {
+      Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+    }
   })
 
   beforeEach(() => {
     scrollTo = vi.fn()
+    scrollIntoView = vi.fn()
     Object.defineProperty(window, 'scrollTo', {
       configurable: true,
       writable: true,
       value: scrollTo,
+    })
+    Object.defineProperty(Element.prototype, 'scrollIntoView', {
+      configurable: true,
+      writable: true,
+      value: scrollIntoView,
     })
     let nextId = 0
     const sourceRepository = new InMemoryBalanceSourceRepository()
@@ -223,6 +243,125 @@ describe('App smoke (Fontes e planejamento)', () => {
         .getAllByRole('button')
         .map((button) => button.textContent),
     ).toEqual(['Fontes e planejamento', 'Movimentações', 'Dashboard', 'Backup'])
+  })
+
+  it('navega por seções em Movimentações e Dashboard, exibe o indicador fora da primeira e limpa ao trocar de aba', async () => {
+    const user = userEvent.setup()
+    renderApp()
+    const header = screen.getByRole('banner')
+
+    await user.click(
+      within(header).getByRole('button', { name: 'Movimentações' }),
+    )
+    const movementsNav = screen.getByRole('navigation', {
+      name: 'Seções de Movimentações',
+    })
+    expect(
+      within(movementsNav)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('aria-label')),
+    ).toEqual(['Registrar movimentação', 'Extrato'])
+    expect(within(header).queryByText(/›/)).not.toBeInTheDocument()
+
+    await user.click(
+      within(movementsNav).getByRole('link', { name: 'Extrato' }),
+    )
+    const extratoIndicator = await within(header).findByText('Extrato')
+    expect(extratoIndicator).toHaveClass(
+      'text-sm',
+      'font-medium',
+      'text-slate-600',
+    )
+    expect(within(extratoIndicator).getByText('›')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    )
+    expect(scrollIntoView).toHaveBeenCalledWith({
+      behavior: 'smooth',
+      block: 'start',
+    })
+
+    await user.click(within(header).getByRole('button', { name: 'Dashboard' }))
+    expect(within(header).queryByText(/›/)).not.toBeInTheDocument()
+
+    const dashboardNav = await screen.findByRole('navigation', {
+      name: 'Seções do Dashboard',
+    })
+    expect(
+      within(dashboardNav)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('aria-label')),
+    ).toEqual([
+      'Resumo financeiro',
+      'Previsto × Realizado',
+      'Distribuição',
+      'Alertas prioritários',
+    ])
+    expect(within(header).queryByText(/›/)).not.toBeInTheDocument()
+
+    await user.click(
+      within(dashboardNav).getByRole('link', { name: 'Distribuição' }),
+    )
+    const distributionIndicator =
+      await within(header).findByText('Distribuição')
+    expect(distributionIndicator).toHaveClass(
+      'text-sm',
+      'font-medium',
+      'text-slate-600',
+    )
+    expect(scrollIntoView).toHaveBeenLastCalledWith({
+      behavior: 'smooth',
+      block: 'start',
+    })
+
+    scrollTo.mockClear()
+    await user.click(
+      within(dashboardNav).getByRole('link', { name: 'Resumo financeiro' }),
+    )
+    await waitFor(() => {
+      expect(within(header).queryByText(/›/)).not.toBeInTheDocument()
+    })
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
+  })
+
+  it('mantém a aba Backup sem SectionNavigator, sem barra inferior e com cabeçalho limpo', async () => {
+    const user = userEvent.setup()
+    renderApp()
+    const header = screen.getByRole('banner')
+    const planNav = screen.getByRole('navigation', {
+      name: 'Seções de Fontes e planejamento',
+    })
+    await user.click(within(planNav).getByRole('link', { name: 'Receitas' }))
+    expect(await within(header).findByText('Receitas')).toBeInTheDocument()
+
+    await user.click(within(header).getByRole('button', { name: 'Backup' }))
+    const heading = await screen.findByRole('heading', {
+      level: 2,
+      name: 'Backup',
+    })
+
+    expect(within(header).queryByText(/›/)).not.toBeInTheDocument()
+    expect(within(header).getByText('Envelope Budget')).toBeInTheDocument()
+    expect(
+      within(header)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Fontes e planejamento', 'Movimentações', 'Dashboard', 'Backup'])
+
+    expect(screen.getAllByRole('navigation')).toHaveLength(1)
+    expect(
+      screen.queryByRole('navigation', { name: /^Seções/ }),
+    ).not.toBeInTheDocument()
+    expect(document.querySelector('nav[aria-label^="Seções"]')).toBeNull()
+    expect(document.querySelector('nav.fixed')).toBeNull()
+
+    const main = screen.getByRole('main')
+    expect(within(main).queryByRole('navigation')).not.toBeInTheDocument()
+    expect(heading.closest('details')).toBeNull()
+    expect(heading.closest('main')).toBe(main)
+    expect(
+      within(main).getByRole('button', { name: 'Exportar JSON' }),
+    ).toBeInTheDocument()
   })
 
   it('creates and archives a Balance Source', async () => {

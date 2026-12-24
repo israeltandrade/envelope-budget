@@ -903,7 +903,9 @@ describe('PlanPage (UI smoke)', () => {
 
     // Marca a linha do item arquivado
     await user.click(
-      await screen.findByRole('checkbox', { name: 'Selecionar Carteira teste' }),
+      await screen.findByRole('checkbox', {
+        name: 'Selecionar Carteira teste',
+      }),
     )
     expect(screen.getByText('1 selecionada')).toBeInTheDocument()
 

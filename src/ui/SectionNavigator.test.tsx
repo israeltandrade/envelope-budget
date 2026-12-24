@@ -5,6 +5,7 @@ import { AppHeaderContext } from './appHeader'
 import { Archive, CircleDollarSign, Mail, Wallet } from './SectionIcons'
 import { SectionNavigator, type SectionNavigatorItem } from './SectionNavigator'
 import {
+  MAX_WHEEL_STEPS,
   WHEEL_COOLDOWN_MS,
   WHEEL_STEP_PX,
   WHEEL_THRESHOLD_PX,
@@ -105,6 +106,14 @@ function TestPage({
       ))}
     </div>
   )
+}
+
+async function flushRaf() {
+  await act(async () => {
+    await new Promise<void>((resolve) => {
+      window.requestAnimationFrame(() => resolve())
+    })
+  })
 }
 
 function dispatchWheel(target: EventTarget, init: WheelEventInit) {
@@ -244,13 +253,15 @@ describe('SectionNavigator', () => {
     expect(revenueIcon?.querySelector('path[d="M12 18V6"]')).toBeInTheDocument()
   })
 
-  it('nav em xl usa posicionamento adaptativo (right: max(1rem, calc(25vw - 436px)))', () => {
+  it('nav em xl usa largura ampliada (w-60) e posicionamento adaptativo (right: max(1rem, calc(25vw - 452px)))', () => {
     render(<TestPage />)
     const nav = screen.getByRole('navigation', {
       name: 'Seções de Fontes e planejamento',
     })
-    expect(nav.className).toContain('xl:right-[max(1rem,calc(25vw_-_436px))]')
+    expect(nav.className).toContain('xl:w-60')
+    expect(nav.className).toContain('xl:right-[max(1rem,calc(25vw_-_452px))]')
     expect(nav.className).not.toContain('xl:right-4')
+    expect(nav.className).not.toContain('xl:w-52')
   })
 
   it('ativo não tem barra lateral; destaque fica no círculo, fundo, peso e aria-current', () => {
@@ -458,7 +469,7 @@ describe('SectionNavigator', () => {
     )
   })
 
-  it('publica a seção ativa no cabeçalho somente fora da primeira e limpa ao voltar e desmontar', async () => {
+  it('mantém a seção ativa no cabeçalho (inclusive a 1ª no topo) e republica ao navegar/desmontar', async () => {
     const user = userEvent.setup()
     const setActiveSection = vi.fn()
     const { unmount } = render(
@@ -471,7 +482,11 @@ describe('SectionNavigator', () => {
     const nav = screen.getByRole('navigation', {
       name: 'Seções de Fontes e planejamento',
     })
-    expect(setActiveSection).toHaveBeenLastCalledWith(null)
+    // A 1ª seção é publicada no topo absoluto.
+    expect(setActiveSection).toHaveBeenLastCalledWith({
+      id: 'balance-sources-list',
+      label: 'Fontes de saldo',
+    })
 
     await user.click(within(nav).getByRole('link', { name: 'Receitas' }))
     expect(setActiveSection).toHaveBeenLastCalledWith({
@@ -479,8 +494,12 @@ describe('SectionNavigator', () => {
       label: 'Receitas',
     })
 
+    // Voltar à 1ª seção mantém o breadcrumb na 1ª seção (não limpa no topo).
     await user.click(within(nav).getByRole('link', { name: 'Fontes de saldo' }))
-    expect(setActiveSection).toHaveBeenLastCalledWith(null)
+    expect(setActiveSection).toHaveBeenLastCalledWith({
+      id: 'balance-sources-list',
+      label: 'Fontes de saldo',
+    })
 
     await user.click(within(nav).getByRole('link', { name: 'Envelopes' }))
     expect(setActiveSection).toHaveBeenLastCalledWith({
@@ -490,6 +509,68 @@ describe('SectionNavigator', () => {
 
     unmount()
     expect(setActiveSection).toHaveBeenLastCalledWith(null)
+  })
+
+  it('mantém a 1ª seção no breadcrumb mesmo ao chegar ao topo absoluto', async () => {
+    const setActiveSection = vi.fn()
+    // A 1ª seção continua na faixa de ativação; as demais ficam fora para que
+    // `activeId` permaneça na 1ª. No topo absoluto o breadcrumb não limpa.
+    rects.set('balance-sources-list', { top: 64, bottom: 564 })
+    rects.set('income-list', { top: 1000, bottom: 1400 })
+    rects.set('envelope-list', { top: 1400, bottom: 1800 })
+    rects.set('archived-items', { top: 1800, bottom: 2200 })
+    setWindowMetrics({ scrollY: 0 })
+
+    render(
+      <AppHeaderContext.Provider
+        value={{ headerOffset: 64, activeSection: null, setActiveSection }}
+      >
+        <TestPage sections={THREE_SECTIONS} />
+      </AppHeaderContext.Provider>,
+    )
+
+    act(() => {
+      window.dispatchEvent(new Event('scroll'))
+    })
+    await flushRaf()
+    expect(setActiveSection).toHaveBeenLastCalledWith({
+      id: 'balance-sources-list',
+      label: 'Fontes de saldo',
+    })
+  })
+
+  it('não republica a seção ativa no cabeçalho quando id e label não mudam', async () => {
+    const user = userEvent.setup()
+    const setActiveSection = vi.fn()
+    const renderWithProvider = () =>
+      render(
+        <AppHeaderContext.Provider
+          value={{ headerOffset: 64, activeSection: null, setActiveSection }}
+        >
+          <TestPage sections={THREE_SECTIONS} />
+        </AppHeaderContext.Provider>,
+      )
+    const view = renderWithProvider()
+    const nav = screen.getByRole('navigation', {
+      name: 'Seções de Fontes e planejamento',
+    })
+
+    await user.click(within(nav).getByRole('link', { name: 'Receitas' }))
+    expect(setActiveSection).toHaveBeenLastCalledWith({
+      id: 'income-list',
+      label: 'Receitas',
+    })
+    const calls = setActiveSection.mock.calls.length
+
+    // Novo objeto de contexto + re-render do navigator, mesmo id/label.
+    view.rerender(
+      <AppHeaderContext.Provider
+        value={{ headerOffset: 64, activeSection: null, setActiveSection }}
+      >
+        <TestPage sections={THREE_SECTIONS} />
+      </AppHeaderContext.Provider>,
+    )
+    expect(setActiveSection).toHaveBeenCalledTimes(calls)
   })
 
   it('usa SECTION_ANCHOR_OFFSET_PX como fallback sem Provider', () => {
@@ -570,7 +651,7 @@ describe('SectionNavigator', () => {
     expect(scrollIntoView).not.toHaveBeenCalled()
   })
 
-  it('cooldown consome o resíduo do trackpad e expira após 500ms', () => {
+  it('cooldown consome o resíduo do trackpad e expira após 30ms', () => {
     vi.useFakeTimers()
     render(<TestPage sections={THREE_SECTIONS} />)
     const nav = screen.getByRole('navigation', {
@@ -604,12 +685,53 @@ describe('SectionNavigator', () => {
     expect(links[2]).toHaveAttribute('aria-current', 'location')
   })
 
-  it('remove a seção condicional e recua a ativa para a anterior', () => {
+  it('absorve rebotes encadeados do wheel durante cooldown/scrollLock sem segunda navegação no mesmo gesto', () => {
+    vi.useFakeTimers()
+    render(<TestPage sections={THREE_SECTIONS} />)
+    const nav = screen.getByRole('navigation', {
+      name: 'Seções de Fontes e planejamento',
+    })
+    const links = within(nav).getAllByRole('link')
+
+    const first = dispatchWheel(nav, { deltaY: 40 })
+    expect(first.defaultPrevented).toBe(true)
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+    expect(links[1]).toHaveAttribute('aria-current', 'location')
+
+    // Ainda dentro do scrollLock: consume e renova o cooldown.
+    act(() => {
+      vi.advanceTimersByTime(20)
+    })
+    const rebound = dispatchWheel(nav, { deltaY: 40 })
+    expect(rebound.defaultPrevented).toBe(true)
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+    expect(links[1]).toHaveAttribute('aria-current', 'location')
+
+    // Lock já liberado pelo fallback, mas o cooldown renovado ainda absorve.
+    act(() => {
+      vi.advanceTimersByTime(20)
+    })
+    const chained = dispatchWheel(nav, { deltaY: 40 })
+    expect(chained.defaultPrevented).toBe(true)
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+    expect(links[1]).toHaveAttribute('aria-current', 'location')
+
+    act(() => {
+      vi.advanceTimersByTime(WHEEL_COOLDOWN_MS)
+    })
+    const afterCooldown = dispatchWheel(nav, { deltaY: 40 })
+    expect(afterCooldown.defaultPrevented).toBe(true)
+    expect(scrollIntoView).toHaveBeenCalledTimes(2)
+    expect(links[2]).toHaveAttribute('aria-current', 'location')
+  })
+
+  it('remove a seção condicional e recua a ativa para a anterior', async () => {
     const { rerender } = render(<TestPage sections={ALL_SECTIONS} />)
     setWindowMetrics({ scrollY: 2200, scrollHeight: 3000 })
     act(() => {
       window.dispatchEvent(new Event('scroll'))
     })
+    await flushRaf()
     const nav = screen.getByRole('navigation', {
       name: 'Seções de Fontes e planejamento',
     })
@@ -708,7 +830,7 @@ describe('SectionNavigator', () => {
     expect(links[2]).toHaveAttribute('aria-current', 'location')
   })
 
-  it('wheel gesto gigante fica no teto de MAX_WHEEL_STEPS (2) sem atravessar a página', () => {
+  it('wheel gesto gigante fica no teto de MAX_WHEEL_STEPS (4) sem atravessar a página', () => {
     render(<TestPage sections={ALL_SECTIONS} />)
     const nav = screen.getByRole('navigation', {
       name: 'Seções de Fontes e planejamento',
@@ -716,14 +838,36 @@ describe('SectionNavigator', () => {
     const links = within(nav).getAllByRole('link')
 
     // Gesto gigante (deltaMode de página): teoricamente 5 passos,
-    // mas clamped a MAX_WHEEL_STEPS = 2 → para na seção intermediária
+    // mas clamped a MAX_WHEEL_STEPS = 4 → para na última seção disponível.
     const event = dispatchWheel(nav, {
       deltaY: WHEEL_THRESHOLD_PX + 4 * WHEEL_STEP_PX,
     })
     expect(event.defaultPrevented).toBe(true)
     expect(scrollIntoView).toHaveBeenCalledTimes(1)
-    expect(links[2]).toHaveAttribute('aria-current', 'location')
-    expect(links[3]).not.toHaveAttribute('aria-current')
+    expect(links[3]).toHaveAttribute('aria-current', 'location')
+  })
+
+  it('wheel gesto gigante respeita o teto de 4 seções mesmo com mais seções disponíveis', () => {
+    const sixSections: readonly SectionNavigatorItem[] = [
+      ...ALL_SECTIONS,
+      { id: 'extra-1', label: 'Extra 1', icon: Wallet },
+      { id: 'extra-2', label: 'Extra 2', icon: Mail },
+    ]
+    expect(MAX_WHEEL_STEPS).toBe(4)
+    render(<TestPage sections={sixSections} />)
+    const nav = screen.getByRole('navigation', {
+      name: 'Seções de Fontes e planejamento',
+    })
+    const links = within(nav).getAllByRole('link')
+
+    const event = dispatchWheel(nav, {
+      deltaY: WHEEL_THRESHOLD_PX + 8 * WHEEL_STEP_PX,
+    })
+    expect(event.defaultPrevented).toBe(true)
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+    // Do índice 0, avança no máximo 4 seções (índice 4), sem alcançar o 5.
+    expect(links[4]).toHaveAttribute('aria-current', 'location')
+    expect(links[5]).not.toHaveAttribute('aria-current')
   })
 
   it('wheel recuo até o índice 0 rola ao topo em vez de scrollIntoView', () => {
@@ -776,7 +920,7 @@ describe('SectionNavigator', () => {
       window.dispatchEvent(new Event('scrollend'))
     })
 
-    // Gesto muito forte para cima (volta 5+ seções teóricas, mas teto = 2)
+    // Gesto muito forte para cima (volta 5+ seções teóricas, mas teto = 4)
     // Deve parar no índice 0 e rolar ao topo
     const event = dispatchWheel(nav, {
       deltaY: -(WHEEL_THRESHOLD_PX + 4 * WHEEL_STEP_PX),
@@ -794,7 +938,7 @@ describe('SectionNavigator', () => {
     const links = within(nav).getAllByRole('link')
 
     // Gesto muito forte para baixo (avança 5+ seções teóricas, mas só tem 3
-    // e o teto é MAX_WHEEL_STEPS = 2) → deve parar no índice 2 (último)
+    // e o teto é MAX_WHEEL_STEPS = 4) → deve parar no índice 2 (último)
     const event = dispatchWheel(nav, {
       deltaY: WHEEL_THRESHOLD_PX + 4 * WHEEL_STEP_PX,
     })

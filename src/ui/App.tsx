@@ -71,16 +71,18 @@ export function App({
               <p className="truncate text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
                 Envelope Budget
               </p>
-              <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex min-w-0 items-center gap-4">
                 <h1 className="min-w-0 truncate text-lg font-bold tracking-tight text-slate-900 sm:text-3xl">
                   Finanças por envelopes
                 </h1>
                 {activeSection !== null && (
-                  <span className="shrink-0 whitespace-nowrap text-sm font-medium text-slate-600">
+                  <span className="flex shrink-0 translate-y-[2px] items-center gap-1.5 whitespace-nowrap text-sm font-medium text-slate-600">
                     <span aria-hidden="true" className="text-slate-400">
                       ›
-                    </span>{' '}
-                    {activeSection.label}
+                    </span>
+                    <span className="translate-y-[1px] leading-none">
+                      {activeSection.label}
+                    </span>
                   </span>
                 )}
               </div>

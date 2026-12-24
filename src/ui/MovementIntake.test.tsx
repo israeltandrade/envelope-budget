@@ -90,7 +90,7 @@ describe('MovementIntake', () => {
     const user = userEvent.setup()
     renderIntake()
 
-    await screen.findByText('Registrar movimentação')
+    await screen.findByText('Nova movimentação')
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
     await user.selectOptions(
@@ -120,7 +120,7 @@ describe('MovementIntake', () => {
     const user = userEvent.setup()
     renderIntake()
 
-    await screen.findByText('Registrar movimentação')
+    await screen.findByText('Nova movimentação')
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Entrada')
     await user.selectOptions(
@@ -148,7 +148,7 @@ describe('MovementIntake', () => {
     const user = userEvent.setup()
     renderIntake()
 
-    await screen.findByText('Registrar movimentação')
+    await screen.findByText('Nova movimentação')
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
     await user.selectOptions(
@@ -173,7 +173,7 @@ describe('MovementIntake', () => {
     })
     renderIntake()
 
-    await screen.findByText('Registrar movimentação')
+    await screen.findByText('Nova movimentação')
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Transferência')
     await user.selectOptions(
@@ -216,7 +216,7 @@ describe('MovementIntake', () => {
     const user = userEvent.setup()
     renderIntake()
 
-    await screen.findByText('Registrar movimentação')
+    await screen.findByText('Nova movimentação')
 
     // When kind is empty, the message should be shown
     expect(
@@ -250,7 +250,7 @@ describe('MovementIntake', () => {
     const user = userEvent.setup()
     renderIntake()
 
-    await screen.findByText('Registrar movimentação')
+    await screen.findByText('Nova movimentação')
 
     // When kind is empty, no conditional fields should appear
     expect(screen.queryByLabelText('Envelope')).not.toBeInTheDocument()
@@ -283,7 +283,7 @@ describe('MovementIntake', () => {
     const user = userEvent.setup()
     renderIntake()
 
-    await screen.findByText('Registrar movimentação')
+    await screen.findByText('Nova movimentação')
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Transferência')
 
@@ -298,7 +298,7 @@ describe('MovementIntake', () => {
     const user = userEvent.setup()
     renderIntake()
 
-    await screen.findByText('Registrar movimentação')
+    await screen.findByText('Nova movimentação')
 
     await user.click(screen.getByRole('button', { name: 'Registrar' }))
 
@@ -320,7 +320,7 @@ describe('MovementIntake', () => {
     const user = userEvent.setup()
     renderIntake()
 
-    await screen.findByText('Registrar movimentação')
+    await screen.findByText('Nova movimentação')
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
     await user.selectOptions(
@@ -342,7 +342,7 @@ describe('MovementIntake', () => {
     const user = userEvent.setup()
     renderIntake()
 
-    await screen.findByText('Registrar movimentação')
+    await screen.findByText('Nova movimentação')
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
     await user.selectOptions(
@@ -394,7 +394,7 @@ describe('MovementIntake', () => {
     const user = userEvent.setup()
     renderIntake()
 
-    await screen.findByText('Registrar movimentação')
+    await screen.findByText('Nova movimentação')
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
     await user.clear(screen.getByLabelText('Valor'))
@@ -448,7 +448,7 @@ describe('MovementIntake', () => {
       />,
     )
 
-    await screen.findByText('Registrar movimentação')
+    await screen.findByText('Nova movimentação')
 
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
     await user.selectOptions(

@@ -311,9 +311,9 @@ export function MovementIntake({
   return (
     <Disclosure
       id="movement-form"
-      title="Registrar movimentação"
+      title="Nova movimentação"
       hint={`Saída consome o envelope e entrada realiza a receita.\nCampos com * são obrigatórios.`}
-      ariaLabel="Registrar movimentação"
+      ariaLabel="Nova movimentação"
     >
       <div className="p-5">
         {isLoading ? (

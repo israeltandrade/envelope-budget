@@ -161,11 +161,14 @@ describe('App smoke (Fontes e planejamento)', () => {
     expect(buttons[0]).toHaveAttribute('aria-current', 'page')
   })
 
-  it('exibe o contexto da seção ativa no cabeçalho só fora do topo e mantém Backup limpo', async () => {
+  it('mantém a seção ativa no cabeçalho (inclusive a 1ª no topo) e mantém Backup limpo', async () => {
     const user = userEvent.setup()
     renderApp()
     const header = screen.getByRole('banner')
-    expect(within(header).queryByText(/›/)).not.toBeInTheDocument()
+
+    // A 1ª seção já aparece no breadcrumb no topo absoluto.
+    const firstIndicator = await within(header).findByText('Fontes de saldo')
+    expect(firstIndicator).toHaveClass('leading-none', 'translate-y-[1px]')
 
     const sectionsNav = screen.getByRole('navigation', {
       name: 'Seções de Fontes e planejamento',
@@ -175,40 +178,47 @@ describe('App smoke (Fontes e planejamento)', () => {
     )
 
     const indicator = await within(header).findByText('Receitas')
-    expect(indicator).toHaveClass(
+    expect(indicator).toHaveClass('leading-none', 'translate-y-[1px]')
+    const indicatorRow = indicator.parentElement as HTMLElement
+    expect(indicatorRow).toHaveClass(
+      'flex',
+      'translate-y-[2px]',
+      'items-center',
+      'gap-1.5',
       'shrink-0',
       'whitespace-nowrap',
       'text-sm',
       'font-medium',
       'text-slate-600',
     )
-    const separator = within(indicator).getByText('›')
+    const separator = within(indicatorRow).getByText('›')
     expect(separator).toHaveClass('text-slate-400')
     expect(separator).toHaveAttribute('aria-hidden', 'true')
+    // A seta permanece estável: o ajuste fino vertical fica só no rótulo.
+    expect(separator).not.toHaveClass('translate-y-[1px]')
     const title = within(header).getByRole('heading', {
       level: 1,
       name: 'Finanças por envelopes',
     })
-    expect(title).toBeInTheDocument()
-    expect(title.parentElement).toBe(indicator.parentElement)
-    expect(title.parentElement).toHaveClass(
-      'flex',
-      'min-w-0',
-      'items-center',
-      'gap-2.5',
-    )
-    expect(title.parentElement).not.toHaveClass('items-baseline')
+    const titleRow = title.parentElement as HTMLElement
+    expect(titleRow).toBe(indicatorRow.parentElement)
+    expect(titleRow).toHaveClass('flex', 'min-w-0', 'items-center', 'gap-4')
+    expect(titleRow).not.toHaveClass('items-baseline')
 
+    // Voltar à 1ª seção mantém o breadcrumb nela (não limpa no topo absoluto).
     await user.click(
       within(sectionsNav).getByRole('link', { name: 'Fontes de saldo' }),
     )
     await waitFor(() => {
-      expect(within(header).queryByText(/›/)).not.toBeInTheDocument()
+      expect(within(header).getByText('Fontes de saldo')).toBeInTheDocument()
     })
     expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
 
+    // Backup não tem SectionNavigator: cabeçalho fica limpo.
     await user.click(within(header).getByRole('button', { name: 'Backup' }))
-    expect(within(header).queryByText(/›/)).not.toBeInTheDocument()
+    await waitFor(() => {
+      expect(within(header).queryByText(/›/)).not.toBeInTheDocument()
+    })
     expect(within(header).getByText('Envelope Budget')).toBeInTheDocument()
     expect(
       within(header)
@@ -217,7 +227,7 @@ describe('App smoke (Fontes e planejamento)', () => {
     ).toEqual(['Fontes e planejamento', 'Movimentações', 'Dashboard', 'Backup'])
   })
 
-  it('navega por seções em Movimentações e Dashboard, exibe o indicador fora da primeira e limpa ao trocar de aba', async () => {
+  it('navega por seções em Movimentações e Dashboard, mantém o indicador na seção ativa e limpa ao trocar para Backup', async () => {
     const user = userEvent.setup()
     renderApp()
     const header = screen.getByRole('banner')
@@ -232,30 +242,35 @@ describe('App smoke (Fontes e planejamento)', () => {
       within(movementsNav)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Registrar movimentação', 'Extrato'])
-    expect(within(header).queryByText(/›/)).not.toBeInTheDocument()
+    ).toEqual(['Nova movimentação', 'Extrato'])
+    // A 1ª seção (Nova movimentação) aparece no breadcrumb ao entrar na aba.
+    expect(
+      await within(header).findByText('Nova movimentação'),
+    ).toBeInTheDocument()
 
     await user.click(
       within(movementsNav).getByRole('link', { name: 'Extrato' }),
     )
-    const extratoIndicator = await within(header).findByText('Extrato')
-    expect(extratoIndicator).toHaveClass(
+    const extratoLabel = await within(header).findByText('Extrato')
+    const extratoRow = extratoLabel.parentElement as HTMLElement
+    expect(extratoLabel).toHaveClass('leading-none', 'translate-y-[1px]')
+    expect(extratoRow).toHaveClass(
+      'flex',
+      'items-center',
+      'gap-1.5',
       'text-sm',
       'font-medium',
       'text-slate-600',
     )
-    expect(within(extratoIndicator).getByText('›')).toHaveAttribute(
-      'aria-hidden',
-      'true',
-    )
+    const extratoSeparator = within(extratoRow).getByText('›')
+    expect(extratoSeparator).toHaveAttribute('aria-hidden', 'true')
+    expect(extratoSeparator).toHaveClass('text-slate-400')
     expect(scrollIntoView).toHaveBeenCalledWith({
       behavior: 'smooth',
       block: 'start',
     })
 
     await user.click(within(header).getByRole('button', { name: 'Dashboard' }))
-    expect(within(header).queryByText(/›/)).not.toBeInTheDocument()
-
     const dashboardNav = await screen.findByRole('navigation', {
       name: 'Seções do Dashboard',
     })
@@ -269,14 +284,17 @@ describe('App smoke (Fontes e planejamento)', () => {
       'Distribuição',
       'Alertas prioritários',
     ])
-    expect(within(header).queryByText(/›/)).not.toBeInTheDocument()
+    // A 1ª seção (Resumo financeiro) aparece no breadcrumb ao entrar na aba.
+    expect(
+      await within(header).findByText('Resumo financeiro'),
+    ).toBeInTheDocument()
 
     await user.click(
       within(dashboardNav).getByRole('link', { name: 'Distribuição' }),
     )
-    const distributionIndicator =
-      await within(header).findByText('Distribuição')
-    expect(distributionIndicator).toHaveClass(
+    const distributionLabel = await within(header).findByText('Distribuição')
+    expect(distributionLabel).toHaveClass('leading-none', 'translate-y-[1px]')
+    expect(distributionLabel.parentElement as HTMLElement).toHaveClass(
       'text-sm',
       'font-medium',
       'text-slate-600',
@@ -290,8 +308,9 @@ describe('App smoke (Fontes e planejamento)', () => {
     await user.click(
       within(dashboardNav).getByRole('link', { name: 'Resumo financeiro' }),
     )
+    // Voltar à 1ª seção mantém o breadcrumb nela (não limpa no topo absoluto).
     await waitFor(() => {
-      expect(within(header).queryByText(/›/)).not.toBeInTheDocument()
+      expect(within(header).getByText('Resumo financeiro')).toBeInTheDocument()
     })
     expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
   })
@@ -530,10 +549,10 @@ describe('App smoke (Fontes e planejamento)', () => {
     renderApp()
 
     await user.click(screen.getByRole('button', { name: 'Movimentações' }))
-    await screen.findByRole('region', { name: 'Registrar movimentação' })
+    await screen.findByRole('region', { name: 'Nova movimentação' })
 
     const intake = () =>
-      screen.getByRole('region', { name: 'Registrar movimentação' })
+      screen.getByRole('region', { name: 'Nova movimentação' })
     await user.selectOptions(within(intake()).getByLabelText('Tipo'), 'Saída')
     await user.selectOptions(
       within(intake()).getByLabelText('Fonte de saldo'),

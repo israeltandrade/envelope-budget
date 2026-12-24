@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { BalanceSourcesService } from '../application/balance-sources-service'
 import type { BackupService } from '../application/backup-service'
@@ -12,10 +12,11 @@ import {
   type ActivePageSection,
   type AppHeaderContextValue,
 } from './appHeader'
+import { WHEEL_COOLDOWN_MS, resolveWheelAction } from './sectionNavigation'
 import { BackupPage } from './BackupPage'
-import { DashboardPage } from './DashboardPage'
-import { MovementsPage } from './MovementsPage'
 import { PlanPage } from './PlanPage'
+import { MovementsPage } from './MovementsPage'
+import { DashboardPage } from './DashboardPage'
 
 type TabId = 'plan' | 'movements' | 'dashboard' | 'backup'
 
@@ -54,6 +55,106 @@ export function App({
   )
   const headerRef = useRef<HTMLElement>(null)
   const headerOffset = useAppHeaderOffset(headerRef)
+  const tabsNavRef = useRef<HTMLElement | null>(null)
+  const activeTabRef = useRef<TabId>(activeTab)
+  const accumulatedRef = useRef(0)
+  const cooldownRef = useRef(false)
+  const cooldownTimeoutRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    activeTabRef.current = activeTab
+  }, [activeTab])
+
+  const startCooldown = useCallback(() => {
+    cooldownRef.current = true
+    if (cooldownTimeoutRef.current !== null) {
+      window.clearTimeout(cooldownTimeoutRef.current)
+    }
+    cooldownTimeoutRef.current = window.setTimeout(() => {
+      cooldownRef.current = false
+      cooldownTimeoutRef.current = null
+    }, WHEEL_COOLDOWN_MS)
+  }, [])
+
+  const clearCooldown = useCallback(() => {
+    if (cooldownTimeoutRef.current !== null) {
+      window.clearTimeout(cooldownTimeoutRef.current)
+      cooldownTimeoutRef.current = null
+    }
+    cooldownRef.current = false
+  }, [])
+
+  // Única entrada de seleção (clique e wheel): zera a acumulação e limpa o
+  // breadcrumb só quando a aba realmente muda (guarda Q4).
+  const selectTab = useCallback((nextTab: TabId) => {
+    if (nextTab !== activeTabRef.current) setActiveSection(null)
+    activeTabRef.current = nextTab
+    setActiveTab(nextTab)
+    accumulatedRef.current = 0
+  }, [])
+
+  useEffect(() => {
+    const nav = tabsNavRef.current
+    if (nav === null) return
+
+    const handleWheel = (event: WheelEvent) => {
+      const currentIndex = TABS.findIndex(
+        (tab) => tab.id === activeTabRef.current,
+      )
+      if (currentIndex < 0) return
+
+      const action = resolveWheelAction({
+        deltaX: event.deltaX,
+        deltaY: event.deltaY,
+        deltaMode: event.deltaMode,
+        viewportHeight: window.innerHeight,
+        ctrlKey: event.ctrlKey,
+        metaKey: event.metaKey,
+        atStart: currentIndex <= 0,
+        atEnd: currentIndex >= TABS.length - 1,
+        cooldownActive: cooldownRef.current,
+        scrollLocked: false,
+        accumulated: accumulatedRef.current,
+      })
+
+      switch (action.type) {
+        case 'ignore':
+        case 'release':
+          accumulatedRef.current = 0
+          return
+        case 'consume':
+          accumulatedRef.current = 0
+          event.preventDefault()
+          // Renova o cooldown para absorver rebots/inércia encadeados.
+          startCooldown()
+          return
+        case 'accumulate':
+          accumulatedRef.current = action.accumulated
+          event.preventDefault()
+          return
+        case 'navigate': {
+          const targetIndex =
+            action.direction === 'next'
+              ? Math.min(currentIndex + action.steps, TABS.length - 1)
+              : Math.max(currentIndex - action.steps, 0)
+          const nextTab = TABS[targetIndex]?.id
+          if (nextTab === undefined) return
+          accumulatedRef.current = 0
+          event.preventDefault()
+          startCooldown()
+          selectTab(nextTab)
+          return
+        }
+      }
+    }
+
+    nav.addEventListener('wheel', handleWheel, { passive: false })
+    return () => {
+      nav.removeEventListener('wheel', handleWheel)
+      clearCooldown()
+    }
+  }, [clearCooldown, selectTab, startCooldown])
+
   const headerContext = useMemo<AppHeaderContextValue>(
     () => ({ headerOffset, activeSection, setActiveSection }),
     [headerOffset, activeSection],
@@ -88,7 +189,11 @@ export function App({
               </div>
             </div>
 
-            <nav aria-label="Áreas do aplicativo" className="min-w-0">
+            <nav
+              ref={tabsNavRef}
+              aria-label="Áreas do aplicativo"
+              className="min-w-0"
+            >
               <ul className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {TABS.map((tab) => {
                   const isActive = tab.id === activeTab
@@ -97,10 +202,7 @@ export function App({
                       <button
                         type="button"
                         aria-current={isActive ? 'page' : undefined}
-                        onClick={() => {
-                          if (tab.id !== activeTab) setActiveSection(null)
-                          setActiveTab(tab.id)
-                        }}
+                        onClick={() => selectTab(tab.id)}
                         className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-sm ${
                           isActive
                             ? 'bg-slate-900 font-semibold text-white'

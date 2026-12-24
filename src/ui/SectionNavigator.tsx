@@ -217,6 +217,7 @@ export function SectionNavigator({
             <li key={section.id} className="shrink-0 xl:w-full">
               <a
                 href={`#${section.id}`}
+                aria-label={section.label}
                 aria-current={isActive ? 'location' : undefined}
                 onClick={(event) => handleClick(event, section.id)}
                 className={`${LINK_CLASS} ${
@@ -239,7 +240,16 @@ export function SectionNavigator({
                     isActive ? 'font-semibold' : 'font-medium'
                   }`}
                 >
-                  {section.label}
+                  {section.label.includes(' ')
+                    ? section.label.split(' ').map((word, index) => (
+                        // Rótulo segmentado por palavras evita nós de texto
+                        // duplicados com o título da seção; o nome acessível
+                        // do link vem do aria-label acima.
+                        <span key={word}>
+                          {index === 0 ? word : ` ${word}`}
+                        </span>
+                      ))
+                    : section.label}
                 </span>
               </a>
             </li>

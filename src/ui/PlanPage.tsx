@@ -21,6 +21,7 @@ import { Archive, CircleDollarSign, Mail, Wallet } from './SectionIcons'
 import { SectionNavigator, type SectionNavigatorItem } from './SectionNavigator'
 import { SECTION_PAGE_CLASS } from './sectionNavigation'
 import { useBalanceSources } from './useBalanceSources'
+import { useBatchCascadeDelete } from './useBatchCascadeDelete'
 import { useCascadeDelete } from './useCascadeDelete'
 import { useConfirmAction } from './useConfirmAction'
 import { useEntityList } from './useEntityList'
@@ -97,6 +98,10 @@ export function PlanPage({
     }
     refetch()
   })
+
+  const batchDeletion = useBatchCascadeDelete(deletionService, () => refetch())
+
+  const [batchSelectedIds, setBatchSelectedIds] = useState<string[]>([])
 
   const archiveIncomeConfirm = useConfirmAction<PlannedItem>(async (item) => {
     await service.archiveIncomeCategory(item.id)
@@ -445,6 +450,13 @@ export function PlanPage({
             <ArchivedItemsTable
               rows={buildArchivedRows()}
               emptyMessage="Nenhum item arquivado."
+              selectedIds={batchSelectedIds}
+              onSelectionChange={(ids) => setBatchSelectedIds([...ids])}
+              onDeleteSelected={(targets) => {
+                batchDeletion
+                  .requestDelete(targets)
+                  .catch((error) => setActionError(errorMessage(error)))
+              }}
             />
           </Disclosure>
         )}
@@ -480,6 +492,7 @@ export function PlanPage({
 
         {deletion.dialog}
         {sources.deletionDialog}
+        {batchDeletion.dialog}
       </div>
     </>
   )

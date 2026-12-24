@@ -21,7 +21,12 @@ function makeArchivedItem(overrides: {
 describe('ArchivedItemsTable', () => {
   it('renders an empty message when there are no rows', () => {
     render(
-      <ArchivedItemsTable rows={[]} emptyMessage="Nenhum item arquivado." />,
+      <ArchivedItemsTable
+        rows={[]}
+        emptyMessage="Nenhum item arquivado."
+        selectedIds={[]}
+        onSelectionChange={() => {}}
+      />,
     )
     expect(screen.getByText('Nenhum item arquivado.')).toBeInTheDocument()
   })
@@ -49,7 +54,12 @@ describe('ArchivedItemsTable', () => {
     ]
 
     render(
-      <ArchivedItemsTable rows={rows} emptyMessage="Nenhum item arquivado." />,
+      <ArchivedItemsTable
+        rows={rows}
+        emptyMessage="Nenhum item arquivado."
+        selectedIds={[]}
+        onSelectionChange={() => {}}
+      />,
     )
 
     // All items are visible.
@@ -86,7 +96,12 @@ describe('ArchivedItemsTable', () => {
     )
 
     render(
-      <ArchivedItemsTable rows={rows} emptyMessage="Nenhum item arquivado." />,
+      <ArchivedItemsTable
+        rows={rows}
+        emptyMessage="Nenhum item arquivado."
+        selectedIds={[]}
+        onSelectionChange={() => {}}
+      />,
     )
 
     expect(screen.getByText(/Mostrando 1–10 de 25/)).toBeInTheDocument()
@@ -106,7 +121,12 @@ describe('ArchivedItemsTable', () => {
     ]
 
     render(
-      <ArchivedItemsTable rows={rows} emptyMessage="Nenhum item arquivado." />,
+      <ArchivedItemsTable
+        rows={rows}
+        emptyMessage="Nenhum item arquivado."
+        selectedIds={[]}
+        onSelectionChange={() => {}}
+      />,
     )
 
     const row = screen.getByText('Banco do Brasil').closest('tr')

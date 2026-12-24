@@ -1,6 +1,6 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BalanceSourcesService } from '../application/balance-sources-service'
 import { DeletionService } from '../application/deletion-service'
@@ -15,6 +15,14 @@ import {
   InMemoryPurgeRepository,
   InMemoryTransactionRepository,
 } from '../test/in-memory-repositories'
+import {
+  installLayoutMock,
+  installScrollMocks,
+  restoreSectionPageMocks,
+  setReducedMotion,
+  setWindowHeight,
+} from '../test/sectionPageMocks'
+import { AppHeaderContext } from './appHeader'
 import { MovementsPage } from './MovementsPage'
 
 /**
@@ -105,8 +113,10 @@ describe('MovementsPage', () => {
     )
   })
 
+  afterEach(restoreSectionPageMocks)
+
   function renderPage() {
-    render(
+    return render(
       <MovementsPage
         service={service}
         sourcesService={sourcesService}
@@ -127,7 +137,7 @@ describe('MovementsPage', () => {
     renderPage()
 
     expect(
-      await screen.findByText('Registrar movimentação'),
+      await screen.findByRole('region', { name: 'Registrar movimentação' }),
     ).toBeInTheDocument()
     expect(
       await screen.findByRole('heading', { name: 'Extrato' }),
@@ -350,5 +360,234 @@ describe('MovementsPage', () => {
     expect(note).toHaveTextContent(
       'Itens arquivados: Mantêm o histórico sem poluir o uso atual e podem ser restaurados quando necessário.',
     )
+  })
+
+  it('renderiza um único SectionNavigator com os itens e ícones inline em ordem', () => {
+    const { container } = renderPage()
+    const nav = screen.getByRole('navigation', {
+      name: 'Seções de Movimentações',
+    })
+    expect(screen.getAllByRole('navigation')).toHaveLength(1)
+
+    const links = within(nav).getAllByRole('link')
+    expect(links.map((link) => link.textContent)).toEqual([
+      'Registrar movimentação',
+      'Extrato',
+    ])
+    expect(links[0]).toHaveAttribute('href', '#movement-form')
+    expect(links[0]).toHaveAttribute('aria-current', 'location')
+    expect(links[1]).toHaveAttribute('href', '#extrato')
+    expect(links[1]).not.toHaveAttribute('aria-current')
+
+    for (const link of links) {
+      const icon = link.querySelector('svg')
+      expect(icon).not.toBeNull()
+      expect(icon).toHaveAttribute('aria-hidden', 'true')
+      expect(icon).toHaveAttribute('focusable', 'false')
+      expect(icon).toHaveAttribute('viewBox', '0 0 24 24')
+      expect(icon).toHaveAttribute('fill', 'none')
+      expect(icon).toHaveAttribute('stroke', 'currentColor')
+      expect(icon).toHaveAttribute('stroke-width', '2')
+      expect(icon).toHaveAttribute('stroke-linecap', 'round')
+      expect(icon).toHaveAttribute('stroke-linejoin', 'round')
+    }
+
+    const wrapper = container.querySelector('.space-y-8') as HTMLElement | null
+    expect(wrapper).not.toBeNull()
+    expect(wrapper).toHaveClass('space-y-8', 'pb-24', 'xl:pb-0')
+    expect(
+      within(wrapper as HTMLElement).getByRole('heading', {
+        level: 2,
+        name: 'Movimentações',
+      }),
+    ).toBeInTheDocument()
+    expect(
+      within(wrapper as HTMLElement).getByRole('button', {
+        name: 'Sobre Movimentações',
+      }),
+    ).toBeInTheDocument()
+  })
+
+  it('primeiro item rola a página ao topo, abre o Disclosure e não chama scrollIntoView', async () => {
+    const { scrollIntoView, scrollTo } = installScrollMocks()
+    const user = userEvent.setup()
+    renderPage()
+
+    const nav = screen.getByRole('navigation', {
+      name: 'Seções de Movimentações',
+    })
+    const firstLink = within(nav).getByRole('link', {
+      name: 'Registrar movimentação',
+    })
+    const details = document.querySelector(
+      '[data-section-id="movement-form"] details',
+    ) as HTMLDetailsElement
+    expect(details.open).toBe(true)
+    await user.click(details.querySelector('summary') as HTMLElement)
+    expect(details.open).toBe(false)
+
+    await user.click(firstLink)
+
+    expect(details.open).toBe(true)
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
+    expect(scrollIntoView).not.toHaveBeenCalled()
+    expect(firstLink).toHaveAttribute('aria-current', 'location')
+  })
+
+  it('primeiro item respeita prefers-reduced-motion', async () => {
+    installScrollMocks()
+    setReducedMotion(true)
+    const user = userEvent.setup()
+    renderPage()
+
+    const nav = screen.getByRole('navigation', {
+      name: 'Seções de Movimentações',
+    })
+    await user.click(
+      within(nav).getByRole('link', { name: 'Registrar movimentação' }),
+    )
+    expect(window.scrollTo).toHaveBeenCalledWith({
+      top: 0,
+      behavior: 'auto',
+    })
+  })
+
+  it('item Extrato abre o Disclosure fechado e rola até o título com block start', async () => {
+    const { scrollIntoView, scrollTo } = installScrollMocks()
+    const user = userEvent.setup()
+    renderPage()
+
+    const nav = screen.getByRole('navigation', {
+      name: 'Seções de Movimentações',
+    })
+    const extratoLink = within(nav).getByRole('link', { name: 'Extrato' })
+    const section = document.querySelector(
+      '[data-section-id="extrato"]',
+    ) as HTMLElement
+    const details = section.querySelector('details') as HTMLDetailsElement
+    expect(details.open).toBe(true)
+    await user.click(details.querySelector('summary') as HTMLElement)
+    expect(details.open).toBe(false)
+
+    await user.click(extratoLink)
+
+    expect(details.open).toBe(true)
+    expect(scrollIntoView).toHaveBeenCalledWith({
+      behavior: 'smooth',
+      block: 'start',
+    })
+    expect(scrollTo).not.toHaveBeenCalled()
+    expect(section.style.scrollMarginTop).toBe(
+      'calc(var(--app-header-offset, 64px) + 24px)',
+    )
+    expect(extratoLink).toHaveAttribute('aria-current', 'location')
+  })
+
+  it('publica a seção ativa no cabeçalho somente fora da primeira e limpa ao voltar e desmontar', async () => {
+    installScrollMocks()
+    const setActiveSection = vi.fn()
+    const user = userEvent.setup()
+    const { unmount } = render(
+      <AppHeaderContext.Provider
+        value={{ headerOffset: 72, activeSection: null, setActiveSection }}
+      >
+        <MovementsPage
+          service={service}
+          sourcesService={sourcesService}
+          planService={planService}
+          deletionService={deletionService}
+        />
+      </AppHeaderContext.Provider>,
+    )
+
+    const nav = screen.getByRole('navigation', {
+      name: 'Seções de Movimentações',
+    })
+    expect(setActiveSection).toHaveBeenLastCalledWith(null)
+
+    await user.click(within(nav).getByRole('link', { name: 'Extrato' }))
+    await waitFor(() => {
+      expect(setActiveSection).toHaveBeenLastCalledWith({
+        id: 'extrato',
+        label: 'Extrato',
+      })
+    })
+
+    await user.click(
+      within(nav).getByRole('link', { name: 'Registrar movimentação' }),
+    )
+    await waitFor(() => {
+      expect(setActiveSection).toHaveBeenLastCalledWith(null)
+    })
+
+    await user.click(within(nav).getByRole('link', { name: 'Extrato' }))
+    await waitFor(() => {
+      expect(setActiveSection).toHaveBeenLastCalledWith({
+        id: 'extrato',
+        label: 'Extrato',
+      })
+    })
+
+    unmount()
+    expect(setActiveSection).toHaveBeenLastCalledWith(null)
+  })
+
+  it('aplica a folga final dinâmica em Extrato, recalcula em resize e zera quando o conteúdo basta', async () => {
+    const layout = installLayoutMock({
+      lastSectionId: 'extrato',
+      lastSectionTop: 500,
+      naturalContentBottom: 700,
+    })
+    setWindowHeight(800)
+    render(
+      <AppHeaderContext.Provider
+        value={{
+          headerOffset: 72,
+          activeSection: null,
+          setActiveSection: vi.fn(),
+        }}
+      >
+        <main>
+          <MovementsPage
+            service={service}
+            sourcesService={sourcesService}
+            planService={planService}
+            deletionService={deletionService}
+          />
+        </main>
+      </AppHeaderContext.Provider>,
+    )
+
+    const extratoSection = document.querySelector(
+      '[data-section-id="extrato"]',
+    ) as HTMLElement
+    const formSection = document.querySelector(
+      '[data-section-id="movement-form"]',
+    ) as HTMLElement
+    // Alvo = 72 + 24 = 96; rolagem necessária = 500 - 96 = 404; com viewport
+    // 800 e conteúdo natural 700 faltam 404 + 800 - 700 = 504px.
+    await waitFor(() => {
+      expect(extratoSection.style.marginBottom).toBe('504px')
+    })
+    expect(extratoSection.style.minHeight).toBe('')
+    expect(extratoSection.className).not.toContain('min-h')
+    expect(formSection.style.marginBottom).toBe('')
+
+    layout.naturalContentBottom = 2000
+    act(() => {
+      window.dispatchEvent(new Event('resize'))
+    })
+    await waitFor(() => {
+      expect(extratoSection.style.marginBottom).toBe('')
+    })
+
+    layout.naturalContentBottom = 900
+    act(() => {
+      window.dispatchEvent(new Event('resize'))
+    })
+    // 404 + 800 - 900 = 304px.
+    await waitFor(() => {
+      expect(extratoSection.style.marginBottom).toBe('304px')
+    })
   })
 })

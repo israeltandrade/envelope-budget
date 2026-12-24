@@ -1,6 +1,12 @@
-import { render, screen, within } from '@testing-library/react'
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BalanceSourcesService } from '../application/balance-sources-service'
 import { DashboardService } from '../application/dashboard-service'
@@ -18,7 +24,19 @@ import {
   InMemoryPlannedItemRepository,
   InMemoryTransactionRepository,
 } from '../test/in-memory-repositories'
+import {
+  installLayoutMock,
+  restoreSectionPageMocks,
+  setReducedMotion,
+  setWindowHeight,
+  type SectionLayoutMock,
+} from '../test/sectionPageMocks'
+import { AppHeaderContext } from './appHeader'
 import { DashboardPage } from './DashboardPage'
+import {
+  SECTION_PAGE_CLASS,
+  SECTION_SCROLL_MARGIN_TOP,
+} from './sectionNavigation'
 import { formatBRL } from '../domain/money'
 
 /**
@@ -236,7 +254,12 @@ describe('DashboardPage (UI smoke)', () => {
     await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
 
     // Previsto × Realizado section header
-    expect(await screen.findByText('Previsto × Realizado')).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', {
+        level: 3,
+        name: 'Previsto × Realizado',
+      }),
+    ).toBeInTheDocument()
   })
 
   it('shows Alertas prioritários section', async () => {
@@ -245,7 +268,12 @@ describe('DashboardPage (UI smoke)', () => {
 
     await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
 
-    expect(await screen.findByText('Alertas prioritários')).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', {
+        level: 3,
+        name: 'Alertas prioritários',
+      }),
+    ).toBeInTheDocument()
   })
 
   describe('Alertas prioritários', () => {
@@ -792,7 +820,9 @@ describe('DashboardPage (UI smoke)', () => {
       await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
 
       // Single Distribuição section exists
-      expect(await screen.findByText('Distribuição')).toBeInTheDocument()
+      expect(
+        await screen.findByRole('heading', { level: 3, name: 'Distribuição' }),
+      ).toBeInTheDocument()
 
       // Old allocation sections are gone
       expect(
@@ -2816,6 +2846,326 @@ describe('DashboardPage (UI smoke)', () => {
         'aria-current',
         'page',
       )
+    })
+  })
+
+  describe('Seções do Dashboard (Decisão #32)', () => {
+    let scrollIntoView: ReturnType<typeof vi.fn>
+    let scrollTo: ReturnType<typeof vi.fn>
+
+    beforeEach(() => {
+      scrollIntoView = vi.fn()
+      scrollTo = vi.fn()
+      Object.defineProperty(Element.prototype, 'scrollIntoView', {
+        configurable: true,
+        writable: true,
+        value: scrollIntoView,
+      })
+      Object.defineProperty(window, 'scrollTo', {
+        configurable: true,
+        writable: true,
+        value: scrollTo,
+      })
+    })
+
+    afterEach(restoreSectionPageMocks)
+
+    it('renderiza um único SectionNavigator com as quatro seções, ícones inline e wrapper compartilhado', async () => {
+      seed()
+      render(<DashboardPage service={service} />)
+      const heading = await screen.findByRole('heading', {
+        level: 2,
+        name: 'Dashboard',
+      })
+
+      const nav = screen.getByRole('navigation', {
+        name: 'Seções do Dashboard',
+      })
+      expect(
+        screen.getAllByRole('navigation', { name: /Seções/ }),
+      ).toHaveLength(1)
+      const links = within(nav).getAllByRole('link')
+      expect(links.map((link) => link.textContent)).toEqual([
+        'Resumo financeiro',
+        'Previsto × Realizado',
+        'Distribuição',
+        'Alertas prioritários',
+      ])
+      expect(links.map((link) => link.getAttribute('href'))).toEqual([
+        '#financial-summary',
+        '#previsto-realizado',
+        '#distribution',
+        '#alerts',
+      ])
+      for (const link of links) {
+        const icon = link.querySelector('svg')
+        expect(icon).not.toBeNull()
+        expect(icon).toHaveAttribute('aria-hidden', 'true')
+        expect(icon).toHaveAttribute('focusable', 'false')
+        expect(icon).toHaveAttribute('viewBox', '0 0 24 24')
+        expect(icon).toHaveAttribute('fill', 'none')
+        expect(icon).toHaveAttribute('stroke', 'currentColor')
+        expect(icon).toHaveAttribute('stroke-width', '2')
+      }
+
+      const wrapper = heading.closest('.space-y-8')
+      expect(wrapper).not.toBeNull()
+      expect(wrapper).toHaveClass('space-y-8', 'pb-24', 'xl:pb-0')
+      expect(SECTION_PAGE_CLASS).toBe('space-y-8 pb-24 xl:pb-0')
+      const titleRow = heading.parentElement!
+      expect(titleRow).toHaveClass('flex', 'items-center', 'gap-2')
+      expect(
+        within(titleRow).getByRole('button', { name: 'Sobre o Dashboard' }),
+      ).toBeInTheDocument()
+      expect(heading.closest('details')).toBeNull()
+
+      for (const id of [
+        'financial-summary',
+        'previsto-realizado',
+        'distribution',
+        'alerts',
+      ]) {
+        const section = document.querySelector(
+          `[data-section-id="${id}"]`,
+        ) as HTMLElement
+        expect(section).not.toBeNull()
+        expect(section.style.scrollMarginTop).toBe(SECTION_SCROLL_MARGIN_TOP)
+      }
+    })
+
+    it('primeiro item rola ao topo, abre o Disclosure fechado e não chama scrollIntoView', async () => {
+      const user = userEvent.setup()
+      render(<DashboardPage service={service} />)
+      await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+      const nav = screen.getByRole('navigation', {
+        name: 'Seções do Dashboard',
+      })
+      const firstLink = within(nav).getByRole('link', {
+        name: 'Resumo financeiro',
+      })
+      const details = document.querySelector(
+        '[data-section-id="financial-summary"] details',
+      ) as HTMLDetailsElement
+      await user.click(details.querySelector('summary')!)
+      expect(details).not.toHaveAttribute('open')
+
+      await user.click(firstLink)
+
+      expect(details).toHaveAttribute('open')
+      expect(scrollTo).toHaveBeenCalledWith({
+        top: 0,
+        behavior: 'smooth',
+      })
+      expect(scrollIntoView).not.toHaveBeenCalled()
+      expect(window.location.hash).toBe('')
+      expect(firstLink).toHaveAttribute('aria-current', 'location')
+    })
+
+    it('primeiro item respeita prefers-reduced-motion', async () => {
+      setReducedMotion(true)
+      const user = userEvent.setup()
+      render(<DashboardPage service={service} />)
+      await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+      const nav = screen.getByRole('navigation', {
+        name: 'Seções do Dashboard',
+      })
+
+      await user.click(
+        within(nav).getByRole('link', { name: 'Resumo financeiro' }),
+      )
+
+      expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'auto' })
+      expect(scrollIntoView).not.toHaveBeenCalled()
+    })
+
+    it('demais itens abrem o Disclosure alvo e rolam com scrollIntoView até o título', async () => {
+      const user = userEvent.setup()
+      render(<DashboardPage service={service} />)
+      await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+      const nav = screen.getByRole('navigation', {
+        name: 'Seções do Dashboard',
+      })
+
+      const cases = [
+        ['Previsto × Realizado', 'previsto-realizado'],
+        ['Distribuição', 'distribution'],
+        ['Alertas prioritários', 'alerts'],
+      ] as const
+
+      for (const [label, id] of cases) {
+        const details = document.querySelector(
+          `[data-section-id="${id}"] details`,
+        ) as HTMLDetailsElement
+        await user.click(details.querySelector('summary')!)
+        expect(details).not.toHaveAttribute('open')
+        scrollIntoView.mockClear()
+
+        await user.click(within(nav).getByRole('link', { name: label }))
+
+        expect(details).toHaveAttribute('open')
+        expect(scrollIntoView).toHaveBeenCalledWith({
+          behavior: 'smooth',
+          block: 'start',
+        })
+      }
+    })
+
+    it('publica a seção ativa no contexto do cabeçalho somente fora da primeira e limpa ao voltar', async () => {
+      const user = userEvent.setup()
+      const setActiveSection = vi.fn()
+      render(
+        <AppHeaderContext.Provider
+          value={{
+            headerOffset: 64,
+            activeSection: null,
+            setActiveSection,
+          }}
+        >
+          <DashboardPage service={service} />
+        </AppHeaderContext.Provider>,
+      )
+      await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+      const nav = screen.getByRole('navigation', {
+        name: 'Seções do Dashboard',
+      })
+
+      expect(setActiveSection).not.toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'financial-summary' }),
+      )
+
+      await user.click(
+        within(nav).getByRole('link', { name: 'Previsto × Realizado' }),
+      )
+      expect(setActiveSection).toHaveBeenCalledWith({
+        id: 'previsto-realizado',
+        label: 'Previsto × Realizado',
+      })
+
+      await user.click(
+        within(nav).getByRole('link', { name: 'Resumo financeiro' }),
+      )
+      expect(setActiveSection).toHaveBeenLastCalledWith(null)
+    })
+
+    it('limpa o indicador contextual ao desmontar a aba', async () => {
+      const user = userEvent.setup()
+      const setActiveSection = vi.fn()
+      const { unmount } = render(
+        <AppHeaderContext.Provider
+          value={{
+            headerOffset: 64,
+            activeSection: null,
+            setActiveSection,
+          }}
+        >
+          <DashboardPage service={service} />
+        </AppHeaderContext.Provider>,
+      )
+      await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+      const nav = screen.getByRole('navigation', {
+        name: 'Seções do Dashboard',
+      })
+
+      await user.click(
+        within(nav).getByRole('link', { name: 'Alertas prioritários' }),
+      )
+      expect(setActiveSection).toHaveBeenCalledWith({
+        id: 'alerts',
+        label: 'Alertas prioritários',
+      })
+
+      unmount()
+      expect(setActiveSection).toHaveBeenLastCalledWith(null)
+    })
+
+    it('aplica a folga final dinâmica em Alertas prioritários e recalcula em resize', async () => {
+      const layout: SectionLayoutMock = {
+        lastSectionId: 'alerts',
+        lastSectionTop: 500,
+        naturalContentBottom: 700,
+      }
+      installLayoutMock(layout)
+      setWindowHeight(800)
+      render(
+        <AppHeaderContext.Provider
+          value={{
+            headerOffset: 72,
+            activeSection: null,
+            setActiveSection: vi.fn(),
+          }}
+        >
+          <main>
+            <DashboardPage service={service} />
+          </main>
+        </AppHeaderContext.Provider>,
+      )
+
+      const alertsSection = (await waitFor(() => {
+        const section = document.querySelector(
+          '[data-section-id="alerts"]',
+        ) as HTMLElement | null
+        expect(section).not.toBeNull()
+        return section
+      })) as HTMLElement
+      // Alvo = 72 + 24 = 96; rolagem necessária = 500 - 96 = 404; com
+      // viewport 800 e conteúdo natural 700 faltam 404 + 800 - 700 = 504px.
+      await waitFor(() => {
+        expect(alertsSection.style.marginBottom).toBe('504px')
+      })
+      expect(alertsSection.style.minHeight).toBe('')
+      expect(alertsSection.className).not.toContain('min-h')
+      for (const id of [
+        'financial-summary',
+        'previsto-realizado',
+        'distribution',
+      ]) {
+        expect(
+          (document.querySelector(`[data-section-id="${id}"]`) as HTMLElement)
+            .style.marginBottom,
+        ).toBe('')
+      }
+
+      // Conteúdo cresce: faltam 404 + 800 - 1000 = 204px.
+      layout.naturalContentBottom = 1000
+      fireEvent(window, new Event('resize'))
+      await waitFor(() => {
+        expect(alertsSection.style.marginBottom).toBe('204px')
+      })
+
+      // Conteúdo natural já basta para rolar até o alvo: folga volta a 0.
+      layout.naturalContentBottom = 3000
+      fireEvent(window, new Event('resize'))
+      await waitFor(() => {
+        expect(alertsSection.style.marginBottom).toBe('')
+      })
+    })
+
+    it('não renderiza índice de seções durante carregamento nem em erro', async () => {
+      const pendingService = {
+        getDashboard: vi.fn().mockReturnValue(new Promise(() => {})),
+      } as unknown as DashboardService
+      const { unmount } = render(<DashboardPage service={pendingService} />)
+      expect(screen.getByText('Carregando…')).toBeInTheDocument()
+      expect(
+        screen.queryByRole('navigation', { name: 'Seções do Dashboard' }),
+      ).not.toBeInTheDocument()
+      unmount()
+
+      const failingService = {
+        getDashboard: vi
+          .fn()
+          .mockRejectedValue(new Error('Falha ao carregar o Dashboard')),
+      } as unknown as DashboardService
+      render(<DashboardPage service={failingService} />)
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Falha ao carregar o Dashboard',
+      )
+      expect(
+        screen.queryByRole('navigation', { name: 'Seções do Dashboard' }),
+      ).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole('heading', { level: 2, name: 'Dashboard' }),
+      ).not.toBeInTheDocument()
     })
   })
 })

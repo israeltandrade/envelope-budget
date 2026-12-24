@@ -16,8 +16,15 @@ import {
   InMemoryPurgeRepository,
   InMemoryTransactionRepository,
 } from '../test/in-memory-repositories'
+import {
+  installLayoutMock,
+  installScrollMocks,
+  restoreSectionPageMocks,
+  setWindowHeight,
+} from '../test/sectionPageMocks'
 import { AppHeaderContext } from './appHeader'
 import { PlanPage } from './PlanPage'
+import { SECTION_SCROLL_MARGIN_TOP } from './sectionNavigation'
 import { formatBRL } from '../domain/money'
 
 /**
@@ -26,79 +33,6 @@ import { formatBRL } from '../domain/money'
  * the normalized form. Keeps the cents value as the single source.
  */
 const brl = (cents: number) => formatBRL(cents).replace(/\u00a0/g, ' ')
-
-const originalGetBoundingClientRect = Object.getOwnPropertyDescriptor(
-  HTMLElement.prototype,
-  'getBoundingClientRect',
-)
-const originalInnerHeight = Object.getOwnPropertyDescriptor(
-  window,
-  'innerHeight',
-)
-const originalScrollY = Object.getOwnPropertyDescriptor(window, 'scrollY')
-
-function makeRect(top: number, bottom: number): DOMRect {
-  return {
-    top,
-    bottom,
-    left: 0,
-    right: 0,
-    width: 0,
-    height: bottom - top,
-    x: 0,
-    y: top,
-    toJSON: () => ({}),
-  } as DOMRect
-}
-
-function setWindowHeight(innerHeight: number) {
-  Object.defineProperty(window, 'innerHeight', {
-    configurable: true,
-    writable: true,
-    value: innerHeight,
-  })
-  Object.defineProperty(window, 'scrollY', {
-    configurable: true,
-    writable: true,
-    value: 0,
-  })
-}
-
-/**
- * Simula o layout: a última seção tem o topo em `lastSectionTop` e o conteúdo
- * natural termina em `naturalContentBottom`. O `<main>` soma a folga aplicada
- * (margin-bottom) à sua altura, como o layout real dentro do frame do app.
- */
-function installLayoutMock({
-  lastSectionId,
-  lastSectionTop,
-  naturalContentBottom,
-}: {
-  lastSectionId: string
-  lastSectionTop: number
-  naturalContentBottom: number
-}) {
-  Object.defineProperty(HTMLElement.prototype, 'getBoundingClientRect', {
-    configurable: true,
-    writable: true,
-    value(this: HTMLElement) {
-      if (this.tagName === 'MAIN') {
-        const appliedSpace = Array.from(
-          document.querySelectorAll<HTMLElement>('[data-section-id]'),
-        ).reduce((total, section) => {
-          const margin = Number.parseFloat(section.style.marginBottom)
-          return Number.isFinite(margin) ? total + margin : total
-        }, 0)
-        return makeRect(0, naturalContentBottom + appliedSpace)
-      }
-      const id = this.dataset?.sectionId
-      if (id === lastSectionId) {
-        return makeRect(lastSectionTop, lastSectionTop + 200)
-      }
-      return makeRect(0, 100)
-    },
-  })
-}
 
 describe('PlanPage (UI smoke)', () => {
   let service: PlanService
@@ -144,23 +78,7 @@ describe('PlanPage (UI smoke)', () => {
     )
   })
 
-  afterEach(() => {
-    if (originalGetBoundingClientRect !== undefined) {
-      Object.defineProperty(
-        HTMLElement.prototype,
-        'getBoundingClientRect',
-        originalGetBoundingClientRect,
-      )
-    } else {
-      Reflect.deleteProperty(HTMLElement.prototype, 'getBoundingClientRect')
-    }
-    if (originalInnerHeight !== undefined) {
-      Object.defineProperty(window, 'innerHeight', originalInnerHeight)
-    }
-    if (originalScrollY !== undefined) {
-      Object.defineProperty(window, 'scrollY', originalScrollY)
-    }
-  })
+  afterEach(restoreSectionPageMocks)
 
   function renderPage() {
     render(
@@ -694,6 +612,85 @@ describe('PlanPage (UI smoke)', () => {
     expect(
       within(nav).getByRole('link', { name: 'Envelopes' }),
     ).toBeInTheDocument()
+  })
+
+  it('marca as âncoras das seções com respiro do cabeçalho e mantém o h2 no fluxo', () => {
+    renderPage()
+    const heading = screen.getByRole('heading', {
+      level: 2,
+      name: 'Fontes e planejamento',
+    })
+    const wrapper = heading.closest('.space-y-8')
+    expect(wrapper).not.toBeNull()
+    expect(wrapper).toHaveClass('space-y-8', 'pb-24', 'xl:pb-0')
+    expect(heading.closest('details')).toBeNull()
+
+    for (const id of ['balance-sources-list', 'income-list', 'envelope-list']) {
+      const section = document.querySelector(
+        `[data-section-id="${id}"]`,
+      ) as HTMLElement
+      expect(section).not.toBeNull()
+      expect(section.style.scrollMarginTop).toBe(SECTION_SCROLL_MARGIN_TOP)
+    }
+  })
+
+  it('primeiro item rola a página ao topo, abre o Disclosure e não chama scrollIntoView', async () => {
+    const { scrollIntoView, scrollTo } = installScrollMocks()
+    const user = userEvent.setup()
+    renderPage()
+    const nav = screen.getByRole('navigation', {
+      name: 'Seções de Fontes e planejamento',
+    })
+    const firstLink = within(nav).getByRole('link', {
+      name: 'Fontes de saldo',
+    })
+    const details = document.querySelector(
+      '[data-section-id="balance-sources-list"] details',
+    ) as HTMLDetailsElement
+    await user.click(details.querySelector('summary') as HTMLElement)
+    expect(details.open).toBe(false)
+
+    await user.click(firstLink)
+
+    expect(details.open).toBe(true)
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
+    expect(scrollIntoView).not.toHaveBeenCalled()
+    expect(firstLink).toHaveAttribute('aria-current', 'location')
+    expect(window.location.hash).toBe('')
+  })
+
+  it('publica a seção ativa no cabeçalho somente fora da primeira e limpa ao voltar', async () => {
+    installScrollMocks()
+    const setActiveSection = vi.fn()
+    const user = userEvent.setup()
+    render(
+      <AppHeaderContext.Provider
+        value={{ headerOffset: 72, activeSection: null, setActiveSection }}
+      >
+        <PlanPage
+          service={service}
+          sourcesService={sourcesService}
+          deletionService={deletionService}
+        />
+      </AppHeaderContext.Provider>,
+    )
+    const nav = screen.getByRole('navigation', {
+      name: 'Seções de Fontes e planejamento',
+    })
+    expect(setActiveSection).toHaveBeenLastCalledWith(null)
+
+    await user.click(within(nav).getByRole('link', { name: 'Receitas' }))
+    await waitFor(() => {
+      expect(setActiveSection).toHaveBeenLastCalledWith({
+        id: 'income-list',
+        label: 'Receitas',
+      })
+    })
+
+    await user.click(within(nav).getByRole('link', { name: 'Fontes de saldo' }))
+    await waitFor(() => {
+      expect(setActiveSection).toHaveBeenLastCalledWith(null)
+    })
   })
 
   it('aplica a folga final dinâmica em Envelopes quando não há itens arquivados', async () => {

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 
 import type { BalanceSourcesService } from '../application/balance-sources-service'
 import type { DeletionService } from '../application/deletion-service'
@@ -27,6 +27,8 @@ interface MovementHistoryProps {
   deletionService: DeletionService
   /** Bumped by the page after a creation, to reload the list. */
   reloadKey?: number
+  /** Optional inline style forwarded to the Extrato Disclosure section. */
+  style?: CSSProperties
 }
 
 /**
@@ -40,6 +42,7 @@ export function MovementHistory({
   planService,
   deletionService,
   reloadKey = 0,
+  style,
 }: MovementHistoryProps) {
   const [pageSize, setPageSize] = useState<PageSize>(readStoredPageSize)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -150,6 +153,7 @@ export function MovementHistory({
         id="extrato"
         title="Extrato"
         hint="Histórico completo das Movimentações, com filtros combináveis."
+        style={style}
       >
         <MovementList
           idPrefix="extrato"

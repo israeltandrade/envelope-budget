@@ -217,6 +217,10 @@ describe('SectionNavigator', () => {
     expect(links[0]).toHaveAttribute('aria-current', 'location')
     expect(links[1]).not.toHaveAttribute('aria-current')
     for (const link of links) {
+      expect(link).not.toHaveAttribute('aria-label')
+      expect(
+        link.querySelector('span.whitespace-nowrap')?.childNodes,
+      ).toHaveLength(1)
       const icon = link.querySelector('svg')
       expect(icon).not.toBeNull()
       expect(icon).toHaveAttribute('aria-hidden', 'true')
@@ -452,6 +456,40 @@ describe('SectionNavigator', () => {
       'aria-current',
       'location',
     )
+  })
+
+  it('publica a seção ativa no cabeçalho somente fora da primeira e limpa ao voltar e desmontar', async () => {
+    const user = userEvent.setup()
+    const setActiveSection = vi.fn()
+    const { unmount } = render(
+      <AppHeaderContext.Provider
+        value={{ headerOffset: 64, activeSection: null, setActiveSection }}
+      >
+        <TestPage sections={THREE_SECTIONS} />
+      </AppHeaderContext.Provider>,
+    )
+    const nav = screen.getByRole('navigation', {
+      name: 'Seções de Fontes e planejamento',
+    })
+    expect(setActiveSection).toHaveBeenLastCalledWith(null)
+
+    await user.click(within(nav).getByRole('link', { name: 'Receitas' }))
+    expect(setActiveSection).toHaveBeenLastCalledWith({
+      id: 'income-list',
+      label: 'Receitas',
+    })
+
+    await user.click(within(nav).getByRole('link', { name: 'Fontes de saldo' }))
+    expect(setActiveSection).toHaveBeenLastCalledWith(null)
+
+    await user.click(within(nav).getByRole('link', { name: 'Envelopes' }))
+    expect(setActiveSection).toHaveBeenLastCalledWith({
+      id: 'envelope-list',
+      label: 'Envelopes',
+    })
+
+    unmount()
+    expect(setActiveSection).toHaveBeenLastCalledWith(null)
   })
 
   it('usa SECTION_ANCHOR_OFFSET_PX como fallback sem Provider', () => {

@@ -63,6 +63,47 @@ export function Archive({ className }: { className?: string }) {
   )
 }
 
+export function ChartColumn({ className }: { className?: string }) {
+  return (
+    <SectionIcon className={className}>
+      <path d="M3 3v16a2 2 0 0 0 2 2h16" />
+      <path d="M18 17V9" />
+      <path d="M13 17V5" />
+      <path d="M8 17v-3" />
+    </SectionIcon>
+  )
+}
+
+export function ArrowLeftRight({ className }: { className?: string }) {
+  return (
+    <SectionIcon className={className}>
+      <path d="M8 3 4 7l4 4" />
+      <path d="M4 7h16" />
+      <path d="m16 21 4-4-4-4" />
+      <path d="M20 17H4" />
+    </SectionIcon>
+  )
+}
+
+export function ChartPie({ className }: { className?: string }) {
+  return (
+    <SectionIcon className={className}>
+      <path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z" />
+      <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
+    </SectionIcon>
+  )
+}
+
+export function TriangleAlert({ className }: { className?: string }) {
+  return (
+    <SectionIcon className={className}>
+      <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+      <path d="M12 9v4" />
+      <path d="M12 17h.01" />
+    </SectionIcon>
+  )
+}
+
 export function PencilLine({ className }: { className?: string }) {
   return (
     <SectionIcon className={className}>

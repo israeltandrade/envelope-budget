@@ -1289,4 +1289,22 @@ describe('PlanPage (UI smoke)', () => {
       within(receitas).getByRole('checkbox', { name: 'Selecionar Bônus' }),
     ).not.toBeChecked()
   })
+
+  it('mantém o wrapper de página em space-y-8 e adiciona uma camada aninhada space-y-10 entre os cartões de seção', () => {
+    renderPage()
+    const heading = screen.getByRole('heading', {
+      level: 2,
+      name: 'Fontes e planejamento',
+    })
+    const outer = heading.closest('.space-y-8') as HTMLElement
+    expect(outer).toHaveClass('space-y-8', 'pb-24', 'xl:pb-0')
+    const breathing = outer.querySelector('.space-y-10')
+    expect(breathing).not.toBeNull()
+    for (const id of ['balance-sources-list', 'income-list', 'envelope-list']) {
+      expect(
+        breathing!.querySelector(`[data-section-id="${id}"]`),
+      ).not.toBeNull()
+    }
+    expect(breathing!.contains(heading)).toBe(false)
+  })
 })

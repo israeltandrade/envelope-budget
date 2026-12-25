@@ -2933,6 +2933,30 @@ describe('DashboardPage (UI smoke)', () => {
       }
     })
 
+    it('mantém o wrapper de página em space-y-8 e adiciona uma camada aninhada space-y-10 entre os cartões de seção', async () => {
+      seed()
+      render(<DashboardPage service={service} />)
+      const heading = await screen.findByRole('heading', {
+        level: 2,
+        name: 'Dashboard',
+      })
+      const outer = heading.closest('.space-y-8') as HTMLElement
+      expect(outer).toHaveClass('space-y-8', 'pb-24', 'xl:pb-0')
+      const breathing = outer.querySelector('.space-y-10')
+      expect(breathing).not.toBeNull()
+      for (const id of [
+        'financial-summary',
+        'previsto-realizado',
+        'distribution',
+        'alerts',
+      ]) {
+        expect(
+          breathing!.querySelector(`[data-section-id="${id}"]`),
+        ).not.toBeNull()
+      }
+      expect(breathing!.contains(heading)).toBe(false)
+    })
+
     it('primeiro item rola ao topo, abre o Disclosure fechado e não chama scrollIntoView', async () => {
       const user = userEvent.setup()
       render(<DashboardPage service={service} />)

@@ -95,6 +95,7 @@ export function PlanPage({
     refetch,
   } = useEntityList(() => service.getPlan(), [service])
   const sources = useBalanceSources(sourcesService, deletionService)
+  const refetchSources = sources.refetch
   const deletion = useCascadeDelete(deletionService, (target) => {
     // An archived item being edited can vanish under the editor's feet.
     if (dialog?.mode === 'edit' && dialog.item.id === target.id) {
@@ -103,7 +104,10 @@ export function PlanPage({
     refetch()
   })
 
-  const batchDeletion = useBatchCascadeDelete(deletionService, () => refetch())
+  const batchDeletion = useBatchCascadeDelete(deletionService, () => {
+    refetch()
+    refetchSources()
+  })
 
   const archiveIncomeConfirm = useConfirmAction<PlannedItem>(async (item) => {
     await service.archiveIncomeCategory(item.id)
@@ -135,9 +139,6 @@ export function PlanPage({
     items: { id: string; name: string }[]
   } | null>(null)
   const [batchArchiveConfirming, setBatchArchiveConfirming] = useState(false)
-  const [batchArchiveError, setBatchArchiveError] = useState<string | null>(
-    null,
-  )
 
   const createByKind: Record<
     ItemKind,
@@ -201,7 +202,6 @@ export function PlanPage({
     items: { id: string; name: string }[],
   ) {
     setBatchArchivePending({ section, items })
-    setBatchArchiveError(null)
     setActionError(null)
   }
 
@@ -210,7 +210,6 @@ export function PlanPage({
     const pending = batchArchivePending
     if (pending === null) return
     setBatchArchiveConfirming(true)
-    setBatchArchiveError(null)
 
     const errors: string[] = []
     for (const item of pending.items) {
@@ -235,10 +234,11 @@ export function PlanPage({
     else setEnvelopeResetKey((k) => k + 1)
 
     if (errors.length > 0) {
-      setBatchArchiveError(
-        `Alguns itens não foram arquivados: ${errors.join('; ')}`,
-      )
+      setActionError(`Alguns itens não foram arquivados: ${errors.join('; ')}`)
+    } else {
+      setActionError(null)
     }
+    if (pending.section === 'fontes') refetchSources()
     refetch()
   }
 
@@ -296,41 +296,16 @@ export function PlanPage({
     selectionResetKey: sourcesResetKey,
   })
 
-  // Helpers para toggle de página (selecionar/desmarcar todas as linhas da página)
+  // O checkbox de cabeçalho de cada tabela delega o toggle das linhas da
+  // página atual ao hook da seção, que zera a âncora do Shift+Click.
   function toggleIncomePageSelection(pageIds: readonly string[]) {
-    const allSelected =
-      pageIds.length > 0 &&
-      pageIds.every((id) => incomeSelection.selectedIds.has(id))
-    for (const id of pageIds) {
-      if (allSelected === incomeSelection.selectedIds.has(id)) {
-        incomeSelection.toggleSelection(id)
-      }
-    }
+    incomeSelection.togglePageSelection(pageIds)
   }
   function toggleEnvelopePageSelection(pageIds: readonly string[]) {
-    const allSelected =
-      pageIds.length > 0 &&
-      pageIds.every((id) => envelopeSelection.selectedIds.has(id))
-    for (const id of pageIds) {
-      if (allSelected === envelopeSelection.selectedIds.has(id)) {
-        envelopeSelection.toggleSelection(id)
-      }
-    }
+    envelopeSelection.togglePageSelection(pageIds)
   }
-  function toggleBalanceSourcesPageSelection(pageIds: readonly string[]) {
-    const allSelected =
-      pageIds.length > 0 &&
-      pageIds.every((id) => sourceSelection.selectedIds.has(id))
-    for (const id of pageIds) {
-      if (allSelected === sourceSelection.selectedIds.has(id)) {
-        sourceSelection.toggleSelection(id)
-      }
-    }
-  }
-  function handleToggleBalanceSourcesPage() {
-    toggleBalanceSourcesPageSelection(
-      sources.activeSources.map((s) => s.source.id),
-    )
+  function handleToggleBalanceSourcesPage(pageIds: readonly string[]) {
+    sourceSelection.togglePageSelection(pageIds)
   }
 
   // Callbacks estáveis para a ação em massa de cada seção (evita chaves
@@ -535,17 +510,6 @@ export function PlanPage({
             </p>
           ) : (
             <>
-              <BalanceSourcesTable
-                summaries={sources.activeSources}
-                onEdit={sources.openEdit}
-                onArchive={(source) => void sources.handleArchive(source)}
-                selectedIds={sourceSelection.selectedIds}
-                onToggleSelection={sourceSelection.toggleSelection}
-                onToggleAllPage={handleToggleBalanceSourcesPage}
-                allPageSelected={sourceSelection.allPageSelected}
-                somePageSelected={sourceSelection.somePageSelected}
-                headerCheckboxRef={sourceSelection.headerCheckboxRef}
-              />
               {sourceSelection.selectedCount > 0 && (
                 <SelectionBar
                   selectedCount={sourceSelection.selectedCount}
@@ -554,6 +518,14 @@ export function PlanPage({
                   onClear={sourceSelection.clearSelection}
                 />
               )}
+              <BalanceSourcesTable
+                summaries={sources.activeSources}
+                onEdit={sources.openEdit}
+                onArchive={(source) => void sources.handleArchive(source)}
+                selectedIds={sourceSelection.selectedIds}
+                onToggleSelection={sourceSelection.toggleSelection}
+                onTogglePageSelection={handleToggleBalanceSourcesPage}
+              />
             </>
           )}
         </Disclosure>
@@ -573,6 +545,14 @@ export function PlanPage({
             </button>
           }
         >
+          {incomeSelection.selectedCount > 0 && (
+            <SelectionBar
+              selectedCount={incomeSelection.selectedCount}
+              actionLabel="Arquivar selecionados"
+              onAction={handleBatchArchiveIncome}
+              onClear={incomeSelection.clearSelection}
+            />
+          )}
           <PlanItemsTable
             rows={activeIncome}
             variant="income"
@@ -583,14 +563,6 @@ export function PlanPage({
             onEdit={(item) => setDialog({ kind: 'income', mode: 'edit', item })}
             onArchive={(item) => void handleArchive('income', item)}
           />
-          {incomeSelection.selectedCount > 0 && (
-            <SelectionBar
-              selectedCount={incomeSelection.selectedCount}
-              actionLabel="Arquivar selecionados"
-              onAction={handleBatchArchiveIncome}
-              onClear={incomeSelection.clearSelection}
-            />
-          )}
         </Disclosure>
 
         <Disclosure
@@ -608,6 +580,14 @@ export function PlanPage({
             </button>
           }
         >
+          {envelopeSelection.selectedCount > 0 && (
+            <SelectionBar
+              selectedCount={envelopeSelection.selectedCount}
+              actionLabel="Arquivar selecionados"
+              onAction={handleBatchArchiveEnvelope}
+              onClear={envelopeSelection.clearSelection}
+            />
+          )}
           <PlanItemsTable
             rows={activeEnvelopes}
             variant="envelope"
@@ -620,14 +600,6 @@ export function PlanPage({
             }
             onArchive={(item) => void handleArchive('envelope', item)}
           />
-          {envelopeSelection.selectedCount > 0 && (
-            <SelectionBar
-              selectedCount={envelopeSelection.selectedCount}
-              actionLabel="Arquivar selecionados"
-              onAction={handleBatchArchiveEnvelope}
-              onClear={envelopeSelection.clearSelection}
-            />
-          )}
         </Disclosure>
 
         {archivedTotal > 0 && (
@@ -685,10 +657,9 @@ export function PlanPage({
             items={batchArchivePending.items}
             section={batchArchivePending.section}
             isConfirming={batchArchiveConfirming}
-            error={batchArchiveError}
+            error={null}
             onCancel={() => {
               setBatchArchivePending(null)
-              setBatchArchiveError(null)
             }}
             onConfirm={() => void executeBatchArchive()}
           />

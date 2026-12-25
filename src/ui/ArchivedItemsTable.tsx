@@ -13,6 +13,11 @@ import { usePagedRows } from './usePagedRows'
 import { useRowSelection } from './useRowSelection'
 import type { PurgeTarget } from '../application/ports'
 
+const SELECTION_CHECKBOX_CLASS =
+  'h-4 w-4 block mx-auto cursor-pointer rounded border-slate-300 accent-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1'
+const SELECTION_CELL_HEAD_CLASS = 'w-10 px-3 py-3 align-middle'
+const SELECTION_CELL_CLASS = 'w-10 px-3 py-4 align-middle'
+
 /** One archived item of any kind, ready for the unified list. */
 export interface ArchivedItemRow {
   kind: ReferenceKind
@@ -109,7 +114,7 @@ export function ArchivedItemsTable({
     getId: (row) => row.id,
   })
 
-  const selectedIdsSet = new Set(rowSelection.selectedIds)
+  const selectedIdsSet = rowSelection.selectedIds
   const selectedPageTargets = pageRows
     .filter((row) => selectedIdsSet.has(row.id))
     .map(rowPurgeTarget)
@@ -156,18 +161,22 @@ export function ArchivedItemsTable({
       )}
       <div className={LIST_NATURAL_CLASS}>
         <table className="min-w-full divide-y divide-slate-200 text-sm">
+          <colgroup>
+            <col className="w-10" />
+            <col />
+            <col />
+            <col />
+            <col />
+          </colgroup>
           <thead className={TABLE_HEADER_ROW_CLASS}>
             <tr>
-              <th
-                scope="col"
-                className="px-5 py-3 text-center shrink-0 whitespace-nowrap"
-              >
+              <th scope="col" className={SELECTION_CELL_HEAD_CLASS}>
                 <input
                   type="checkbox"
                   ref={rowSelection.headerCheckboxRef}
                   checked={rowSelection.allPageSelected}
                   onChange={rowSelection.handleHeaderCheckboxChange}
-                  className="h-4 w-4 accent-slate-900"
+                  className={SELECTION_CHECKBOX_CLASS}
                   aria-label={
                     rowSelection.allPageSelected
                       ? 'Deselect all on this page'
@@ -205,12 +214,12 @@ export function ArchivedItemsTable({
           <tbody className="divide-y divide-slate-100">
             {pageRows.map((row) => (
               <tr key={row.id}>
-                <td className="px-5 py-4 text-center">
+                <td className={SELECTION_CELL_CLASS}>
                   <input
                     type="checkbox"
                     checked={selectedIdsSet.has(row.id)}
                     onChange={() => rowSelection.toggleSelection(row.id)}
-                    className="h-4 w-4 accent-slate-900"
+                    className={SELECTION_CHECKBOX_CLASS}
                     aria-label={`Selecionar ${row.name}`}
                   />
                 </td>

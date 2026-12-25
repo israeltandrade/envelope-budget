@@ -331,17 +331,17 @@ describe('BalanceSourcesTable selection column', () => {
   it('renders a selection checkbox as the first column with correct styling', () => {
     render(
       <BalanceSourcesTable
-        summaries={[summary({ source: source({ id: 's-1', name: 'Carteira' }) })]}
+        summaries={[
+          summary({ source: source({ id: 's-1', name: 'Carteira' }) }),
+        ]}
         selectedIds={new Set(['s-1'])}
         onToggleSelection={() => {}}
-        onToggleAllPage={() => {}}
-        allPageSelected={false}
-        somePageSelected={false}
+        onTogglePageSelection={() => {}}
       />,
     )
 
     const headers = screen.getAllByRole('columnheader')
-    const firstHeader = headers[0]
+    const firstHeader = headers[0]!
     expect(firstHeader).toHaveClass('w-10', 'px-3', 'py-3', 'align-middle')
 
     const headerCheckbox = within(firstHeader).getByRole('checkbox', {
@@ -359,7 +359,7 @@ describe('BalanceSourcesTable selection column', () => {
     )
 
     const row = rowFor('Carteira')
-    const firstCell = row.querySelectorAll('td')[0]
+    const firstCell = row.querySelectorAll('td')[0]!
     expect(firstCell).toHaveClass('w-10', 'px-3', 'py-4', 'align-middle')
 
     const rowCheckbox = within(firstCell).getByRole('checkbox', {

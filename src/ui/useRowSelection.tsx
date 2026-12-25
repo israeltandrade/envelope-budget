@@ -23,6 +23,8 @@ export interface UseRowSelectionResult {
   toggleSelection: (id: string) => void
   /** Seleciona ou desmarca todas as linhas da página atual. */
   handleHeaderCheckboxChange: () => void
+  /** Seleciona ou desmarca as ids informadas (ex.: página visível da tabela). */
+  togglePageSelection: (pageIds: readonly string[]) => void
   /** Zera a seleção e a âncora. */
   clearSelection: () => void
 }
@@ -118,19 +120,21 @@ export function useRowSelection<T>({
     setAnchorId(id)
   }
 
-  function handleHeaderCheckboxChange() {
-    const pageIds = pageRows.map((row) => getId(row))
+  function togglePageSelection(ids: readonly string[]) {
     setSelectedIds((previous) => {
       const next = new Set(previous)
-      const allSelected =
-        pageIds.length > 0 && pageIds.every((id) => previous.has(id))
-      for (const id of pageIds) {
+      const allSelected = ids.length > 0 && ids.every((id) => previous.has(id))
+      for (const id of ids) {
         if (allSelected) next.delete(id)
         else next.add(id)
       }
       return next
     })
     setAnchorId(null)
+  }
+
+  function handleHeaderCheckboxChange() {
+    togglePageSelection(pageRows.map((row) => getId(row)))
   }
 
   return {
@@ -142,6 +146,7 @@ export function useRowSelection<T>({
     headerCheckboxRef,
     toggleSelection,
     handleHeaderCheckboxChange,
+    togglePageSelection,
     clearSelection,
   }
 }

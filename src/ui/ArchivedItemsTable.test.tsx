@@ -165,6 +165,44 @@ describe('ArchivedItemsTable', () => {
     )
   })
 
+  it('keeps the selection column first and the existing column order unchanged', () => {
+    const rows = [
+      makeArchivedItem({
+        kind: 'FNT',
+        id: 'bank-1',
+        name: 'Banco do Brasil',
+        movementCount: 2,
+      }),
+    ]
+
+    renderTable({ rows })
+
+    const headers = screen.getAllByRole('columnheader')
+    expect(headers.map((header) => header.textContent?.trim())).toEqual([
+      '',
+      'FNT/REC/ENV',
+      'Item',
+      'Movimentações',
+      'Ações',
+    ])
+    const firstHeader = headers[0]!
+    expect(firstHeader).toHaveClass('w-10', 'px-3', 'py-3', 'align-middle')
+    const firstCol = document.querySelector('colgroup col')
+    expect(firstCol).toHaveClass('w-10')
+
+    const row = screen.getByText('Banco do Brasil').closest('tr')!
+    const firstCell = row.querySelectorAll('td')[0]!
+    expect(firstCell).toHaveClass('w-10', 'px-3', 'py-4', 'align-middle')
+    const checkbox = within(firstCell).getByRole('checkbox')
+    expect(checkbox).toHaveClass(
+      'h-4',
+      'w-4',
+      'block',
+      'mx-auto',
+      'accent-slate-900',
+    )
+  })
+
   it('selects one row, shows "1 selecionada" and the Excluir selecionadas button', async () => {
     const user = userEvent.setup()
     const rows = [

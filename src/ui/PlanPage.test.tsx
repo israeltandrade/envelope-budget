@@ -988,4 +988,197 @@ describe('PlanPage (UI smoke)', () => {
     })
     expect(screen.queryByText('2 selecionadas')).not.toBeInTheDocument()
   })
+
+  it('marca o cabeçalho como indeterminado por seção conforme a seleção da página', async () => {
+    const user = userEvent.setup()
+    await sourcesService.create({
+      name: 'Carteira',
+      initialBalance: 0,
+      minimumBalance: 0,
+    })
+    await sourcesService.create({
+      name: 'Banco',
+      initialBalance: 0,
+      minimumBalance: 0,
+    })
+    await service.createIncomeCategory({ name: 'Salário', plannedAmount: 1000 })
+    await service.createIncomeCategory({ name: 'Bônus', plannedAmount: 500 })
+    const mercado = await service.createEnvelope({
+      name: 'Mercado',
+      plannedAmount: 100,
+    })
+    await service.archiveEnvelope(mercado.id)
+    const lazer = await service.createEnvelope({
+      name: 'Lazer',
+      plannedAmount: 200,
+    })
+    await service.archiveEnvelope(lazer.id)
+    await service.createEnvelope({ name: 'Transporte', plannedAmount: 150 })
+    renderPage()
+
+    const fontes = await sectionRegion('Fontes de saldo')
+    const receitas = await sectionRegion('Receitas')
+    const envelopes = await sectionRegion('Envelopes')
+
+    const fontesHeader = within(fontes).getByRole('checkbox', {
+      name: /Selecionar todas as Fontes de saldo/i,
+    }) as HTMLInputElement
+    const receitasHeader = within(receitas).getByRole('checkbox', {
+      name: /Selecionar todas as Receitas/i,
+    }) as HTMLInputElement
+    const envelopesHeader = within(envelopes).getByRole('checkbox', {
+      name: /Selecionar todos os Envelopes/i,
+    }) as HTMLInputElement
+
+    for (const header of [fontesHeader, receitasHeader, envelopesHeader]) {
+      expect(header).not.toBeChecked()
+      expect(header.indeterminate).toBe(false)
+    }
+
+    // Uma de duas Receitas: cabeçalho de Receitas fica indeterminado.
+    await user.click(
+      within(receitas).getByRole('checkbox', { name: 'Selecionar Salário' }),
+    )
+    expect(receitasHeader).not.toBeChecked()
+    expect(receitasHeader.indeterminate).toBe(true)
+    expect(fontesHeader.indeterminate).toBe(false)
+    expect(envelopesHeader.indeterminate).toBe(false)
+
+    // Todas as Receitas: cabeçalho marcado, não indeterminado.
+    await user.click(
+      within(receitas).getByRole('checkbox', { name: 'Selecionar Bônus' }),
+    )
+    expect(receitasHeader).toBeChecked()
+    expect(receitasHeader.indeterminate).toBe(false)
+
+    // Uma de duas Fontes: cabeçalho de Fontes indeterminado sem afetar Receitas.
+    await user.click(
+      within(fontes).getByRole('checkbox', {
+        name: /Selecionar Fonte de saldo: Carteira/i,
+      }),
+    )
+    expect(fontesHeader).not.toBeChecked()
+    expect(fontesHeader.indeterminate).toBe(true)
+    expect(receitasHeader).toBeChecked()
+    expect(envelopesHeader.indeterminate).toBe(false)
+
+    // Itens arquivados: uma de duas linhas deixa o cabeçalho indeterminado.
+    await user.click(await screen.findByText(/Itens arquivados \(2\)/))
+    const arquivados = await sectionRegion('Itens arquivados')
+    const arquivadosHeader = within(arquivados).getByRole('checkbox', {
+      name: 'Select all on this page',
+    }) as HTMLInputElement
+    expect(arquivadosHeader).not.toBeChecked()
+    expect(arquivadosHeader.indeterminate).toBe(false)
+
+    await user.click(
+      within(arquivados).getByRole('checkbox', { name: 'Selecionar Mercado' }),
+    )
+    expect(arquivadosHeader).not.toBeChecked()
+    expect(arquivadosHeader.indeterminate).toBe(true)
+    expect(receitasHeader).toBeChecked()
+    expect(fontesHeader.indeterminate).toBe(true)
+  })
+
+  it('isola a seleção entre Fontes de saldo, Receitas, Envelopes e Itens arquivados', async () => {
+    const user = userEvent.setup()
+    await sourcesService.create({
+      name: 'Carteira',
+      initialBalance: 0,
+      minimumBalance: 0,
+    })
+    await service.createIncomeCategory({ name: 'Salário', plannedAmount: 1000 })
+    await service.createEnvelope({ name: 'Mercado', plannedAmount: 100 })
+    const bonus = await service.createIncomeCategory({
+      name: 'Bônus',
+      plannedAmount: 500,
+    })
+    await service.archiveIncomeCategory(bonus.id)
+    renderPage()
+
+    const fontes = await sectionRegion('Fontes de saldo')
+    const receitas = await sectionRegion('Receitas')
+    const envelopes = await sectionRegion('Envelopes')
+
+    await user.click(
+      within(fontes).getByRole('checkbox', {
+        name: /Selecionar Fonte de saldo: Carteira/i,
+      }),
+    )
+    expect(within(fontes).getByText('1 selecionada')).toBeInTheDocument()
+    expect(within(receitas).queryByText(/selecionada/)).not.toBeInTheDocument()
+    expect(within(envelopes).queryByText(/selecionada/)).not.toBeInTheDocument()
+
+    await user.click(
+      within(receitas).getByRole('checkbox', { name: 'Selecionar Salário' }),
+    )
+    expect(within(receitas).getByText('1 selecionada')).toBeInTheDocument()
+    expect(within(fontes).getByText('1 selecionada')).toBeInTheDocument()
+    expect(within(envelopes).queryByText(/selecionada/)).not.toBeInTheDocument()
+
+    await user.click(await screen.findByText(/Itens arquivados \(1\)/))
+    await user.click(
+      await screen.findByRole('checkbox', { name: 'Selecionar Bônus' }),
+    )
+    const arquivadosBar = screen.getByRole('region', {
+      name: 'Seleção de itens arquivados',
+    })
+    expect(within(arquivadosBar).getByText('1 selecionada')).toBeInTheDocument()
+    expect(within(fontes).getByText('1 selecionada')).toBeInTheDocument()
+    expect(within(receitas).getByText('1 selecionada')).toBeInTheDocument()
+
+    // Limpar apenas Receitas preserva Fontes e Itens arquivados.
+    await user.click(
+      within(receitas).getByRole('button', { name: 'Limpar seleção' }),
+    )
+    expect(within(receitas).queryByText(/selecionada/)).not.toBeInTheDocument()
+    expect(
+      within(receitas).getByRole('checkbox', { name: 'Selecionar Salário' }),
+    ).not.toBeChecked()
+    expect(within(fontes).getByText('1 selecionada')).toBeInTheDocument()
+    expect(
+      within(fontes).getByRole('checkbox', {
+        name: /Selecionar Fonte de saldo: Carteira/i,
+      }),
+    ).toBeChecked()
+    expect(within(arquivadosBar).getByText('1 selecionada')).toBeInTheDocument()
+    expect(
+      screen.getByRole('checkbox', { name: 'Selecionar Bônus' }),
+    ).toBeChecked()
+  })
+
+  it('limpa a seleção quando o item selecionado sai da lista ativa após refetch', async () => {
+    const user = userEvent.setup()
+    await service.createIncomeCategory({ name: 'Salário', plannedAmount: 1000 })
+    await service.createIncomeCategory({ name: 'Bônus', plannedAmount: 500 })
+    renderPage()
+
+    const receitas = await sectionRegion('Receitas')
+    await user.click(
+      within(receitas).getByRole('checkbox', { name: 'Selecionar Salário' }),
+    )
+    expect(within(receitas).getByText('1 selecionada')).toBeInTheDocument()
+
+    const salarioRow = within(receitas)
+      .getByText('Salário')
+      .closest('tr') as HTMLTableRowElement
+    await user.click(
+      within(salarioRow).getByRole('button', { name: 'Arquivar' }),
+    )
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Arquivar' }))
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(within(receitas).queryByText('Salário')).not.toBeInTheDocument()
+    })
+    await waitFor(() => {
+      expect(
+        within(receitas).queryByText(/selecionada/),
+      ).not.toBeInTheDocument()
+    })
+    expect(
+      within(receitas).getByRole('checkbox', { name: 'Selecionar Bônus' }),
+    ).not.toBeChecked()
+  })
 })

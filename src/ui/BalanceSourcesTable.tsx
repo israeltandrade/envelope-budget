@@ -20,10 +20,7 @@ interface BalanceSourcesTableProps {
   onArchive?: (source: BalanceSource) => void
   selectedIds?: Set<string>
   onToggleSelection?: (id: string) => void
-  onToggleAllPage?: () => void
-  allPageSelected?: boolean
-  somePageSelected?: boolean
-  headerCheckboxRef?: React.RefObject<HTMLInputElement | null>
+  onTogglePageSelection?: (pageIds: readonly string[]) => void
 }
 
 type SourceSortKey =
@@ -57,17 +54,8 @@ export function BalanceSourcesTable({
   onArchive,
   selectedIds = new Set(),
   onToggleSelection = () => {},
-  onToggleAllPage = () => {},
-  allPageSelected = false,
-  somePageSelected = false,
-  headerCheckboxRef,
+  onTogglePageSelection,
 }: BalanceSourcesTableProps) {
-  useEffect(() => {
-    if (headerCheckboxRef?.current) {
-      headerCheckboxRef.current.indeterminate = somePageSelected
-    }
-  }, [somePageSelected, headerCheckboxRef])
-
   const {
     rows: sortedSummaries,
     sort,
@@ -79,6 +67,21 @@ export function BalanceSourcesTable({
   // Fixed pages of ten; a sort change restarts at the first page.
   const { pageRows, currentPage, totalPages, pageStart, setPage } =
     usePagedRows(sortedSummaries, PLAN_PAGE_SIZE)
+
+  // The header checkbox reflects only the current page, matching the Extrato.
+  const pageSelectedIds = pageRows.map(({ source }) => source.id)
+  const selectedOnPage = pageSelectedIds.filter((id) =>
+    selectedIds.has(id),
+  ).length
+  const allPageSelected =
+    pageRows.length > 0 && selectedOnPage === pageRows.length
+  const somePageSelected = selectedOnPage > 0 && !allPageSelected
+  const headerCheckboxRef = useRef<HTMLInputElement | null>(null)
+  useEffect(() => {
+    if (headerCheckboxRef.current !== null) {
+      headerCheckboxRef.current.indeterminate = somePageSelected
+    }
+  }, [somePageSelected])
 
   function handleSort(key: SourceSortKey) {
     toggleSort(key)
@@ -120,7 +123,7 @@ export function BalanceSourcesTable({
                   ref={headerCheckboxRef}
                   type="checkbox"
                   checked={allPageSelected}
-                  onChange={onToggleAllPage}
+                  onChange={() => onTogglePageSelection?.(pageSelectedIds)}
                   aria-label="Selecionar todas as Fontes de saldo da página"
                   className={SELECTION_CHECKBOX_CLASS}
                 />

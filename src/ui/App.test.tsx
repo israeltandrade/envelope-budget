@@ -1036,3 +1036,390 @@ describe('wheel nas abas do header', () => {
     expect(true).toBe(true)
   })
 })
+
+describe('Toolbox compacta à esquerda (UI-only)', () => {
+  let service: BalanceSourcesService
+  let movementsService: MovementsService
+  let planService: PlanService
+  let dashboardService: DashboardService
+  let deletionService: DeletionService
+  let backupService: BackupService
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    restoreSectionPageMocks()
+  })
+
+  beforeEach(() => {
+    installScrollMocks()
+    let nextId = 0
+    const sourceRepository = new InMemoryBalanceSourceRepository()
+    const transactionRepository = new InMemoryTransactionRepository()
+    const incomeRepository = new InMemoryPlannedItemRepository()
+    const envelopeRepository = new InMemoryPlannedItemRepository()
+    const backupRepository = new InMemoryBackupRepository()
+    const generateId = () => {
+      nextId += 1
+      return `id-${nextId}`
+    }
+
+    service = new BalanceSourcesService(
+      sourceRepository,
+      transactionRepository,
+      { generateId },
+    )
+    planService = new PlanService(
+      incomeRepository,
+      envelopeRepository,
+      transactionRepository,
+      { generateId },
+    )
+    movementsService = new MovementsService(
+      transactionRepository,
+      sourceRepository,
+      incomeRepository,
+      envelopeRepository,
+      { generateId },
+    )
+    dashboardService = new DashboardService(service, planService)
+    deletionService = new DeletionService(
+      sourceRepository,
+      incomeRepository,
+      envelopeRepository,
+      transactionRepository,
+      new InMemoryPurgeRepository(
+        sourceRepository,
+        incomeRepository,
+        envelopeRepository,
+        transactionRepository,
+      ),
+    )
+    backupService = new BackupService(backupRepository)
+  })
+
+  function renderApp() {
+    return render(
+      <App
+        service={service}
+        movementsService={movementsService}
+        planService={planService}
+        dashboardService={dashboardService}
+        deletionService={deletionService}
+        backupService={backupService}
+      />,
+    )
+  }
+
+  it('renderiza a Toolbox fora do main, sem nav, com 5 ferramentas em pt-BR e contrato de posicionamento/breakpoint', () => {
+    renderApp()
+
+    const toolbox = screen.getByRole('complementary', { name: 'Toolbox' })
+    const main = screen.getByRole('main')
+
+    expect(toolbox.tagName).toBe('ASIDE')
+    expect(main.contains(toolbox)).toBe(false)
+    expect(toolbox.closest('main')).toBeNull()
+    expect(toolbox.closest('nav')).toBeNull()
+    expect(toolbox.matches('nav.fixed')).toBe(false)
+    expect(toolbox.querySelector('nav, nav.fixed')).toBeNull()
+
+    expect(toolbox).toHaveClass(
+      'fixed',
+      'z-20',
+      'w-60',
+      'hidden',
+      'min-[1872px]:flex',
+    )
+    expect(toolbox).toHaveClass(
+      'top-[calc(var(--app-header-offset,64px)_+_2rem)]',
+    )
+    expect(toolbox).toHaveClass('left-[max(1rem,calc(25vw_-_452px))]')
+
+    const labels = [
+      'Modo foco',
+      'Nota geral',
+      'Nota da aba',
+      'Nota da seção',
+      'Tema escuro',
+    ]
+    const buttons = within(toolbox).getAllByRole('button')
+    expect(buttons).toHaveLength(5)
+    for (const label of labels) {
+      const button = within(toolbox).getByRole('button', { name: label })
+      expect(button).toHaveAttribute('title', label)
+      expect(button.textContent).toBe('')
+      expect(button.querySelector('svg[aria-hidden="true"]')).not.toBeNull()
+    }
+
+    const grid = within(toolbox).getByRole('group', { name: 'Ferramentas' })
+    expect(grid).toHaveClass('grid', 'grid-cols-5')
+  })
+
+  it('alterna Modo foco e Tema escuro de forma independente sem alterar o app', async () => {
+    const user = userEvent.setup()
+    renderApp()
+    const header = screen.getByRole('banner')
+    await within(header).findByText('Fontes de saldo')
+
+    const toolbox = screen.getByRole('complementary', { name: 'Toolbox' })
+    const focusButton = within(toolbox).getByRole('button', {
+      name: 'Modo foco',
+    })
+    const darkButton = within(toolbox).getByRole('button', {
+      name: 'Tema escuro',
+    })
+
+    expect(focusButton).toHaveAttribute('aria-pressed', 'false')
+    expect(darkButton).toHaveAttribute('aria-pressed', 'false')
+
+    const headerSnapshot = header.outerHTML
+    const mainSnapshot = screen.getByRole('main').outerHTML
+    const sectionsSnapshot = screen.getByRole('navigation', {
+      name: 'Seções de Fontes e planejamento',
+    }).outerHTML
+    const htmlClass = document.documentElement.getAttribute('class')
+    const bodyClass = document.body.getAttribute('class')
+    const rootStyle = document.documentElement.getAttribute('style')
+    const colorScheme = document.documentElement.style.colorScheme
+
+    await user.click(focusButton)
+    expect(focusButton).toHaveAttribute('aria-pressed', 'true')
+    expect(darkButton).toHaveAttribute('aria-pressed', 'false')
+    expect(focusButton.querySelector('span[aria-hidden="true"]')).not.toBeNull()
+
+    await user.click(darkButton)
+    expect(focusButton).toHaveAttribute('aria-pressed', 'true')
+    expect(darkButton).toHaveAttribute('aria-pressed', 'true')
+
+    await user.click(focusButton)
+    expect(focusButton).toHaveAttribute('aria-pressed', 'false')
+    expect(darkButton).toHaveAttribute('aria-pressed', 'true')
+    expect(focusButton.querySelector('span[aria-hidden="true"]')).toBeNull()
+    expect(darkButton.querySelector('span[aria-hidden="true"]')).not.toBeNull()
+
+    expect(header.outerHTML).toBe(headerSnapshot)
+    expect(screen.getByRole('main').outerHTML).toBe(mainSnapshot)
+    expect(
+      screen.getByRole('navigation', {
+        name: 'Seções de Fontes e planejamento',
+      }).outerHTML,
+    ).toBe(sectionsSnapshot)
+    expect(document.documentElement.getAttribute('class')).toBe(htmlClass)
+    expect(document.body.getAttribute('class')).toBe(bodyClass)
+    expect(document.documentElement.getAttribute('style')).toBe(rootStyle)
+    expect(document.documentElement.style.colorScheme).toBe(colorScheme)
+  })
+
+  it('abre e fecha o drawer não-modal pelos ícones, por Fechar e por Esc, trocando o contexto', async () => {
+    const user = userEvent.setup()
+    renderApp()
+    const header = screen.getByRole('banner')
+    await within(header).findByText('Fontes de saldo')
+
+    const toolbox = screen.getByRole('complementary', { name: 'Toolbox' })
+    const grid = within(toolbox).getByRole('group', { name: 'Ferramentas' })
+    const generalButton = within(toolbox).getByRole('button', {
+      name: 'Nota geral',
+    })
+    const tabButton = within(toolbox).getByRole('button', {
+      name: 'Nota da aba',
+    })
+    const sectionButton = within(toolbox).getByRole('button', {
+      name: 'Nota da seção',
+    })
+
+    for (const button of [generalButton, tabButton, sectionButton]) {
+      expect(button).toHaveAttribute('aria-controls', 'toolbox-drawer')
+      expect(button).toHaveAttribute('aria-expanded', 'false')
+    }
+
+    await user.click(generalButton)
+    expect(generalButton).toHaveAttribute('aria-expanded', 'true')
+    const generalDrawer = within(toolbox).getByRole('region', {
+      name: 'Nota geral',
+    })
+    expect(generalDrawer).toHaveAttribute('id', 'toolbox-drawer')
+    expect(generalDrawer).toHaveClass('w-full')
+    expect(generalDrawer).not.toHaveAttribute('role', 'dialog')
+    expect(generalDrawer).not.toHaveAttribute('aria-modal')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(grid.nextElementSibling).toBe(generalDrawer)
+    expect(
+      within(generalDrawer).getByRole('heading', { name: 'Nota geral' }),
+    ).toBeInTheDocument()
+    expect(
+      within(generalDrawer)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Fechar'])
+    expect(within(generalDrawer).queryByRole('textbox')).not.toBeInTheDocument()
+    expect(
+      generalDrawer.querySelector('textarea, input, [contenteditable="true"]'),
+    ).toBeNull()
+
+    // Clicar no mesmo ícone fecha o drawer.
+    await user.click(generalButton)
+    expect(generalButton).toHaveAttribute('aria-expanded', 'false')
+    expect(document.getElementById('toolbox-drawer')).toBeNull()
+    expect(
+      screen.queryByRole('region', { name: 'Nota geral' }),
+    ).not.toBeInTheDocument()
+
+    // Clicar em outro ícone abre o mesmo drawer no novo contexto.
+    await user.click(tabButton)
+    expect(tabButton).toHaveAttribute('aria-expanded', 'true')
+    expect(
+      within(toolbox).getByRole('region', {
+        name: 'Nota da aba — Fontes e planejamento',
+      }),
+    ).toBeInTheDocument()
+
+    await user.click(sectionButton)
+    expect(tabButton).toHaveAttribute('aria-expanded', 'false')
+    expect(sectionButton).toHaveAttribute('aria-expanded', 'true')
+    expect(document.querySelectorAll('#toolbox-drawer')).toHaveLength(1)
+    const sectionDrawer = within(toolbox).getByRole('region', {
+      name: 'Nota da seção — Fontes de saldo',
+    })
+    expect(sectionDrawer).toBeInTheDocument()
+
+    // Botão Fechar fecha o drawer.
+    await user.click(
+      within(sectionDrawer).getByRole('button', { name: 'Fechar' }),
+    )
+    expect(document.getElementById('toolbox-drawer')).toBeNull()
+    expect(sectionButton).toHaveAttribute('aria-expanded', 'false')
+
+    // Esc fecha o drawer aberto.
+    await user.click(generalButton)
+    expect(document.getElementById('toolbox-drawer')).not.toBeNull()
+    await user.keyboard('{Escape}')
+    expect(document.getElementById('toolbox-drawer')).toBeNull()
+    expect(generalButton).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('mantém o drawer aberto e atualiza os títulos contextuais ao vivo em abas, seções e Backup', async () => {
+    const user = userEvent.setup()
+    renderApp()
+    const header = screen.getByRole('banner')
+    await within(header).findByText('Fontes de saldo')
+
+    const toolbox = screen.getByRole('complementary', { name: 'Toolbox' })
+    const tabButton = within(toolbox).getByRole('button', {
+      name: 'Nota da aba',
+    })
+    const sectionButton = within(toolbox).getByRole('button', {
+      name: 'Nota da seção',
+    })
+
+    await user.click(tabButton)
+    await within(toolbox).findByRole('region', {
+      name: 'Nota da aba — Fontes e planejamento',
+    })
+
+    // Trocar de aba mantém o drawer aberto e atualiza o contexto.
+    await user.click(
+      within(header).getByRole('button', { name: 'Movimentações' }),
+    )
+    await within(toolbox).findByRole('region', {
+      name: 'Nota da aba — Movimentações',
+    })
+    expect(tabButton).toHaveAttribute('aria-expanded', 'true')
+    expect(document.getElementById('toolbox-drawer')).not.toBeNull()
+
+    // Nota da seção acompanha a seção ativa publicada pelo scrollspy.
+    await user.click(sectionButton)
+    await within(toolbox).findByRole('region', {
+      name: 'Nota da seção — Nova movimentação',
+    })
+
+    const movementsNav = screen.getByRole('navigation', {
+      name: 'Seções de Movimentações',
+    })
+    await user.click(
+      within(movementsNav).getByRole('link', { name: 'Extrato' }),
+    )
+    await within(toolbox).findByRole('region', {
+      name: 'Nota da seção — Extrato',
+    })
+
+    // Backup não tem seção ativa: cai no fallback mantendo o drawer aberto.
+    await user.click(within(header).getByRole('button', { name: 'Backup' }))
+    await within(toolbox).findByRole('region', {
+      name: 'Nota da seção — Sem seção ativa',
+    })
+    expect(document.getElementById('toolbox-drawer')).not.toBeNull()
+    expect(screen.getAllByRole('navigation')).toHaveLength(1)
+    expect(document.querySelector('nav.fixed')).toBeNull()
+  })
+
+  it('não grava em storage nem chama serviços, domínio ou Backup ao interagir com a Toolbox', async () => {
+    const user = userEvent.setup()
+    renderApp()
+    await screen.findByText(/Nenhuma Fonte de Saldo ativa/)
+
+    const serviceSpies = [
+      vi.spyOn(service, 'list'),
+      vi.spyOn(service, 'create'),
+      vi.spyOn(service, 'update'),
+      vi.spyOn(service, 'archive'),
+      vi.spyOn(planService, 'getPlan'),
+      vi.spyOn(planService, 'createIncomeCategory'),
+      vi.spyOn(planService, 'updateIncomeCategory'),
+      vi.spyOn(planService, 'createEnvelope'),
+      vi.spyOn(planService, 'updateEnvelope'),
+      vi.spyOn(movementsService, 'list'),
+      vi.spyOn(movementsService, 'createExpense'),
+      vi.spyOn(dashboardService, 'getDashboard'),
+      vi.spyOn(deletionService, 'preview'),
+      vi.spyOn(deletionService, 'purge'),
+      vi.spyOn(backupService, 'exportJson'),
+      vi.spyOn(backupService, 'exportCsv'),
+      vi.spyOn(backupService, 'restoreBackup'),
+      vi.spyOn(backupService, 'importJson'),
+    ]
+
+    const storageWriteSpies = [
+      vi.spyOn(Storage.prototype, 'setItem'),
+      vi.spyOn(Storage.prototype, 'removeItem'),
+      vi.spyOn(Storage.prototype, 'clear'),
+    ]
+    const indexedDbOpen =
+      typeof indexedDB !== 'undefined' && typeof indexedDB.open === 'function'
+        ? vi.spyOn(indexedDB, 'open')
+        : null
+
+    const snapshot = (storage: Storage) =>
+      Array.from({ length: storage.length }, (_, index) => {
+        const key = storage.key(index)!
+        return [key, storage.getItem(key)]
+      })
+    const localBefore = snapshot(window.localStorage)
+    const sessionBefore = snapshot(window.sessionStorage)
+
+    const toolbox = screen.getByRole('complementary', { name: 'Toolbox' })
+    const button = (name: string) =>
+      within(toolbox).getByRole('button', { name })
+
+    await user.click(button('Modo foco'))
+    await user.click(button('Tema escuro'))
+    await user.click(button('Nota geral'))
+    await user.click(button('Nota da aba'))
+    await user.click(button('Nota da seção'))
+    await user.click(within(toolbox).getByRole('button', { name: 'Fechar' }))
+    await user.click(button('Nota geral'))
+    await user.keyboard('{Escape}')
+
+    for (const spy of serviceSpies) {
+      expect(spy).not.toHaveBeenCalled()
+    }
+    for (const spy of storageWriteSpies) {
+      expect(spy).not.toHaveBeenCalled()
+    }
+    if (indexedDbOpen !== null) {
+      expect(indexedDbOpen).not.toHaveBeenCalled()
+    }
+    expect(snapshot(window.localStorage)).toEqual(localBefore)
+    expect(snapshot(window.sessionStorage)).toEqual(sessionBefore)
+  })
+})

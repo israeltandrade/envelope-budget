@@ -15,6 +15,7 @@ import { BalanceSourceDialog } from './BalanceSourceDialog'
 import { BalanceSourcesTable } from './BalanceSourcesTable'
 import { Disclosure } from './Disclosure'
 import { errorMessage } from './errors'
+import { useFocusMode } from './focusMode'
 import { InfoHint } from './InfoHint'
 import { PlanItemDialog } from './PlanItemDialog'
 import { PlanItemsTable, type PlanTableRow } from './PlanItemsTable'
@@ -87,6 +88,11 @@ export function PlanPage({
 }: PlanPageProps) {
   const [actionError, setActionError] = useState<string | null>(null)
   const [dialog, setDialog] = useState<DialogState>(null)
+
+  // T1 (Modo foco): assina a página ao FocusModeContext — o isolamento da
+  // seção ativa chega no ticket seguinte; sem provider, o fallback assume
+  // desligado (testes diretos de página continuam inalterados).
+  useFocusMode()
 
   const {
     data: summary,

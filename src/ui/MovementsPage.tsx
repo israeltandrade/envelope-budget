@@ -7,6 +7,7 @@ import type { PlanService } from '../application/plan-service'
 import { InfoHint } from './InfoHint'
 import { MovementHistory } from './MovementHistory'
 import { MovementIntake } from './MovementIntake'
+import { useFocusMode } from './focusMode'
 import { PencilLine, ReceiptText } from './SectionIcons'
 import { SectionNavigator, type SectionNavigatorItem } from './SectionNavigator'
 import { SECTION_PAGE_CLASS } from './sectionNavigation'
@@ -32,6 +33,11 @@ export function MovementsPage({
 }: MovementsPageProps) {
   // The intake never reads the history; it only says "something changed".
   const [historyVersion, setHistoryVersion] = useState(0)
+
+  // T1 (Modo foco): assina a página ao FocusModeContext — o isolamento da
+  // seção ativa chega no ticket seguinte; sem provider, o fallback assume
+  // desligado (testes diretos de página continuam inalterados).
+  useFocusMode()
 
   const navigatorSections = useMemo<SectionNavigatorItem[]>(
     () => [

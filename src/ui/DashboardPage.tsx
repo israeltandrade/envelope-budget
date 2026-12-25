@@ -10,6 +10,7 @@ import { formatBRL } from '../domain/money'
 import { formatPeriodLabel } from '../domain/period'
 import { Disclosure } from './Disclosure'
 import { DistributionChart, type DistributionItem } from './DistributionChart'
+import { useFocusMode } from './focusMode'
 import {
   FinancialSummarySection,
   type SummaryCardSpec,
@@ -281,6 +282,11 @@ export function DashboardPage({ service }: DashboardPageProps) {
   const [hideZeroRealized, setHideZeroRealized] = useState(true)
   const [distributionCut, setDistributionCut] =
     useState<DistributionCut>('sources')
+
+  // T1 (Modo foco): assina a página ao FocusModeContext — o isolamento da
+  // seção ativa chega no ticket seguinte; sem provider, o fallback assume
+  // desligado (testes diretos de página continuam inalterados).
+  useFocusMode()
 
   const {
     data: summary,

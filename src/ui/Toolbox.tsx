@@ -1,5 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 
+import { Eye, EyeOff } from './SectionIcons'
+import { useFocusMode } from './focusMode'
+
 interface ToolboxProps {
   activeTabLabel: string
   activeSectionLabel: string | null
@@ -130,7 +133,7 @@ function noteDrawerTitle(
 }
 
 export function Toolbox({ activeTabLabel, activeSectionLabel }: ToolboxProps) {
-  const [focusMode, setFocusMode] = useState(false)
+  const { focusMode, setFocusMode } = useFocusMode()
   const [darkMode, setDarkMode] = useState(false)
   const [openNote, setOpenNote] = useState<ToolboxNote | null>(null)
 
@@ -169,10 +172,7 @@ export function Toolbox({ activeTabLabel, activeSectionLabel }: ToolboxProps) {
           aria-pressed={focusMode}
           onClick={() => setFocusMode((pressed) => !pressed)}
         >
-          <ToolboxIcon>
-            <circle cx="12" cy="12" r="3" />
-            <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
-          </ToolboxIcon>
+          {focusMode ? <Eye /> : <EyeOff />}
           {focusMode && <PressedIndicator />}
         </button>
         {NOTE_BUTTONS.map(({ note, label, icon }) => (

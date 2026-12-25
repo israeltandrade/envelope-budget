@@ -39,9 +39,80 @@ const NOTE_BUTTON_OPEN =
 const DRAWER_ID = 'toolbox-drawer'
 const DRAWER_TITLE_ID = 'toolbox-drawer-title'
 
-function toolButtonClass(isActive: boolean, activeClass = TOOL_BUTTON_PRESSED) {
+function toolButtonClass(isActive: boolean, activeClass: string) {
   return `${TOOL_BUTTON_CLASS} ${isActive ? activeClass : TOOL_BUTTON_IDLE}`
 }
+
+function PressedIndicator() {
+  return (
+    <span
+      aria-hidden="true"
+      className="absolute bottom-1 h-0.5 w-3 rounded-full bg-current"
+    />
+  )
+}
+
+interface NoteButtonProps {
+  note: ToolboxNote
+  label: string
+  isOpen: boolean
+  onToggle: (note: ToolboxNote) => void
+  children: ReactNode
+}
+
+function NoteButton({
+  note,
+  label,
+  isOpen,
+  onToggle,
+  children,
+}: NoteButtonProps) {
+  return (
+    <button
+      type="button"
+      className={toolButtonClass(isOpen, NOTE_BUTTON_OPEN)}
+      aria-label={label}
+      title={label}
+      aria-expanded={isOpen}
+      aria-controls={DRAWER_ID}
+      onClick={() => onToggle(note)}
+    >
+      <ToolboxIcon>{children}</ToolboxIcon>
+    </button>
+  )
+}
+
+const NOTE_BUTTONS: readonly {
+  note: ToolboxNote
+  label: string
+  icon: ReactNode
+}[] = [
+  {
+    note: 'general',
+    label: 'Nota geral',
+    icon: (
+      <>
+        <path d="M15.5 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z" />
+        <path d="M15 3v6h6" />
+      </>
+    ),
+  },
+  {
+    note: 'tab',
+    label: 'Nota da aba',
+    icon: (
+      <>
+        <rect width="18" height="18" x="3" y="3" rx="2" />
+        <path d="M3 9h18" />
+      </>
+    ),
+  },
+  {
+    note: 'section',
+    label: 'Nota da seção',
+    icon: <path d="M4 6h16M4 12h16M4 18h10" />,
+  },
+]
 
 function noteDrawerTitle(
   note: ToolboxNote,
@@ -92,7 +163,7 @@ export function Toolbox({ activeTabLabel, activeSectionLabel }: ToolboxProps) {
       >
         <button
           type="button"
-          className={toolButtonClass(focusMode)}
+          className={toolButtonClass(focusMode, TOOL_BUTTON_PRESSED)}
           aria-label="Modo foco"
           title="Modo foco"
           aria-pressed={focusMode}
@@ -102,57 +173,22 @@ export function Toolbox({ activeTabLabel, activeSectionLabel }: ToolboxProps) {
             <circle cx="12" cy="12" r="3" />
             <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
           </ToolboxIcon>
-          {focusMode && (
-            <span
-              aria-hidden="true"
-              className="absolute bottom-1 h-0.5 w-3 rounded-full bg-current"
-            />
-          )}
+          {focusMode && <PressedIndicator />}
         </button>
+        {NOTE_BUTTONS.map(({ note, label, icon }) => (
+          <NoteButton
+            key={note}
+            note={note}
+            label={label}
+            isOpen={openNote === note}
+            onToggle={toggleNote}
+          >
+            {icon}
+          </NoteButton>
+        ))}
         <button
           type="button"
-          className={toolButtonClass(openNote === 'general', NOTE_BUTTON_OPEN)}
-          aria-label="Nota geral"
-          title="Nota geral"
-          aria-expanded={openNote === 'general'}
-          aria-controls={DRAWER_ID}
-          onClick={() => toggleNote('general')}
-        >
-          <ToolboxIcon>
-            <path d="M15.5 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z" />
-            <path d="M15 3v6h6" />
-          </ToolboxIcon>
-        </button>
-        <button
-          type="button"
-          className={toolButtonClass(openNote === 'tab', NOTE_BUTTON_OPEN)}
-          aria-label="Nota da aba"
-          title="Nota da aba"
-          aria-expanded={openNote === 'tab'}
-          aria-controls={DRAWER_ID}
-          onClick={() => toggleNote('tab')}
-        >
-          <ToolboxIcon>
-            <rect width="18" height="18" x="3" y="3" rx="2" />
-            <path d="M3 9h18" />
-          </ToolboxIcon>
-        </button>
-        <button
-          type="button"
-          className={toolButtonClass(openNote === 'section', NOTE_BUTTON_OPEN)}
-          aria-label="Nota da seção"
-          title="Nota da seção"
-          aria-expanded={openNote === 'section'}
-          aria-controls={DRAWER_ID}
-          onClick={() => toggleNote('section')}
-        >
-          <ToolboxIcon>
-            <path d="M4 6h16M4 12h16M4 18h10" />
-          </ToolboxIcon>
-        </button>
-        <button
-          type="button"
-          className={toolButtonClass(darkMode)}
+          className={toolButtonClass(darkMode, TOOL_BUTTON_PRESSED)}
           aria-label="Tema escuro"
           title="Tema escuro"
           aria-pressed={darkMode}
@@ -161,12 +197,7 @@ export function Toolbox({ activeTabLabel, activeSectionLabel }: ToolboxProps) {
           <ToolboxIcon>
             <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
           </ToolboxIcon>
-          {darkMode && (
-            <span
-              aria-hidden="true"
-              className="absolute bottom-1 h-0.5 w-3 rounded-full bg-current"
-            />
-          )}
+          {darkMode && <PressedIndicator />}
         </button>
       </fieldset>
 

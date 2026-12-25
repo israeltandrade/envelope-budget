@@ -933,4 +933,59 @@ describe('PlanPage (UI smoke)', () => {
     expect((await sourceRepository.listAll()).length).toBe(0)
     expect((await transactionRepository.listAll()).length).toBe(0)
   })
+
+  it('permite seleção múltipla e arquivamento em lote nas seções ativas com isolamento de estado', async () => {
+    const user = userEvent.setup()
+    await service.createIncomeCategory({ name: 'Salário', plannedAmount: 1000 })
+    await service.createIncomeCategory({ name: 'Bônus', plannedAmount: 500 })
+    renderPage()
+
+    const receitasSection = await sectionRegion('Receitas')
+
+    await within(receitasSection).findByText('Salário')
+    await within(receitasSection).findByText('Bônus')
+
+    // Marca as duas receitas
+    await user.click(
+      within(receitasSection).getByRole('checkbox', {
+        name: 'Selecionar Salário',
+      }),
+    )
+    await user.click(
+      within(receitasSection).getByRole('checkbox', {
+        name: 'Selecionar Bônus',
+      }),
+    )
+
+    expect(screen.getByText('2 selecionadas')).toBeInTheDocument()
+
+    // Clica em "Arquivar selecionados"
+    await user.click(
+      within(receitasSection).getByRole('button', {
+        name: 'Arquivar selecionados',
+      }),
+    )
+
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog).toHaveTextContent('Salário')
+    expect(dialog).toHaveTextContent('Bônus')
+
+    // Confirma o arquivamento
+    await user.click(within(dialog).getByRole('button', { name: 'Arquivar' }))
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    // Os itens saem da lista ativa e a seleção é limpa
+    await waitFor(() => {
+      expect(
+        within(receitasSection).queryByText('Salário'),
+      ).not.toBeInTheDocument()
+      expect(
+        within(receitasSection).queryByText('Bônus'),
+      ).not.toBeInTheDocument()
+    })
+    expect(screen.queryByText('2 selecionadas')).not.toBeInTheDocument()
+  })
 })

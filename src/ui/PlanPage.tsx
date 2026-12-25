@@ -132,6 +132,7 @@ export function PlanPage({
   const [sourcesResetKey, setSourcesResetKey] = useState(0)
   const [incomeResetKey, setIncomeResetKey] = useState(0)
   const [envelopeResetKey, setEnvelopeResetKey] = useState(0)
+  const [archivedResetKey, setArchivedResetKey] = useState(0)
 
   // Estado do diálogo de confirmação de arquivamento em lote nas seções ativas.
   const [batchArchivePending, setBatchArchivePending] = useState<{
@@ -242,14 +243,67 @@ export function PlanPage({
     refetch()
   }
 
-  async function handleUnarchive(kind: ItemKind, item: PlannedItem) {
+  /** Desarquiva um item planejado; retorna a mensagem de erro ou null. */
+  async function unarchivePlannedItem(
+    kind: ItemKind,
+    item: PlannedItem,
+  ): Promise<string | null> {
     try {
       await unarchiveByKind[kind](item.id)
-      setActionError(null)
-      refetch()
+      return null
     } catch (error) {
-      setActionError(errorMessage(error))
+      return errorMessage(error)
     }
+  }
+
+  async function handleUnarchive(kind: ItemKind, item: PlannedItem) {
+    const error = await unarchivePlannedItem(kind, item)
+    setActionError(error)
+    if (error === null) refetch()
+  }
+
+  /**
+   * Desarquiva sequencialmente os itens selecionados de Itens arquivados,
+   * reutilizando os handlers de cada tipo. Falhas parciais são reportadas
+   * juntas no banner e a seleção é limpa via `selectionResetKey`.
+   */
+  async function handleBatchUnarchiveSelected(rows: readonly ArchiveItemRow[]) {
+    const errors: string[] = []
+    for (const row of rows) {
+      if (row.kind === 'FNT') {
+        const summary = sources.archivedSources.find(
+          ({ source }) => source.id === row.id,
+        )
+        if (summary === undefined) continue
+        const error = await sources.handleUnarchive(summary.source)
+        if (error !== null) errors.push(error)
+      } else if (row.kind === 'REC') {
+        const item = archivedIncome.find(
+          (line) => line.item.id === row.id,
+        )?.item
+        if (item === undefined) continue
+        const error = await unarchivePlannedItem('income', item)
+        if (error !== null) errors.push(error)
+      } else {
+        const item = archivedEnvelopes.find(
+          (line) => line.item.id === row.id,
+        )?.item
+        if (item === undefined) continue
+        const error = await unarchivePlannedItem('envelope', item)
+        if (error !== null) errors.push(error)
+      }
+    }
+
+    setArchivedResetKey((k) => k + 1)
+    if (errors.length > 0) {
+      setActionError(
+        `Alguns itens não foram desarquivados: ${errors.join('; ')}`,
+      )
+    } else {
+      setActionError(null)
+    }
+    refetchSources()
+    refetch()
   }
 
   async function handleRequestDelete(kind: ItemKind, item: PlannedItem) {
@@ -614,6 +668,10 @@ export function PlanPage({
             <ArchivedItemsTable
               rows={buildArchivedRows()}
               emptyMessage="Nenhum item arquivado."
+              selectionResetKey={archivedResetKey}
+              onUnarchiveSelected={(rows) =>
+                void handleBatchUnarchiveSelected(rows)
+              }
               onDeleteSelected={(targets) => {
                 batchDeletion
                   .requestDelete(targets)

@@ -20,16 +20,22 @@ function makeArchivedItem(overrides: {
 
 function renderTable({
   rows,
+  onUnarchiveSelected,
   onDeleteSelected = () => {},
+  selectionResetKey,
 }: {
   rows: readonly ArchiveItemRow[]
+  onUnarchiveSelected?: (rows: readonly ArchiveItemRow[]) => void
   onDeleteSelected?: () => void
+  selectionResetKey?: number
 }) {
   return render(
     <ArchivedItemsTable
       rows={rows}
       emptyMessage="Nenhum item arquivado."
+      onUnarchiveSelected={onUnarchiveSelected}
       onDeleteSelected={onDeleteSelected}
+      selectionResetKey={selectionResetKey}
     />,
   )
 }
@@ -203,7 +209,7 @@ describe('ArchivedItemsTable', () => {
     )
   })
 
-  it('selects one row, shows "1 selecionada" and the Excluir selecionadas button', async () => {
+  it('selects one row, shows "1 item selecionado" and the Excluir selecionados button', async () => {
     const user = userEvent.setup()
     const rows = [
       makeArchivedItem({
@@ -226,9 +232,9 @@ describe('ArchivedItemsTable', () => {
       screen.getByRole('checkbox', { name: 'Selecionar Banco do Brasil' }),
     )
 
-    expect(screen.getByText('1 selecionada')).toBeInTheDocument()
+    expect(screen.getByText('1 item selecionado')).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: 'Excluir selecionadas' }),
+      screen.getByRole('button', { name: 'Excluir selecionados' }),
     ).toBeInTheDocument()
   })
 
@@ -255,9 +261,85 @@ describe('ArchivedItemsTable', () => {
       screen.getByRole('checkbox', { name: 'Select all on this page' }),
     )
 
-    expect(screen.getByText('2 selecionadas')).toBeInTheDocument()
+    expect(screen.getByText('2 itens selecionados')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Limpar seleção' }))
-    expect(screen.queryByText(/selecionada/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/selecionad/)).not.toBeInTheDocument()
+  })
+
+  it('mostra Desarquivar selecionados e envia as linhas selecionadas da página', async () => {
+    const user = userEvent.setup()
+    const rows = [
+      makeArchivedItem({
+        kind: 'FNT',
+        id: 'bank-1',
+        name: 'Banco do Brasil',
+        movementCount: 2,
+      }),
+      makeArchivedItem({
+        kind: 'REC',
+        id: 'salary',
+        name: 'Salário',
+        movementCount: 3,
+      }),
+    ]
+    let unarchivedIds: string[] = []
+
+    renderTable({
+      rows,
+      onUnarchiveSelected: (selected) => {
+        unarchivedIds = selected.map((row) => row.id)
+      },
+    })
+
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Selecionar Banco do Brasil' }),
+    )
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Selecionar Salário' }),
+    )
+
+    expect(screen.getByText('2 itens selecionados')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Excluir selecionados' }),
+    ).toBeInTheDocument()
+
+    await user.click(
+      screen.getByRole('button', { name: 'Desarquivar selecionados' }),
+    )
+    expect(unarchivedIds).toEqual(['bank-1', 'salary'])
+  })
+
+  it('limpa a seleção quando selectionResetKey muda', async () => {
+    const user = userEvent.setup()
+    const rows = [
+      makeArchivedItem({
+        kind: 'FNT',
+        id: 'bank-1',
+        name: 'Banco do Brasil',
+        movementCount: 2,
+      }),
+    ]
+    const { rerender } = render(
+      <ArchivedItemsTable
+        rows={rows}
+        emptyMessage="Nenhum item arquivado."
+        selectionResetKey={0}
+      />,
+    )
+
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Selecionar Banco do Brasil' }),
+    )
+    expect(screen.getByText('1 item selecionado')).toBeInTheDocument()
+
+    rerender(
+      <ArchivedItemsTable
+        rows={rows}
+        emptyMessage="Nenhum item arquivado."
+        selectionResetKey={1}
+      />,
+    )
+    expect(screen.queryByText(/selecionad/)).not.toBeInTheDocument()
   })
 })

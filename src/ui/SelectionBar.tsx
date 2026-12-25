@@ -2,9 +2,10 @@ import type { ReactNode } from 'react'
 
 /**
  * Barra de seleção contextual: aparece apenas quando há ao menos um item
- * selecionado. Mostra a contagem (`N selecionada` / `N selecionadas`) e as
- * ações em massa (`Arquivar selecionados` nas seções ativas, `Excluir
- * selecionadas` na seção Itens arquivados) mais `Limpar seleção`.
+ * selecionado. Mostra a contagem (`1 item selecionado` / `N itens
+ * selecionados`) e as ações em massa (`Arquivar selecionados` nas seções
+ * ativas, `Excluir selecionados` na seção Itens arquivados) mais `Limpar
+ * seleção`.
  *
  * Estados de seleção são isolados por seção — cada instância recebe o seu
  * próprio `selectedCount`, `onArchive`, `onDelete` e `onClear`.
@@ -12,7 +13,7 @@ import type { ReactNode } from 'react'
 export interface SelectionBarProps {
   /** Quantidade de itens selecionados (total global, inclusive outras páginas). */
   selectedCount: number
-  /** Label da ação em massa (ex.: "Arquivar selecionados" ou "Excluir selecionadas"). */
+  /** Label da ação em massa (ex.: "Arquivar selecionados" ou "Excluir selecionados"). */
   actionLabel: string
   /** Dispara a ação em massa sobre os itens selecionados da página atual. */
   onAction: () => void
@@ -39,7 +40,8 @@ export function SelectionBar({
       className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-3"
     >
       <p className="text-sm font-medium text-slate-700">
-        {selectedCount} {selectedCount === 1 ? 'selecionada' : 'selecionadas'}
+        {selectedCount}{' '}
+        {selectedCount === 1 ? 'item selecionado' : 'itens selecionados'}
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <button

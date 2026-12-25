@@ -908,11 +908,11 @@ describe('PlanPage (UI smoke)', () => {
         name: 'Selecionar Carteira teste',
       }),
     )
-    expect(screen.getByText('1 selecionada')).toBeInTheDocument()
+    expect(screen.getByText('1 item selecionado')).toBeInTheDocument()
 
-    // O botão Excluir selecionadas abre o dialog consolidado
+    // O botão Excluir selecionados abre o dialog consolidado
     await user.click(
-      screen.getByRole('button', { name: 'Excluir selecionadas' }),
+      screen.getByRole('button', { name: 'Excluir selecionados' }),
     )
     const dialog = await screen.findByRole('dialog', {
       name: /Excluir permanentemente 1 item\?/,
@@ -932,6 +932,112 @@ describe('PlanPage (UI smoke)', () => {
     })
     expect((await sourceRepository.listAll()).length).toBe(0)
     expect((await transactionRepository.listAll()).length).toBe(0)
+  })
+
+  it('desarquiva em lote itens arquivados FNT/REC/ENV e limpa a seleção', async () => {
+    const user = userEvent.setup()
+    const source = await sourcesService.create({
+      name: 'Carteira',
+      initialBalance: 0,
+      minimumBalance: 0,
+    })
+    await sourcesService.archive(source.id)
+    const income = await service.createIncomeCategory({
+      name: 'Salário',
+      plannedAmount: 1000,
+    })
+    await service.archiveIncomeCategory(income.id)
+    const envelope = await service.createEnvelope({
+      name: 'Mercado',
+      plannedAmount: 100,
+    })
+    await service.archiveEnvelope(envelope.id)
+    renderPage()
+
+    await user.click(await screen.findByText(/Itens arquivados \(3\)/))
+    await user.click(
+      await screen.findByRole('checkbox', { name: 'Selecionar Carteira' }),
+    )
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Selecionar Salário' }),
+    )
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Selecionar Mercado' }),
+    )
+
+    expect(screen.getByText('3 itens selecionados')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Excluir selecionados' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Desarquivar selecionados' }),
+    ).toBeInTheDocument()
+
+    await user.click(
+      screen.getByRole('button', { name: 'Desarquivar selecionados' }),
+    )
+
+    await waitFor(() => {
+      expect(screen.queryByText(/Itens arquivados/)).not.toBeInTheDocument()
+      expect(screen.queryByText(/selecionad/)).not.toBeInTheDocument()
+    })
+
+    expect(
+      (await sourcesService.list({ includeArchived: true })).every(
+        ({ source: item }) => !item.isArchived,
+      ),
+    ).toBe(true)
+    const plan = await service.getPlan()
+    expect(plan.incomeCategories.every(({ item }) => !item.isArchived)).toBe(
+      true,
+    )
+    expect(plan.envelopes.every(({ item }) => !item.isArchived)).toBe(true)
+    expect(
+      within(await sectionRegion('Fontes de saldo')).getByText('Carteira'),
+    ).toBeInTheDocument()
+  })
+
+  it('reporta erro parcial no desarquivamento em lote e limpa a seleção', async () => {
+    const user = userEvent.setup()
+    const source = await sourcesService.create({
+      name: 'Carteira',
+      initialBalance: 0,
+      minimumBalance: 0,
+    })
+    await sourcesService.archive(source.id)
+    const envelope = await service.createEnvelope({
+      name: 'Mercado',
+      plannedAmount: 100,
+    })
+    await service.archiveEnvelope(envelope.id)
+    vi.spyOn(service, 'unarchiveEnvelope').mockRejectedValueOnce(
+      new Error('falha ao desarquivar'),
+    )
+    renderPage()
+
+    await user.click(await screen.findByText(/Itens arquivados \(2\)/))
+    await user.click(
+      await screen.findByRole('checkbox', { name: 'Selecionar Carteira' }),
+    )
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Selecionar Mercado' }),
+    )
+    await user.click(
+      screen.getByRole('button', { name: 'Desarquivar selecionados' }),
+    )
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Alguns itens não foram desarquivados: falha ao desarquivar',
+    )
+    await waitFor(() => {
+      expect(screen.getByText(/Itens arquivados \(1\)/)).toBeInTheDocument()
+      expect(screen.queryByText(/selecionad/)).not.toBeInTheDocument()
+    })
+    expect(
+      (await sourcesService.list({ includeArchived: true })).filter(
+        ({ source: item }) => item.isArchived,
+      ),
+    ).toHaveLength(0)
   })
 
   it('permite seleção múltipla e arquivamento em lote nas seções ativas com isolamento de estado', async () => {
@@ -957,7 +1063,7 @@ describe('PlanPage (UI smoke)', () => {
       }),
     )
 
-    expect(screen.getByText('2 selecionadas')).toBeInTheDocument()
+    expect(screen.getByText('2 itens selecionados')).toBeInTheDocument()
 
     // Clica em "Arquivar selecionados"
     await user.click(
@@ -986,7 +1092,7 @@ describe('PlanPage (UI smoke)', () => {
         within(receitasSection).queryByText('Bônus'),
       ).not.toBeInTheDocument()
     })
-    expect(screen.queryByText('2 selecionadas')).not.toBeInTheDocument()
+    expect(screen.queryByText('2 itens selecionados')).not.toBeInTheDocument()
   })
 
   it('marca o cabeçalho como indeterminado por seção conforme a seleção da página', async () => {
@@ -1105,16 +1211,16 @@ describe('PlanPage (UI smoke)', () => {
         name: /Selecionar Fonte de saldo: Carteira/i,
       }),
     )
-    expect(within(fontes).getByText('1 selecionada')).toBeInTheDocument()
-    expect(within(receitas).queryByText(/selecionada/)).not.toBeInTheDocument()
-    expect(within(envelopes).queryByText(/selecionada/)).not.toBeInTheDocument()
+    expect(within(fontes).getByText('1 item selecionado')).toBeInTheDocument()
+    expect(within(receitas).queryByText(/selecionad/)).not.toBeInTheDocument()
+    expect(within(envelopes).queryByText(/selecionad/)).not.toBeInTheDocument()
 
     await user.click(
       within(receitas).getByRole('checkbox', { name: 'Selecionar Salário' }),
     )
-    expect(within(receitas).getByText('1 selecionada')).toBeInTheDocument()
-    expect(within(fontes).getByText('1 selecionada')).toBeInTheDocument()
-    expect(within(envelopes).queryByText(/selecionada/)).not.toBeInTheDocument()
+    expect(within(receitas).getByText('1 item selecionado')).toBeInTheDocument()
+    expect(within(fontes).getByText('1 item selecionado')).toBeInTheDocument()
+    expect(within(envelopes).queryByText(/selecionad/)).not.toBeInTheDocument()
 
     await user.click(await screen.findByText(/Itens arquivados \(1\)/))
     await user.click(
@@ -1123,25 +1229,29 @@ describe('PlanPage (UI smoke)', () => {
     const arquivadosBar = screen.getByRole('region', {
       name: 'Seleção de itens arquivados',
     })
-    expect(within(arquivadosBar).getByText('1 selecionada')).toBeInTheDocument()
-    expect(within(fontes).getByText('1 selecionada')).toBeInTheDocument()
-    expect(within(receitas).getByText('1 selecionada')).toBeInTheDocument()
+    expect(
+      within(arquivadosBar).getByText('1 item selecionado'),
+    ).toBeInTheDocument()
+    expect(within(fontes).getByText('1 item selecionado')).toBeInTheDocument()
+    expect(within(receitas).getByText('1 item selecionado')).toBeInTheDocument()
 
     // Limpar apenas Receitas preserva Fontes e Itens arquivados.
     await user.click(
       within(receitas).getByRole('button', { name: 'Limpar seleção' }),
     )
-    expect(within(receitas).queryByText(/selecionada/)).not.toBeInTheDocument()
+    expect(within(receitas).queryByText(/selecionad/)).not.toBeInTheDocument()
     expect(
       within(receitas).getByRole('checkbox', { name: 'Selecionar Salário' }),
     ).not.toBeChecked()
-    expect(within(fontes).getByText('1 selecionada')).toBeInTheDocument()
+    expect(within(fontes).getByText('1 item selecionado')).toBeInTheDocument()
     expect(
       within(fontes).getByRole('checkbox', {
         name: /Selecionar Fonte de saldo: Carteira/i,
       }),
     ).toBeChecked()
-    expect(within(arquivadosBar).getByText('1 selecionada')).toBeInTheDocument()
+    expect(
+      within(arquivadosBar).getByText('1 item selecionado'),
+    ).toBeInTheDocument()
     expect(
       screen.getByRole('checkbox', { name: 'Selecionar Bônus' }),
     ).toBeChecked()
@@ -1157,7 +1267,7 @@ describe('PlanPage (UI smoke)', () => {
     await user.click(
       within(receitas).getByRole('checkbox', { name: 'Selecionar Salário' }),
     )
-    expect(within(receitas).getByText('1 selecionada')).toBeInTheDocument()
+    expect(within(receitas).getByText('1 item selecionado')).toBeInTheDocument()
 
     const salarioRow = within(receitas)
       .getByText('Salário')
@@ -1173,9 +1283,7 @@ describe('PlanPage (UI smoke)', () => {
       expect(within(receitas).queryByText('Salário')).not.toBeInTheDocument()
     })
     await waitFor(() => {
-      expect(
-        within(receitas).queryByText(/selecionada/),
-      ).not.toBeInTheDocument()
+      expect(within(receitas).queryByText(/selecionad/)).not.toBeInTheDocument()
     })
     expect(
       within(receitas).getByRole('checkbox', { name: 'Selecionar Bônus' }),

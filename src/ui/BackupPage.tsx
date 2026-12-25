@@ -204,81 +204,83 @@ export function BackupPage({
         </p>
       )}
 
-      <section
-        aria-labelledby="backup-json-title"
-        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
-      >
-        <h3
-          id="backup-json-title"
-          className="text-lg font-semibold text-slate-900"
+      <div className="space-y-10">
+        <section
+          aria-labelledby="backup-json-title"
+          className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
         >
-          Backup completo (JSON)
-        </h3>
-        <p className="mt-1.5 text-sm text-slate-500">
-          Exportar salva todo o estado da aplicação em um arquivo.
-          <br />
-          Importar substitui todos os dados atuais por um arquivo de backup
-          previamente salvo.
-        </p>
-        <div className="mt-4 flex flex-wrap gap-3">
-          <button
-            type="button"
-            onClick={() => void exportJson()}
-            disabled={isBusy}
-            className="rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:opacity-50"
+          <h3
+            id="backup-json-title"
+            className="text-lg font-semibold text-slate-900"
           >
-            Exportar JSON
-          </button>
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={isBusy}
-            title="Atenção: importar substitui todos os dados atuais"
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
-          >
-            Importar JSON
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".json,application/json"
-            className="hidden"
-            aria-label="Arquivo de backup JSON"
-            onChange={handleFileChange}
-          />
-        </div>
-      </section>
-
-      <section
-        aria-labelledby="backup-csv-title"
-        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
-      >
-        <h3
-          id="backup-csv-title"
-          className="text-lg font-semibold text-slate-900"
-        >
-          Exportar CSV
-        </h3>
-        <p className="mt-1.5 text-sm text-slate-500">
-          Um arquivo por grupo, com todos os registros, inclusive arquivados.
-          <br />
-          Compatível com planilhas, valores em centavos.
-          <br />O CSV não restaura dados.
-        </p>
-        <div className="mt-4 flex flex-wrap gap-3">
-          {CSV_ENTITIES.map(({ kind, label }) => (
+            Backup completo (JSON)
+          </h3>
+          <p className="mt-1.5 text-sm text-slate-500">
+            Exportar salva todo o estado da aplicação em um arquivo.
+            <br />
+            Importar substitui todos os dados atuais por um arquivo de backup
+            previamente salvo.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3">
             <button
-              key={kind}
               type="button"
-              onClick={() => void exportCsv(kind, label)}
+              onClick={() => void exportJson()}
               disabled={isBusy}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
+              className="rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:opacity-50"
             >
-              {label}
+              Exportar JSON
             </button>
-          ))}
-        </div>
-      </section>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isBusy}
+              title="Atenção: importar substitui todos os dados atuais"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
+            >
+              Importar JSON
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".json,application/json"
+              className="hidden"
+              aria-label="Arquivo de backup JSON"
+              onChange={handleFileChange}
+            />
+          </div>
+        </section>
+
+        <section
+          aria-labelledby="backup-csv-title"
+          className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+        >
+          <h3
+            id="backup-csv-title"
+            className="text-lg font-semibold text-slate-900"
+          >
+            Exportar CSV
+          </h3>
+          <p className="mt-1.5 text-sm text-slate-500">
+            Um arquivo por grupo, com todos os registros, inclusive arquivados.
+            <br />
+            Compatível com planilhas, valores em centavos.
+            <br />O CSV não restaura dados.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            {CSV_ENTITIES.map(({ kind, label }) => (
+              <button
+                key={kind}
+                type="button"
+                onClick={() => void exportCsv(kind, label)}
+                disabled={isBusy}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </section>
+      </div>
 
       <BackupRestoreModal
         service={service}

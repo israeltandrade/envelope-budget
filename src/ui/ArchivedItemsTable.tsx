@@ -52,8 +52,12 @@ export function rowPurgeTarget(row: ArchivedItemRow): PurgeTarget {
 interface ArchivedItemsTableProps {
   rows: readonly ArchivedItemRow[]
   emptyMessage: string
+  /** Batch unarchive of the selected rows on the current page. */
+  onUnarchiveSelected?: (rows: readonly ArchivedItemRow[]) => void
   /** Batch deletion of the selected items (page-level targets). */
   onDeleteSelected?: (targets: readonly PurgeTarget[]) => void
+  /** Incrementado após ação em lote para limpar a seleção. */
+  selectionResetKey?: number
 }
 
 type ArchivedSortKey = 'kind' | 'name' | 'movements'
@@ -80,7 +84,9 @@ const ARCHIVED_LABELS: Record<ArchivedSortKey, string> = {
 export function ArchivedItemsTable({
   rows,
   emptyMessage,
+  onUnarchiveSelected,
   onDeleteSelected,
+  selectionResetKey,
 }: ArchivedItemsTableProps) {
   // The default order (no active sort) is the canonical FNT/REC/ENV one.
   const defaultSorted = [...rows].sort(ARCHIVED_COMPARATORS.kind)
@@ -112,12 +118,12 @@ export function ArchivedItemsTable({
     rows: sortedRows,
     pageRows,
     getId: (row) => row.id,
+    selectionResetKey,
   })
 
   const selectedIdsSet = rowSelection.selectedIds
-  const selectedPageTargets = pageRows
-    .filter((row) => selectedIdsSet.has(row.id))
-    .map(rowPurgeTarget)
+  const selectedPageRows = pageRows.filter((row) => selectedIdsSet.has(row.id))
+  const selectedPageTargets = selectedPageRows.map(rowPurgeTarget)
 
   if (rows.length === 0) {
     return <p className="px-5 py-8 text-sm text-slate-500">{emptyMessage}</p>
@@ -138,16 +144,26 @@ export function ArchivedItemsTable({
         >
           <p className="text-sm font-medium text-slate-700">
             {rowSelection.selectedCount}{' '}
-            {rowSelection.selectedCount === 1 ? 'selecionada' : 'selecionadas'}
+            {rowSelection.selectedCount === 1
+              ? 'item selecionado'
+              : 'itens selecionados'}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              disabled={onUnarchiveSelected === undefined}
+              onClick={() => onUnarchiveSelected?.(selectedPageRows)}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              Desarquivar selecionados
+            </button>
+            <button
+              type="button"
               disabled={onDeleteSelected === undefined}
               onClick={() => onDeleteSelected?.(selectedPageTargets)}
-              className="rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
+              className="rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Excluir selecionadas
+              Excluir selecionados
             </button>
             <button
               type="button"

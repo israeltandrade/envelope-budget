@@ -73,13 +73,22 @@ export function useBalanceSources(
     )
   }
 
-  async function handleUnarchive(source: BalanceSource) {
+  /**
+   * Desarquiva uma Fonte. Retorna a mensagem de erro (ou null no sucesso) para
+   * permitir que o fluxo em lote reporte falhas parciais de forma determinística.
+   */
+  async function handleUnarchive(
+    source: BalanceSource,
+  ): Promise<string | null> {
     try {
       await service.unarchive(source.id)
       setActionError(null)
       refetch()
+      return null
     } catch (error) {
-      setActionError(errorMessage(error))
+      const message = errorMessage(error)
+      setActionError(message)
+      return message
     }
   }
 

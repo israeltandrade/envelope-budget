@@ -282,8 +282,7 @@ export function App({
         </main>
         <Toolbox
           activeTabLabel={
-            TABS.find((tab) => tab.id === activeTab)?.label ??
-            'Fontes e planejamento'
+            TABS.find((tab) => tab.id === activeTab)?.label ?? TABS[0]!.label
           }
           activeSectionLabel={activeSection?.label ?? null}
         />

@@ -29,6 +29,90 @@ import { formatBRL } from '../domain/money'
  */
 const brl = (cents: number) => formatBRL(cents).replace(/\u00a0/g, ' ')
 
+interface AppServices {
+  service: BalanceSourcesService
+  movementsService: MovementsService
+  planService: PlanService
+  dashboardService: DashboardService
+  deletionService: DeletionService
+  backupService: BackupService
+}
+
+function createAppServices(): AppServices {
+  let nextId = 0
+  const sourceRepository = new InMemoryBalanceSourceRepository()
+  const transactionRepository = new InMemoryTransactionRepository()
+  const incomeRepository = new InMemoryPlannedItemRepository()
+  const envelopeRepository = new InMemoryPlannedItemRepository()
+  const backupRepository = new InMemoryBackupRepository()
+  const generateId = () => {
+    nextId += 1
+    return `id-${nextId}`
+  }
+
+  const service = new BalanceSourcesService(
+    sourceRepository,
+    transactionRepository,
+    { generateId },
+  )
+  const planService = new PlanService(
+    incomeRepository,
+    envelopeRepository,
+    transactionRepository,
+    { generateId },
+  )
+  const movementsService = new MovementsService(
+    transactionRepository,
+    sourceRepository,
+    incomeRepository,
+    envelopeRepository,
+    { generateId },
+  )
+  const dashboardService = new DashboardService(service, planService)
+  const deletionService = new DeletionService(
+    sourceRepository,
+    incomeRepository,
+    envelopeRepository,
+    transactionRepository,
+    new InMemoryPurgeRepository(
+      sourceRepository,
+      incomeRepository,
+      envelopeRepository,
+      transactionRepository,
+    ),
+  )
+  const backupService = new BackupService(backupRepository)
+
+  return {
+    service,
+    movementsService,
+    planService,
+    dashboardService,
+    deletionService,
+    backupService,
+  }
+}
+
+function renderAppWithServices({
+  service,
+  movementsService,
+  planService,
+  dashboardService,
+  deletionService,
+  backupService,
+}: AppServices) {
+  return render(
+    <App
+      service={service}
+      movementsService={movementsService}
+      planService={planService}
+      dashboardService={dashboardService}
+      deletionService={deletionService}
+      backupService={backupService}
+    />,
+  )
+}
+
 describe('App smoke (Fontes e planejamento)', () => {
   let service: BalanceSourcesService
   let movementsService: MovementsService
@@ -43,62 +127,25 @@ describe('App smoke (Fontes e planejamento)', () => {
 
   beforeEach(() => {
     ;({ scrollTo, scrollIntoView } = installScrollMocks())
-    let nextId = 0
-    const sourceRepository = new InMemoryBalanceSourceRepository()
-    const transactionRepository = new InMemoryTransactionRepository()
-    const incomeRepository = new InMemoryPlannedItemRepository()
-    const envelopeRepository = new InMemoryPlannedItemRepository()
-    const backupRepository = new InMemoryBackupRepository()
-    const generateId = () => {
-      nextId += 1
-      return `id-${nextId}`
-    }
-
-    service = new BalanceSourcesService(
-      sourceRepository,
-      transactionRepository,
-      { generateId },
-    )
-    planService = new PlanService(
-      incomeRepository,
-      envelopeRepository,
-      transactionRepository,
-      { generateId },
-    )
-    movementsService = new MovementsService(
-      transactionRepository,
-      sourceRepository,
-      incomeRepository,
-      envelopeRepository,
-      { generateId },
-    )
-    dashboardService = new DashboardService(service, planService)
-    deletionService = new DeletionService(
-      sourceRepository,
-      incomeRepository,
-      envelopeRepository,
-      transactionRepository,
-      new InMemoryPurgeRepository(
-        sourceRepository,
-        incomeRepository,
-        envelopeRepository,
-        transactionRepository,
-      ),
-    )
-    backupService = new BackupService(backupRepository)
+    ;({
+      service,
+      movementsService,
+      planService,
+      dashboardService,
+      deletionService,
+      backupService,
+    } = createAppServices())
   })
 
   function renderApp() {
-    return render(
-      <App
-        service={service}
-        movementsService={movementsService}
-        planService={planService}
-        dashboardService={dashboardService}
-        deletionService={deletionService}
-        backupService={backupService}
-      />,
-    )
+    return renderAppWithServices({
+      service,
+      movementsService,
+      planService,
+      dashboardService,
+      deletionService,
+      backupService,
+    })
   }
 
   it('mantém o cabeçalho sticky de 64px com faixa de abas rolável e sem overflow horizontal', () => {
@@ -668,62 +715,25 @@ describe('wheel nas abas do header', () => {
 
   beforeEach(() => {
     ;({ scrollIntoView } = installScrollMocks())
-    let nextId = 0
-    const sourceRepository = new InMemoryBalanceSourceRepository()
-    const transactionRepository = new InMemoryTransactionRepository()
-    const incomeRepository = new InMemoryPlannedItemRepository()
-    const envelopeRepository = new InMemoryPlannedItemRepository()
-    const backupRepository = new InMemoryBackupRepository()
-    const generateId = () => {
-      nextId += 1
-      return `id-${nextId}`
-    }
-
-    service = new BalanceSourcesService(
-      sourceRepository,
-      transactionRepository,
-      { generateId },
-    )
-    planService = new PlanService(
-      incomeRepository,
-      envelopeRepository,
-      transactionRepository,
-      { generateId },
-    )
-    movementsService = new MovementsService(
-      transactionRepository,
-      sourceRepository,
-      incomeRepository,
-      envelopeRepository,
-      { generateId },
-    )
-    dashboardService = new DashboardService(service, planService)
-    deletionService = new DeletionService(
-      sourceRepository,
-      incomeRepository,
-      envelopeRepository,
-      transactionRepository,
-      new InMemoryPurgeRepository(
-        sourceRepository,
-        incomeRepository,
-        envelopeRepository,
-        transactionRepository,
-      ),
-    )
-    backupService = new BackupService(backupRepository)
+    ;({
+      service,
+      movementsService,
+      planService,
+      dashboardService,
+      deletionService,
+      backupService,
+    } = createAppServices())
   })
 
   function renderApp() {
-    return render(
-      <App
-        service={service}
-        movementsService={movementsService}
-        planService={planService}
-        dashboardService={dashboardService}
-        deletionService={deletionService}
-        backupService={backupService}
-      />,
-    )
+    return renderAppWithServices({
+      service,
+      movementsService,
+      planService,
+      dashboardService,
+      deletionService,
+      backupService,
+    })
   }
 
   function nav() {
@@ -1052,62 +1062,25 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
 
   beforeEach(() => {
     installScrollMocks()
-    let nextId = 0
-    const sourceRepository = new InMemoryBalanceSourceRepository()
-    const transactionRepository = new InMemoryTransactionRepository()
-    const incomeRepository = new InMemoryPlannedItemRepository()
-    const envelopeRepository = new InMemoryPlannedItemRepository()
-    const backupRepository = new InMemoryBackupRepository()
-    const generateId = () => {
-      nextId += 1
-      return `id-${nextId}`
-    }
-
-    service = new BalanceSourcesService(
-      sourceRepository,
-      transactionRepository,
-      { generateId },
-    )
-    planService = new PlanService(
-      incomeRepository,
-      envelopeRepository,
-      transactionRepository,
-      { generateId },
-    )
-    movementsService = new MovementsService(
-      transactionRepository,
-      sourceRepository,
-      incomeRepository,
-      envelopeRepository,
-      { generateId },
-    )
-    dashboardService = new DashboardService(service, planService)
-    deletionService = new DeletionService(
-      sourceRepository,
-      incomeRepository,
-      envelopeRepository,
-      transactionRepository,
-      new InMemoryPurgeRepository(
-        sourceRepository,
-        incomeRepository,
-        envelopeRepository,
-        transactionRepository,
-      ),
-    )
-    backupService = new BackupService(backupRepository)
+    ;({
+      service,
+      movementsService,
+      planService,
+      dashboardService,
+      deletionService,
+      backupService,
+    } = createAppServices())
   })
 
   function renderApp() {
-    return render(
-      <App
-        service={service}
-        movementsService={movementsService}
-        planService={planService}
-        dashboardService={dashboardService}
-        deletionService={deletionService}
-        backupService={backupService}
-      />,
-    )
+    return renderAppWithServices({
+      service,
+      movementsService,
+      planService,
+      dashboardService,
+      deletionService,
+      backupService,
+    })
   }
 
   it('renderiza a Toolbox fora do main, sem nav, com 5 ferramentas em pt-BR e contrato de posicionamento/breakpoint', () => {

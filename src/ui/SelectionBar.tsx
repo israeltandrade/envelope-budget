@@ -39,8 +39,7 @@ export function SelectionBar({
       className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-3"
     >
       <p className="text-sm font-medium text-slate-700">
-        {selectedCount}{' '}
-        {selectedCount === 1 ? 'selecionada' : 'selecionadas'}
+        {selectedCount} {selectedCount === 1 ? 'selecionada' : 'selecionadas'}
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <button

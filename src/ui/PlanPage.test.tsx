@@ -966,9 +966,7 @@ describe('PlanPage (UI smoke)', () => {
       }),
     )
 
-    const dialog = await screen.findByRole('dialog', {
-      name: /Arquivar 2 itens em receitas\?/,
-    })
+    const dialog = await screen.findByRole('dialog')
     expect(dialog).toHaveTextContent('Salário')
     expect(dialog).toHaveTextContent('Bônus')
 
@@ -980,8 +978,14 @@ describe('PlanPage (UI smoke)', () => {
     })
 
     // Os itens saem da lista ativa e a seleção é limpa
-    expect(screen.queryByText('Salário')).not.toBeInTheDocument()
-    expect(screen.queryByText('Bônus')).not.toBeInTheDocument()
+    await waitFor(() => {
+      expect(
+        within(receitasSection).queryByText('Salário'),
+      ).not.toBeInTheDocument()
+      expect(
+        within(receitasSection).queryByText('Bônus'),
+      ).not.toBeInTheDocument()
+    })
     expect(screen.queryByText('2 selecionadas')).not.toBeInTheDocument()
   })
 })

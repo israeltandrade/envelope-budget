@@ -30,18 +30,23 @@ export function ConfirmBatchArchiveDialog({
   }, [])
 
   const sectionLabel =
-    section === 'fontes' ? 'Fontes de saldo' : section === 'income' ? 'Receitas' : 'Envelopes'
+    section === 'fontes'
+      ? 'Fontes de saldo'
+      : section === 'income'
+        ? 'Receitas'
+        : 'Envelopes'
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={`Arquivar ${items.length} item${items.length === 1 ? '' : 's'} em ${sectionLabel.toLowerCase()}?`}
+        aria-label={`Arquivar ${items.length} ${items.length === 1 ? 'item' : 'itens'} em ${sectionLabel.toLowerCase()}?`}
         className="max-w-md w-full rounded-2xl bg-white p-6 shadow-xl"
       >
         <h2 className="text-xl font-bold tracking-tight text-slate-900">
-          Arquivar {items.length} item{items.length === 1 ? '' : 's'} em {sectionLabel.toLowerCase()}?
+          Arquivar {items.length} {items.length === 1 ? 'item' : 'itens'} em{' '}
+          {sectionLabel.toLowerCase()}?
         </h2>
 
         <p className="mt-3 text-sm text-slate-600">

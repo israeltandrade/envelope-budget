@@ -135,7 +135,9 @@ export function PlanPage({
     items: { id: string; name: string }[]
   } | null>(null)
   const [batchArchiveConfirming, setBatchArchiveConfirming] = useState(false)
-  const [batchArchiveError, setBatchArchiveError] = useState<string | null>(null)
+  const [batchArchiveError, setBatchArchiveError] = useState<string | null>(
+    null,
+  )
 
   const createByKind: Record<
     ItemKind,
@@ -224,7 +226,6 @@ export function PlanPage({
         errors.push(errorMessage(error))
       }
     }
-
     setBatchArchivePending(null)
     setBatchArchiveConfirming(false)
 

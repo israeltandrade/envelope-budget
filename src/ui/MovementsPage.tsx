@@ -7,11 +7,12 @@ import type { PlanService } from '../application/plan-service'
 import { InfoHint } from './InfoHint'
 import { MovementHistory } from './MovementHistory'
 import { MovementIntake } from './MovementIntake'
-import { useFocusMode } from './focusMode'
 import { PencilLine, ReceiptText } from './SectionIcons'
 import { SectionNavigator, type SectionNavigatorItem } from './SectionNavigator'
 import { SECTION_PAGE_CLASS } from './sectionNavigation'
 import { useSectionPage } from './useSectionPage'
+import { useFocusedSectionId } from './useFocusIsolation'
+import { useFocusScrollLock } from './useFocusScrollLock'
 
 interface MovementsPageProps {
   service: MovementsService
@@ -34,11 +35,6 @@ export function MovementsPage({
   // The intake never reads the history; it only says "something changed".
   const [historyVersion, setHistoryVersion] = useState(0)
 
-  // T1 (Modo foco): assina a página ao FocusModeContext — o isolamento da
-  // seção ativa chega no ticket seguinte; sem provider, o fallback assume
-  // desligado (testes diretos de página continuam inalterados).
-  useFocusMode()
-
   const navigatorSections = useMemo<SectionNavigatorItem[]>(
     () => [
       {
@@ -50,9 +46,20 @@ export function MovementsPage({
     ],
     [],
   )
+
+  const sectionIds = useMemo(
+    () => navigatorSections.map((section) => section.id),
+    [navigatorSections],
+  )
+  // Isolamento do Modo foco (T2): apenas a seção focada fica visível como
+  // conteúdo principal; as demais permanecem no DOM, ocultas sem
+  // `display:none`. Sem provider de Modo foco, `focusedSectionId` é null.
+  const focusedSectionId = useFocusedSectionId(sectionIds)
+
   const { pageRef, trailingStyleFor } = useSectionPage({
     sections: navigatorSections,
   })
+  useFocusScrollLock({ pageRef, focusedSectionId })
 
   return (
     <>
@@ -89,6 +96,9 @@ export function MovementsPage({
             sourcesService={sourcesService}
             planService={planService}
             onCreated={() => setHistoryVersion((version) => version + 1)}
+            visuallyHidden={
+              focusedSectionId !== null && focusedSectionId !== 'movement-form'
+            }
           />
 
           <MovementHistory
@@ -98,6 +108,9 @@ export function MovementsPage({
             deletionService={deletionService}
             reloadKey={historyVersion}
             style={trailingStyleFor('extrato')}
+            visuallyHidden={
+              focusedSectionId !== null && focusedSectionId !== 'extrato'
+            }
           />
         </div>
       </div>

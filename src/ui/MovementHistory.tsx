@@ -29,6 +29,11 @@ interface MovementHistoryProps {
   reloadKey?: number
   /** Optional inline style forwarded to the Extrato Disclosure section. */
   style?: CSSProperties
+  /**
+   * Isolamento do Modo foco (T2): oculta esta seção visualmente sem
+   * `display:none` quando outra seção está focada.
+   */
+  visuallyHidden?: boolean
 }
 
 /**
@@ -43,6 +48,7 @@ export function MovementHistory({
   deletionService,
   reloadKey = 0,
   style,
+  visuallyHidden = false,
 }: MovementHistoryProps) {
   const [pageSize, setPageSize] = useState<PageSize>(readStoredPageSize)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -154,6 +160,7 @@ export function MovementHistory({
         title="Extrato"
         hint="Histórico completo das Movimentações, com filtros combináveis."
         style={style}
+        visuallyHidden={visuallyHidden}
       >
         <MovementList
           idPrefix="extrato"

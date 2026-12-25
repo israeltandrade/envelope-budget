@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import type { DashboardService } from '../application/dashboard-service'
 import type { DashboardSummary } from '../core/dashboard'
 import {
@@ -10,7 +10,6 @@ import { formatBRL } from '../domain/money'
 import { formatPeriodLabel } from '../domain/period'
 import { Disclosure } from './Disclosure'
 import { DistributionChart, type DistributionItem } from './DistributionChart'
-import { useFocusMode } from './focusMode'
 import {
   FinancialSummarySection,
   type SummaryCardSpec,
@@ -21,6 +20,7 @@ import {
   ProgressListSection,
   type ProgressListTotals,
 } from './ProgressListSection'
+import { useFocusedSectionId } from './useFocusIsolation'
 import {
   ArrowLeftRight,
   ChartColumn,
@@ -30,6 +30,7 @@ import {
 import { SectionNavigator, type SectionNavigatorItem } from './SectionNavigator'
 import { SECTION_PAGE_CLASS } from './sectionNavigation'
 import { useEntityList } from './useEntityList'
+import { useFocusScrollLock } from './useFocusScrollLock'
 import { usePagedRows } from './usePagedRows'
 import { useSectionPage } from './useSectionPage'
 import { deficitToneClass, signToneClass } from './signTone'
@@ -283,11 +284,6 @@ export function DashboardPage({ service }: DashboardPageProps) {
   const [distributionCut, setDistributionCut] =
     useState<DistributionCut>('sources')
 
-  // T1 (Modo foco): assina a página ao FocusModeContext — o isolamento da
-  // seção ativa chega no ticket seguinte; sem provider, o fallback assume
-  // desligado (testes diretos de página continuam inalterados).
-  useFocusMode()
-
   const {
     data: summary,
     isLoading,
@@ -299,10 +295,20 @@ export function DashboardPage({ service }: DashboardPageProps) {
   // então desabilitamos a medição; quando o conteúdo real monta, o alvo
   // derivado de DASHBOARD_SECTIONS muda de null para o último id e o efeito
   // mede o DOM real (com ResizeObserver para alterações de altura).
+  const dashboardSectionIds = useMemo(
+    () => DASHBOARD_SECTIONS.map((section) => section.id),
+    [],
+  )
+  // Isolamento do Modo foco (T2): apenas a seção focada fica visível como
+  // conteúdo principal; as demais permanecem no DOM, ocultas sem
+  // `display:none`. Sem provider de Modo foco, `focusedSectionId` é null.
+  const focusedSectionId = useFocusedSectionId(dashboardSectionIds)
+
   const { pageRef, lastSectionStyle } = useSectionPage({
     sections: DASHBOARD_SECTIONS,
     measure: summary !== null && loadError === null,
   })
+  useFocusScrollLock({ pageRef, focusedSectionId })
 
   // Paginação compacta (decisão #31): estado de página independente por
   // subseção de Alertas — o toggle de recolher preserva a página.
@@ -424,6 +430,10 @@ export function DashboardPage({ service }: DashboardPageProps) {
             title="Resumo financeiro"
             hint={`Período: ${formatPeriodLabel(dashboard.period)}`}
             defaultOpen
+            visuallyHidden={
+              focusedSectionId !== null &&
+              focusedSectionId !== 'financial-summary'
+            }
           >
             <div className="p-5">
               <FinancialSummarySection
@@ -438,6 +448,10 @@ export function DashboardPage({ service }: DashboardPageProps) {
             id="previsto-realizado"
             title="Previsto × Realizado"
             hint="Comparação entre valores planejados e realizados."
+            visuallyHidden={
+              focusedSectionId !== null &&
+              focusedSectionId !== 'previsto-realizado'
+            }
             action={
               <label className="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
                 <input
@@ -503,6 +517,9 @@ export function DashboardPage({ service }: DashboardPageProps) {
             hint={`Como o total está distribuído entre os itens ativos.\n${cutConfig.hintLine}`}
             defaultOpen
             ariaLabel="Distribuição"
+            visuallyHidden={
+              focusedSectionId !== null && focusedSectionId !== 'distribution'
+            }
           >
             <div className="p-5">
               <DistributionChart
@@ -545,6 +562,9 @@ export function DashboardPage({ service }: DashboardPageProps) {
             title="Alertas prioritários"
             hint={alertSummary}
             style={lastSectionStyle}
+            visuallyHidden={
+              focusedSectionId !== null && focusedSectionId !== 'alerts'
+            }
             titleAdornment={
               <span
                 className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${

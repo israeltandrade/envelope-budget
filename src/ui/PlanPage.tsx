@@ -15,7 +15,6 @@ import { BalanceSourceDialog } from './BalanceSourceDialog'
 import { BalanceSourcesTable } from './BalanceSourcesTable'
 import { Disclosure } from './Disclosure'
 import { errorMessage } from './errors'
-import { useFocusMode } from './focusMode'
 import { InfoHint } from './InfoHint'
 import { PlanItemDialog } from './PlanItemDialog'
 import { PlanItemsTable, type PlanTableRow } from './PlanItemsTable'
@@ -29,6 +28,8 @@ import { useBatchCascadeDelete } from './useBatchCascadeDelete'
 import { useCascadeDelete } from './useCascadeDelete'
 import { useConfirmAction } from './useConfirmAction'
 import { useEntityList } from './useEntityList'
+import { useFocusedSectionId } from './useFocusIsolation'
+import { useFocusScrollLock } from './useFocusScrollLock'
 import { useSectionPage } from './useSectionPage'
 import { useRowSelection } from './useRowSelection'
 import type { ArchiveItemRow } from './ArchivedItemsTable'
@@ -88,11 +89,6 @@ export function PlanPage({
 }: PlanPageProps) {
   const [actionError, setActionError] = useState<string | null>(null)
   const [dialog, setDialog] = useState<DialogState>(null)
-
-  // T1 (Modo foco): assina a página ao FocusModeContext — o isolamento da
-  // seção ativa chega no ticket seguinte; sem provider, o fallback assume
-  // desligado (testes diretos de página continuam inalterados).
-  useFocusMode()
 
   const {
     data: summary,
@@ -466,9 +462,19 @@ export function PlanPage({
     return sections
   }, [hasArchivedItems])
 
+  const sectionIds = useMemo(
+    () => navigatorSections.map((section) => section.id),
+    [navigatorSections],
+  )
+  // Isolamento do Modo foco (T2): apenas a seção focada fica visível como
+  // conteúdo principal; as demais permanecem no DOM, ocultas sem
+  // `display:none`. Sem provider de Modo foco, `focusedSectionId` é null.
+  const focusedSectionId = useFocusedSectionId(sectionIds)
+
   const { pageRef, trailingStyleFor } = useSectionPage({
     sections: navigatorSections,
   })
+  useFocusScrollLock({ pageRef, focusedSectionId })
 
   return (
     <>
@@ -547,6 +553,10 @@ export function PlanPage({
             id="balance-sources-list"
             title="Fontes de saldo"
             hint="Saldos atuais e distância até o saldo mínimo."
+            visuallyHidden={
+              focusedSectionId !== null &&
+              focusedSectionId !== 'balance-sources-list'
+            }
             style={trailingStyleFor('balance-sources-list')}
             action={
               <button
@@ -595,6 +605,9 @@ export function PlanPage({
             id="income-list"
             title="Receitas"
             hint="Realizado, participação e avanço sobre o previsto."
+            visuallyHidden={
+              focusedSectionId !== null && focusedSectionId !== 'income-list'
+            }
             style={trailingStyleFor('income-list')}
             action={
               <button
@@ -632,6 +645,9 @@ export function PlanPage({
             id="envelope-list"
             title="Envelopes"
             hint="Gasto, participação e consumo sobre o previsto."
+            visuallyHidden={
+              focusedSectionId !== null && focusedSectionId !== 'envelope-list'
+            }
             style={trailingStyleFor('envelope-list')}
             action={
               <button
@@ -672,6 +688,10 @@ export function PlanPage({
               count={archivedTotal}
               hint="Fora das listas ativas, com histórico preservado. Desarquive para voltar a usá-los."
               defaultOpen={false}
+              visuallyHidden={
+                focusedSectionId !== null &&
+                focusedSectionId !== 'archived-items'
+              }
               style={trailingStyleFor('archived-items')}
             >
               <ArchivedItemsTable

@@ -54,6 +54,11 @@ interface MovementIntakeProps {
    * Extrato below, balances); the page decides what to reload.
    */
   onCreated: () => void
+  /**
+   * Isolamento do Modo foco (T2): oculta esta seção visualmente sem
+   * `display:none` quando outra seção está focada.
+   */
+  visuallyHidden?: boolean
 }
 
 /**
@@ -69,6 +74,7 @@ export function MovementIntake({
   sourcesService,
   planService,
   onCreated,
+  visuallyHidden = false,
 }: MovementIntakeProps) {
   const [kind, setKind] = useState<MovementKindSelection>('')
   const [amount, setAmount] = useState(EMPTY_AMOUNT)
@@ -314,6 +320,7 @@ export function MovementIntake({
       title="Nova movimentação"
       hint={`Saída consome o envelope e entrada realiza a receita.\nCampos com * são obrigatórios.`}
       ariaLabel="Nova movimentação"
+      visuallyHidden={visuallyHidden}
     >
       <div className="p-5">
         {isLoading ? (

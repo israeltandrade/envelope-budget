@@ -600,4 +600,30 @@ describe('MovementsPage', () => {
       expect(extratoSection.style.marginBottom).toBe('304px')
     })
   })
+
+  it('mantém o wrapper de página em space-y-8 e adiciona uma camada aninhada space-y-10 entre o formulário e o extrato', async () => {
+    renderPage()
+    await waitFor(() => {
+      expect(
+        document.querySelector('[data-section-id="movement-form"]'),
+      ).not.toBeNull()
+      expect(
+        document.querySelector('[data-section-id="extrato"]'),
+      ).not.toBeNull()
+    })
+    const heading = screen.getByRole('heading', {
+      level: 2,
+      name: 'Movimentações',
+    })
+    const outer = heading.closest('.space-y-8') as HTMLElement
+    expect(outer).toHaveClass('space-y-8', 'pb-24', 'xl:pb-0')
+    const breathing = outer.querySelector('.space-y-10')
+    expect(breathing).not.toBeNull()
+    for (const id of ['movement-form', 'extrato']) {
+      expect(
+        breathing!.querySelector(`[data-section-id="${id}"]`),
+      ).not.toBeNull()
+    }
+    expect(breathing!.contains(heading)).toBe(false)
+  })
 })

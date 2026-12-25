@@ -627,5 +627,17 @@ describe('BackupPage (UI smoke)', () => {
       )
       expect(csvCard).toHaveTextContent('O CSV não restaura dados.')
     })
+
+    it('mantém o wrapper space-y-6 e adiciona uma camada aninhada space-y-10 entre os cartões JSON e CSV', () => {
+      renderPage()
+      const jsonCard = screen.getByRole('region', {
+        name: 'Backup completo (JSON)',
+      })
+      const csvCard = screen.getByRole('region', { name: 'Exportar CSV' })
+      const breathing = jsonCard.closest('.space-y-10')
+      expect(breathing).not.toBeNull()
+      expect(breathing!.contains(csvCard)).toBe(true)
+      expect(jsonCard.closest('.space-y-6')).not.toBeNull()
+    })
   })
 })

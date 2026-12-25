@@ -77,21 +77,23 @@ export function MovementsPage({
           </div>
         </div>
 
-        <MovementIntake
-          movementsService={service}
-          sourcesService={sourcesService}
-          planService={planService}
-          onCreated={() => setHistoryVersion((version) => version + 1)}
-        />
+        <div className="space-y-10">
+          <MovementIntake
+            movementsService={service}
+            sourcesService={sourcesService}
+            planService={planService}
+            onCreated={() => setHistoryVersion((version) => version + 1)}
+          />
 
-        <MovementHistory
-          service={service}
-          sourcesService={sourcesService}
-          planService={planService}
-          deletionService={deletionService}
-          reloadKey={historyVersion}
-          style={trailingStyleFor('extrato')}
-        />
+          <MovementHistory
+            service={service}
+            sourcesService={sourcesService}
+            planService={planService}
+            deletionService={deletionService}
+            reloadKey={historyVersion}
+            style={trailingStyleFor('extrato')}
+          />
+        </div>
       </div>
     </>
   )

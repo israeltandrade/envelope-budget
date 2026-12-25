@@ -536,150 +536,154 @@ export function PlanPage({
           </p>
         ) : null}
 
-        <Disclosure
-          id="balance-sources-list"
-          title="Fontes de saldo"
-          hint="Saldos atuais e distância até o saldo mínimo."
-          style={trailingStyleFor('balance-sources-list')}
-          action={
-            <button
-              type="button"
-              onClick={sources.openCreate}
-              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 shrink-0 min-w-[140px]"
-            >
-              Nova fonte
-            </button>
-          }
-        >
-          {sources.isLoading ? (
-            <p className="px-5 py-8 text-sm text-slate-500">Carregando…</p>
-          ) : sources.loadError !== null ? (
-            <p role="alert" className="px-5 py-8 text-sm text-rose-700">
-              {sources.loadError}
-            </p>
-          ) : sources.activeSources.length === 0 ? (
-            <p className="px-5 py-8 text-sm text-slate-500">
-              Nenhuma Fonte de Saldo ativa. Use <strong>Nova fonte</strong> para
-              adicionar a primeira.
-            </p>
-          ) : (
-            <>
-              {sourceSelection.selectedCount > 0 && (
-                <SelectionBar
-                  selectedCount={sourceSelection.selectedCount}
-                  actionLabel="Arquivar selecionados"
-                  onAction={handleBatchArchiveSources}
-                  onClear={sourceSelection.clearSelection}
-                />
-              )}
-              <BalanceSourcesTable
-                summaries={sources.activeSources}
-                onEdit={sources.openEdit}
-                onArchive={(source) => void sources.handleArchive(source)}
-                selectedIds={sourceSelection.selectedIds}
-                onToggleSelection={sourceSelection.toggleSelection}
-                onTogglePageSelection={handleToggleBalanceSourcesPage}
-              />
-            </>
-          )}
-        </Disclosure>
-
-        <Disclosure
-          id="income-list"
-          title="Receitas"
-          hint="Realizado, participação e avanço sobre o previsto."
-          style={trailingStyleFor('income-list')}
-          action={
-            <button
-              type="button"
-              onClick={() => setDialog({ kind: 'income', mode: 'create' })}
-              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 shrink-0 min-w-[140px]"
-            >
-              Nova receita
-            </button>
-          }
-        >
-          {incomeSelection.selectedCount > 0 && (
-            <SelectionBar
-              selectedCount={incomeSelection.selectedCount}
-              actionLabel="Arquivar selecionados"
-              onAction={handleBatchArchiveIncome}
-              onClear={incomeSelection.clearSelection}
-            />
-          )}
-          <PlanItemsTable
-            rows={activeIncome}
-            variant="income"
-            emptyMessage="Nenhuma Receita ativa. Adicione a primeira acima."
-            selectedIds={incomeSelection.selectedIds}
-            onToggleSelection={incomeSelection.toggleSelection}
-            onTogglePageSelection={toggleIncomePageSelection}
-            onEdit={(item) => setDialog({ kind: 'income', mode: 'edit', item })}
-            onArchive={(item) => void handleArchive('income', item)}
-          />
-        </Disclosure>
-
-        <Disclosure
-          id="envelope-list"
-          title="Envelopes"
-          hint="Gasto, participação e consumo sobre o previsto."
-          style={trailingStyleFor('envelope-list')}
-          action={
-            <button
-              type="button"
-              onClick={() => setDialog({ kind: 'envelope', mode: 'create' })}
-              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 shrink-0 min-w-[140px]"
-            >
-              Novo envelope
-            </button>
-          }
-        >
-          {envelopeSelection.selectedCount > 0 && (
-            <SelectionBar
-              selectedCount={envelopeSelection.selectedCount}
-              actionLabel="Arquivar selecionados"
-              onAction={handleBatchArchiveEnvelope}
-              onClear={envelopeSelection.clearSelection}
-            />
-          )}
-          <PlanItemsTable
-            rows={activeEnvelopes}
-            variant="envelope"
-            emptyMessage="Nenhum Envelope ativo. Adicione o primeiro acima."
-            selectedIds={envelopeSelection.selectedIds}
-            onToggleSelection={envelopeSelection.toggleSelection}
-            onTogglePageSelection={toggleEnvelopePageSelection}
-            onEdit={(item) =>
-              setDialog({ kind: 'envelope', mode: 'edit', item })
-            }
-            onArchive={(item) => void handleArchive('envelope', item)}
-          />
-        </Disclosure>
-
-        {archivedTotal > 0 && (
+        <div className="space-y-10">
           <Disclosure
-            id="archived-items"
-            title="Itens arquivados"
-            count={archivedTotal}
-            hint="Fora das listas ativas, com histórico preservado. Desarquive para voltar a usá-los."
-            defaultOpen={false}
-            style={trailingStyleFor('archived-items')}
+            id="balance-sources-list"
+            title="Fontes de saldo"
+            hint="Saldos atuais e distância até o saldo mínimo."
+            style={trailingStyleFor('balance-sources-list')}
+            action={
+              <button
+                type="button"
+                onClick={sources.openCreate}
+                className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 shrink-0 min-w-[140px]"
+              >
+                Nova fonte
+              </button>
+            }
           >
-            <ArchivedItemsTable
-              rows={buildArchivedRows()}
-              emptyMessage="Nenhum item arquivado."
-              selectionResetKey={archivedResetKey}
-              onUnarchiveSelected={(rows) =>
-                void handleBatchUnarchiveSelected(rows)
+            {sources.isLoading ? (
+              <p className="px-5 py-8 text-sm text-slate-500">Carregando…</p>
+            ) : sources.loadError !== null ? (
+              <p role="alert" className="px-5 py-8 text-sm text-rose-700">
+                {sources.loadError}
+              </p>
+            ) : sources.activeSources.length === 0 ? (
+              <p className="px-5 py-8 text-sm text-slate-500">
+                Nenhuma Fonte de Saldo ativa. Use <strong>Nova fonte</strong>{' '}
+                para adicionar a primeira.
+              </p>
+            ) : (
+              <>
+                {sourceSelection.selectedCount > 0 && (
+                  <SelectionBar
+                    selectedCount={sourceSelection.selectedCount}
+                    actionLabel="Arquivar selecionados"
+                    onAction={handleBatchArchiveSources}
+                    onClear={sourceSelection.clearSelection}
+                  />
+                )}
+                <BalanceSourcesTable
+                  summaries={sources.activeSources}
+                  onEdit={sources.openEdit}
+                  onArchive={(source) => void sources.handleArchive(source)}
+                  selectedIds={sourceSelection.selectedIds}
+                  onToggleSelection={sourceSelection.toggleSelection}
+                  onTogglePageSelection={handleToggleBalanceSourcesPage}
+                />
+              </>
+            )}
+          </Disclosure>
+
+          <Disclosure
+            id="income-list"
+            title="Receitas"
+            hint="Realizado, participação e avanço sobre o previsto."
+            style={trailingStyleFor('income-list')}
+            action={
+              <button
+                type="button"
+                onClick={() => setDialog({ kind: 'income', mode: 'create' })}
+                className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 shrink-0 min-w-[140px]"
+              >
+                Nova receita
+              </button>
+            }
+          >
+            {incomeSelection.selectedCount > 0 && (
+              <SelectionBar
+                selectedCount={incomeSelection.selectedCount}
+                actionLabel="Arquivar selecionados"
+                onAction={handleBatchArchiveIncome}
+                onClear={incomeSelection.clearSelection}
+              />
+            )}
+            <PlanItemsTable
+              rows={activeIncome}
+              variant="income"
+              emptyMessage="Nenhuma Receita ativa. Adicione a primeira acima."
+              selectedIds={incomeSelection.selectedIds}
+              onToggleSelection={incomeSelection.toggleSelection}
+              onTogglePageSelection={toggleIncomePageSelection}
+              onEdit={(item) =>
+                setDialog({ kind: 'income', mode: 'edit', item })
               }
-              onDeleteSelected={(targets) => {
-                batchDeletion
-                  .requestDelete(targets)
-                  .catch((error) => setActionError(errorMessage(error)))
-              }}
+              onArchive={(item) => void handleArchive('income', item)}
             />
           </Disclosure>
-        )}
+
+          <Disclosure
+            id="envelope-list"
+            title="Envelopes"
+            hint="Gasto, participação e consumo sobre o previsto."
+            style={trailingStyleFor('envelope-list')}
+            action={
+              <button
+                type="button"
+                onClick={() => setDialog({ kind: 'envelope', mode: 'create' })}
+                className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 shrink-0 min-w-[140px]"
+              >
+                Novo envelope
+              </button>
+            }
+          >
+            {envelopeSelection.selectedCount > 0 && (
+              <SelectionBar
+                selectedCount={envelopeSelection.selectedCount}
+                actionLabel="Arquivar selecionados"
+                onAction={handleBatchArchiveEnvelope}
+                onClear={envelopeSelection.clearSelection}
+              />
+            )}
+            <PlanItemsTable
+              rows={activeEnvelopes}
+              variant="envelope"
+              emptyMessage="Nenhum Envelope ativo. Adicione o primeiro acima."
+              selectedIds={envelopeSelection.selectedIds}
+              onToggleSelection={envelopeSelection.toggleSelection}
+              onTogglePageSelection={toggleEnvelopePageSelection}
+              onEdit={(item) =>
+                setDialog({ kind: 'envelope', mode: 'edit', item })
+              }
+              onArchive={(item) => void handleArchive('envelope', item)}
+            />
+          </Disclosure>
+
+          {archivedTotal > 0 && (
+            <Disclosure
+              id="archived-items"
+              title="Itens arquivados"
+              count={archivedTotal}
+              hint="Fora das listas ativas, com histórico preservado. Desarquive para voltar a usá-los."
+              defaultOpen={false}
+              style={trailingStyleFor('archived-items')}
+            >
+              <ArchivedItemsTable
+                rows={buildArchivedRows()}
+                emptyMessage="Nenhum item arquivado."
+                selectionResetKey={archivedResetKey}
+                onUnarchiveSelected={(rows) =>
+                  void handleBatchUnarchiveSelected(rows)
+                }
+                onDeleteSelected={(targets) => {
+                  batchDeletion
+                    .requestDelete(targets)
+                    .catch((error) => setActionError(errorMessage(error)))
+                }}
+              />
+            </Disclosure>
+          )}
+        </div>
 
         {sources.dialog !== null && (
           <BalanceSourceDialog

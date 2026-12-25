@@ -17,6 +17,7 @@ import { BackupPage } from './BackupPage'
 import { PlanPage } from './PlanPage'
 import { MovementsPage } from './MovementsPage'
 import { DashboardPage } from './DashboardPage'
+import { Toolbox } from './Toolbox'
 
 type TabId = 'plan' | 'movements' | 'dashboard' | 'backup'
 
@@ -279,6 +280,12 @@ export function App({
           )}
           {activeTab === 'backup' && <BackupPage service={backupService} />}
         </main>
+        <Toolbox
+          activeTabLabel={
+            TABS.find((tab) => tab.id === activeTab)?.label ?? TABS[0]!.label
+          }
+          activeSectionLabel={activeSection?.label ?? null}
+        />
       </div>
     </AppHeaderContext.Provider>
   )

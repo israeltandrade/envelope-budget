@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import type { BalanceSourceSummary } from '../core/balance'
 import type { BalanceSource } from '../domain/balance-source'
 import { formatBRL } from '../domain/money'
@@ -17,10 +18,17 @@ interface BalanceSourcesTableProps {
   summaries: BalanceSourceSummary[]
   onEdit?: (source: BalanceSource) => void
   onArchive?: (source: BalanceSource) => void
+  selectedIds?: Set<string>
+  onToggleSelection?: (id: string) => void
+  onTogglePageSelection?: (pageIds: readonly string[]) => void
 }
 
 type SourceSortKey =
   'name' | 'initial' | 'minimum' | 'current' | 'movements' | 'distance'
+
+const SELECTION_CHECKBOX_CLASS =
+  'h-4 w-4 block mx-auto cursor-pointer rounded border-slate-300 accent-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1'
+const SELECTION_CELL_CLASS = 'w-10 px-3 py-3 align-middle'
 
 const SOURCE_COMPARATORS: Comparators<BalanceSourceSummary, SourceSortKey> = {
   name: (a, b) => a.source.name.localeCompare(b.source.name, 'pt-BR'),
@@ -44,6 +52,9 @@ export function BalanceSourcesTable({
   summaries,
   onEdit,
   onArchive,
+  selectedIds = new Set(),
+  onToggleSelection = () => {},
+  onTogglePageSelection,
 }: BalanceSourcesTableProps) {
   const {
     rows: sortedSummaries,
@@ -56,6 +67,21 @@ export function BalanceSourcesTable({
   // Fixed pages of ten; a sort change restarts at the first page.
   const { pageRows, currentPage, totalPages, pageStart, setPage } =
     usePagedRows(sortedSummaries, PLAN_PAGE_SIZE)
+
+  // The header checkbox reflects only the current page, matching the Extrato.
+  const pageSelectedIds = pageRows.map(({ source }) => source.id)
+  const selectedOnPage = pageSelectedIds.filter((id) =>
+    selectedIds.has(id),
+  ).length
+  const allPageSelected =
+    pageRows.length > 0 && selectedOnPage === pageRows.length
+  const somePageSelected = selectedOnPage > 0 && !allPageSelected
+  const headerCheckboxRef = useRef<HTMLInputElement | null>(null)
+  useEffect(() => {
+    if (headerCheckboxRef.current !== null) {
+      headerCheckboxRef.current.indeterminate = somePageSelected
+    }
+  }, [somePageSelected])
 
   function handleSort(key: SourceSortKey) {
     toggleSort(key)
@@ -81,6 +107,7 @@ export function BalanceSourcesTable({
       <div className={LIST_NATURAL_CLASS}>
         <table className="min-w-full divide-y divide-slate-200 text-sm sm:w-full">
           <colgroup>
+            <col className="w-10" />
             <col className="sm:w-[21%]" />
             <col className="sm:w-[13%]" />
             <col className="sm:w-[14%]" />
@@ -91,6 +118,16 @@ export function BalanceSourcesTable({
           </colgroup>
           <thead className={TABLE_HEADER_ROW_CLASS}>
             <tr>
+              <th scope="col" className={SELECTION_CELL_CLASS}>
+                <input
+                  ref={headerCheckboxRef}
+                  type="checkbox"
+                  checked={allPageSelected}
+                  onChange={() => onTogglePageSelection?.(pageSelectedIds)}
+                  aria-label="Selecionar todas as Fontes de saldo da página"
+                  className={SELECTION_CHECKBOX_CLASS}
+                />
+              </th>
               <SortableHeader
                 label="Fonte de saldo"
                 sortKey="name"
@@ -161,6 +198,15 @@ export function BalanceSourcesTable({
                 movementCount,
               }) => (
                 <tr key={source.id}>
+                  <td className={`${SELECTION_CELL_CLASS} py-4`}>
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.has(source.id)}
+                      onChange={() => onToggleSelection(source.id)}
+                      aria-label={`Selecionar Fonte de saldo: ${source.name}`}
+                      className={SELECTION_CHECKBOX_CLASS}
+                    />
+                  </td>
                   <td className="min-w-[12rem] px-4 py-4">
                     <span className="font-medium text-slate-900">
                       {source.name}

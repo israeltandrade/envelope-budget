@@ -105,6 +105,7 @@ export function useBalanceSources(
     handleArchive,
     handleUnarchive,
     handleRequestDelete,
+    refetch,
     deletionDialog: deletion.dialog,
     archiveConfirmDialog: archiveConfirm.dialog,
   }

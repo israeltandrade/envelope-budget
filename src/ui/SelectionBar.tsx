@@ -1,0 +1,66 @@
+import type { ReactNode } from 'react'
+
+/**
+ * Barra de seleção contextual: aparece apenas quando há ao menos um item
+ * selecionado. Mostra a contagem (`N selecionada` / `N selecionadas`) e as
+ * ações em massa (`Arquivar selecionados` nas seções ativas, `Excluir
+ * selecionadas` na seção Itens arquivados) mais `Limpar seleção`.
+ *
+ * Estados de seleção são isolados por seção — cada instância recebe o seu
+ * próprio `selectedCount`, `onArchive`, `onDelete` e `onClear`.
+ */
+export interface SelectionBarProps {
+  /** Quantidade de itens selecionados (total global, inclusive outras páginas). */
+  selectedCount: number
+  /** Label da ação em massa (ex.: "Arquivar selecionados" ou "Excluir selecionadas"). */
+  actionLabel: string
+  /** Dispara a ação em massa sobre os itens selecionados da página atual. */
+  onAction: () => void
+  /** Zera a seleção e a âncora da seção. */
+  onClear: () => void
+  /** Quando definido, desabilita o botão de ação em massa. */
+  disabled?: boolean
+  /** Conteúdo extra renderizado dentro da área de ações (ex.: um diálogo). */
+  children?: ReactNode
+}
+
+export function SelectionBar({
+  selectedCount,
+  actionLabel,
+  onAction,
+  onClear,
+  disabled = false,
+  children,
+}: SelectionBarProps) {
+  return (
+    <section
+      aria-label="Seleção de itens"
+      aria-live="polite"
+      className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-3"
+    >
+      <p className="text-sm font-medium text-slate-700">
+        {selectedCount} {selectedCount === 1 ? 'selecionada' : 'selecionadas'}
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={onAction}
+          className="rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {actionLabel}
+        </button>
+        <button
+          type="button"
+          onClick={onClear}
+          className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
+        >
+          Limpar seleção
+        </button>
+      </div>
+      {children !== null && children !== undefined ? (
+        <div className="flex items-center gap-2">{children}</div>
+      ) : null}
+    </section>
+  )
+}

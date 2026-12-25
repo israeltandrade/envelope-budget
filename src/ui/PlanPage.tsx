@@ -7,6 +7,7 @@ import type {
   PlannedAmountInput,
 } from '../application/plan-service'
 import type { IncomeLine, EnvelopeLine } from '../core/plan'
+import type { BalanceSourceSummary } from '../core/balance'
 import type { PlannedItem } from '../domain/plan'
 import type { BalanceSource } from '../domain/balance-source'
 import { ArchivedItemsTable } from './ArchivedItemsTable'
@@ -18,13 +19,17 @@ import { InfoHint } from './InfoHint'
 import { PlanItemDialog } from './PlanItemDialog'
 import { PlanItemsTable, type PlanTableRow } from './PlanItemsTable'
 import { Archive, CircleDollarSign, Mail, Wallet } from './SectionIcons'
+import { SelectionBar } from './SelectionBar'
+import { ConfirmBatchArchiveDialog } from './ConfirmBatchArchiveDialog'
 import { SectionNavigator, type SectionNavigatorItem } from './SectionNavigator'
 import { SECTION_PAGE_CLASS } from './sectionNavigation'
 import { useBalanceSources } from './useBalanceSources'
+import { useBatchCascadeDelete } from './useBatchCascadeDelete'
 import { useCascadeDelete } from './useCascadeDelete'
 import { useConfirmAction } from './useConfirmAction'
 import { useEntityList } from './useEntityList'
 import { useSectionPage } from './useSectionPage'
+import { useRowSelection } from './useRowSelection'
 import type { ArchiveItemRow } from './ArchivedItemsTable'
 import type { ReferenceKind } from './referenceKind'
 
@@ -90,12 +95,18 @@ export function PlanPage({
     refetch,
   } = useEntityList(() => service.getPlan(), [service])
   const sources = useBalanceSources(sourcesService, deletionService)
+  const refetchSources = sources.refetch
   const deletion = useCascadeDelete(deletionService, (target) => {
     // An archived item being edited can vanish under the editor's feet.
     if (dialog?.mode === 'edit' && dialog.item.id === target.id) {
       setDialog(null)
     }
     refetch()
+  })
+
+  const batchDeletion = useBatchCascadeDelete(deletionService, () => {
+    refetch()
+    refetchSources()
   })
 
   const archiveIncomeConfirm = useConfirmAction<PlannedItem>(async (item) => {
@@ -115,6 +126,19 @@ export function PlanPage({
     }
     refetch()
   })
+
+  // Chaves de reset da seleção por seção: incrementadas após ação em lote
+  // concluída para limpar determinística o estado de seleção (ticket #128).
+  const [sourcesResetKey, setSourcesResetKey] = useState(0)
+  const [incomeResetKey, setIncomeResetKey] = useState(0)
+  const [envelopeResetKey, setEnvelopeResetKey] = useState(0)
+
+  // Estado do diálogo de confirmação de arquivamento em lote nas seções ativas.
+  const [batchArchivePending, setBatchArchivePending] = useState<{
+    section: 'fontes' | 'income' | 'envelope'
+    items: { id: string; name: string }[]
+  } | null>(null)
+  const [batchArchiveConfirming, setBatchArchiveConfirming] = useState(false)
 
   const createByKind: Record<
     ItemKind,
@@ -172,6 +196,52 @@ export function PlanPage({
     }
   }
 
+  /** Abre o diálogo de confirmação de arquivamento em lote para uma seção ativa. */
+  function openBatchArchive(
+    section: 'fontes' | 'income' | 'envelope',
+    items: { id: string; name: string }[],
+  ) {
+    setBatchArchivePending({ section, items })
+    setActionError(null)
+  }
+
+  /** Executa o arquivamento em lote solicitado, tratando erro parcial e resetando a seleção. */
+  async function executeBatchArchive() {
+    const pending = batchArchivePending
+    if (pending === null) return
+    setBatchArchiveConfirming(true)
+
+    const errors: string[] = []
+    for (const item of pending.items) {
+      try {
+        if (pending.section === 'fontes') {
+          await sourcesService.archive(item.id)
+        } else if (pending.section === 'income') {
+          await service.archiveIncomeCategory(item.id)
+        } else {
+          await service.archiveEnvelope(item.id)
+        }
+      } catch (error) {
+        errors.push(errorMessage(error))
+      }
+    }
+    setBatchArchivePending(null)
+    setBatchArchiveConfirming(false)
+
+    // Reset determinístico da seleção da seção após a ação concluir.
+    if (pending.section === 'fontes') setSourcesResetKey((k) => k + 1)
+    else if (pending.section === 'income') setIncomeResetKey((k) => k + 1)
+    else setEnvelopeResetKey((k) => k + 1)
+
+    if (errors.length > 0) {
+      setActionError(`Alguns itens não foram arquivados: ${errors.join('; ')}`)
+    } else {
+      setActionError(null)
+    }
+    if (pending.section === 'fontes') refetchSources()
+    refetch()
+  }
+
   async function handleUnarchive(kind: ItemKind, item: PlannedItem) {
     try {
       await unarchiveByKind[kind](item.id)
@@ -203,6 +273,70 @@ export function PlanPage({
   )
   const archivedEnvelopes =
     summary?.envelopes.filter(({ item }) => item.isArchived) ?? []
+
+  // Seleções para as tabelas de Receitas e Envelopes
+  const incomeSelection = useRowSelection<PlanTableRow>({
+    rows: activeIncome,
+    pageRows: activeIncome,
+    getId: (row) => row.item.id,
+    selectionResetKey: incomeResetKey,
+  })
+  const envelopeSelection = useRowSelection<PlanTableRow>({
+    rows: activeEnvelopes,
+    pageRows: activeEnvelopes,
+    getId: (row) => row.item.id,
+    selectionResetKey: envelopeResetKey,
+  })
+
+  // Seleção para a tabela de Fontes de saldo.
+  const sourceSelection = useRowSelection<BalanceSourceSummary>({
+    rows: sources.activeSources,
+    pageRows: sources.activeSources,
+    getId: (row) => row.source.id,
+    selectionResetKey: sourcesResetKey,
+  })
+
+  // O checkbox de cabeçalho de cada tabela delega o toggle das linhas da
+  // página atual ao hook da seção, que zera a âncora do Shift+Click.
+  function toggleIncomePageSelection(pageIds: readonly string[]) {
+    incomeSelection.togglePageSelection(pageIds)
+  }
+  function toggleEnvelopePageSelection(pageIds: readonly string[]) {
+    envelopeSelection.togglePageSelection(pageIds)
+  }
+  function handleToggleBalanceSourcesPage(pageIds: readonly string[]) {
+    sourceSelection.togglePageSelection(pageIds)
+  }
+
+  // Callbacks estáveis para a ação em massa de cada seção (evita chaves
+  // aninhadas no JSX).
+  function handleBatchArchiveSources() {
+    openBatchArchive(
+      'fontes',
+      Array.from(sourceSelection.selectedIds).map((id) => {
+        const summary = sources.activeSources.find((s) => s.source.id === id)
+        return { id, name: summary?.source.name ?? '' }
+      }),
+    )
+  }
+  function handleBatchArchiveIncome() {
+    openBatchArchive(
+      'income',
+      Array.from(incomeSelection.selectedIds).map((id) => {
+        const row = activeIncome.find((r) => r.item.id === id)
+        return { id, name: row?.item.name ?? '' }
+      }),
+    )
+  }
+  function handleBatchArchiveEnvelope() {
+    openBatchArchive(
+      'envelope',
+      Array.from(envelopeSelection.selectedIds).map((id) => {
+        const row = activeEnvelopes.find((r) => r.item.id === id)
+        return { id, name: row?.item.name ?? '' }
+      }),
+    )
+  }
 
   // Build the unified list of archived items for the single "Itens arquivados" table.
   function buildArchivedRows(): ArchiveItemRow[] {
@@ -375,11 +509,24 @@ export function PlanPage({
               adicionar a primeira.
             </p>
           ) : (
-            <BalanceSourcesTable
-              summaries={sources.activeSources}
-              onEdit={sources.openEdit}
-              onArchive={(source) => void sources.handleArchive(source)}
-            />
+            <>
+              {sourceSelection.selectedCount > 0 && (
+                <SelectionBar
+                  selectedCount={sourceSelection.selectedCount}
+                  actionLabel="Arquivar selecionados"
+                  onAction={handleBatchArchiveSources}
+                  onClear={sourceSelection.clearSelection}
+                />
+              )}
+              <BalanceSourcesTable
+                summaries={sources.activeSources}
+                onEdit={sources.openEdit}
+                onArchive={(source) => void sources.handleArchive(source)}
+                selectedIds={sourceSelection.selectedIds}
+                onToggleSelection={sourceSelection.toggleSelection}
+                onTogglePageSelection={handleToggleBalanceSourcesPage}
+              />
+            </>
           )}
         </Disclosure>
 
@@ -398,10 +545,21 @@ export function PlanPage({
             </button>
           }
         >
+          {incomeSelection.selectedCount > 0 && (
+            <SelectionBar
+              selectedCount={incomeSelection.selectedCount}
+              actionLabel="Arquivar selecionados"
+              onAction={handleBatchArchiveIncome}
+              onClear={incomeSelection.clearSelection}
+            />
+          )}
           <PlanItemsTable
             rows={activeIncome}
             variant="income"
             emptyMessage="Nenhuma Receita ativa. Adicione a primeira acima."
+            selectedIds={incomeSelection.selectedIds}
+            onToggleSelection={incomeSelection.toggleSelection}
+            onTogglePageSelection={toggleIncomePageSelection}
             onEdit={(item) => setDialog({ kind: 'income', mode: 'edit', item })}
             onArchive={(item) => void handleArchive('income', item)}
           />
@@ -422,10 +580,21 @@ export function PlanPage({
             </button>
           }
         >
+          {envelopeSelection.selectedCount > 0 && (
+            <SelectionBar
+              selectedCount={envelopeSelection.selectedCount}
+              actionLabel="Arquivar selecionados"
+              onAction={handleBatchArchiveEnvelope}
+              onClear={envelopeSelection.clearSelection}
+            />
+          )}
           <PlanItemsTable
             rows={activeEnvelopes}
             variant="envelope"
             emptyMessage="Nenhum Envelope ativo. Adicione o primeiro acima."
+            selectedIds={envelopeSelection.selectedIds}
+            onToggleSelection={envelopeSelection.toggleSelection}
+            onTogglePageSelection={toggleEnvelopePageSelection}
             onEdit={(item) =>
               setDialog({ kind: 'envelope', mode: 'edit', item })
             }
@@ -445,6 +614,11 @@ export function PlanPage({
             <ArchivedItemsTable
               rows={buildArchivedRows()}
               emptyMessage="Nenhum item arquivado."
+              onDeleteSelected={(targets) => {
+                batchDeletion
+                  .requestDelete(targets)
+                  .catch((error) => setActionError(errorMessage(error)))
+              }}
             />
           </Disclosure>
         )}
@@ -478,8 +652,22 @@ export function PlanPage({
         {archiveIncomeConfirm.dialog}
         {archiveEnvelopeConfirm.dialog}
 
+        {batchArchivePending !== null && (
+          <ConfirmBatchArchiveDialog
+            items={batchArchivePending.items}
+            section={batchArchivePending.section}
+            isConfirming={batchArchiveConfirming}
+            error={null}
+            onCancel={() => {
+              setBatchArchivePending(null)
+            }}
+            onConfirm={() => void executeBatchArchive()}
+          />
+        )}
+
         {deletion.dialog}
         {sources.deletionDialog}
+        {batchDeletion.dialog}
       </div>
     </>
   )

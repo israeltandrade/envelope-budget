@@ -28,6 +28,7 @@ import {
   type ProgressListTotals,
 } from './ProgressListSection'
 import { useFocusedSectionId } from './useFocusIsolation'
+import { useFocusMode } from './focusMode'
 import {
   ArrowLeftRight,
   ChartColumn,
@@ -321,6 +322,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
   // conteúdo principal; as demais permanecem no DOM, ocultas sem
   // `display:none`. Sem provider de Modo foco, `focusedSectionId` é null.
   const focusedSectionId = useFocusedSectionId(dashboardSectionIds)
+  const { focusMode } = useFocusMode()
 
   const { pageRef, trailingStyleFor, trailingBlockStyleFor } = useSectionPage({
     sections: DASHBOARD_SECTIONS,
@@ -485,20 +487,24 @@ export function DashboardPage({ service }: DashboardPageProps) {
       >
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+            <h2
+              className={`text-2xl font-bold tracking-tight text-slate-900${focusMode && isShort ? ' sr-only' : ''}`}
+            >
               Dashboard
             </h2>
-            <InfoHint label="Sobre o Dashboard">
-              <p>
-                Visão consolidada do período atual: saldo das fontes ativas,
-                valores planejados e realizados no mesmo recorte.
-              </p>
-              <p>
-                O balanço (planejado ou realizado) é a diferença entre receitas
-                e envelopes/gastos.
-              </p>
-              <p>Cada card traz a definição curta do próprio valor.</p>
-            </InfoHint>
+            {!(focusMode && isShort) && (
+              <InfoHint label="Sobre o Dashboard">
+                <p>
+                  Visão consolidada do período atual: saldo das fontes ativas,
+                  valores planejados e realizados no mesmo recorte.
+                </p>
+                <p>
+                  O balanço (planejado ou realizado) é a diferença entre
+                  receitas e envelopes/gastos.
+                </p>
+                <p>Cada card traz a definição curta do próprio valor.</p>
+              </InfoHint>
+            )}
           </div>
         </div>
 

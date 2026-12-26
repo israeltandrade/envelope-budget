@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { formatBRL, type Cents } from '../domain/money'
 import { Pagination, PLAN_PAGE_SIZE } from './Pagination'
 import { ProgressBar } from './ProgressBar'
+import { useFocusPageSize } from './useFocusPageSize'
 import { usePagedRows } from './usePagedRows'
 
 export interface ProgressListItem {
@@ -52,8 +53,9 @@ export function ProgressListSection({
     a.name.localeCompare(b.name, 'pt-BR'),
   )
 
+  const pageSize = useFocusPageSize(PLAN_PAGE_SIZE)
   const { pageRows, currentPage, totalPages, pageStart, setPage } =
-    usePagedRows(sorted, PLAN_PAGE_SIZE)
+    usePagedRows(sorted, pageSize)
 
   const kind = getKind(title)
 
@@ -161,7 +163,7 @@ export function ProgressListSection({
           totalPages={totalPages}
           totalRows={sorted.length}
           pageStart={pageStart}
-          pageSize={PLAN_PAGE_SIZE}
+          pageSize={pageSize}
           onChange={setPage}
         />
       </div>

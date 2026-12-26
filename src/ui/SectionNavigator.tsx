@@ -17,6 +17,7 @@ import {
   navigateToSection as navigateToSectionTarget,
   resolveWheelAction,
 } from './sectionNavigation'
+import { useFocusMode } from './focusMode'
 import { useActiveSection } from './useActiveSection'
 import { useSectionFade, type FadePhase } from './useSectionFade'
 
@@ -92,6 +93,7 @@ const SectionNavigator = forwardRef<
     const sectionsRef = useRef(sections)
     sectionsRef.current = sections
     const headerContext = useAppHeaderContext()
+    const { focusMode } = useFocusMode()
     const resolvedOffsetTop =
       offsetTop ?? headerContext?.headerOffset ?? SECTION_ANCHOR_OFFSET_PX
 
@@ -100,7 +102,12 @@ const SectionNavigator = forwardRef<
       [sections],
     )
     const { activeId, activeIdRef, beginNavigation, isNavigationLocked } =
-      useActiveSection({ sectionIds, root, offsetTop: resolvedOffsetTop })
+      useActiveSection({
+        sectionIds,
+        root,
+        offsetTop: resolvedOffsetTop,
+        suspended: focusMode,
+      })
 
     const fade = useSectionFade()
     const onFadeChangeRef = useRef(onFadeChange)
@@ -225,9 +232,11 @@ const SectionNavigator = forwardRef<
         const currentId = activeIdRef.current
         const exitingId = currentId === id ? null : currentId
         goToSection(id)
-        fade.startFade(exitingId, id, notifyFade)
+        fade.startFade(exitingId, id, notifyFade, {
+          fadeInOnly: focusMode,
+        })
       },
-      [fade, goToSection, notifyFade, activeIdRef],
+      [fade, goToSection, notifyFade, activeIdRef, focusMode],
     )
 
     // Expõe `navigateToSection` (fade) e o estado de fade para as setas

@@ -4,6 +4,7 @@ import { formatBRL, type Cents } from '../domain/money'
 import { formatPercent } from '../domain/percent'
 import { Pagination, PLAN_PAGE_SIZE } from './Pagination'
 import { TABLE_HEADER_LABEL_CLASS } from './tableStyles'
+import { useFocusPageSize } from './useFocusPageSize'
 import { usePagedRows } from './usePagedRows'
 
 export type DistributionMarker = 'negative' | 'below-minimum' | 'overflow'
@@ -107,8 +108,9 @@ export function DistributionChart({
     (item) => item.value > 0,
   )
   const gradient = donutGradient(slices, positiveTotal)
+  const pageSize = useFocusPageSize(PLAN_PAGE_SIZE)
   const { pageRows, currentPage, totalPages, pageStart, setPage } =
-    usePagedRows(displayedItems, PLAN_PAGE_SIZE)
+    usePagedRows(displayedItems, pageSize)
 
   return (
     <div className="grid grid-cols-1 gap-y-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-start sm:gap-x-10">
@@ -209,7 +211,7 @@ export function DistributionChart({
             totalPages={totalPages}
             totalRows={displayedItems.length}
             pageStart={pageStart}
-            pageSize={PLAN_PAGE_SIZE}
+            pageSize={pageSize}
             onChange={setPage}
           />
         </div>

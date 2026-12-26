@@ -39,10 +39,11 @@ import {
   type SectionNavigatorHandle,
   type SectionNavigatorItem,
 } from './SectionNavigator'
-import { SectionNavigationArrow } from './SectionNavigationArrow'
+import { SectionWithArrows } from './SectionWithArrows'
 import { SECTION_PAGE_CLASS } from './sectionNavigation'
 import { useEntityList } from './useEntityList'
-import { useFocusScrollLock } from './useFocusScrollLock'
+import { useFocusAnchor } from './useFocusAnchor'
+import { useFocusPageSize } from './useFocusPageSize'
 import { usePagedRows } from './usePagedRows'
 import { useSectionPage } from './useSectionPage'
 import { deficitToneClass, signToneClass } from './signTone'
@@ -242,47 +243,6 @@ interface AlertGroupProps {
   pagination?: ReactNode
 }
 
-interface DashboardSectionBlockProps {
-  previous: SectionNavigatorItem | undefined
-  next: SectionNavigatorItem | undefined
-  isActive: boolean
-  onNavigate: (id: string) => void
-  children: ReactNode
-}
-
-/**
- * Renderiza uma seção do Dashboard com as setas discretas de navegação
- * (T3): seta anterior no topo, seta seguinte no rodapé, ocultas nos
- * extremos. A seção ativa é a que exibe as setas.
- */
-function DashboardSectionBlock({
-  previous,
-  next,
-  isActive,
-  onNavigate,
-  children,
-}: DashboardSectionBlockProps) {
-  return (
-    <>
-      {isActive && previous !== undefined && (
-        <SectionNavigationArrow
-          direction="previous"
-          section={previous}
-          onNavigate={onNavigate}
-        />
-      )}
-      {children}
-      {isActive && next !== undefined && (
-        <SectionNavigationArrow
-          direction="next"
-          section={next}
-          onNavigate={onNavigate}
-        />
-      )}
-    </>
-  )
-}
-
 /**
  * One category of the priority alerts. The heading itself is the discreet
  * collapse control: the title and its count stay visible while the table is
@@ -357,11 +317,15 @@ export function DashboardPage({ service }: DashboardPageProps) {
   // `display:none`. Sem provider de Modo foco, `focusedSectionId` é null.
   const focusedSectionId = useFocusedSectionId(dashboardSectionIds)
 
-  const { pageRef, lastSectionStyle } = useSectionPage({
+  const { pageRef, trailingStyleFor, trailingBlockStyleFor } = useSectionPage({
     sections: DASHBOARD_SECTIONS,
     measure: summary !== null && loadError === null,
+    focusedSectionId,
   })
-  useFocusScrollLock({ pageRef, focusedSectionId })
+  useFocusAnchor({
+    focusedSectionId,
+    firstSectionId: DASHBOARD_SECTIONS[0]?.id ?? null,
+  })
 
   // Transição de fade entre seções (T3): estados espelhados do
   // SectionNavigator para aplicar opacidade nos Disclosures durante a troca.
@@ -415,13 +379,14 @@ export function DashboardPage({ service }: DashboardPageProps) {
 
   // Paginação compacta (decisão #31): estado de página independente por
   // subseção de Alertas — o toggle de recolher preserva a página.
+  const alertPageSize = useFocusPageSize(PLAN_PAGE_SIZE)
   const overagePaged = usePagedRows(
     summary?.envelopeOverages ?? [],
-    PLAN_PAGE_SIZE,
+    alertPageSize,
   )
   const deficitPaged = usePagedRows(
     summary?.sourceDeficits ?? [],
-    PLAN_PAGE_SIZE,
+    alertPageSize,
   )
 
   if (isLoading && summary === null) {
@@ -531,10 +496,16 @@ export function DashboardPage({ service }: DashboardPageProps) {
 
         <div className="space-y-10">
           {/* Resumo financeiro — FinancialSummarySection */}
-          <DashboardSectionBlock
+          <SectionWithArrows
+            sectionId="financial-summary"
             previous={undefined}
             next={DASHBOARD_SECTIONS[1]}
             isActive={activeSectionId === 'financial-summary'}
+            hidden={
+              focusedSectionId !== null &&
+              focusedSectionId !== 'financial-summary'
+            }
+            style={trailingBlockStyleFor('financial-summary')}
             onNavigate={handleArrowNavigate}
           >
             <Disclosure
@@ -546,7 +517,10 @@ export function DashboardPage({ service }: DashboardPageProps) {
                 focusedSectionId !== null &&
                 focusedSectionId !== 'financial-summary'
               }
-              style={sectionFadeStyle('financial-summary')}
+              style={{
+                ...trailingStyleFor('financial-summary'),
+                ...sectionFadeStyle('financial-summary'),
+              }}
             >
               <div className="p-5">
                 <FinancialSummarySection
@@ -555,13 +529,19 @@ export function DashboardPage({ service }: DashboardPageProps) {
                 />
               </div>
             </Disclosure>
-          </DashboardSectionBlock>
+          </SectionWithArrows>
 
           {/* Previsto × Realizado — ProgressListSection */}
-          <DashboardSectionBlock
+          <SectionWithArrows
+            sectionId="previsto-realizado"
             previous={DASHBOARD_SECTIONS[0]}
             next={DASHBOARD_SECTIONS[2]}
             isActive={activeSectionId === 'previsto-realizado'}
+            hidden={
+              focusedSectionId !== null &&
+              focusedSectionId !== 'previsto-realizado'
+            }
+            style={trailingBlockStyleFor('previsto-realizado')}
             onNavigate={handleArrowNavigate}
           >
             <Disclosure
@@ -572,7 +552,10 @@ export function DashboardPage({ service }: DashboardPageProps) {
                 focusedSectionId !== null &&
                 focusedSectionId !== 'previsto-realizado'
               }
-              style={sectionFadeStyle('previsto-realizado')}
+              style={{
+                ...trailingStyleFor('previsto-realizado'),
+                ...sectionFadeStyle('previsto-realizado'),
+              }}
               action={
                 <label className="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
                   <input
@@ -630,13 +613,18 @@ export function DashboardPage({ service }: DashboardPageProps) {
                 </div>
               </div>
             </Disclosure>
-          </DashboardSectionBlock>
+          </SectionWithArrows>
 
           {/* Distribuição — DistributionChart with core data */}
-          <DashboardSectionBlock
+          <SectionWithArrows
+            sectionId="distribution"
             previous={DASHBOARD_SECTIONS[1]}
             next={DASHBOARD_SECTIONS[3]}
             isActive={activeSectionId === 'distribution'}
+            hidden={
+              focusedSectionId !== null && focusedSectionId !== 'distribution'
+            }
+            style={trailingBlockStyleFor('distribution')}
             onNavigate={handleArrowNavigate}
           >
             <Disclosure
@@ -648,7 +636,10 @@ export function DashboardPage({ service }: DashboardPageProps) {
               visuallyHidden={
                 focusedSectionId !== null && focusedSectionId !== 'distribution'
               }
-              style={sectionFadeStyle('distribution')}
+              style={{
+                ...trailingStyleFor('distribution'),
+                ...sectionFadeStyle('distribution'),
+              }}
             >
               <div className="p-5">
                 <DistributionChart
@@ -684,20 +675,26 @@ export function DashboardPage({ service }: DashboardPageProps) {
                 />
               </div>
             </Disclosure>
-          </DashboardSectionBlock>
+          </SectionWithArrows>
 
           {/* Alertas prioritários */}
-          <DashboardSectionBlock
+          <SectionWithArrows
+            sectionId="alerts"
             previous={DASHBOARD_SECTIONS[2]}
             next={undefined}
             isActive={activeSectionId === 'alerts'}
+            hidden={focusedSectionId !== null && focusedSectionId !== 'alerts'}
+            style={trailingBlockStyleFor('alerts')}
             onNavigate={handleArrowNavigate}
           >
             <Disclosure
               id="alerts"
               title="Alertas prioritários"
               hint={alertSummary}
-              style={{ ...lastSectionStyle, ...sectionFadeStyle('alerts') }}
+              style={{
+                ...trailingStyleFor('alerts'),
+                ...sectionFadeStyle('alerts'),
+              }}
               visuallyHidden={
                 focusedSectionId !== null && focusedSectionId !== 'alerts'
               }
@@ -736,7 +733,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
                             totalPages={overagePaged.totalPages}
                             totalRows={envelopeOveragesCount}
                             pageStart={overagePaged.pageStart}
-                            pageSize={PLAN_PAGE_SIZE}
+                            pageSize={alertPageSize}
                             onChange={overagePaged.setPage}
                           />
                         }
@@ -814,7 +811,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
                             totalPages={deficitPaged.totalPages}
                             totalRows={sourceDeficitsCount}
                             pageStart={deficitPaged.pageStart}
-                            pageSize={PLAN_PAGE_SIZE}
+                            pageSize={alertPageSize}
                             onChange={deficitPaged.setPage}
                           />
                         }
@@ -882,7 +879,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
                 )}
               </div>
             </Disclosure>
-          </DashboardSectionBlock>
+          </SectionWithArrows>
         </div>
       </div>
     </>

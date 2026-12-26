@@ -4,6 +4,7 @@ import { useAppHeaderContext } from './appHeader'
 import { useFocusMode } from './focusMode'
 import { SECTION_ANCHOR_OFFSET_PX } from './sectionNavigation'
 import { useTrailingSectionSpace } from './useTrailingSectionSpace'
+import { useViewportProfile } from './useViewportProfile'
 
 export interface SectionPageItem {
   id: string
@@ -53,14 +54,19 @@ export function useSectionPage({
   const pageRef = useRef<HTMLDivElement>(null)
   const headerContext = useAppHeaderContext()
   const { focusMode } = useFocusMode()
+  const { isShort } = useViewportProfile()
   const headerOffset = headerContext?.headerOffset ?? SECTION_ANCHOR_OFFSET_PX
   const lastSectionId = sections.at(-1)?.id ?? null
   const trailingTargetId = focusMode
     ? (focusedSectionId ?? lastSectionId)
     : lastSectionId
+  // No Modo foco com perfil curto (≤ 720px) a folga final dinâmica é zerada:
+  // medimos apenas fora dessa condição, evitando margem artificial sob a seta.
+  const shouldMeasureTrailing =
+    measure && !(focusMode && isShort)
   const trailingSpace = useTrailingSectionSpace(
     pageRef,
-    measure ? trailingTargetId : null,
+    shouldMeasureTrailing ? trailingTargetId : null,
     headerOffset,
   )
   const hasTrailingSpace = trailingSpace > 0
@@ -71,7 +77,7 @@ export function useSectionPage({
       : undefined
 
   const trailingBlockStyleFor = (id: string): CSSProperties | undefined =>
-    measure && focusMode && hasTrailingSpace && id === trailingTargetId
+    measure && focusMode && !isShort && hasTrailingSpace && id === trailingTargetId
       ? { marginBottom: `${trailingSpace}px` }
       : undefined
 

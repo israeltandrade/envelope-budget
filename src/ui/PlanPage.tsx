@@ -43,6 +43,7 @@ import { useConfirmAction } from './useConfirmAction'
 import { useEntityList } from './useEntityList'
 import { useFocusAnchor } from './useFocusAnchor'
 import { useFocusedSectionId } from './useFocusIsolation'
+import { useFocusMode } from './focusMode'
 import { SectionWithArrows } from './SectionWithArrows'
 import { useSectionPage } from './useSectionPage'
 import { useViewportProfile } from './useViewportProfile'
@@ -486,6 +487,7 @@ export function PlanPage({
   // conteúdo principal; as demais permanecem no DOM, ocultas sem
   // `display:none`. Sem provider de Modo foco, `focusedSectionId` é null.
   const focusedSectionId = useFocusedSectionId(sectionIds)
+  const { focusMode } = useFocusMode()
 
   // Transição de fade entre seções (T3): estados espelhados do SectionNavigator
   // para aplicar opacidade nos Disclosures durante a troca.
@@ -568,35 +570,39 @@ export function PlanPage({
       >
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+            <h2
+              className={`text-2xl font-bold tracking-tight text-slate-900${focusMode && isShort ? ' sr-only' : ''}`}
+            >
               Fontes e planejamento
             </h2>
-            <InfoHint label="Sobre Fontes e planejamento">
-              <p>
-                Fontes de saldo: Onde o dinheiro fica guardado no dia a dia
-                (ex.: conta bancária, carteira).
-              </p>
-              <p>
-                Saldo mínimo: Referência de segurança para acompanhar quando uma
-                fonte se aproxima do limite.
-              </p>
-              <p>
-                Receitas: Entradas previstas que ajudam a planejar o mês (ex.:
-                salário).
-              </p>
-              <p>
-                Envelopes: Limites de gasto definidos por categoria para
-                orientar o consumo.
-              </p>
-              <p>
-                Valor previsto: Meta de planejamento do envelope, não um saldo
-                separado.
-              </p>
-              <p>
-                Itens arquivados: Mantêm o histórico sem poluir o uso atual e
-                podem ser restaurados quando necessário.
-              </p>
-            </InfoHint>
+            {!(focusMode && isShort) && (
+              <InfoHint label="Sobre Fontes e planejamento">
+                <p>
+                  Fontes de saldo: Onde o dinheiro fica guardado no dia a dia
+                  (ex.: conta bancária, carteira).
+                </p>
+                <p>
+                  Saldo mínimo: Referência de segurança para acompanhar quando
+                  uma fonte se aproxima do limite.
+                </p>
+                <p>
+                  Receitas: Entradas previstas que ajudam a planejar o mês (ex.:
+                  salário).
+                </p>
+                <p>
+                  Envelopes: Limites de gasto definidos por categoria para
+                  orientar o consumo.
+                </p>
+                <p>
+                  Valor previsto: Meta de planejamento do envelope, não um saldo
+                  separado.
+                </p>
+                <p>
+                  Itens arquivados: Mantêm o histórico sem poluir o uso atual e
+                  podem ser restaurados quando necessário.
+                </p>
+              </InfoHint>
+            )}
           </div>
         </div>
 

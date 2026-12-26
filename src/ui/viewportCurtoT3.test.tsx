@@ -1,5 +1,5 @@
 import { act, render, screen, waitFor } from '@testing-library/react'
-import { type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { BalanceSourcesService } from '../application/balance-sources-service'
@@ -50,7 +50,8 @@ function createPlanPageServices() {
   const sourceRepository = new InMemoryBalanceSourceRepository()
   const transactionRepository = new InMemoryTransactionRepository()
   const incomeRepository = new InMemoryPlannedItemRepository<IncomeCategory>()
-  const envelopeRepository = new InMemoryPlannedItemRepository<ExpenseEnvelope>()
+  const envelopeRepository =
+    new InMemoryPlannedItemRepository<ExpenseEnvelope>()
   const generateId = () => {
     nextId += 1
     return `short-${nextId}`
@@ -105,7 +106,8 @@ function createMovementsPageServices() {
   const sourceRepository = new InMemoryBalanceSourceRepository()
   const transactionRepository = new InMemoryTransactionRepository()
   const incomeRepository = new InMemoryPlannedItemRepository<IncomeCategory>()
-  const envelopeRepository = new InMemoryPlannedItemRepository<ExpenseEnvelope>()
+  const envelopeRepository =
+    new InMemoryPlannedItemRepository<ExpenseEnvelope>()
   const generateId = () => {
     nextId += 1
     return `movement-${nextId}`
@@ -120,7 +122,11 @@ function createMovementsPageServices() {
     }),
   ])
   incomeRepository.seed([
-    makeIncomeCategory({ id: 'salary', name: 'Salário', plannedAmount: 500_000 }),
+    makeIncomeCategory({
+      id: 'salary',
+      name: 'Salário',
+      plannedAmount: 500_000,
+    }),
   ])
   envelopeRepository.seed([
     makeEnvelope({ id: 'market', name: 'Mercado', plannedAmount: 100_000 }),
@@ -174,7 +180,10 @@ function createMovementsPageServices() {
 function renderPlanPage({
   focusMode,
   height,
-}: { focusMode: boolean; height: number }) {
+}: {
+  focusMode: boolean
+  height: number
+}) {
   const services = createPlanPageServices()
   installLayoutMock({
     lastSectionId: 'archived-items',
@@ -206,7 +215,10 @@ function renderPlanPage({
 function renderMovementsPage({
   focusMode,
   height,
-}: { focusMode: boolean; height: number }) {
+}: {
+  focusMode: boolean
+  height: number
+}) {
   const services = createMovementsPageServices()
   installLayoutMock({
     lastSectionId: 'extrato',
@@ -239,11 +251,15 @@ function renderMovementsPage({
 function renderDashboardPage({
   focusMode,
   height,
-}: { focusMode: boolean; height: number }) {
+}: {
+  focusMode: boolean
+  height: number
+}) {
   const sourceRepository = new InMemoryBalanceSourceRepository()
   const transactionRepository = new InMemoryTransactionRepository()
   const incomeRepository = new InMemoryPlannedItemRepository<IncomeCategory>()
-  const envelopeRepository = new InMemoryPlannedItemRepository<ExpenseEnvelope>()
+  const envelopeRepository =
+    new InMemoryPlannedItemRepository<ExpenseEnvelope>()
   const generateId = () => {
     nextDashboardId += 1
     return `dashboard-${nextDashboardId}`
@@ -258,7 +274,11 @@ function renderDashboardPage({
     }),
   ])
   incomeRepository.seed([
-    makeIncomeCategory({ id: 'salary', name: 'Salário', plannedAmount: 100_000 }),
+    makeIncomeCategory({
+      id: 'salary',
+      name: 'Salário',
+      plannedAmount: 100_000,
+    }),
   ])
   envelopeRepository.seed([
     makeEnvelope({ id: 'market', name: 'Mercado', plannedAmount: 50_000 }),
@@ -328,7 +348,9 @@ describe('Viewport curto — título da aba e InfoHint no foco', () => {
       name: 'Fontes e planejamento',
     })
     expect(heading).toHaveClass('sr-only')
-    expect(screen.queryByLabelText('Sobre Fontes e planejamento')).not.toBeInTheDocument()
+    expect(
+      screen.queryByLabelText('Sobre Fontes e planejamento'),
+    ).not.toBeInTheDocument()
   })
 
   it('mantém o h2 e o InfoHint visíveis em foco com 800px', () => {
@@ -339,7 +361,9 @@ describe('Viewport curto — título da aba e InfoHint no foco', () => {
       name: 'Fontes e planejamento',
     })
     expect(heading).not.toHaveClass('sr-only')
-    expect(screen.getByLabelText('Sobre Fontes e planejamento')).toBeInTheDocument()
+    expect(
+      screen.getByLabelText('Sobre Fontes e planejamento'),
+    ).toBeInTheDocument()
   })
 
   it('mantém o h2 e o InfoHint visíveis fora do foco em 720px', () => {
@@ -350,7 +374,9 @@ describe('Viewport curto — título da aba e InfoHint no foco', () => {
       name: 'Fontes e planejamento',
     })
     expect(heading).not.toHaveClass('sr-only')
-    expect(screen.getByLabelText('Sobre Fontes e planejamento')).toBeInTheDocument()
+    expect(
+      screen.getByLabelText('Sobre Fontes e planejamento'),
+    ).toBeInTheDocument()
   })
 
   it('aplica a mesma regra a Movimentações e Dashboard', async () => {
@@ -368,12 +394,8 @@ describe('Viewport curto — título da aba e InfoHint no foco', () => {
         screen.getByRole('heading', { level: 2, name: 'Dashboard' }),
       ).toHaveClass('sr-only'),
     )
-    expect(
-      screen.queryByLabelText('Sobre o Dashboard'),
-    ).not.toBeInTheDocument()
-    expect(
-      screen.queryByLabelText('Sobre o Dashboard'),
-    ).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Sobre o Dashboard')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Sobre o Dashboard')).not.toBeInTheDocument()
   })
 
   it('reage a resize alternando entre 720px e 800px em foco', () => {

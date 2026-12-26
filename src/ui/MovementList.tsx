@@ -499,7 +499,9 @@ export function MovementList({
   // Derived, never stored: filtering can shrink the list below
   // the current page, and an orphan page must show the last valid one.
   const { focusMode } = useFocusMode()
-  const [filtersExpanded, setFiltersExpanded] = useState(true)
+  const [filtersExpanded, setFiltersExpanded] = useState(
+    () => !(focusMode && isShort),
+  )
   useEffect(() => {
     if (focusMode && isShort) setFiltersExpanded(false)
     else setFiltersExpanded(true)

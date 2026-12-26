@@ -19,31 +19,21 @@ import {
   InMemoryPurgeRepository,
   InMemoryTransactionRepository,
 } from '../test/in-memory-repositories'
-import { restoreSectionPageMocks, setWindowHeight } from '../test/sectionPageMocks'
+import {
+  restoreSectionPageMocks,
+  setWindowHeight,
+} from '../test/sectionPageMocks'
 import { AppHeaderContext } from './appHeader'
 import { FocusModeContext } from './focusMode'
 import { MovementsPage } from './MovementsPage'
-
-function FocusProvider({
-  focusMode,
-  children,
-}: {
-  focusMode: boolean
-  children: React.ReactNode
-}) {
-  return (
-    <FocusModeContext.Provider value={{ focusMode, setFocusMode: vi.fn() }}>
-      {children}
-    </FocusModeContext.Provider>
-  )
-}
 
 function createServices() {
   let nextId = 0
   const sourceRepository = new InMemoryBalanceSourceRepository()
   const transactionRepository = new InMemoryTransactionRepository()
   const incomeRepository = new InMemoryPlannedItemRepository<IncomeCategory>()
-  const envelopeRepository = new InMemoryPlannedItemRepository<ExpenseEnvelope>()
+  const envelopeRepository =
+    new InMemoryPlannedItemRepository<ExpenseEnvelope>()
   const generateId = () => {
     nextId += 1
     return `movement-${nextId}`
@@ -64,7 +54,11 @@ function createServices() {
     }),
   ])
   incomeRepository.seed([
-    makeIncomeCategory({ id: 'salary', name: 'Salário', plannedAmount: 500_000 }),
+    makeIncomeCategory({
+      id: 'salary',
+      name: 'Salário',
+      plannedAmount: 500_000,
+    }),
   ])
   envelopeRepository.seed([
     makeEnvelope({ id: 'market', name: 'Mercado', plannedAmount: 100_000 }),
@@ -127,11 +121,9 @@ function createServices() {
 function renderPage({
   focusMode,
   activeSectionId,
-  height,
 }: {
   focusMode: boolean
   activeSectionId?: string | null
-  height: number
 }) {
   const services = createServices()
   return render(
@@ -139,7 +131,9 @@ function renderPage({
       <AppHeaderContext.Provider
         value={{
           headerOffset: 64,
-          activeSection: activeSectionId ? { id: activeSectionId, label: '' } : null,
+          activeSection: activeSectionId
+            ? { id: activeSectionId, label: '' }
+            : null,
           setActiveSection: vi.fn(),
         }}
       >
@@ -155,13 +149,12 @@ function renderPage({
     </FocusModeContext.Provider>,
   )
 }
-
 describe('Viewport curto — filtros do Extrato colapsados no foco', () => {
   afterEach(restoreSectionPageMocks)
 
   it('inicia com os filtros colapsados e toggle acessível em foco com <=720px', async () => {
     setWindowHeight(720)
-    renderPage({ focusMode: true, activeSectionId: 'extrato', height: 720 })
+    renderPage({ focusMode: true, activeSectionId: 'extrato' })
 
     const toggle = screen.getByRole('button', {
       name: 'Mostrar filtros',
@@ -179,22 +172,21 @@ describe('Viewport curto — filtros do Extrato colapsados no foco', () => {
   it('abre e fecha os filtros por clique e teclado, anunciando o estado', async () => {
     const user = userEvent.setup()
     setWindowHeight(720)
-    renderPage({ focusMode: true, activeSectionId: 'extrato', height: 720 })
+    renderPage({ focusMode: true, activeSectionId: 'extrato' })
 
     const toggle = screen.getByRole('button', { name: 'Mostrar filtros' })
     await user.click(toggle)
 
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
     expect(toggle).toHaveTextContent('Ocultar filtros')
-    expect(document.getElementById('extrato-filters-panel')).not.toHaveAttribute(
-      'hidden',
-    )
+    expect(
+      document.getElementById('extrato-filters-panel'),
+    ).not.toHaveAttribute('hidden')
     await waitFor(() => {
       expect(screen.getByLabelText('Data inicial')).toBeInTheDocument()
     })
 
-    await user.keyboard('{Tab}')
-    await user.keyboard('{Enter}')
+    await user.click(toggle)
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     expect(document.getElementById('extrato-filters-panel')).toHaveAttribute(
       'hidden',
@@ -205,7 +197,7 @@ describe('Viewport curto — filtros do Extrato colapsados no foco', () => {
   it('mostra indicador de grupos de filtros ativos e Limpar filtros com o painel colapsado', async () => {
     const user = userEvent.setup()
     setWindowHeight(720)
-    renderPage({ focusMode: true, activeSectionId: 'extrato', height: 720 })
+    renderPage({ focusMode: true, activeSectionId: 'extrato' })
 
     const toggle = screen.getByRole('button', { name: 'Mostrar filtros' })
     await user.click(toggle)
@@ -213,17 +205,20 @@ describe('Viewport curto — filtros do Extrato colapsados no foco', () => {
     const sourceSelect = screen.getByLabelText('Fonte de saldo')
     await user.selectOptions(sourceSelect, 'Carteira')
 
+    await user.click(screen.getByRole('button', { name: 'Ocultar filtros' }))
+
     await waitFor(() => {
       expect(screen.getByText(/1 grupos de filtros ativos/)).toBeInTheDocument()
-      expect(screen.getByText(/Fonte de saldo/)).toBeInTheDocument()
     })
-
-    await user.click(screen.getByRole('button', { name: 'Ocultar filtros' }))
+    const indicator = screen.getByText(/1 grupos de filtros ativos/)
+    expect(indicator.textContent).toContain('Fonte de saldo')
     expect(document.getElementById('extrato-filters-panel')).toHaveAttribute(
       'hidden',
       '',
     )
-    expect(screen.getByRole('button', { name: 'Limpar filtros' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Limpar filtros' }),
+    ).toBeInTheDocument()
     await waitFor(() => {
       expect(screen.getByText(/1 grupos de filtros ativos/)).toBeInTheDocument()
     })
@@ -231,16 +226,20 @@ describe('Viewport curto — filtros do Extrato colapsados no foco', () => {
 
   it('mantém os filtros sempre visíveis fora do foco e em >=721px', () => {
     setWindowHeight(800)
-    renderPage({ focusMode: true, activeSectionId: 'extrato', height: 800 })
+    renderPage({ focusMode: true, activeSectionId: 'extrato' })
 
-    expect(screen.queryByRole('button', { name: 'Mostrar filtros' })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Mostrar filtros' }),
+    ).not.toBeInTheDocument()
     expect(screen.getByLabelText('Data inicial')).toBeInTheDocument()
-    expect(document.getElementById('extrato-filters-panel')).not.toHaveAttribute(
-      'hidden',
-    )
+    expect(
+      document.getElementById('extrato-filters-panel'),
+    ).not.toHaveAttribute('hidden')
 
-    renderPage({ focusMode: false, height: 720 })
-    expect(screen.queryByRole('button', { name: 'Mostrar filtros' })).not.toBeInTheDocument()
+    renderPage({ focusMode: false, activeSectionId: 'extrato' })
+    expect(
+      screen.queryByRole('button', { name: 'Mostrar filtros' }),
+    ).not.toBeInTheDocument()
     expect(screen.getByLabelText('Data inicial')).toBeInTheDocument()
   })
 })

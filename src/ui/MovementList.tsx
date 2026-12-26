@@ -499,6 +499,11 @@ export function MovementList({
   // Derived, never stored: filtering can shrink the list below
   // the current page, and an orphan page must show the last valid one.
   const { focusMode } = useFocusMode()
+  const [filtersExpanded, setFiltersExpanded] = useState(true)
+  useEffect(() => {
+    if (focusMode && isShort) setFiltersExpanded(false)
+    else setFiltersExpanded(true)
+  }, [focusMode, isShort])
   const effectivePageSize = useFocusPageSize(pageSize)
   const { pageRows, currentPage, totalPages, pageStart, setPage } =
     usePagedRows(rows, effectivePageSize)
@@ -650,6 +655,14 @@ export function MovementList({
     envelopeFilter !== 'all' ||
     destinationSourceFilter !== 'all'
   const hasValueRangeFilter = minValueFilter !== '' || maxValueFilter !== ''
+  const activeFilterGroups = [
+    hasDateFilter ? 'Período' : null,
+    descriptionFilter !== '' ? 'Descrição' : null,
+    typeFilter !== 'all' ? 'Tipo' : null,
+    sourceFilter !== 'all' ? 'Fonte de saldo' : null,
+    hasReferenceFilter ? 'Referência' : null,
+    hasValueRangeFilter ? 'Faixa de Valor' : null,
+  ].filter((group): group is string => group !== null)
 
   const selectedCount = selectedIds.size
   const selectedOnPage = pageRows.reduce(
@@ -910,7 +923,7 @@ export function MovementList({
           leading={
             focusMode ? (
               <span className="font-medium text-slate-600">
-                Modo foco: 5 por página
+                Modo foco: {effectivePageSize} por página
               </span>
             ) : (
               <>
@@ -948,24 +961,46 @@ export function MovementList({
           isShort ? 'pt-3 pb-4' : 'pt-5 pb-6'
         }`}
       >
-        <div>
+        <div className="flex items-center justify-between gap-2">
           <h4
             id={`${idPrefix}-filters-title`}
             className="text-xs font-semibold tracking-wide text-slate-500"
           >
             {filtersTitle}
           </h4>
-
-          {hasAnyFilterActive && (
+          {focusMode && isShort && (
             <button
               type="button"
-              onClick={clearFilters}
-              className={`${isShort ? 'mt-2' : 'mt-4'} rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1`}
+              aria-expanded={filtersExpanded}
+              aria-controls={`${idPrefix}-filters-panel`}
+              onClick={() => setFiltersExpanded((current) => !current)}
+              className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
             >
-              Limpar filtros
+              {filtersExpanded ? 'Ocultar filtros' : 'Mostrar filtros'}
             </button>
           )}
+        </div>
+        {focusMode && isShort && !filtersExpanded && hasAnyFilterActive && (
+          <p className="mt-2 text-xs text-slate-600">
+            {activeFilterGroups.length} grupos de filtros ativos:{' '}
+            {activeFilterGroups.join(', ')}
+          </p>
+        )}
 
+        {hasAnyFilterActive && (
+          <button
+            type="button"
+            onClick={clearFilters}
+            className={`${isShort ? 'mt-2' : 'mt-4'} rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1`}
+          >
+            Limpar filtros
+          </button>
+        )}
+
+        <div
+          id={`${idPrefix}-filters-panel`}
+          hidden={focusMode && isShort && !filtersExpanded}
+        >
           <fieldset
             aria-labelledby={`${idPrefix}-filters-title`}
             className={`${isShort ? 'mt-3' : 'mt-4'} grid ${

@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 
 import type { SectionNavigatorItem } from './SectionNavigator'
 import { SectionNavigationArrow } from './SectionNavigationArrow'
+import { useViewportProfile } from './useViewportProfile'
 
 interface SectionWithArrowsProps {
   sectionId: string
@@ -35,11 +36,15 @@ export function SectionWithArrows({
   onNavigate,
   children,
 }: SectionWithArrowsProps) {
+  const { isShort } = useViewportProfile()
+
   return (
     <div
       data-section-block={sectionId}
       style={style}
-      className={hidden ? 'hidden' : 'flex flex-col gap-12'}
+      className={
+        hidden ? 'hidden' : `flex flex-col ${isShort ? 'gap-4' : 'gap-12'}`
+      }
     >
       {isActive && previous !== undefined && (
         <div className="flex justify-center">

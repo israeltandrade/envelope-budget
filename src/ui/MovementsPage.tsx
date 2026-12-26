@@ -20,10 +20,14 @@ import {
   type SectionNavigatorItem,
 } from './SectionNavigator'
 import { SectionWithArrows } from './SectionWithArrows'
-import { SECTION_PAGE_CLASS } from './sectionNavigation'
+import {
+  SECTION_PAGE_CLASS,
+  SECTION_PAGE_CLASS_SHORT,
+} from './sectionNavigation'
 import { useFocusAnchor } from './useFocusAnchor'
 import { useFocusedSectionId } from './useFocusIsolation'
 import { useSectionPage } from './useSectionPage'
+import { useViewportProfile } from './useViewportProfile'
 
 interface MovementsPageProps {
   service: MovementsService
@@ -43,6 +47,7 @@ export function MovementsPage({
   planService,
   deletionService,
 }: MovementsPageProps) {
+  const { isShort } = useViewportProfile()
   // The intake never reads the history; it only says "something changed".
   const [historyVersion, setHistoryVersion] = useState(0)
 
@@ -135,7 +140,10 @@ export function MovementsPage({
         onFadeChange={handleFadeChange}
         onActiveChange={handleActiveChange}
       />
-      <div ref={pageRef} className={SECTION_PAGE_CLASS}>
+      <div
+        ref={pageRef}
+        className={isShort ? SECTION_PAGE_CLASS_SHORT : SECTION_PAGE_CLASS}
+      >
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900">

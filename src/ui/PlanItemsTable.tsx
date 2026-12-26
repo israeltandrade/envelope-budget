@@ -15,6 +15,7 @@ import {
 } from './tableSort'
 import { useFocusPageSize } from './useFocusPageSize'
 import { usePagedRows } from './usePagedRows'
+import { useViewportProfile } from './useViewportProfile'
 
 export type PlanVariant = 'income' | 'envelope'
 
@@ -76,6 +77,8 @@ export function PlanItemsTable({
   onToggleSelection,
   onTogglePageSelection,
 }: PlanItemsTableProps) {
+  const { isShort } = useViewportProfile()
+  const cellPadding = isShort ? 'py-2.5' : 'py-4'
   const {
     rows: sortedRows,
     sort,
@@ -233,7 +236,7 @@ export function PlanItemsTable({
 
               return (
                 <tr key={item.id}>
-                  <td className="w-10 px-3 py-4 align-middle">
+                  <td className={`w-10 px-3 ${cellPadding} align-middle`}>
                     <input
                       type="checkbox"
                       checked={selectedIds.has(item.id)}
@@ -242,24 +245,34 @@ export function PlanItemsTable({
                       className={SELECTION_CHECKBOX_CLASS}
                     />
                   </td>
-                  <td className="min-w-[12rem] px-4 py-4">
+                  <td className={`min-w-[12rem] px-4 ${cellPadding}`}>
                     <span className="font-medium text-slate-900">
                       {item.name}
                     </span>
                   </td>
-                  <td className="whitespace-nowrap px-4 py-4 text-right tabular-nums text-slate-600">
+                  <td
+                    className={`whitespace-nowrap px-4 ${cellPadding} text-right tabular-nums text-slate-600`}
+                  >
                     {formatBRL(item.plannedAmount)}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-4 text-right tabular-nums text-slate-600">
+                  <td
+                    className={`whitespace-nowrap px-4 ${cellPadding} text-right tabular-nums text-slate-600`}
+                  >
                     {formatPercent(row.share)}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-4 text-right tabular-nums text-slate-600">
+                  <td
+                    className={`whitespace-nowrap px-4 ${cellPadding} text-right tabular-nums text-slate-600`}
+                  >
                     {formatBRL(row.realized)}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-4 text-right tabular-nums text-slate-600">
+                  <td
+                    className={`whitespace-nowrap px-4 ${cellPadding} text-right tabular-nums text-slate-600`}
+                  >
                     {row.occasions}
                   </td>
-                  <td className="whitespace-nowrap py-4 pl-4 pr-3 text-right tabular-nums">
+                  <td
+                    className={`whitespace-nowrap ${cellPadding} pl-4 pr-3 text-right tabular-nums`}
+                  >
                     {variant === 'envelope' ? (
                       row.consumedShare === null ||
                       row.consumedShare === undefined ? (
@@ -304,7 +317,9 @@ export function PlanItemsTable({
                       />
                     )}
                   </td>
-                  <td className="w-px min-w-max shrink-0 whitespace-nowrap border-l border-slate-200 bg-white px-2 py-4 sm:sticky sm:right-0 sm:z-10">
+                  <td
+                    className={`w-px min-w-max shrink-0 whitespace-nowrap border-l border-slate-200 bg-white px-2 ${cellPadding} sm:sticky sm:right-0 sm:z-10`}
+                  >
                     <div className="flex items-center justify-center gap-2">
                       <button
                         type="button"

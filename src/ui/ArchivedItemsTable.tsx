@@ -11,6 +11,7 @@ import {
 } from './tableSort'
 import { useFocusPageSize } from './useFocusPageSize'
 import { usePagedRows } from './usePagedRows'
+import { useViewportProfile } from './useViewportProfile'
 import { useRowSelection } from './useRowSelection'
 import type { PurgeTarget } from '../application/ports'
 
@@ -89,6 +90,8 @@ export function ArchivedItemsTable({
   onDeleteSelected,
   selectionResetKey,
 }: ArchivedItemsTableProps) {
+  const { isShort } = useViewportProfile()
+  const cellPadding = isShort ? 'py-2.5' : 'py-4'
   // The default order (no active sort) is the canonical FNT/REC/ENV one.
   const defaultSorted = [...rows].sort(ARCHIVED_COMPARATORS.kind)
 
@@ -232,7 +235,13 @@ export function ArchivedItemsTable({
           <tbody className="divide-y divide-slate-100">
             {pageRows.map((row) => (
               <tr key={row.id}>
-                <td className={SELECTION_CELL_CLASS}>
+                <td
+                  className={
+                    isShort
+                      ? 'w-10 px-3 py-2.5 align-middle'
+                      : SELECTION_CELL_CLASS
+                  }
+                >
                   <input
                     type="checkbox"
                     checked={selectedIdsSet.has(row.id)}
@@ -241,16 +250,22 @@ export function ArchivedItemsTable({
                     aria-label={`Selecionar ${row.name}`}
                   />
                 </td>
-                <td className="px-5 py-4">
+                <td className={`px-5 ${cellPadding}`}>
                   <ReferencePill kind={row.kind} />
                 </td>
-                <td className="px-5 py-4 font-medium text-slate-900">
+                <td
+                  className={`px-5 ${cellPadding} font-medium text-slate-900`}
+                >
                   {row.name}
                 </td>
-                <td className="px-5 py-4 text-right tabular-nums text-slate-600">
+                <td
+                  className={`px-5 ${cellPadding} text-right tabular-nums text-slate-600`}
+                >
                   {row.movementCount}
                 </td>
-                <td className="w-px min-w-max shrink-0 whitespace-nowrap border-l border-slate-200 bg-white px-2 py-4 sm:sticky sm:right-0 sm:z-10">
+                <td
+                  className={`w-px min-w-max shrink-0 whitespace-nowrap border-l border-slate-200 bg-white px-2 ${cellPadding} sm:sticky sm:right-0 sm:z-10`}
+                >
                   <div className="flex items-center justify-center gap-2">
                     <button
                       type="button"

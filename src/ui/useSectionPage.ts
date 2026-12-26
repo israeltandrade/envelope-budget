@@ -1,6 +1,7 @@
 import { useRef, type CSSProperties, type RefObject } from 'react'
 
 import { useAppHeaderContext } from './appHeader'
+import { useFocusMode } from './focusMode'
 import { SECTION_ANCHOR_OFFSET_PX } from './sectionNavigation'
 import { useTrailingSectionSpace } from './useTrailingSectionSpace'
 
@@ -17,13 +18,23 @@ export interface UseSectionPageOptions {
    * é zero e, quando o alvo passa a existir, o efeito mede o DOM real.
    */
   measure?: boolean
+  /** Seção focada no Modo foco; vira a "última visível" para a folga. */
+  focusedSectionId?: string | null
 }
 
 export interface SectionPage {
   pageRef: RefObject<HTMLDivElement | null>
   lastSectionId: string | null
-  /** Estilo de folga apenas para a última seção renderizada, quando > 0. */
+  /**
+   * Estilo de folga da última seção renderizada (fora do Modo foco), quando
+   * > 0. Aplicado ao `Disclosure` (`[data-section-id]`).
+   */
   trailingStyleFor: (id: string) => CSSProperties | undefined
+  /**
+   * No Modo foco, a folga da seção focada fica no bloco inteiro (setas
+   * incluídas), para o respiro final aparecer depois da seta inferior.
+   */
+  trailingBlockStyleFor: (id: string) => CSSProperties | undefined
   /** Atalho para `trailingStyleFor(lastSectionId)`. */
   lastSectionStyle: CSSProperties | undefined
 }
@@ -31,24 +42,36 @@ export interface SectionPage {
 /**
  * Contrato compartilhado das páginas com navegação por seções: referência da
  * página, altura real do cabeçalho (com fallback único) e folga inferior
- * dinâmica aplicada somente à última seção renderizada.
+ * dinâmica aplicada somente à última seção renderizada. Com o Modo foco
+ * ligado, a seção focada é a única visível e recebe a folga.
  */
 export function useSectionPage({
   sections,
   measure = true,
+  focusedSectionId = null,
 }: UseSectionPageOptions): SectionPage {
   const pageRef = useRef<HTMLDivElement>(null)
   const headerContext = useAppHeaderContext()
+  const { focusMode } = useFocusMode()
   const headerOffset = headerContext?.headerOffset ?? SECTION_ANCHOR_OFFSET_PX
   const lastSectionId = sections.at(-1)?.id ?? null
+  const trailingTargetId = focusMode
+    ? (focusedSectionId ?? lastSectionId)
+    : lastSectionId
   const trailingSpace = useTrailingSectionSpace(
     pageRef,
-    measure ? lastSectionId : null,
+    measure ? trailingTargetId : null,
     headerOffset,
   )
+  const hasTrailingSpace = trailingSpace > 0
 
   const trailingStyleFor = (id: string): CSSProperties | undefined =>
-    measure && id === lastSectionId && trailingSpace > 0
+    measure && !focusMode && hasTrailingSpace && id === trailingTargetId
+      ? { marginBottom: `${trailingSpace}px` }
+      : undefined
+
+  const trailingBlockStyleFor = (id: string): CSSProperties | undefined =>
+    measure && focusMode && hasTrailingSpace && id === trailingTargetId
       ? { marginBottom: `${trailingSpace}px` }
       : undefined
 
@@ -56,6 +79,7 @@ export function useSectionPage({
     pageRef,
     lastSectionId,
     trailingStyleFor,
+    trailingBlockStyleFor,
     lastSectionStyle:
       lastSectionId === null ? undefined : trailingStyleFor(lastSectionId),
   }

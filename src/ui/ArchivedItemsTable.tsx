@@ -9,6 +9,7 @@ import {
   useTableSort,
   type Comparators,
 } from './tableSort'
+import { useFocusPageSize } from './useFocusPageSize'
 import { usePagedRows } from './usePagedRows'
 import { useRowSelection } from './useRowSelection'
 import type { PurgeTarget } from '../application/ports'
@@ -99,8 +100,9 @@ export function ArchivedItemsTable({
     resetSort,
   } = useTableSort(defaultSorted, ARCHIVED_COMPARATORS, ARCHIVED_LABELS)
 
+  const pageSize = useFocusPageSize(PLAN_PAGE_SIZE)
   const { pageRows, currentPage, totalPages, pageStart, setPage } =
-    usePagedRows(sortedRows, PLAN_PAGE_SIZE)
+    usePagedRows(sortedRows, pageSize)
 
   function handleSort(key: ArchivedSortKey) {
     toggleSort(key)
@@ -280,7 +282,7 @@ export function ArchivedItemsTable({
         totalPages={totalPages}
         totalRows={sortedRows.length}
         pageStart={pageStart}
-        pageSize={PLAN_PAGE_SIZE}
+        pageSize={pageSize}
         onChange={setPage}
       />
     </>

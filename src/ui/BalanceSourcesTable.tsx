@@ -12,6 +12,7 @@ import {
   useTableSort,
   type Comparators,
 } from './tableSort'
+import { useFocusPageSize } from './useFocusPageSize'
 import { usePagedRows } from './usePagedRows'
 
 interface BalanceSourcesTableProps {
@@ -64,9 +65,10 @@ export function BalanceSourcesTable({
     resetSort,
   } = useTableSort(summaries, SOURCE_COMPARATORS, SOURCE_LABELS)
 
-  // Fixed pages of ten; a sort change restarts at the first page.
+  // Fixed pages of ten (five in Modo foco); a sort change restarts at page 1.
+  const pageSize = useFocusPageSize(PLAN_PAGE_SIZE)
   const { pageRows, currentPage, totalPages, pageStart, setPage } =
-    usePagedRows(sortedSummaries, PLAN_PAGE_SIZE)
+    usePagedRows(sortedSummaries, pageSize)
 
   // The header checkbox reflects only the current page, matching the Extrato.
   const pageSelectedIds = pageRows.map(({ source }) => source.id)
@@ -262,7 +264,7 @@ export function BalanceSourcesTable({
         totalPages={totalPages}
         totalRows={sortedSummaries.length}
         pageStart={pageStart}
-        pageSize={PLAN_PAGE_SIZE}
+        pageSize={pageSize}
         onChange={setPage}
       />
     </>

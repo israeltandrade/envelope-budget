@@ -10,6 +10,8 @@ import type { PlannedItem } from '../domain/plan'
 import { LIST_NATURAL_CLASS } from './listNatural'
 import { Pagination } from './Pagination'
 import { ReferencePill } from './ReferencePill'
+import { useFocusMode } from './focusMode'
+import { useFocusPageSize } from './useFocusPageSize'
 import { usePagedRows } from './usePagedRows'
 import {
   movementAmountComparator,
@@ -482,8 +484,10 @@ export function MovementList({
 
   // Derived, never stored: filtering can shrink the list below
   // the current page, and an orphan page must show the last valid one.
+  const { focusMode } = useFocusMode()
+  const effectivePageSize = useFocusPageSize(pageSize)
   const { pageRows, currentPage, totalPages, pageStart, setPage } =
-    usePagedRows(rows, pageSize)
+    usePagedRows(rows, effectivePageSize)
 
   function filterSelect(
     field: string,
@@ -884,31 +888,37 @@ export function MovementList({
           totalPages={totalPages}
           totalRows={rows.length}
           pageStart={pageStart}
-          pageSize={pageSize}
+          pageSize={effectivePageSize}
           onChange={changePage}
           leading={
-            <>
-              <label
-                htmlFor={`${idPrefix}-page-size`}
-                className="font-medium text-slate-600"
-              >
-                Por página
-              </label>
-              <select
-                id={`${idPrefix}-page-size`}
-                value={pageSize}
-                onChange={(event) =>
-                  changePageSize(Number(event.target.value) as PageSize)
-                }
-                className="rounded-lg border border-slate-300 px-2 py-1 text-xs outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
-              >
-                {PAGE_SIZES.map((size) => (
-                  <option key={size} value={size}>
-                    {size}
-                  </option>
-                ))}
-              </select>
-            </>
+            focusMode ? (
+              <span className="font-medium text-slate-600">
+                Modo foco: 5 por página
+              </span>
+            ) : (
+              <>
+                <label
+                  htmlFor={`${idPrefix}-page-size`}
+                  className="font-medium text-slate-600"
+                >
+                  Por página
+                </label>
+                <select
+                  id={`${idPrefix}-page-size`}
+                  value={pageSize}
+                  onChange={(event) =>
+                    changePageSize(Number(event.target.value) as PageSize)
+                  }
+                  className="rounded-lg border border-slate-300 px-2 py-1 text-xs outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
+                >
+                  {PAGE_SIZES.map((size) => (
+                    <option key={size} value={size}>
+                      {size}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )
           }
         />
       </>

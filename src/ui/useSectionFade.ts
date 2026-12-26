@@ -7,6 +7,14 @@ export const SECTION_FADE_MS = 150
 
 export type FadePhase = 'idle' | 'out' | 'in'
 
+export interface SectionFadeOptions {
+  /**
+   * No Modo foco a seção que sai deixa o layout imediatamente; só a entrante
+   * faz fade-in (~150ms) antes de voltar a `idle`.
+   */
+  fadeInOnly?: boolean
+}
+
 export interface SectionFadeControls {
   /**
    * Fase da transição: `idle` fora de transição, `out` enquanto a seção
@@ -36,6 +44,7 @@ export interface SectionFadeControls {
       exitingSectionId: string | null,
       enteringSectionId: string | null,
     ) => void,
+    options?: SectionFadeOptions,
   ) => void
 }
 
@@ -80,6 +89,7 @@ export function useSectionFade(): SectionFadeControls {
         exitingSectionId: string | null,
         enteringSectionId: string | null,
       ) => void,
+      options?: SectionFadeOptions,
     ) => {
       if (exitingSectionIdParam === enteringSectionIdParam) {
         notifyFade('idle', null, null)
@@ -95,6 +105,23 @@ export function useSectionFade(): SectionFadeControls {
       if (transitionRef.current) return
 
       transitionRef.current = true
+      if (options?.fadeInOnly === true) {
+        setPhase('in')
+        setExitingSectionId(null)
+        setEnteringSectionId(enteringSectionIdParam)
+        notifyFade('in', null, enteringSectionIdParam)
+
+        timeoutRef.current = window.setTimeout(() => {
+          timeoutRef.current = null
+          if (!transitionRef.current) return
+          setPhase('idle')
+          setExitingSectionId(null)
+          setEnteringSectionId(null)
+          transitionRef.current = false
+          notifyFade('idle', null, null)
+        }, SECTION_FADE_MS)
+        return
+      }
       setPhase('out')
       setExitingSectionId(exitingSectionIdParam)
       setEnteringSectionId(null)

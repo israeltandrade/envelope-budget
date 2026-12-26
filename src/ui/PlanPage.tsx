@@ -4,7 +4,6 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type ReactNode,
 } from 'react'
 
 import type { BalanceSourcesService } from '../application/balance-sources-service'
@@ -33,15 +32,15 @@ import {
   type SectionNavigatorHandle,
   type SectionNavigatorItem,
 } from './SectionNavigator'
-import { SectionNavigationArrow } from './SectionNavigationArrow'
 import { SECTION_PAGE_CLASS } from './sectionNavigation'
 import { useBalanceSources } from './useBalanceSources'
 import { useBatchCascadeDelete } from './useBatchCascadeDelete'
 import { useCascadeDelete } from './useCascadeDelete'
 import { useConfirmAction } from './useConfirmAction'
 import { useEntityList } from './useEntityList'
+import { useFocusAnchor } from './useFocusAnchor'
 import { useFocusedSectionId } from './useFocusIsolation'
-import { useFocusScrollLock } from './useFocusScrollLock'
+import { SectionWithArrows } from './SectionWithArrows'
 import { useSectionPage } from './useSectionPage'
 import { useRowSelection } from './useRowSelection'
 import type { ArchiveItemRow } from './ArchivedItemsTable'
@@ -61,50 +60,6 @@ type DialogState =
   | { kind: 'envelope'; mode: 'create' }
   | { kind: 'envelope'; mode: 'edit'; item: PlannedItem }
   | null
-
-interface SectionBlockProps {
-  previous: SectionNavigatorItem | undefined
-  next: SectionNavigatorItem | undefined
-  isActive: boolean
-  onNavigate: (id: string) => void
-  children: ReactNode
-}
-
-/**
- * Renderiza uma seção com as setas discretas de navegação (T3):
- * - topo: `↑ seção anterior` (oculto na 1ª seção)
- * - corpo: o Disclosure da seção (com opacidade animada durante o fade)
- * - rodapé: `↓ seção seguinte` (oculto na última seção)
- * As setas só aparecem quando esta é a seção ativa (`isActive`),
- * que o SectionNavigator publica imediatamente ao navegar.
- */
-function SectionBlock({
-  previous,
-  next,
-  isActive,
-  onNavigate,
-  children,
-}: SectionBlockProps) {
-  return (
-    <>
-      {isActive && previous !== undefined && (
-        <SectionNavigationArrow
-          direction="previous"
-          section={previous}
-          onNavigate={onNavigate}
-        />
-      )}
-      {children}
-      {isActive && next !== undefined && (
-        <SectionNavigationArrow
-          direction="next"
-          section={next}
-          onNavigate={onNavigate}
-        />
-      )}
-    </>
-  )
-}
 
 function incomeRows(lines: readonly IncomeLine[]): PlanTableRow[] {
   return lines.map(({ item, share, realized, occasions, realizedShare }) => ({
@@ -539,10 +494,14 @@ export function PlanPage({
   )
   const sectionFadeRef = useRef<SectionNavigatorHandle>(null)
 
-  const { pageRef, trailingStyleFor } = useSectionPage({
+  const { pageRef, trailingStyleFor, trailingBlockStyleFor } = useSectionPage({
     sections: navigatorSections,
+    focusedSectionId,
   })
-  useFocusScrollLock({ pageRef, focusedSectionId })
+  useFocusAnchor({
+    focusedSectionId,
+    firstSectionId: sectionIds[0] ?? null,
+  })
 
   const handleFadeChange = useCallback(
     ({
@@ -665,10 +624,16 @@ export function PlanPage({
         ) : null}
 
         <div className="space-y-10">
-          <SectionBlock
+          <SectionWithArrows
+            sectionId="balance-sources-list"
             previous={undefined}
             next={navigatorSections[1]}
             isActive={activeSectionId === 'balance-sources-list'}
+            hidden={
+              focusedSectionId !== null &&
+              focusedSectionId !== 'balance-sources-list'
+            }
+            style={trailingBlockStyleFor('balance-sources-list')}
             onNavigate={handleArrowNavigate}
           >
             <Disclosure
@@ -725,12 +690,17 @@ export function PlanPage({
                 </>
               )}
             </Disclosure>
-          </SectionBlock>
+          </SectionWithArrows>
 
-          <SectionBlock
+          <SectionWithArrows
+            sectionId="income-list"
             previous={navigatorSections[0]}
             next={navigatorSections[2]}
             isActive={activeSectionId === 'income-list'}
+            hidden={
+              focusedSectionId !== null && focusedSectionId !== 'income-list'
+            }
+            style={trailingBlockStyleFor('income-list')}
             onNavigate={handleArrowNavigate}
           >
             <Disclosure
@@ -775,12 +745,17 @@ export function PlanPage({
                 onArchive={(item) => void handleArchive('income', item)}
               />
             </Disclosure>
-          </SectionBlock>
+          </SectionWithArrows>
 
-          <SectionBlock
+          <SectionWithArrows
+            sectionId="envelope-list"
             previous={navigatorSections[1]}
             next={navigatorSections[3]}
             isActive={activeSectionId === 'envelope-list'}
+            hidden={
+              focusedSectionId !== null && focusedSectionId !== 'envelope-list'
+            }
+            style={trailingBlockStyleFor('envelope-list')}
             onNavigate={handleArrowNavigate}
           >
             <Disclosure
@@ -828,13 +803,19 @@ export function PlanPage({
                 onArchive={(item) => void handleArchive('envelope', item)}
               />
             </Disclosure>
-          </SectionBlock>
+          </SectionWithArrows>
 
           {archivedTotal > 0 && (
-            <SectionBlock
+            <SectionWithArrows
+              sectionId="archived-items"
               previous={navigatorSections[2]}
               next={undefined}
               isActive={activeSectionId === 'archived-items'}
+              hidden={
+                focusedSectionId !== null &&
+                focusedSectionId !== 'archived-items'
+              }
+              style={trailingBlockStyleFor('archived-items')}
               onNavigate={handleArrowNavigate}
             >
               <Disclosure
@@ -866,7 +847,7 @@ export function PlanPage({
                   }}
                 />
               </Disclosure>
-            </SectionBlock>
+            </SectionWithArrows>
           )}
         </div>
 

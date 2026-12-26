@@ -4,7 +4,6 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type ReactNode,
 } from 'react'
 
 import type { BalanceSourcesService } from '../application/balance-sources-service'
@@ -20,58 +19,17 @@ import {
   type SectionNavigatorHandle,
   type SectionNavigatorItem,
 } from './SectionNavigator'
-import { SectionNavigationArrow } from './SectionNavigationArrow'
+import { SectionWithArrows } from './SectionWithArrows'
 import { SECTION_PAGE_CLASS } from './sectionNavigation'
-import { useSectionPage } from './useSectionPage'
+import { useFocusAnchor } from './useFocusAnchor'
 import { useFocusedSectionId } from './useFocusIsolation'
-import { useFocusScrollLock } from './useFocusScrollLock'
+import { useSectionPage } from './useSectionPage'
 
 interface MovementsPageProps {
   service: MovementsService
   sourcesService: BalanceSourcesService
   planService: PlanService
   deletionService: DeletionService
-}
-
-interface MovementsSectionBlockProps {
-  previous: SectionNavigatorItem | undefined
-  next: SectionNavigatorItem | undefined
-  isActive: boolean
-  onNavigate: (id: string) => void
-  children: ReactNode
-}
-
-/**
- * Renderiza uma seção das Movimentações com as setas discretas de navegação
- * (T3): seta anterior no topo, seta seguinte no rodapé, ocultas nos
- * extremos. A seção ativa é a que exibe as setas.
- */
-function MovementsSectionBlock({
-  previous,
-  next,
-  isActive,
-  onNavigate,
-  children,
-}: MovementsSectionBlockProps) {
-  return (
-    <>
-      {isActive && previous !== undefined && (
-        <SectionNavigationArrow
-          direction="previous"
-          section={previous}
-          onNavigate={onNavigate}
-        />
-      )}
-      {children}
-      {isActive && next !== undefined && (
-        <SectionNavigationArrow
-          direction="next"
-          section={next}
-          onNavigate={onNavigate}
-        />
-      )}
-    </>
-  )
 }
 
 /**
@@ -109,10 +67,14 @@ export function MovementsPage({
   // `display:none`. Sem provider de Modo foco, `focusedSectionId` é null.
   const focusedSectionId = useFocusedSectionId(sectionIds)
 
-  const { pageRef, trailingStyleFor } = useSectionPage({
+  const { pageRef, trailingStyleFor, trailingBlockStyleFor } = useSectionPage({
     sections: navigatorSections,
+    focusedSectionId,
   })
-  useFocusScrollLock({ pageRef, focusedSectionId })
+  useFocusAnchor({
+    focusedSectionId,
+    firstSectionId: sectionIds[0] ?? null,
+  })
 
   // Transição de fade entre seções (T3): estados espelhados do
   // SectionNavigator para aplicar opacidade nos Disclosures durante a troca.
@@ -197,10 +159,15 @@ export function MovementsPage({
         </div>
 
         <div className="space-y-10">
-          <MovementsSectionBlock
+          <SectionWithArrows
+            sectionId="movement-form"
             previous={undefined}
             next={navigatorSections[1]}
             isActive={activeSectionId === 'movement-form'}
+            hidden={
+              focusedSectionId !== null && focusedSectionId !== 'movement-form'
+            }
+            style={trailingBlockStyleFor('movement-form')}
             onNavigate={handleArrowNavigate}
           >
             <MovementIntake
@@ -214,12 +181,15 @@ export function MovementsPage({
               }
               style={sectionFadeStyle('movement-form')}
             />
-          </MovementsSectionBlock>
+          </SectionWithArrows>
 
-          <MovementsSectionBlock
+          <SectionWithArrows
+            sectionId="extrato"
             previous={navigatorSections[0]}
             next={undefined}
             isActive={activeSectionId === 'extrato'}
+            hidden={focusedSectionId !== null && focusedSectionId !== 'extrato'}
+            style={trailingBlockStyleFor('extrato')}
             onNavigate={handleArrowNavigate}
           >
             <MovementHistory
@@ -234,7 +204,7 @@ export function MovementsPage({
                 focusedSectionId !== null && focusedSectionId !== 'extrato'
               }
             />
-          </MovementsSectionBlock>
+          </SectionWithArrows>
         </div>
       </div>
     </>

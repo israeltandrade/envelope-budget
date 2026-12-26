@@ -127,7 +127,9 @@ export function installLayoutMock(
     value(this: HTMLElement) {
       if (this.tagName === 'MAIN') {
         const appliedSpace = Array.from(
-          document.querySelectorAll<HTMLElement>('[data-section-id]'),
+          document.querySelectorAll<HTMLElement>(
+            '[data-section-id], [data-section-block]',
+          ),
         ).reduce((total, section) => {
           const margin = Number.parseFloat(section.style.marginBottom)
           return Number.isFinite(margin) ? total + margin : total

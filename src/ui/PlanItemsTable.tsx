@@ -13,6 +13,7 @@ import {
   useTableSort,
   type Comparators,
 } from './tableSort'
+import { useFocusPageSize } from './useFocusPageSize'
 import { usePagedRows } from './usePagedRows'
 
 export type PlanVariant = 'income' | 'envelope'
@@ -90,9 +91,10 @@ export function PlanItemsTable({
     progress: '% do previsto',
   })
 
-  // Fixed pages of ten; a sort change restarts at the first page.
+  // Fixed pages of ten (five in Modo foco); a sort change restarts at page 1.
+  const pageSize = useFocusPageSize(PLAN_PAGE_SIZE)
   const { pageRows, currentPage, totalPages, pageStart, setPage } =
-    usePagedRows(sortedRows, PLAN_PAGE_SIZE)
+    usePagedRows(sortedRows, pageSize)
 
   // Estado da seleção da página atual, derivado do estado controlado pelo
   // pai (não há estado próprio de seleção nesta tabela).
@@ -333,7 +335,7 @@ export function PlanItemsTable({
         totalPages={totalPages}
         totalRows={sortedRows.length}
         pageStart={pageStart}
-        pageSize={PLAN_PAGE_SIZE}
+        pageSize={pageSize}
         onChange={setPage}
       />
     </>

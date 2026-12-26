@@ -17,6 +17,12 @@ export interface UseActiveSectionOptions {
   root?: Element | null
   /** Altura do cabeçalho fixo descontada da viewport (default 0). */
   offsetTop?: number
+  /**
+   * Suspende recálculos por geometria (scroll/IntersectionObserver). A seção
+   * ativa ainda muda por navegação explícita; ao voltar a `false`, o efeito
+   * recalcula após o reflow.
+   */
+  suspended?: boolean
 }
 
 export interface ActiveSectionResult {
@@ -31,6 +37,7 @@ export function useActiveSection({
   sectionIds,
   root = null,
   offsetTop = 0,
+  suspended = false,
 }: UseActiveSectionOptions): ActiveSectionResult {
   const [activeId, setActiveId] = useState<string | null>(sectionIds[0] ?? null)
   const activeIdRef = useRef<string | null>(sectionIds[0] ?? null)
@@ -71,6 +78,7 @@ export function useActiveSection({
   }, [])
 
   const recalculate = useCallback(() => {
+    if (suspended) return
     if (lockedRef.current) return
     const ids = sectionIdsRef.current
     if (ids.length === 0) {
@@ -143,7 +151,7 @@ export function useActiveSection({
     }
 
     if (resolved !== activeIdRef.current) commitActive(resolved)
-  }, [clearSettlement, commitActive, offsetTop, scheduleRecalculate])
+  }, [clearSettlement, commitActive, offsetTop, scheduleRecalculate, suspended])
 
   recalculateRef.current = recalculate
 

@@ -62,8 +62,7 @@ export function useSectionPage({
     : lastSectionId
   // No Modo foco com perfil curto (≤ 720px) a folga final dinâmica é zerada:
   // medimos apenas fora dessa condição, evitando margem artificial sob a seta.
-  const shouldMeasureTrailing =
-    measure && !(focusMode && isShort)
+  const shouldMeasureTrailing = measure && !(focusMode && isShort)
   const trailingSpace = useTrailingSectionSpace(
     pageRef,
     shouldMeasureTrailing ? trailingTargetId : null,
@@ -77,7 +76,11 @@ export function useSectionPage({
       : undefined
 
   const trailingBlockStyleFor = (id: string): CSSProperties | undefined =>
-    measure && focusMode && !isShort && hasTrailingSpace && id === trailingTargetId
+    measure &&
+    focusMode &&
+    !isShort &&
+    hasTrailingSpace &&
+    id === trailingTargetId
       ? { marginBottom: `${trailingSpace}px` }
       : undefined
 

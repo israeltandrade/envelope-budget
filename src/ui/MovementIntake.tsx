@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useState } from 'react'
+import { type CSSProperties, type FormEvent, useEffect, useState } from 'react'
 
 import type { BalanceSourcesService } from '../application/balance-sources-service'
 import {
@@ -54,6 +54,13 @@ interface MovementIntakeProps {
    * Extrato below, balances); the page decides what to reload.
    */
   onCreated: () => void
+  /**
+   * Isolamento do Modo foco (T2): oculta esta seção visualmente sem
+   * `display:none` quando outra seção está focada.
+   */
+  visuallyHidden?: boolean
+  /** Estilo extra no Disclosure (ex.: opacidade animada da transição de fade, T3). */
+  style?: CSSProperties
 }
 
 /**
@@ -69,6 +76,8 @@ export function MovementIntake({
   sourcesService,
   planService,
   onCreated,
+  visuallyHidden = false,
+  style,
 }: MovementIntakeProps) {
   const [kind, setKind] = useState<MovementKindSelection>('')
   const [amount, setAmount] = useState(EMPTY_AMOUNT)
@@ -314,6 +323,8 @@ export function MovementIntake({
       title="Nova movimentação"
       hint={`Saída consome o envelope e entrada realiza a receita.\nCampos com * são obrigatórios.`}
       ariaLabel="Nova movimentação"
+      visuallyHidden={visuallyHidden}
+      style={style}
     >
       <div className="p-5">
         {isLoading ? (

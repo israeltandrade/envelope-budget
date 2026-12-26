@@ -27,6 +27,12 @@ interface DisclosureProps {
   action?: ReactNode
   /** Optional adornment rendered inline next to the title (e.g. InfoHint). */
   titleAdornment?: ReactNode
+  /**
+   * Quando o Modo foco está ligado, oculta a seção visualmente sem removê-la
+   * do DOM (sem `display:none`, que distorceria medições de folga final).
+   * Fica inacessível ao pointer e aos leitores de tela.
+   */
+  visuallyHidden?: boolean
 }
 
 /**
@@ -46,6 +52,7 @@ export function Disclosure({
   ariaLabel,
   action,
   titleAdornment,
+  visuallyHidden = false,
 }: DisclosureProps) {
   const summaryId = id ? `${id}-summary` : undefined
   const contentId = id ? `${id}-content` : undefined
@@ -57,10 +64,26 @@ export function Disclosure({
     open: defaultOpen,
   }
 
+  const sectionStyle: CSSProperties = {
+    ...style,
+    scrollMarginTop: SECTION_SCROLL_MARGIN_TOP,
+    ...(visuallyHidden
+      ? {
+          // Oculta visualmente sem `display:none` (que distorceria
+          // `contentBottom` e as medições de folga final de
+          // `useTrailingSectionSpace`): permanece no fluxo, sem opacidade,
+          // inacessível ao pointer e aos leitores de tela.
+          opacity: 0,
+          visibility: 'hidden',
+          pointerEvents: 'none',
+        }
+      : {}),
+  }
+
   return (
     <section
       data-section-id={id}
-      style={{ ...style, scrollMarginTop: SECTION_SCROLL_MARGIN_TOP }}
+      style={sectionStyle}
       className={`overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm ${className ?? ''}`}
     >
       <details {...detailsProps}>

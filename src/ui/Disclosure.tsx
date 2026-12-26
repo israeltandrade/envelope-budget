@@ -1,5 +1,6 @@
 import type { CSSProperties, DetailsHTMLAttributes, ReactNode } from 'react'
 import { SECTION_SCROLL_MARGIN_TOP } from './sectionNavigation'
+import { useViewportProfile } from './useViewportProfile'
 
 interface DisclosureProps {
   /** Title of the section (without count) */
@@ -54,6 +55,7 @@ export function Disclosure({
   titleAdornment,
   visuallyHidden = false,
 }: DisclosureProps) {
+  const { isShort } = useViewportProfile()
   const summaryId = id ? `${id}-summary` : undefined
   const contentId = id ? `${id}-content` : undefined
 
@@ -90,7 +92,7 @@ export function Disclosure({
         <summary
           id={summaryId}
           aria-controls={contentId}
-          className="cursor-pointer list-none px-5 py-4 transition hover:bg-slate-50 flex flex-wrap items-center justify-between gap-2"
+          className={`cursor-pointer list-none px-5 ${isShort ? 'py-3' : 'py-4'} transition hover:bg-slate-50 flex flex-wrap items-center justify-between gap-2`}
         >
           <div className="flex flex-1 items-center gap-3 min-w-0">
             <div className="min-w-0">

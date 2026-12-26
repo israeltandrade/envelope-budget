@@ -32,7 +32,10 @@ import {
   type SectionNavigatorHandle,
   type SectionNavigatorItem,
 } from './SectionNavigator'
-import { SECTION_PAGE_CLASS } from './sectionNavigation'
+import {
+  SECTION_PAGE_CLASS,
+  SECTION_PAGE_CLASS_SHORT,
+} from './sectionNavigation'
 import { useBalanceSources } from './useBalanceSources'
 import { useBatchCascadeDelete } from './useBatchCascadeDelete'
 import { useCascadeDelete } from './useCascadeDelete'
@@ -42,6 +45,7 @@ import { useFocusAnchor } from './useFocusAnchor'
 import { useFocusedSectionId } from './useFocusIsolation'
 import { SectionWithArrows } from './SectionWithArrows'
 import { useSectionPage } from './useSectionPage'
+import { useViewportProfile } from './useViewportProfile'
 import { useRowSelection } from './useRowSelection'
 import type { ArchiveItemRow } from './ArchivedItemsTable'
 import type { ReferenceKind } from './referenceKind'
@@ -98,6 +102,7 @@ export function PlanPage({
   sourcesService,
   deletionService,
 }: PlanPageProps) {
+  const { isShort } = useViewportProfile()
   const [actionError, setActionError] = useState<string | null>(null)
   const [dialog, setDialog] = useState<DialogState>(null)
 
@@ -557,7 +562,10 @@ export function PlanPage({
         onFadeChange={handleFadeChange}
         onActiveChange={handleActiveChange}
       />
-      <div ref={pageRef} className={SECTION_PAGE_CLASS}>
+      <div
+        ref={pageRef}
+        className={isShort ? SECTION_PAGE_CLASS_SHORT : SECTION_PAGE_CLASS}
+      >
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900">

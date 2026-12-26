@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useViewportProfile } from './useViewportProfile'
 
 /** Fixed page size of the Fontes e Planejamento tables. */
 export const PLAN_PAGE_SIZE = 10
@@ -127,6 +128,8 @@ export function Pagination({
   leading,
   compact = false,
 }: PaginationProps) {
+  const { isShort } = useViewportProfile()
+
   if (totalRows === 0) {
     return null
   }
@@ -135,7 +138,7 @@ export function Pagination({
 
   return (
     <div
-      className={`flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 ${compact ? 'px-0' : 'px-5'} py-3 text-xs text-slate-600`}
+      className={`flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 ${compact ? 'px-0' : 'px-5'} ${isShort ? 'py-2' : 'py-3'} text-xs text-slate-600`}
     >
       <div className="flex flex-wrap items-center gap-2">
         {leading}

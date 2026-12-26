@@ -40,12 +40,16 @@ import {
   type SectionNavigatorItem,
 } from './SectionNavigator'
 import { SectionWithArrows } from './SectionWithArrows'
-import { SECTION_PAGE_CLASS } from './sectionNavigation'
+import {
+  SECTION_PAGE_CLASS,
+  SECTION_PAGE_CLASS_SHORT,
+} from './sectionNavigation'
 import { useEntityList } from './useEntityList'
 import { useFocusAnchor } from './useFocusAnchor'
 import { useFocusPageSize } from './useFocusPageSize'
 import { usePagedRows } from './usePagedRows'
 import { useSectionPage } from './useSectionPage'
+import { useViewportProfile } from './useViewportProfile'
 import { deficitToneClass, signToneClass } from './signTone'
 import {
   ALERT_NUMERIC_COL_CLASS,
@@ -293,6 +297,7 @@ function AlertGroup({
 }
 
 export function DashboardPage({ service }: DashboardPageProps) {
+  const { isShort } = useViewportProfile()
   const [hideZeroRealized, setHideZeroRealized] = useState(true)
   const [distributionCut, setDistributionCut] =
     useState<DistributionCut>('sources')
@@ -474,7 +479,10 @@ export function DashboardPage({ service }: DashboardPageProps) {
         onFadeChange={handleFadeChange}
         onActiveChange={handleActiveChange}
       />
-      <div ref={pageRef} className={SECTION_PAGE_CLASS}>
+      <div
+        ref={pageRef}
+        className={isShort ? SECTION_PAGE_CLASS_SHORT : SECTION_PAGE_CLASS}
+      >
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900">

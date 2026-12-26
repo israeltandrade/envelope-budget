@@ -4,6 +4,7 @@ import { Pagination, PLAN_PAGE_SIZE } from './Pagination'
 import { ProgressBar } from './ProgressBar'
 import { useFocusPageSize } from './useFocusPageSize'
 import { usePagedRows } from './usePagedRows'
+import { useViewportProfile } from './useViewportProfile'
 
 export interface ProgressListItem {
   id: string
@@ -45,6 +46,7 @@ export function ProgressListSection({
   items,
   emptyMessage,
 }: ProgressListSectionProps) {
+  const { isShort } = useViewportProfile()
   // Per-column collapse state (same discreet pattern as the Alertas
   // sub-sections): starts expanded, independent per column, and the body
   // stays mounted behind `hidden`, so the page is preserved on reopen.
@@ -107,7 +109,10 @@ export function ProgressListSection({
       </div>
 
       <div id={listId} hidden={!open}>
-        <ul aria-label={title} className="mt-3 space-y-5">
+        <ul
+          aria-label={title}
+          className={`mt-3 ${isShort ? 'space-y-2.5' : 'space-y-5'}`}
+        >
           {pageRows.map((item) => {
             const isOver =
               kind === 'consumption'

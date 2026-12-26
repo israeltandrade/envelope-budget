@@ -14,6 +14,7 @@ import {
 } from './tableSort'
 import { useFocusPageSize } from './useFocusPageSize'
 import { usePagedRows } from './usePagedRows'
+import { useViewportProfile } from './useViewportProfile'
 
 interface BalanceSourcesTableProps {
   summaries: BalanceSourceSummary[]
@@ -57,6 +58,8 @@ export function BalanceSourcesTable({
   onToggleSelection = () => {},
   onTogglePageSelection,
 }: BalanceSourcesTableProps) {
+  const { isShort } = useViewportProfile()
+  const cellPadding = isShort ? 'py-2.5' : 'py-4'
   const {
     rows: sortedSummaries,
     sort,
@@ -200,7 +203,13 @@ export function BalanceSourcesTable({
                 movementCount,
               }) => (
                 <tr key={source.id}>
-                  <td className={`${SELECTION_CELL_CLASS} py-4`}>
+                  <td
+                    className={
+                      isShort
+                        ? 'w-10 px-3 py-2.5 align-middle'
+                        : `${SELECTION_CELL_CLASS} py-4`
+                    }
+                  >
                     <input
                       type="checkbox"
                       checked={selectedIds.has(source.id)}
@@ -209,31 +218,39 @@ export function BalanceSourcesTable({
                       className={SELECTION_CHECKBOX_CLASS}
                     />
                   </td>
-                  <td className="min-w-[12rem] px-4 py-4">
+                  <td className={`min-w-[12rem] px-4 ${cellPadding}`}>
                     <span className="font-medium text-slate-900">
                       {source.name}
                     </span>
                   </td>
-                  <td className="whitespace-nowrap px-4 py-4 text-right tabular-nums text-slate-600">
+                  <td
+                    className={`whitespace-nowrap px-4 ${cellPadding} text-right tabular-nums text-slate-600`}
+                  >
                     {formatBRL(source.initialBalance)}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-4 text-right tabular-nums text-slate-600">
+                  <td
+                    className={`whitespace-nowrap px-4 ${cellPadding} text-right tabular-nums text-slate-600`}
+                  >
                     {formatBRL(source.minimumBalance)}
                   </td>
                   <td
-                    className={`whitespace-nowrap px-4 py-4 text-right tabular-nums ${signToneClass(currentBalance)}`}
+                    className={`whitespace-nowrap px-4 ${cellPadding} text-right tabular-nums ${signToneClass(currentBalance)}`}
                   >
                     {formatBRL(currentBalance)}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-4 text-right tabular-nums text-slate-600">
+                  <td
+                    className={`whitespace-nowrap px-4 ${cellPadding} text-right tabular-nums text-slate-600`}
+                  >
                     {movementCount}
                   </td>
                   <td
-                    className={`whitespace-nowrap py-4 pl-4 pr-3 text-right tabular-nums ${signToneClass(distanceToMinimum)}`}
+                    className={`whitespace-nowrap ${cellPadding} pl-4 pr-3 text-right tabular-nums ${signToneClass(distanceToMinimum)}`}
                   >
                     {formatBRL(distanceToMinimum)}
                   </td>
-                  <td className="w-px min-w-max shrink-0 whitespace-nowrap border-l border-slate-200 bg-white px-2 py-4 sm:sticky sm:right-0 sm:z-10">
+                  <td
+                    className={`w-px min-w-max shrink-0 whitespace-nowrap border-l border-slate-200 bg-white px-2 ${cellPadding} sm:sticky sm:right-0 sm:z-10`}
+                  >
                     <div className="flex items-center justify-center gap-2">
                       <button
                         type="button"

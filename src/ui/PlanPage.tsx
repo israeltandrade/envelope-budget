@@ -1,4 +1,11 @@
-import { useMemo, useState } from 'react'
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
 
 import type { BalanceSourcesService } from '../application/balance-sources-service'
 import type { DeletionService } from '../application/deletion-service'
@@ -21,7 +28,12 @@ import { PlanItemsTable, type PlanTableRow } from './PlanItemsTable'
 import { Archive, CircleDollarSign, Mail, Wallet } from './SectionIcons'
 import { SelectionBar } from './SelectionBar'
 import { ConfirmBatchArchiveDialog } from './ConfirmBatchArchiveDialog'
-import { SectionNavigator, type SectionNavigatorItem } from './SectionNavigator'
+import {
+  SectionNavigator,
+  type SectionNavigatorHandle,
+  type SectionNavigatorItem,
+} from './SectionNavigator'
+import { SectionNavigationArrow } from './SectionNavigationArrow'
 import { SECTION_PAGE_CLASS } from './sectionNavigation'
 import { useBalanceSources } from './useBalanceSources'
 import { useBatchCascadeDelete } from './useBatchCascadeDelete'
@@ -49,6 +61,50 @@ type DialogState =
   | { kind: 'envelope'; mode: 'create' }
   | { kind: 'envelope'; mode: 'edit'; item: PlannedItem }
   | null
+
+interface SectionBlockProps {
+  previous: SectionNavigatorItem | undefined
+  next: SectionNavigatorItem | undefined
+  isActive: boolean
+  onNavigate: (id: string) => void
+  children: ReactNode
+}
+
+/**
+ * Renderiza uma seção com as setas discretas de navegação (T3):
+ * - topo: `↑ seção anterior` (oculto na 1ª seção)
+ * - corpo: o Disclosure da seção (com opacidade animada durante o fade)
+ * - rodapé: `↓ seção seguinte` (oculto na última seção)
+ * As setas só aparecem quando esta é a seção ativa (`isActive`),
+ * que o SectionNavigator publica imediatamente ao navegar.
+ */
+function SectionBlock({
+  previous,
+  next,
+  isActive,
+  onNavigate,
+  children,
+}: SectionBlockProps) {
+  return (
+    <>
+      {isActive && previous !== undefined && (
+        <SectionNavigationArrow
+          direction="previous"
+          section={previous}
+          onNavigate={onNavigate}
+        />
+      )}
+      {children}
+      {isActive && next !== undefined && (
+        <SectionNavigationArrow
+          direction="next"
+          section={next}
+          onNavigate={onNavigate}
+        />
+      )}
+    </>
+  )
+}
 
 function incomeRows(lines: readonly IncomeLine[]): PlanTableRow[] {
   return lines.map(({ item, share, realized, occasions, realizedShare }) => ({
@@ -471,16 +527,76 @@ export function PlanPage({
   // `display:none`. Sem provider de Modo foco, `focusedSectionId` é null.
   const focusedSectionId = useFocusedSectionId(sectionIds)
 
+  // Transição de fade entre seções (T3): estados espelhados do SectionNavigator
+  // para aplicar opacidade nos Disclosures durante a troca.
+  const [fadePhase, setFadePhase] = useState<'idle' | 'out' | 'in'>('idle')
+  const [exitingSectionId, setExitingSectionId] = useState<string | null>(null)
+  const [enteringSectionId, setEnteringSectionId] = useState<string | null>(
+    null,
+  )
+  const [activeSectionId, setActiveSectionId] = useState<string | null>(
+    navigatorSections[0]?.id ?? null,
+  )
+  const sectionFadeRef = useRef<SectionNavigatorHandle>(null)
+
   const { pageRef, trailingStyleFor } = useSectionPage({
     sections: navigatorSections,
   })
   useFocusScrollLock({ pageRef, focusedSectionId })
+
+  const handleFadeChange = useCallback(
+    ({
+      phase,
+      exitingSectionId: exiting,
+      enteringSectionId: entering,
+    }: {
+      phase: 'idle' | 'out' | 'in'
+      exitingSectionId: string | null
+      enteringSectionId: string | null
+    }) => {
+      setFadePhase(phase)
+      setExitingSectionId(exiting)
+      setEnteringSectionId(entering)
+    },
+    [],
+  )
+
+  const handleActiveChange = useCallback((activeId: string | null) => {
+    setActiveSectionId(activeId)
+  }, [])
+
+  /**
+   * Opacidade da seção durante a transição de fade (T3):
+   * - fase `out`: a seção que sai fica opaca 0 (fade out ~150ms).
+   * - fase `in`: a seção que entra começa opaca 0 e volta a 1 no `idle`
+   *   (fade in ~150ms, via CSS transition).
+   * Sem movimento reduzido ou fora de transição: opacidade 1.
+   */
+  const sectionFadeStyle = useCallback(
+    (id: string): CSSProperties => {
+      if (fadePhase === 'out' && exitingSectionId === id) {
+        return { opacity: 0 }
+      }
+      if (fadePhase === 'in' && enteringSectionId === id) {
+        return { opacity: 0 }
+      }
+      return {}
+    },
+    [fadePhase, exitingSectionId, enteringSectionId],
+  )
+
+  const handleArrowNavigate = useCallback((id: string) => {
+    sectionFadeRef.current?.navigateToSection(id)
+  }, [])
 
   return (
     <>
       <SectionNavigator
         sections={navigatorSections}
         ariaLabel="Seções de Fontes e planejamento"
+        ref={sectionFadeRef}
+        onFadeChange={handleFadeChange}
+        onActiveChange={handleActiveChange}
       />
       <div ref={pageRef} className={SECTION_PAGE_CLASS}>
         <div>
@@ -549,165 +665,208 @@ export function PlanPage({
         ) : null}
 
         <div className="space-y-10">
-          <Disclosure
-            id="balance-sources-list"
-            title="Fontes de saldo"
-            hint="Saldos atuais e distância até o saldo mínimo."
-            visuallyHidden={
-              focusedSectionId !== null &&
-              focusedSectionId !== 'balance-sources-list'
-            }
-            style={trailingStyleFor('balance-sources-list')}
-            action={
-              <button
-                type="button"
-                onClick={sources.openCreate}
-                className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 shrink-0 min-w-[140px]"
-              >
-                Nova fonte
-              </button>
-            }
+          <SectionBlock
+            previous={undefined}
+            next={navigatorSections[1]}
+            isActive={activeSectionId === 'balance-sources-list'}
+            onNavigate={handleArrowNavigate}
           >
-            {sources.isLoading ? (
-              <p className="px-5 py-8 text-sm text-slate-500">Carregando…</p>
-            ) : sources.loadError !== null ? (
-              <p role="alert" className="px-5 py-8 text-sm text-rose-700">
-                {sources.loadError}
-              </p>
-            ) : sources.activeSources.length === 0 ? (
-              <p className="px-5 py-8 text-sm text-slate-500">
-                Nenhuma Fonte de Saldo ativa. Use <strong>Nova fonte</strong>{' '}
-                para adicionar a primeira.
-              </p>
-            ) : (
-              <>
-                {sourceSelection.selectedCount > 0 && (
-                  <SelectionBar
-                    selectedCount={sourceSelection.selectedCount}
-                    actionLabel="Arquivar selecionados"
-                    onAction={handleBatchArchiveSources}
-                    onClear={sourceSelection.clearSelection}
-                  />
-                )}
-                <BalanceSourcesTable
-                  summaries={sources.activeSources}
-                  onEdit={sources.openEdit}
-                  onArchive={(source) => void sources.handleArchive(source)}
-                  selectedIds={sourceSelection.selectedIds}
-                  onToggleSelection={sourceSelection.toggleSelection}
-                  onTogglePageSelection={handleToggleBalanceSourcesPage}
-                />
-              </>
-            )}
-          </Disclosure>
-
-          <Disclosure
-            id="income-list"
-            title="Receitas"
-            hint="Realizado, participação e avanço sobre o previsto."
-            visuallyHidden={
-              focusedSectionId !== null && focusedSectionId !== 'income-list'
-            }
-            style={trailingStyleFor('income-list')}
-            action={
-              <button
-                type="button"
-                onClick={() => setDialog({ kind: 'income', mode: 'create' })}
-                className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 shrink-0 min-w-[140px]"
-              >
-                Nova receita
-              </button>
-            }
-          >
-            {incomeSelection.selectedCount > 0 && (
-              <SelectionBar
-                selectedCount={incomeSelection.selectedCount}
-                actionLabel="Arquivar selecionados"
-                onAction={handleBatchArchiveIncome}
-                onClear={incomeSelection.clearSelection}
-              />
-            )}
-            <PlanItemsTable
-              rows={activeIncome}
-              variant="income"
-              emptyMessage="Nenhuma Receita ativa. Adicione a primeira acima."
-              selectedIds={incomeSelection.selectedIds}
-              onToggleSelection={incomeSelection.toggleSelection}
-              onTogglePageSelection={toggleIncomePageSelection}
-              onEdit={(item) =>
-                setDialog({ kind: 'income', mode: 'edit', item })
-              }
-              onArchive={(item) => void handleArchive('income', item)}
-            />
-          </Disclosure>
-
-          <Disclosure
-            id="envelope-list"
-            title="Envelopes"
-            hint="Gasto, participação e consumo sobre o previsto."
-            visuallyHidden={
-              focusedSectionId !== null && focusedSectionId !== 'envelope-list'
-            }
-            style={trailingStyleFor('envelope-list')}
-            action={
-              <button
-                type="button"
-                onClick={() => setDialog({ kind: 'envelope', mode: 'create' })}
-                className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 shrink-0 min-w-[140px]"
-              >
-                Novo envelope
-              </button>
-            }
-          >
-            {envelopeSelection.selectedCount > 0 && (
-              <SelectionBar
-                selectedCount={envelopeSelection.selectedCount}
-                actionLabel="Arquivar selecionados"
-                onAction={handleBatchArchiveEnvelope}
-                onClear={envelopeSelection.clearSelection}
-              />
-            )}
-            <PlanItemsTable
-              rows={activeEnvelopes}
-              variant="envelope"
-              emptyMessage="Nenhum Envelope ativo. Adicione o primeiro acima."
-              selectedIds={envelopeSelection.selectedIds}
-              onToggleSelection={envelopeSelection.toggleSelection}
-              onTogglePageSelection={toggleEnvelopePageSelection}
-              onEdit={(item) =>
-                setDialog({ kind: 'envelope', mode: 'edit', item })
-              }
-              onArchive={(item) => void handleArchive('envelope', item)}
-            />
-          </Disclosure>
-
-          {archivedTotal > 0 && (
             <Disclosure
-              id="archived-items"
-              title="Itens arquivados"
-              count={archivedTotal}
-              hint="Fora das listas ativas, com histórico preservado. Desarquive para voltar a usá-los."
-              defaultOpen={false}
+              id="balance-sources-list"
+              title="Fontes de saldo"
+              hint="Saldos atuais e distância até o saldo mínimo."
               visuallyHidden={
                 focusedSectionId !== null &&
-                focusedSectionId !== 'archived-items'
+                focusedSectionId !== 'balance-sources-list'
               }
-              style={trailingStyleFor('archived-items')}
+              style={{
+                ...trailingStyleFor('balance-sources-list'),
+                ...sectionFadeStyle('balance-sources-list'),
+              }}
+              action={
+                <button
+                  type="button"
+                  onClick={sources.openCreate}
+                  className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 shrink-0 min-w-[140px]"
+                >
+                  Nova fonte
+                </button>
+              }
             >
-              <ArchivedItemsTable
-                rows={buildArchivedRows()}
-                emptyMessage="Nenhum item arquivado."
-                selectionResetKey={archivedResetKey}
-                onUnarchiveSelected={(rows) =>
-                  void handleBatchUnarchiveSelected(rows)
+              {sources.isLoading ? (
+                <p className="px-5 py-8 text-sm text-slate-500">Carregando…</p>
+              ) : sources.loadError !== null ? (
+                <p role="alert" className="px-5 py-8 text-sm text-rose-700">
+                  {sources.loadError}
+                </p>
+              ) : sources.activeSources.length === 0 ? (
+                <p className="px-5 py-8 text-sm text-slate-500">
+                  Nenhuma Fonte de Saldo ativa. Use <strong>Nova fonte</strong>{' '}
+                  para adicionar a primeira.
+                </p>
+              ) : (
+                <>
+                  {sourceSelection.selectedCount > 0 && (
+                    <SelectionBar
+                      selectedCount={sourceSelection.selectedCount}
+                      actionLabel="Arquivar selecionados"
+                      onAction={handleBatchArchiveSources}
+                      onClear={sourceSelection.clearSelection}
+                    />
+                  )}
+                  <BalanceSourcesTable
+                    summaries={sources.activeSources}
+                    onEdit={sources.openEdit}
+                    onArchive={(source) => void sources.handleArchive(source)}
+                    selectedIds={sourceSelection.selectedIds}
+                    onToggleSelection={sourceSelection.toggleSelection}
+                    onTogglePageSelection={handleToggleBalanceSourcesPage}
+                  />
+                </>
+              )}
+            </Disclosure>
+          </SectionBlock>
+
+          <SectionBlock
+            previous={navigatorSections[0]}
+            next={navigatorSections[2]}
+            isActive={activeSectionId === 'income-list'}
+            onNavigate={handleArrowNavigate}
+          >
+            <Disclosure
+              id="income-list"
+              title="Receitas"
+              hint="Realizado, participação e avanço sobre o previsto."
+              visuallyHidden={
+                focusedSectionId !== null && focusedSectionId !== 'income-list'
+              }
+              style={{
+                ...trailingStyleFor('income-list'),
+                ...sectionFadeStyle('income-list'),
+              }}
+              action={
+                <button
+                  type="button"
+                  onClick={() => setDialog({ kind: 'income', mode: 'create' })}
+                  className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 shrink-0 min-w-[140px]"
+                >
+                  Nova receita
+                </button>
+              }
+            >
+              {incomeSelection.selectedCount > 0 && (
+                <SelectionBar
+                  selectedCount={incomeSelection.selectedCount}
+                  actionLabel="Arquivar selecionados"
+                  onAction={handleBatchArchiveIncome}
+                  onClear={incomeSelection.clearSelection}
+                />
+              )}
+              <PlanItemsTable
+                rows={activeIncome}
+                variant="income"
+                emptyMessage="Nenhuma Receita ativa. Adicione a primeira acima."
+                selectedIds={incomeSelection.selectedIds}
+                onToggleSelection={incomeSelection.toggleSelection}
+                onTogglePageSelection={toggleIncomePageSelection}
+                onEdit={(item) =>
+                  setDialog({ kind: 'income', mode: 'edit', item })
                 }
-                onDeleteSelected={(targets) => {
-                  batchDeletion
-                    .requestDelete(targets)
-                    .catch((error) => setActionError(errorMessage(error)))
-                }}
+                onArchive={(item) => void handleArchive('income', item)}
               />
             </Disclosure>
+          </SectionBlock>
+
+          <SectionBlock
+            previous={navigatorSections[1]}
+            next={navigatorSections[3]}
+            isActive={activeSectionId === 'envelope-list'}
+            onNavigate={handleArrowNavigate}
+          >
+            <Disclosure
+              id="envelope-list"
+              title="Envelopes"
+              hint="Gasto, participação e consumo sobre o previsto."
+              visuallyHidden={
+                focusedSectionId !== null &&
+                focusedSectionId !== 'envelope-list'
+              }
+              style={{
+                ...trailingStyleFor('envelope-list'),
+                ...sectionFadeStyle('envelope-list'),
+              }}
+              action={
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDialog({ kind: 'envelope', mode: 'create' })
+                  }
+                  className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 shrink-0 min-w-[140px]"
+                >
+                  Novo envelope
+                </button>
+              }
+            >
+              {envelopeSelection.selectedCount > 0 && (
+                <SelectionBar
+                  selectedCount={envelopeSelection.selectedCount}
+                  actionLabel="Arquivar selecionados"
+                  onAction={handleBatchArchiveEnvelope}
+                  onClear={envelopeSelection.clearSelection}
+                />
+              )}
+              <PlanItemsTable
+                rows={activeEnvelopes}
+                variant="envelope"
+                emptyMessage="Nenhum Envelope ativo. Adicione o primeiro acima."
+                selectedIds={envelopeSelection.selectedIds}
+                onToggleSelection={envelopeSelection.toggleSelection}
+                onTogglePageSelection={toggleEnvelopePageSelection}
+                onEdit={(item) =>
+                  setDialog({ kind: 'envelope', mode: 'edit', item })
+                }
+                onArchive={(item) => void handleArchive('envelope', item)}
+              />
+            </Disclosure>
+          </SectionBlock>
+
+          {archivedTotal > 0 && (
+            <SectionBlock
+              previous={navigatorSections[2]}
+              next={undefined}
+              isActive={activeSectionId === 'archived-items'}
+              onNavigate={handleArrowNavigate}
+            >
+              <Disclosure
+                id="archived-items"
+                title="Itens arquivados"
+                count={archivedTotal}
+                hint="Fora das listas ativas, com histórico preservado. Desarquive para voltar a usá-los."
+                defaultOpen={false}
+                visuallyHidden={
+                  focusedSectionId !== null &&
+                  focusedSectionId !== 'archived-items'
+                }
+                style={{
+                  ...trailingStyleFor('archived-items'),
+                  ...sectionFadeStyle('archived-items'),
+                }}
+              >
+                <ArchivedItemsTable
+                  rows={buildArchivedRows()}
+                  emptyMessage="Nenhum item arquivado."
+                  selectionResetKey={archivedResetKey}
+                  onUnarchiveSelected={(rows) =>
+                    void handleBatchUnarchiveSelected(rows)
+                  }
+                  onDeleteSelected={(targets) => {
+                    batchDeletion
+                      .requestDelete(targets)
+                      .catch((error) => setActionError(errorMessage(error)))
+                  }}
+                />
+              </Disclosure>
+            </SectionBlock>
           )}
         </div>
 

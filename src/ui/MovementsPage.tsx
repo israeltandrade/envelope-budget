@@ -1,4 +1,11 @@
-import { useMemo, useState } from 'react'
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
 
 import type { BalanceSourcesService } from '../application/balance-sources-service'
 import type { DeletionService } from '../application/deletion-service'
@@ -8,7 +15,12 @@ import { InfoHint } from './InfoHint'
 import { MovementHistory } from './MovementHistory'
 import { MovementIntake } from './MovementIntake'
 import { PencilLine, ReceiptText } from './SectionIcons'
-import { SectionNavigator, type SectionNavigatorItem } from './SectionNavigator'
+import {
+  SectionNavigator,
+  type SectionNavigatorHandle,
+  type SectionNavigatorItem,
+} from './SectionNavigator'
+import { SectionNavigationArrow } from './SectionNavigationArrow'
 import { SECTION_PAGE_CLASS } from './sectionNavigation'
 import { useSectionPage } from './useSectionPage'
 import { useFocusedSectionId } from './useFocusIsolation'
@@ -19,6 +31,47 @@ interface MovementsPageProps {
   sourcesService: BalanceSourcesService
   planService: PlanService
   deletionService: DeletionService
+}
+
+interface MovementsSectionBlockProps {
+  previous: SectionNavigatorItem | undefined
+  next: SectionNavigatorItem | undefined
+  isActive: boolean
+  onNavigate: (id: string) => void
+  children: ReactNode
+}
+
+/**
+ * Renderiza uma seção das Movimentações com as setas discretas de navegação
+ * (T3): seta anterior no topo, seta seguinte no rodapé, ocultas nos
+ * extremos. A seção ativa é a que exibe as setas.
+ */
+function MovementsSectionBlock({
+  previous,
+  next,
+  isActive,
+  onNavigate,
+  children,
+}: MovementsSectionBlockProps) {
+  return (
+    <>
+      {isActive && previous !== undefined && (
+        <SectionNavigationArrow
+          direction="previous"
+          section={previous}
+          onNavigate={onNavigate}
+        />
+      )}
+      {children}
+      {isActive && next !== undefined && (
+        <SectionNavigationArrow
+          direction="next"
+          section={next}
+          onNavigate={onNavigate}
+        />
+      )}
+    </>
+  )
 }
 
 /**
@@ -61,11 +114,64 @@ export function MovementsPage({
   })
   useFocusScrollLock({ pageRef, focusedSectionId })
 
+  // Transição de fade entre seções (T3): estados espelhados do
+  // SectionNavigator para aplicar opacidade nos Disclosures durante a troca.
+  const [fadePhase, setFadePhase] = useState<'idle' | 'out' | 'in'>('idle')
+  const [exitingSectionId, setExitingSectionId] = useState<string | null>(null)
+  const [enteringSectionId, setEnteringSectionId] = useState<string | null>(
+    null,
+  )
+  const [activeSectionId, setActiveSectionId] = useState<string | null>(
+    navigatorSections[0]?.id ?? null,
+  )
+  const sectionNavigatorRef = useRef<SectionNavigatorHandle>(null)
+
+  const handleFadeChange = useCallback(
+    ({
+      phase,
+      exitingSectionId: exiting,
+      enteringSectionId: entering,
+    }: {
+      phase: 'idle' | 'out' | 'in'
+      exitingSectionId: string | null
+      enteringSectionId: string | null
+    }) => {
+      setFadePhase(phase)
+      setExitingSectionId(exiting)
+      setEnteringSectionId(entering)
+    },
+    [],
+  )
+
+  const handleActiveChange = useCallback((activeId: string | null) => {
+    setActiveSectionId(activeId)
+  }, [])
+
+  const sectionFadeStyle = useCallback(
+    (id: string): CSSProperties => {
+      if (fadePhase === 'out' && exitingSectionId === id) {
+        return { opacity: 0 }
+      }
+      if (fadePhase === 'in' && enteringSectionId === id) {
+        return { opacity: 0 }
+      }
+      return {}
+    },
+    [fadePhase, exitingSectionId, enteringSectionId],
+  )
+
+  const handleArrowNavigate = useCallback((id: string) => {
+    sectionNavigatorRef.current?.navigateToSection(id)
+  }, [])
+
   return (
     <>
       <SectionNavigator
         sections={navigatorSections}
         ariaLabel="Seções de Movimentações"
+        ref={sectionNavigatorRef}
+        onFadeChange={handleFadeChange}
+        onActiveChange={handleActiveChange}
       />
       <div ref={pageRef} className={SECTION_PAGE_CLASS}>
         <div>
@@ -91,27 +197,44 @@ export function MovementsPage({
         </div>
 
         <div className="space-y-10">
-          <MovementIntake
-            movementsService={service}
-            sourcesService={sourcesService}
-            planService={planService}
-            onCreated={() => setHistoryVersion((version) => version + 1)}
-            visuallyHidden={
-              focusedSectionId !== null && focusedSectionId !== 'movement-form'
-            }
-          />
+          <MovementsSectionBlock
+            previous={undefined}
+            next={navigatorSections[1]}
+            isActive={activeSectionId === 'movement-form'}
+            onNavigate={handleArrowNavigate}
+          >
+            <MovementIntake
+              movementsService={service}
+              sourcesService={sourcesService}
+              planService={planService}
+              onCreated={() => setHistoryVersion((version) => version + 1)}
+              visuallyHidden={
+                focusedSectionId !== null &&
+                focusedSectionId !== 'movement-form'
+              }
+              style={sectionFadeStyle('movement-form')}
+            />
+          </MovementsSectionBlock>
 
-          <MovementHistory
-            service={service}
-            sourcesService={sourcesService}
-            planService={planService}
-            deletionService={deletionService}
-            reloadKey={historyVersion}
-            style={trailingStyleFor('extrato')}
-            visuallyHidden={
-              focusedSectionId !== null && focusedSectionId !== 'extrato'
-            }
-          />
+          <MovementsSectionBlock
+            previous={navigatorSections[0]}
+            next={undefined}
+            isActive={activeSectionId === 'extrato'}
+            onNavigate={handleArrowNavigate}
+          >
+            <MovementHistory
+              service={service}
+              sourcesService={sourcesService}
+              planService={planService}
+              deletionService={deletionService}
+              reloadKey={historyVersion}
+              style={trailingStyleFor('extrato')}
+              sectionStyle={sectionFadeStyle('extrato')}
+              visuallyHidden={
+                focusedSectionId !== null && focusedSectionId !== 'extrato'
+              }
+            />
+          </MovementsSectionBlock>
         </div>
       </div>
     </>

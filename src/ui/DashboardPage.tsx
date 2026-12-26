@@ -1,4 +1,11 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
 import type { DashboardService } from '../application/dashboard-service'
 import type { DashboardSummary } from '../core/dashboard'
 import {
@@ -27,7 +34,12 @@ import {
   ChartPie,
   TriangleAlert,
 } from './SectionIcons'
-import { SectionNavigator, type SectionNavigatorItem } from './SectionNavigator'
+import {
+  SectionNavigator,
+  type SectionNavigatorHandle,
+  type SectionNavigatorItem,
+} from './SectionNavigator'
+import { SectionNavigationArrow } from './SectionNavigationArrow'
 import { SECTION_PAGE_CLASS } from './sectionNavigation'
 import { useEntityList } from './useEntityList'
 import { useFocusScrollLock } from './useFocusScrollLock'
@@ -230,6 +242,47 @@ interface AlertGroupProps {
   pagination?: ReactNode
 }
 
+interface DashboardSectionBlockProps {
+  previous: SectionNavigatorItem | undefined
+  next: SectionNavigatorItem | undefined
+  isActive: boolean
+  onNavigate: (id: string) => void
+  children: ReactNode
+}
+
+/**
+ * Renderiza uma seção do Dashboard com as setas discretas de navegação
+ * (T3): seta anterior no topo, seta seguinte no rodapé, ocultas nos
+ * extremos. A seção ativa é a que exibe as setas.
+ */
+function DashboardSectionBlock({
+  previous,
+  next,
+  isActive,
+  onNavigate,
+  children,
+}: DashboardSectionBlockProps) {
+  return (
+    <>
+      {isActive && previous !== undefined && (
+        <SectionNavigationArrow
+          direction="previous"
+          section={previous}
+          onNavigate={onNavigate}
+        />
+      )}
+      {children}
+      {isActive && next !== undefined && (
+        <SectionNavigationArrow
+          direction="next"
+          section={next}
+          onNavigate={onNavigate}
+        />
+      )}
+    </>
+  )
+}
+
 /**
  * One category of the priority alerts. The heading itself is the discreet
  * collapse control: the title and its count stay visible while the table is
@@ -309,6 +362,56 @@ export function DashboardPage({ service }: DashboardPageProps) {
     measure: summary !== null && loadError === null,
   })
   useFocusScrollLock({ pageRef, focusedSectionId })
+
+  // Transição de fade entre seções (T3): estados espelhados do
+  // SectionNavigator para aplicar opacidade nos Disclosures durante a troca.
+  const [fadePhase, setFadePhase] = useState<'idle' | 'out' | 'in'>('idle')
+  const [exitingSectionId, setExitingSectionId] = useState<string | null>(null)
+  const [enteringSectionId, setEnteringSectionId] = useState<string | null>(
+    null,
+  )
+  const [activeSectionId, setActiveSectionId] = useState<string | null>(
+    DASHBOARD_SECTIONS[0]?.id ?? null,
+  )
+  const sectionNavigatorRef = useRef<SectionNavigatorHandle>(null)
+
+  const handleFadeChange = useCallback(
+    ({
+      phase,
+      exitingSectionId: exiting,
+      enteringSectionId: entering,
+    }: {
+      phase: 'idle' | 'out' | 'in'
+      exitingSectionId: string | null
+      enteringSectionId: string | null
+    }) => {
+      setFadePhase(phase)
+      setExitingSectionId(exiting)
+      setEnteringSectionId(entering)
+    },
+    [],
+  )
+
+  const handleActiveChange = useCallback((activeId: string | null) => {
+    setActiveSectionId(activeId)
+  }, [])
+
+  const sectionFadeStyle = useCallback(
+    (id: string): CSSProperties => {
+      if (fadePhase === 'out' && exitingSectionId === id) {
+        return { opacity: 0 }
+      }
+      if (fadePhase === 'in' && enteringSectionId === id) {
+        return { opacity: 0 }
+      }
+      return {}
+    },
+    [fadePhase, exitingSectionId, enteringSectionId],
+  )
+
+  const handleArrowNavigate = useCallback((id: string) => {
+    sectionNavigatorRef.current?.navigateToSection(id)
+  }, [])
 
   // Paginação compacta (decisão #31): estado de página independente por
   // subseção de Alertas — o toggle de recolher preserva a página.
@@ -402,6 +505,9 @@ export function DashboardPage({ service }: DashboardPageProps) {
       <SectionNavigator
         sections={DASHBOARD_SECTIONS}
         ariaLabel="Seções do Dashboard"
+        ref={sectionNavigatorRef}
+        onFadeChange={handleFadeChange}
+        onActiveChange={handleActiveChange}
       />
       <div ref={pageRef} className={SECTION_PAGE_CLASS}>
         <div>
@@ -425,327 +531,358 @@ export function DashboardPage({ service }: DashboardPageProps) {
 
         <div className="space-y-10">
           {/* Resumo financeiro — FinancialSummarySection */}
-          <Disclosure
-            id="financial-summary"
-            title="Resumo financeiro"
-            hint={`Período: ${formatPeriodLabel(dashboard.period)}`}
-            defaultOpen
-            visuallyHidden={
-              focusedSectionId !== null &&
-              focusedSectionId !== 'financial-summary'
-            }
+          <DashboardSectionBlock
+            previous={undefined}
+            next={DASHBOARD_SECTIONS[1]}
+            isActive={activeSectionId === 'financial-summary'}
+            onNavigate={handleArrowNavigate}
           >
-            <div className="p-5">
-              <FinancialSummarySection
-                summary={dashboard}
-                specs={SUMMARY_SPECS}
-              />
-            </div>
-          </Disclosure>
+            <Disclosure
+              id="financial-summary"
+              title="Resumo financeiro"
+              hint={`Período: ${formatPeriodLabel(dashboard.period)}`}
+              defaultOpen
+              visuallyHidden={
+                focusedSectionId !== null &&
+                focusedSectionId !== 'financial-summary'
+              }
+              style={sectionFadeStyle('financial-summary')}
+            >
+              <div className="p-5">
+                <FinancialSummarySection
+                  summary={dashboard}
+                  specs={SUMMARY_SPECS}
+                />
+              </div>
+            </Disclosure>
+          </DashboardSectionBlock>
 
           {/* Previsto × Realizado — ProgressListSection */}
-          <Disclosure
-            id="previsto-realizado"
-            title="Previsto × Realizado"
-            hint="Comparação entre valores planejados e realizados."
-            visuallyHidden={
-              focusedSectionId !== null &&
-              focusedSectionId !== 'previsto-realizado'
-            }
-            action={
-              <label className="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={hideZeroRealized}
-                  onChange={(e) => setHideZeroRealized(e.target.checked)}
-                  className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
-                  aria-label="Ocultar sem realização"
-                />
-                <span>Ocultar sem realização</span>
-              </label>
-            }
+          <DashboardSectionBlock
+            previous={DASHBOARD_SECTIONS[0]}
+            next={DASHBOARD_SECTIONS[2]}
+            isActive={activeSectionId === 'previsto-realizado'}
+            onNavigate={handleArrowNavigate}
           >
-            <div className="p-5">
-              <div className="grid gap-6 lg:grid-cols-2">
-                {/* Decisão #31: alternar o filtro volta à página 1 (remount). */}
-                <ProgressListSection
-                  key={hideZeroRealized ? 'filter-on' : 'filter-off'}
-                  title="Receitas"
-                  subtitle="Planejado vs. realizado de cada receita no período."
-                  totals={incomeTotals}
-                  realizedLabel="Realizado"
-                  items={filteredIncomes.map((i) => ({
-                    id: i.incomeId,
-                    name: i.name,
-                    planned: i.planned,
-                    realized: i.realized,
-                  }))}
-                  emptyMessage={
-                    dashboard.incomes.length === 0 || !hideZeroRealized
-                      ? 'Nenhuma Receita ativa neste período.'
-                      : 'Todas as receitas têm realizado zerado no período.'
-                  }
-                />
-                <div className="lg:border-l lg:border-slate-200 lg:pl-6">
+            <Disclosure
+              id="previsto-realizado"
+              title="Previsto × Realizado"
+              hint="Comparação entre valores planejados e realizados."
+              visuallyHidden={
+                focusedSectionId !== null &&
+                focusedSectionId !== 'previsto-realizado'
+              }
+              style={sectionFadeStyle('previsto-realizado')}
+              action={
+                <label className="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={hideZeroRealized}
+                    onChange={(e) => setHideZeroRealized(e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                    aria-label="Ocultar sem realização"
+                  />
+                  <span>Ocultar sem realização</span>
+                </label>
+              }
+            >
+              <div className="p-5">
+                <div className="grid gap-6 lg:grid-cols-2">
+                  {/* Decisão #31: alternar o filtro volta à página 1 (remount). */}
                   <ProgressListSection
                     key={hideZeroRealized ? 'filter-on' : 'filter-off'}
-                    title="Envelopes"
-                    subtitle="Planejado vs. gasto efetivo de cada envelope no período."
-                    totals={envelopeTotals}
-                    realizedLabel="Gasto"
-                    items={filteredEnvelopes.map((e) => ({
-                      id: e.envelopeId,
-                      name: e.name,
-                      planned: e.planned,
-                      realized: e.spent,
+                    title="Receitas"
+                    subtitle="Planejado vs. realizado de cada receita no período."
+                    totals={incomeTotals}
+                    realizedLabel="Realizado"
+                    items={filteredIncomes.map((i) => ({
+                      id: i.incomeId,
+                      name: i.name,
+                      planned: i.planned,
+                      realized: i.realized,
                     }))}
                     emptyMessage={
-                      dashboard.envelopes.length === 0 || !hideZeroRealized
-                        ? 'Nenhum Envelope ativo neste período.'
-                        : 'Todos os envelopes têm gasto zerado no período.'
+                      dashboard.incomes.length === 0 || !hideZeroRealized
+                        ? 'Nenhuma Receita ativa neste período.'
+                        : 'Todas as receitas têm realizado zerado no período.'
                     }
                   />
+                  <div className="lg:border-l lg:border-slate-200 lg:pl-6">
+                    <ProgressListSection
+                      key={hideZeroRealized ? 'filter-on' : 'filter-off'}
+                      title="Envelopes"
+                      subtitle="Planejado vs. gasto efetivo de cada envelope no período."
+                      totals={envelopeTotals}
+                      realizedLabel="Gasto"
+                      items={filteredEnvelopes.map((e) => ({
+                        id: e.envelopeId,
+                        name: e.name,
+                        planned: e.planned,
+                        realized: e.spent,
+                      }))}
+                      emptyMessage={
+                        dashboard.envelopes.length === 0 || !hideZeroRealized
+                          ? 'Nenhum Envelope ativo neste período.'
+                          : 'Todos os envelopes têm gasto zerado no período.'
+                      }
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
-          </Disclosure>
+            </Disclosure>
+          </DashboardSectionBlock>
 
           {/* Distribuição — DistributionChart with core data */}
-          <Disclosure
-            id="distribution"
-            title="Distribuição"
-            hint={`Como o total está distribuído entre os itens ativos.\n${cutConfig.hintLine}`}
-            defaultOpen
-            ariaLabel="Distribuição"
-            visuallyHidden={
-              focusedSectionId !== null && focusedSectionId !== 'distribution'
-            }
+          <DashboardSectionBlock
+            previous={DASHBOARD_SECTIONS[1]}
+            next={DASHBOARD_SECTIONS[3]}
+            isActive={activeSectionId === 'distribution'}
+            onNavigate={handleArrowNavigate}
           >
-            <div className="p-5">
-              <DistributionChart
-                key={distributionCut}
-                items={distributionItems}
-                donutAriaLabel={cutConfig.ariaLabel}
-                emptyMessage={cutConfig.emptyMessage(dashboard)}
-                controls={
-                  <fieldset
-                    aria-label="Recorte da distribuição"
-                    className="inline-flex max-w-full flex-wrap gap-1 rounded-lg bg-slate-100 p-1 border-0"
-                  >
-                    {DISTRIBUTION_CUT_ORDER.map((cut) => {
-                      const isActive = distributionCut === cut
-                      return (
-                        <button
-                          key={cut}
-                          type="button"
-                          aria-pressed={isActive}
-                          onClick={() => setDistributionCut(cut)}
-                          className={`rounded-md px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 sm:px-3.5 ${
-                            isActive
-                              ? 'bg-white text-slate-900 shadow-sm'
-                              : 'text-slate-600 hover:text-slate-900'
-                          }`}
-                        >
-                          {DISTRIBUTION_CUTS[cut].label}
-                        </button>
-                      )
-                    })}
-                  </fieldset>
-                }
-              />
-            </div>
-          </Disclosure>
+            <Disclosure
+              id="distribution"
+              title="Distribuição"
+              hint={`Como o total está distribuído entre os itens ativos.\n${cutConfig.hintLine}`}
+              defaultOpen
+              ariaLabel="Distribuição"
+              visuallyHidden={
+                focusedSectionId !== null && focusedSectionId !== 'distribution'
+              }
+              style={sectionFadeStyle('distribution')}
+            >
+              <div className="p-5">
+                <DistributionChart
+                  key={distributionCut}
+                  items={distributionItems}
+                  donutAriaLabel={cutConfig.ariaLabel}
+                  emptyMessage={cutConfig.emptyMessage(dashboard)}
+                  controls={
+                    <fieldset
+                      aria-label="Recorte da distribuição"
+                      className="inline-flex max-w-full flex-wrap gap-1 rounded-lg bg-slate-100 p-1 border-0"
+                    >
+                      {DISTRIBUTION_CUT_ORDER.map((cut) => {
+                        const isActive = distributionCut === cut
+                        return (
+                          <button
+                            key={cut}
+                            type="button"
+                            aria-pressed={isActive}
+                            onClick={() => setDistributionCut(cut)}
+                            className={`rounded-md px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 sm:px-3.5 ${
+                              isActive
+                                ? 'bg-white text-slate-900 shadow-sm'
+                                : 'text-slate-600 hover:text-slate-900'
+                            }`}
+                          >
+                            {DISTRIBUTION_CUTS[cut].label}
+                          </button>
+                        )
+                      })}
+                    </fieldset>
+                  }
+                />
+              </div>
+            </Disclosure>
+          </DashboardSectionBlock>
 
           {/* Alertas prioritários */}
-          <Disclosure
-            id="alerts"
-            title="Alertas prioritários"
-            hint={alertSummary}
-            style={lastSectionStyle}
-            visuallyHidden={
-              focusedSectionId !== null && focusedSectionId !== 'alerts'
-            }
-            titleAdornment={
-              <span
-                className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${
-                  hasAlerts
-                    ? 'bg-rose-50 text-rose-800'
-                    : 'bg-slate-100 text-slate-600'
-                }`}
-              >
-                {formatAlertCount(
-                  totalAlerts,
-                  'alerta ativo',
-                  'alertas ativos',
-                )}
-              </span>
-            }
+          <DashboardSectionBlock
+            previous={DASHBOARD_SECTIONS[2]}
+            next={undefined}
+            isActive={activeSectionId === 'alerts'}
+            onNavigate={handleArrowNavigate}
           >
-            <div className="p-5">
-              {!hasAlerts ? (
-                <p className="mt-3 text-sm text-slate-500">
-                  Nenhum alerta: tudo dentro do plano.
-                </p>
-              ) : (
-                <div className="mt-3 space-y-4">
-                  {envelopeOveragesCount > 0 && (
-                    <AlertGroup
-                      title={`Envelopes estourados (${envelopeOveragesCount})`}
-                      controlsId="alerts-envelopes-table"
-                      pagination={
-                        <Pagination
-                          compact
-                          label="Paginação da tabela de Envelopes estourados"
-                          page={overagePaged.currentPage}
-                          totalPages={overagePaged.totalPages}
-                          totalRows={envelopeOveragesCount}
-                          pageStart={overagePaged.pageStart}
-                          pageSize={PLAN_PAGE_SIZE}
-                          onChange={overagePaged.setPage}
-                        />
-                      }
-                    >
-                      <table
-                        className={ALERT_TABLE_CLASS}
-                        aria-label="Envelopes estourados"
-                      >
-                        <colgroup>
-                          <col />
-                          <col className={ALERT_NUMERIC_COL_CLASS} />
-                          <col className={ALERT_NUMERIC_COL_CLASS} />
-                          <col className={ALERT_NUMERIC_COL_CLASS} />
-                        </colgroup>
-                        <thead>
-                          <tr>
-                            <th
-                              scope="col"
-                              className={`${TABLE_HEADER_LABEL_CLASS} whitespace-nowrap px-4 py-2 text-left`}
-                            >
-                              Envelope
-                            </th>
-                            <th
-                              scope="col"
-                              className={`${TABLE_HEADER_LABEL_CLASS} whitespace-nowrap px-4 py-2 text-right`}
-                            >
-                              Gasto
-                            </th>
-                            <th
-                              scope="col"
-                              className={`${TABLE_HEADER_LABEL_CLASS} whitespace-nowrap px-4 py-2 text-right`}
-                            >
-                              Previsto
-                            </th>
-                            <th
-                              scope="col"
-                              className={`${TABLE_HEADER_LABEL_CLASS} whitespace-nowrap px-4 py-2 text-right`}
-                            >
-                              Estouro
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                          {overagePaged.pageRows.map((alert) => (
-                            <tr key={alert.envelopeId}>
-                              <td className="px-4 py-2.5 font-medium text-slate-900 break-words">
-                                {alert.name}
-                              </td>
-                              <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums text-slate-600">
-                                {formatBRL(alert.spent)}
-                              </td>
-                              <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums text-slate-600">
-                                {formatBRL(alert.plannedAmount)}
-                              </td>
-                              <td className="px-4 py-2.5 text-right whitespace-nowrap font-semibold tabular-nums text-rose-700">
-                                {formatBRL(alert.overBudget)}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </AlertGroup>
+            <Disclosure
+              id="alerts"
+              title="Alertas prioritários"
+              hint={alertSummary}
+              style={{ ...lastSectionStyle, ...sectionFadeStyle('alerts') }}
+              visuallyHidden={
+                focusedSectionId !== null && focusedSectionId !== 'alerts'
+              }
+              titleAdornment={
+                <span
+                  className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${
+                    hasAlerts
+                      ? 'bg-rose-50 text-rose-800'
+                      : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  {formatAlertCount(
+                    totalAlerts,
+                    'alerta ativo',
+                    'alertas ativos',
                   )}
+                </span>
+              }
+            >
+              <div className="p-5">
+                {!hasAlerts ? (
+                  <p className="mt-3 text-sm text-slate-500">
+                    Nenhum alerta: tudo dentro do plano.
+                  </p>
+                ) : (
+                  <div className="mt-3 space-y-4">
+                    {envelopeOveragesCount > 0 && (
+                      <AlertGroup
+                        title={`Envelopes estourados (${envelopeOveragesCount})`}
+                        controlsId="alerts-envelopes-table"
+                        pagination={
+                          <Pagination
+                            compact
+                            label="Paginação da tabela de Envelopes estourados"
+                            page={overagePaged.currentPage}
+                            totalPages={overagePaged.totalPages}
+                            totalRows={envelopeOveragesCount}
+                            pageStart={overagePaged.pageStart}
+                            pageSize={PLAN_PAGE_SIZE}
+                            onChange={overagePaged.setPage}
+                          />
+                        }
+                      >
+                        <table
+                          className={ALERT_TABLE_CLASS}
+                          aria-label="Envelopes estourados"
+                        >
+                          <colgroup>
+                            <col />
+                            <col className={ALERT_NUMERIC_COL_CLASS} />
+                            <col className={ALERT_NUMERIC_COL_CLASS} />
+                            <col className={ALERT_NUMERIC_COL_CLASS} />
+                          </colgroup>
+                          <thead>
+                            <tr>
+                              <th
+                                scope="col"
+                                className={`${TABLE_HEADER_LABEL_CLASS} whitespace-nowrap px-4 py-2 text-left`}
+                              >
+                                Envelope
+                              </th>
+                              <th
+                                scope="col"
+                                className={`${TABLE_HEADER_LABEL_CLASS} whitespace-nowrap px-4 py-2 text-right`}
+                              >
+                                Gasto
+                              </th>
+                              <th
+                                scope="col"
+                                className={`${TABLE_HEADER_LABEL_CLASS} whitespace-nowrap px-4 py-2 text-right`}
+                              >
+                                Previsto
+                              </th>
+                              <th
+                                scope="col"
+                                className={`${TABLE_HEADER_LABEL_CLASS} whitespace-nowrap px-4 py-2 text-right`}
+                              >
+                                Estouro
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {overagePaged.pageRows.map((alert) => (
+                              <tr key={alert.envelopeId}>
+                                <td className="px-4 py-2.5 font-medium text-slate-900 break-words">
+                                  {alert.name}
+                                </td>
+                                <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums text-slate-600">
+                                  {formatBRL(alert.spent)}
+                                </td>
+                                <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums text-slate-600">
+                                  {formatBRL(alert.plannedAmount)}
+                                </td>
+                                <td className="px-4 py-2.5 text-right whitespace-nowrap font-semibold tabular-nums text-rose-700">
+                                  {formatBRL(alert.overBudget)}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </AlertGroup>
+                    )}
 
-                  {sourceDeficitsCount > 0 && (
-                    <AlertGroup
-                      title={`Fontes abaixo do mínimo (${sourceDeficitsCount})`}
-                      controlsId="alerts-sources-table"
-                      bordered={envelopeOveragesCount > 0}
-                      pagination={
-                        <Pagination
-                          compact
-                          label="Paginação da tabela de Fontes abaixo do mínimo"
-                          page={deficitPaged.currentPage}
-                          totalPages={deficitPaged.totalPages}
-                          totalRows={sourceDeficitsCount}
-                          pageStart={deficitPaged.pageStart}
-                          pageSize={PLAN_PAGE_SIZE}
-                          onChange={deficitPaged.setPage}
-                        />
-                      }
-                    >
-                      <table
-                        className={ALERT_TABLE_CLASS}
-                        aria-label="Fontes abaixo do mínimo"
+                    {sourceDeficitsCount > 0 && (
+                      <AlertGroup
+                        title={`Fontes abaixo do mínimo (${sourceDeficitsCount})`}
+                        controlsId="alerts-sources-table"
+                        bordered={envelopeOveragesCount > 0}
+                        pagination={
+                          <Pagination
+                            compact
+                            label="Paginação da tabela de Fontes abaixo do mínimo"
+                            page={deficitPaged.currentPage}
+                            totalPages={deficitPaged.totalPages}
+                            totalRows={sourceDeficitsCount}
+                            pageStart={deficitPaged.pageStart}
+                            pageSize={PLAN_PAGE_SIZE}
+                            onChange={deficitPaged.setPage}
+                          />
+                        }
                       >
-                        <colgroup>
-                          <col />
-                          <col className={ALERT_NUMERIC_COL_CLASS} />
-                          <col className={ALERT_NUMERIC_COL_CLASS} />
-                          <col className={ALERT_NUMERIC_COL_CLASS} />
-                        </colgroup>
-                        <thead>
-                          <tr>
-                            <th
-                              scope="col"
-                              className={`${TABLE_HEADER_LABEL_CLASS} whitespace-nowrap px-4 py-2 text-left`}
-                            >
-                              Fonte
-                            </th>
-                            <th
-                              scope="col"
-                              className={`${TABLE_HEADER_LABEL_CLASS} whitespace-nowrap px-4 py-2 text-right`}
-                            >
-                              Saldo atual
-                            </th>
-                            <th
-                              scope="col"
-                              className={`${TABLE_HEADER_LABEL_CLASS} whitespace-nowrap px-4 py-2 text-right`}
-                            >
-                              Saldo mínimo
-                            </th>
-                            <th
-                              scope="col"
-                              className={`${TABLE_HEADER_LABEL_CLASS} whitespace-nowrap px-4 py-2 text-right`}
-                            >
-                              Abaixo do mínimo
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                          {deficitPaged.pageRows.map((alert) => (
-                            <tr key={alert.sourceId}>
-                              <td className="px-4 py-2.5 font-medium text-slate-900 break-words">
-                                {alert.name}
-                              </td>
-                              <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums text-slate-600">
-                                {formatBRL(alert.currentBalance)}
-                              </td>
-                              <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums text-slate-600">
-                                {formatBRL(alert.minimumBalance)}
-                              </td>
-                              <td className="px-4 py-2.5 text-right whitespace-nowrap font-semibold tabular-nums text-rose-700">
-                                {formatBRL(alert.deficit)}
-                              </td>
+                        <table
+                          className={ALERT_TABLE_CLASS}
+                          aria-label="Fontes abaixo do mínimo"
+                        >
+                          <colgroup>
+                            <col />
+                            <col className={ALERT_NUMERIC_COL_CLASS} />
+                            <col className={ALERT_NUMERIC_COL_CLASS} />
+                            <col className={ALERT_NUMERIC_COL_CLASS} />
+                          </colgroup>
+                          <thead>
+                            <tr>
+                              <th
+                                scope="col"
+                                className={`${TABLE_HEADER_LABEL_CLASS} whitespace-nowrap px-4 py-2 text-left`}
+                              >
+                                Fonte
+                              </th>
+                              <th
+                                scope="col"
+                                className={`${TABLE_HEADER_LABEL_CLASS} whitespace-nowrap px-4 py-2 text-right`}
+                              >
+                                Saldo atual
+                              </th>
+                              <th
+                                scope="col"
+                                className={`${TABLE_HEADER_LABEL_CLASS} whitespace-nowrap px-4 py-2 text-right`}
+                              >
+                                Saldo mínimo
+                              </th>
+                              <th
+                                scope="col"
+                                className={`${TABLE_HEADER_LABEL_CLASS} whitespace-nowrap px-4 py-2 text-right`}
+                              >
+                                Abaixo do mínimo
+                              </th>
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </AlertGroup>
-                  )}
-                </div>
-              )}
-            </div>
-          </Disclosure>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {deficitPaged.pageRows.map((alert) => (
+                              <tr key={alert.sourceId}>
+                                <td className="px-4 py-2.5 font-medium text-slate-900 break-words">
+                                  {alert.name}
+                                </td>
+                                <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums text-slate-600">
+                                  {formatBRL(alert.currentBalance)}
+                                </td>
+                                <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums text-slate-600">
+                                  {formatBRL(alert.minimumBalance)}
+                                </td>
+                                <td className="px-4 py-2.5 text-right whitespace-nowrap font-semibold tabular-nums text-rose-700">
+                                  {formatBRL(alert.deficit)}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </AlertGroup>
+                    )}
+                  </div>
+                )}
+              </div>
+            </Disclosure>
+          </DashboardSectionBlock>
         </div>
       </div>
     </>

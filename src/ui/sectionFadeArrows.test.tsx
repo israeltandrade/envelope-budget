@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BalanceSourcesService } from '../application/balance-sources-service'
 import { DeletionService } from '../application/deletion-service'
@@ -18,6 +18,7 @@ import {
   installScrollMocks,
   restoreSectionPageMocks,
 } from '../test/sectionPageMocks'
+import { FocusModeContext } from './focusMode'
 import { MovementsPage } from './MovementsPage'
 
 /**
@@ -105,12 +106,16 @@ describe('Setas discretas de navegação (T3)', () => {
 
   function renderPage() {
     return render(
-      <MovementsPage
-        service={service}
-        sourcesService={sourcesService}
-        planService={planService}
-        deletionService={deletionService}
-      />,
+      <FocusModeContext.Provider
+        value={{ focusMode: true, setFocusMode: vi.fn() }}
+      >
+        <MovementsPage
+          service={service}
+          sourcesService={sourcesService}
+          planService={planService}
+          deletionService={deletionService}
+        />
+      </FocusModeContext.Provider>,
     )
   }
 
@@ -132,6 +137,7 @@ describe('Setas discretas de navegação (T3)', () => {
     const { scrollIntoView, scrollTo } = installScrollMocks()
     const user = userEvent.setup()
     renderPage()
+    scrollTo.mockClear()
 
     await user.click(
       screen.getByRole('button', { name: 'Próxima seção: Extrato' }),

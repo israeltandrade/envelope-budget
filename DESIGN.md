@@ -316,6 +316,18 @@ Caráter: duas seções brancas de conferência — uma para o arquivo completo,
 - **Metadados:** bloco `mt-2 flex flex-col gap-0.5 text-sm text-slate-500` acima dos cartões, com as linhas "Última exportação" e "Última restauração" empilhadas, uma por linha.
 - **Restauração:** o modal `max-w-2xl p-8` mostra o resumo do arquivo (Arquivo, Gerado em, Conteúdo por entidade, Arquivados em amber-700 quando houver), o banner de substituição em rose (`rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-700`, texto centralizado, largura total, frase fechada: "Esta operação substituirá todos os dados atuais do dispositivo. Para guardá-los, baixe o backup atual antes de confirmar.") e o rodapé `mt-6 flex flex-wrap justify-end gap-3` com **whitespace-nowrap em cada botão**, na ordem **Cancelar** (foco inicial) → **Baixar backup atual** (secundário) → **Restaurar e substituir** (rose-600): ao quebrar em telas estreitas, as linhas permanecem alinhadas à direita e a ação destrutiva fecha a última linha.
 
+### Perfil curto de viewport (≤ 720px)
+Caráter: redução controlada do ritmo vertical em telas baixas/escaladas, sem alterar a tipografia, a ordem do DOM ou os alvos de toque essenciais.
+- **Detecção por altura exclusiva:** `window.innerHeight ≤ 720px` (perfil curto) e `≤ 640px` (extra-curto). Sem perfil por largura. Reativo a `resize`/zoom.
+- **Compactação global (≤720px):** nas abas com `SectionNavigator` (Fontes e planejamento, Movimentações, Dashboard): vão das setas 48px → 16px (`gap-12 → gap-4`); `main` padding 32px → 16px (`py-8 → py-4`); summary do `Disclosure` `py-4 → py-3`; filtros do Extrato com espaçamentos/paddings reduzidos; linhas das tabelas/listas (Extrato, Fontes de saldo, Receitas, Envelopes, Itens arquivados, tabelas de Alertas e colunas do Previsto × Realizado) `py-4 → py-2.5`; paginação `py-3 → py-2`; reserva inferior da barra fixa de navegação `pb-24 → pb-16`. A aba Backup não é alterada.
+- **Modo foco em perfil curto:**
+  - folga final dinâmica zerada na seção focada (sem vão artificial sob a seta em Fontes de saldo);
+  - `h2` da aba vira `sr-only` e o `InfoHint` é ocultado/não renderizado (cabeçalho fixo + aba ativa + breadcrumb permanecem);
+  - filtros do Extrato iniciam colapsados por padrão, com toggle acessível (`aria-expanded`/`aria-controls`), indicador de grupos ativos e `Limpar filtros` disponível; ao abrir, rolagem natural permitida;
+  - teto de itens por página depende da altura (5 em 641–720px, 4 em ≤640px), mantendo 5 em >720px; aviso do Extrato reflete o teto efetivo (`Modo foco: N por página`).
+- **Preservação de ≥721px:** classes, estilos e comportamento atuais permanecem idênticos; contratos dos testes congelados (ex.: `gap-12`, folga de 504px em 800px) preservados.
+- **Sem persistência:** estado de expansão dos filtros é local e inicia colapsado no foco curto; não persiste entre recargas.
+
 ### Named Rules
 **The Modal Gate Rule.** Toda ação destrutiva ou que substitui dados abre um diálogo do produto (`role="dialog"`, `aria-modal="true"`, overlay `bg-slate-900/50`, painel `rounded-2xl bg-white p-6 shadow-xl`) com Cancelar e confirmação explícita; nunca use `window.confirm`, `window.alert` ou confirmação apenas por toast.
 **The Destructive Copy Rule.** O rótulo visível da ação de linha é **Excluir** (curto, em sentence case). O termo completo **Excluir permanentemente**, a prévia em cascata e o aviso de irreversibilidade vivem exclusivamente no `ConfirmDeleteDialog`; o `aria-label` da linha continua contextual (descrição + data).

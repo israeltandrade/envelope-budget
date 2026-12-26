@@ -28,6 +28,7 @@ import {
   type ProgressListTotals,
 } from './ProgressListSection'
 import { useFocusedSectionId } from './useFocusIsolation'
+import { useFocusMode } from './focusMode'
 import {
   ArrowLeftRight,
   ChartColumn,
@@ -40,12 +41,16 @@ import {
   type SectionNavigatorItem,
 } from './SectionNavigator'
 import { SectionWithArrows } from './SectionWithArrows'
-import { SECTION_PAGE_CLASS } from './sectionNavigation'
+import {
+  SECTION_PAGE_CLASS,
+  SECTION_PAGE_CLASS_SHORT,
+} from './sectionNavigation'
 import { useEntityList } from './useEntityList'
 import { useFocusAnchor } from './useFocusAnchor'
 import { useFocusPageSize } from './useFocusPageSize'
 import { usePagedRows } from './usePagedRows'
 import { useSectionPage } from './useSectionPage'
+import { useViewportProfile } from './useViewportProfile'
 import { deficitToneClass, signToneClass } from './signTone'
 import {
   ALERT_NUMERIC_COL_CLASS,
@@ -293,6 +298,7 @@ function AlertGroup({
 }
 
 export function DashboardPage({ service }: DashboardPageProps) {
+  const { isShort } = useViewportProfile()
   const [hideZeroRealized, setHideZeroRealized] = useState(true)
   const [distributionCut, setDistributionCut] =
     useState<DistributionCut>('sources')
@@ -316,6 +322,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
   // conteúdo principal; as demais permanecem no DOM, ocultas sem
   // `display:none`. Sem provider de Modo foco, `focusedSectionId` é null.
   const focusedSectionId = useFocusedSectionId(dashboardSectionIds)
+  const { focusMode } = useFocusMode()
 
   const { pageRef, trailingStyleFor, trailingBlockStyleFor } = useSectionPage({
     sections: DASHBOARD_SECTIONS,
@@ -474,23 +481,30 @@ export function DashboardPage({ service }: DashboardPageProps) {
         onFadeChange={handleFadeChange}
         onActiveChange={handleActiveChange}
       />
-      <div ref={pageRef} className={SECTION_PAGE_CLASS}>
+      <div
+        ref={pageRef}
+        className={isShort ? SECTION_PAGE_CLASS_SHORT : SECTION_PAGE_CLASS}
+      >
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+            <h2
+              className={`text-2xl font-bold tracking-tight text-slate-900${focusMode && isShort ? ' sr-only' : ''}`}
+            >
               Dashboard
             </h2>
-            <InfoHint label="Sobre o Dashboard">
-              <p>
-                Visão consolidada do período atual: saldo das fontes ativas,
-                valores planejados e realizados no mesmo recorte.
-              </p>
-              <p>
-                O balanço (planejado ou realizado) é a diferença entre receitas
-                e envelopes/gastos.
-              </p>
-              <p>Cada card traz a definição curta do próprio valor.</p>
-            </InfoHint>
+            {!(focusMode && isShort) && (
+              <InfoHint label="Sobre o Dashboard">
+                <p>
+                  Visão consolidada do período atual: saldo das fontes ativas,
+                  valores planejados e realizados no mesmo recorte.
+                </p>
+                <p>
+                  O balanço (planejado ou realizado) é a diferença entre
+                  receitas e envelopes/gastos.
+                </p>
+                <p>Cada card traz a definição curta do próprio valor.</p>
+              </InfoHint>
+            )}
           </div>
         </div>
 

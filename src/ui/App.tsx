@@ -19,6 +19,7 @@ import { PlanPage } from './PlanPage'
 import { MovementsPage } from './MovementsPage'
 import { DashboardPage } from './DashboardPage'
 import { Toolbox } from './Toolbox'
+import { useViewportProfile } from './useViewportProfile'
 
 type TabId = 'plan' | 'movements' | 'dashboard' | 'backup'
 
@@ -77,6 +78,7 @@ export function App({
   deletionService,
   backupService,
 }: AppProps) {
+  const { isShort } = useViewportProfile()
   const [activeTab, setActiveTab] = useState<TabId>('plan')
   const [activeSection, setActiveSection] = useState<ActivePageSection | null>(
     null,
@@ -266,7 +268,11 @@ export function App({
             </div>
           </header>
 
-          <main className="mx-auto max-w-[1360px] px-4 py-8">
+          <main
+            className={`mx-auto max-w-[1360px] px-4 ${
+              isShort && activeTab !== 'backup' ? 'py-4' : 'py-8'
+            }`}
+          >
             {activeTab === 'plan' && (
               <PlanPage
                 service={planService}

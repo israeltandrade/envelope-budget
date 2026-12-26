@@ -13,6 +13,7 @@ import { ReferencePill } from './ReferencePill'
 import { useFocusMode } from './focusMode'
 import { useFocusPageSize } from './useFocusPageSize'
 import { usePagedRows } from './usePagedRows'
+import { useViewportProfile } from './useViewportProfile'
 import {
   movementAmountComparator,
   movementDateComparator,
@@ -205,6 +206,8 @@ const SELECTION_CHECKBOX_CLASS =
  */
 const FILTER_CLEAR_BUTTON_CLASS =
   'mt-2 rounded text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1'
+const FILTER_CLEAR_BUTTON_CLASS_SHORT =
+  'mt-1 rounded text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1'
 
 export function readStoredPageSize(): PageSize {
   try {
@@ -267,6 +270,17 @@ export function MovementList({
   onDeleteSelected,
   selectionResetKey = 0,
 }: MovementListProps) {
+  const { isShort } = useViewportProfile()
+  const cellPadding = isShort ? 'py-2.5' : 'py-4'
+  const filterLabelClass = isShort
+    ? 'mb-1 block text-xs font-medium text-slate-600'
+    : 'mb-2 block text-xs font-medium text-slate-600'
+  const filterLabelNoWrapClass = isShort
+    ? 'mb-1 block whitespace-nowrap text-xs font-medium text-slate-600'
+    : 'mb-2 block whitespace-nowrap text-xs font-medium text-slate-600'
+  const filterClearButtonClass = isShort
+    ? FILTER_CLEAR_BUTTON_CLASS_SHORT
+    : FILTER_CLEAR_BUTTON_CLASS
   // Filters
   const [typeFilter, setTypeFilter] = useState<Filter>('all')
   const [sourceFilter, setSourceFilter] = useState<Filter>('all')
@@ -485,6 +499,13 @@ export function MovementList({
   // Derived, never stored: filtering can shrink the list below
   // the current page, and an orphan page must show the last valid one.
   const { focusMode } = useFocusMode()
+  const [filtersExpanded, setFiltersExpanded] = useState(
+    () => !(focusMode && isShort),
+  )
+  useEffect(() => {
+    if (focusMode && isShort) setFiltersExpanded(false)
+    else setFiltersExpanded(true)
+  }, [focusMode, isShort])
   const effectivePageSize = useFocusPageSize(pageSize)
   const { pageRows, currentPage, totalPages, pageStart, setPage } =
     usePagedRows(rows, effectivePageSize)
@@ -500,10 +521,7 @@ export function MovementList({
     const id = `${idPrefix}-${field}`
     return (
       <div>
-        <label
-          htmlFor={id}
-          className="mb-2 block text-xs font-medium text-slate-600"
-        >
+        <label htmlFor={id} className={filterLabelClass}>
           {label}
         </label>
         <select
@@ -527,7 +545,7 @@ export function MovementList({
           <button
             type="button"
             onClick={clear.onClick}
-            className={FILTER_CLEAR_BUTTON_CLASS}
+            className={filterClearButtonClass}
           >
             {clear.label}
           </button>
@@ -639,6 +657,14 @@ export function MovementList({
     envelopeFilter !== 'all' ||
     destinationSourceFilter !== 'all'
   const hasValueRangeFilter = minValueFilter !== '' || maxValueFilter !== ''
+  const activeFilterGroups = [
+    hasDateFilter ? 'Período' : null,
+    descriptionFilter !== '' ? 'Descrição' : null,
+    typeFilter !== 'all' ? 'Tipo' : null,
+    sourceFilter !== 'all' ? 'Fonte de saldo' : null,
+    hasReferenceFilter ? 'Referência' : null,
+    hasValueRangeFilter ? 'Faixa de Valor' : null,
+  ].filter((group): group is string => group !== null)
 
   const selectedCount = selectedIds.size
   const selectedOnPage = pageRows.reduce(
@@ -813,7 +839,7 @@ export function MovementList({
                     key={movement.id}
                     className={`group hover:bg-slate-50 ${typeColors.rowBg}`}
                   >
-                    <td className="w-10 px-3 py-4 align-middle">
+                    <td className={`w-10 px-3 ${cellPadding} align-middle`}>
                       <input
                         type="checkbox"
                         checked={selectedIds.has(movement.id)}
@@ -824,37 +850,43 @@ export function MovementList({
                         className={`${SELECTION_CHECKBOX_CLASS}`}
                       />
                     </td>
-                    <td className="px-3 py-4 tabular-nums text-slate-600">
+                    <td
+                      className={`px-3 ${cellPadding} tabular-nums text-slate-600`}
+                    >
                       {dateLabel}
                     </td>
-                    <td className="px-3 py-4 text-slate-800">
+                    <td className={`px-3 ${cellPadding} text-slate-800`}>
                       <DescriptionCell
                         id={`${idPrefix}-movement-${movement.id}`}
                         text={descriptionText}
                       />
                     </td>
-                    <td className={`px-3 py-4 ${typeColors.label}`}>
+                    <td className={`px-3 ${cellPadding} ${typeColors.label}`}>
                       {movementTypeLabel(movement.type)}
                     </td>
-                    <td className="px-3 py-4 text-slate-600">
+                    <td className={`px-3 ${cellPadding} text-slate-600`}>
                       <SourceCell
                         id={`${idPrefix}-movement-${movement.id}`}
                         text={sourceLabelValue}
                       />
                     </td>
-                    <td className="px-3 py-4 text-slate-600">
+                    <td className={`px-3 ${cellPadding} text-slate-600`}>
                       {renderReferenceCell(movement.type, ref)}
                     </td>
-                    <td className="min-w-[8rem] shrink-0 whitespace-nowrap px-3 py-4 text-right tabular-nums text-slate-600">
+                    <td
+                      className={`min-w-[8rem] shrink-0 whitespace-nowrap px-3 ${cellPadding} text-right tabular-nums text-slate-600`}
+                    >
                       {formatBRL(movement.amount)}
                     </td>
-                    <td className="pl-3 pr-2 py-4 whitespace-nowrap text-right tabular-nums text-slate-600">
+                    <td
+                      className={`pl-3 pr-2 ${cellPadding} whitespace-nowrap text-right tabular-nums text-slate-600`}
+                    >
                       {sourceBalance !== undefined
                         ? formatBRL(sourceBalance)
                         : '—'}
                     </td>
                     <td
-                      className={`w-px min-w-max shrink-0 whitespace-nowrap px-2 py-4 ${typeColors.pinnedBg} group-hover:bg-slate-50 sm:sticky sm:right-0 sm:z-10 sm:border-l sm:border-slate-200`}
+                      className={`w-px min-w-max shrink-0 whitespace-nowrap px-2 ${cellPadding} ${typeColors.pinnedBg} group-hover:bg-slate-50 sm:sticky sm:right-0 sm:z-10 sm:border-l sm:border-slate-200`}
                     >
                       <div className="flex items-center justify-center gap-2">
                         <button
@@ -893,7 +925,7 @@ export function MovementList({
           leading={
             focusMode ? (
               <span className="font-medium text-slate-600">
-                Modo foco: 5 por página
+                Modo foco: {effectivePageSize} por página
               </span>
             ) : (
               <>
@@ -926,37 +958,69 @@ export function MovementList({
 
   return (
     <>
-      <div className="border-b border-slate-200 px-5 pt-5 pb-6">
-        <div>
+      <div
+        className={`border-b border-slate-200 px-5 ${
+          isShort ? 'pt-3 pb-4' : 'pt-5 pb-6'
+        }`}
+      >
+        <div className="flex items-center justify-between gap-2">
           <h4
             id={`${idPrefix}-filters-title`}
             className="text-xs font-semibold tracking-wide text-slate-500"
           >
             {filtersTitle}
           </h4>
-
-          {hasAnyFilterActive && (
+          {focusMode && isShort && (
             <button
               type="button"
-              onClick={clearFilters}
-              className="mt-4 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
+              aria-expanded={filtersExpanded}
+              aria-controls={`${idPrefix}-filters-panel`}
+              onClick={() => setFiltersExpanded((current) => !current)}
+              className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
             >
-              Limpar filtros
+              {filtersExpanded ? 'Ocultar filtros' : 'Mostrar filtros'}
             </button>
           )}
+        </div>
+        {focusMode && isShort && !filtersExpanded && hasAnyFilterActive && (
+          <p className="mt-2 text-xs text-slate-600">
+            {activeFilterGroups.length} grupos de filtros ativos:{' '}
+            {activeFilterGroups.join(', ')}
+          </p>
+        )}
 
+        {hasAnyFilterActive && (
+          <button
+            type="button"
+            onClick={clearFilters}
+            className={`${isShort ? 'mt-2' : 'mt-4'} rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1`}
+          >
+            Limpar filtros
+          </button>
+        )}
+
+        <div
+          id={`${idPrefix}-filters-panel`}
+          hidden={focusMode && isShort && !filtersExpanded}
+        >
           <fieldset
             aria-labelledby={`${idPrefix}-filters-title`}
-            className="mt-4 grid gap-4"
+            className={`${isShort ? 'mt-3' : 'mt-4'} grid ${
+              isShort ? 'gap-2.5' : 'gap-4'
+            }`}
           >
             {/* Linha 1: Período | Descrição | Tipo */}
-            <div className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div
+              className={`grid items-end ${
+                isShort ? 'gap-2.5' : 'gap-4'
+              } sm:grid-cols-2 lg:grid-cols-3`}
+            >
               <div className="min-w-0">
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label
                       htmlFor={`${idPrefix}-date-from`}
-                      className="mb-2 block text-xs font-medium text-slate-600"
+                      className={filterLabelClass}
                     >
                       Data inicial
                     </label>
@@ -986,7 +1050,7 @@ export function MovementList({
                   <div>
                     <label
                       htmlFor={`${idPrefix}-date-to`}
-                      className="mb-2 block text-xs font-medium text-slate-600"
+                      className={filterLabelClass}
                     >
                       Data final
                     </label>
@@ -1027,7 +1091,7 @@ export function MovementList({
                   <button
                     type="button"
                     onClick={clearPeriod}
-                    className={FILTER_CLEAR_BUTTON_CLASS}
+                    className={filterClearButtonClass}
                   >
                     Limpar período
                   </button>
@@ -1036,7 +1100,7 @@ export function MovementList({
               <div>
                 <label
                   htmlFor={`${idPrefix}-description`}
-                  className="mb-2 block text-xs font-medium text-slate-600"
+                  className={filterLabelClass}
                 >
                   Descrição
                 </label>
@@ -1056,7 +1120,7 @@ export function MovementList({
                   <button
                     type="button"
                     onClick={clearDescription}
-                    className={FILTER_CLEAR_BUTTON_CLASS}
+                    className={filterClearButtonClass}
                   >
                     Limpar descrição
                   </button>
@@ -1081,7 +1145,11 @@ export function MovementList({
             </div>
 
             {/* Linha 2: Fonte de saldo | Referência | Faixa de Valor */}
-            <div className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div
+              className={`grid items-end ${
+                isShort ? 'gap-2.5' : 'gap-4'
+              } sm:grid-cols-2 lg:grid-cols-3`}
+            >
               {filterSelect(
                 'source',
                 'Fonte de saldo',
@@ -1100,7 +1168,7 @@ export function MovementList({
               <div>
                 <label
                   htmlFor={`${idPrefix}-reference`}
-                  className="mb-2 block whitespace-nowrap text-xs font-medium text-slate-600"
+                  className={filterLabelNoWrapClass}
                 >
                   {REFERENCE_COLUMN_TEXT}
                 </label>
@@ -1173,7 +1241,7 @@ export function MovementList({
                   <button
                     type="button"
                     onClick={clearReference}
-                    className={FILTER_CLEAR_BUTTON_CLASS}
+                    className={filterClearButtonClass}
                   >
                     Limpar referência
                   </button>
@@ -1184,7 +1252,7 @@ export function MovementList({
                   <div>
                     <label
                       htmlFor={`${idPrefix}-min-value`}
-                      className="mb-2 block text-xs font-medium text-slate-600"
+                      className={filterLabelClass}
                     >
                       Valor mínimo
                     </label>
@@ -1204,7 +1272,7 @@ export function MovementList({
                   <div>
                     <label
                       htmlFor={`${idPrefix}-max-value`}
-                      className="mb-2 block text-xs font-medium text-slate-600"
+                      className={filterLabelClass}
                     >
                       Valor máximo
                     </label>
@@ -1226,7 +1294,7 @@ export function MovementList({
                   <button
                     type="button"
                     onClick={clearValueRange}
-                    className={FILTER_CLEAR_BUTTON_CLASS}
+                    className={filterClearButtonClass}
                   >
                     Limpar faixa de valor
                   </button>

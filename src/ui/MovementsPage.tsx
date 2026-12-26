@@ -20,10 +20,15 @@ import {
   type SectionNavigatorItem,
 } from './SectionNavigator'
 import { SectionWithArrows } from './SectionWithArrows'
-import { SECTION_PAGE_CLASS } from './sectionNavigation'
+import {
+  SECTION_PAGE_CLASS,
+  SECTION_PAGE_CLASS_SHORT,
+} from './sectionNavigation'
 import { useFocusAnchor } from './useFocusAnchor'
 import { useFocusedSectionId } from './useFocusIsolation'
+import { useFocusMode } from './focusMode'
 import { useSectionPage } from './useSectionPage'
+import { useViewportProfile } from './useViewportProfile'
 
 interface MovementsPageProps {
   service: MovementsService
@@ -43,6 +48,7 @@ export function MovementsPage({
   planService,
   deletionService,
 }: MovementsPageProps) {
+  const { isShort } = useViewportProfile()
   // The intake never reads the history; it only says "something changed".
   const [historyVersion, setHistoryVersion] = useState(0)
 
@@ -66,6 +72,7 @@ export function MovementsPage({
   // conteúdo principal; as demais permanecem no DOM, ocultas sem
   // `display:none`. Sem provider de Modo foco, `focusedSectionId` é null.
   const focusedSectionId = useFocusedSectionId(sectionIds)
+  const { focusMode } = useFocusMode()
 
   const { pageRef, trailingStyleFor, trailingBlockStyleFor } = useSectionPage({
     sections: navigatorSections,
@@ -135,26 +142,33 @@ export function MovementsPage({
         onFadeChange={handleFadeChange}
         onActiveChange={handleActiveChange}
       />
-      <div ref={pageRef} className={SECTION_PAGE_CLASS}>
+      <div
+        ref={pageRef}
+        className={isShort ? SECTION_PAGE_CLASS_SHORT : SECTION_PAGE_CLASS}
+      >
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+            <h2
+              className={`text-2xl font-bold tracking-tight text-slate-900${focusMode && isShort ? ' sr-only' : ''}`}
+            >
               Movimentações
             </h2>
-            <InfoHint label="Sobre Movimentações">
-              <p>
-                Nova movimentação: registre uma entrada, uma saída ou uma
-                transferência de saldo entre as fontes.
-              </p>
-              <p>
-                Tipos: ENTRADA realiza a receita prevista, SAÍDA consome o
-                envelope e TRANSFERÊNCIA move o saldo entre as fontes.
-              </p>
-              <p>
-                Extrato: histórico consultável das movimentações, com filtros
-                por período, tipo, fonte, categoria/envelope e faixa de valor.
-              </p>
-            </InfoHint>
+            {!(focusMode && isShort) && (
+              <InfoHint label="Sobre Movimentações">
+                <p>
+                  Nova movimentação: registre uma entrada, uma saída ou uma
+                  transferência de saldo entre as fontes.
+                </p>
+                <p>
+                  Tipos: ENTRADA realiza a receita prevista, SAÍDA consome o
+                  envelope e TRANSFERÊNCIA move o saldo entre as fontes.
+                </p>
+                <p>
+                  Extrato: histórico consultável das movimentações, com filtros
+                  por período, tipo, fonte, categoria/envelope e faixa de valor.
+                </p>
+              </InfoHint>
+            )}
           </div>
         </div>
 

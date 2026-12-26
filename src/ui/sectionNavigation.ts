@@ -14,6 +14,7 @@ export const SECTION_ANCHOR_GAP_PX = 24
 export const HEADER_OFFSET_CSS_VAR = '--app-header-offset'
 export const SECTION_SCROLL_MARGIN_TOP = `calc(var(${HEADER_OFFSET_CSS_VAR}, ${SECTION_ANCHOR_OFFSET_PX}px) + ${SECTION_ANCHOR_GAP_PX}px)`
 export const SECTION_PAGE_CLASS = 'space-y-8 pb-24 xl:pb-0'
+export const SECTION_PAGE_CLASS_SHORT = 'space-y-8 pb-16 xl:pb-0'
 
 /**
  * Altura real do cabeçalho fixo em px; medidas inválidas ou ausentes caem no

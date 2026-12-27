@@ -8,7 +8,11 @@ import {
   type MouseEvent,
 } from 'react'
 
-import { useAppHeaderContext } from './appHeader'
+import {
+  EMPTY_PAGE_SECTIONS,
+  useAppHeaderContext,
+  type ActivePageSection,
+} from './appHeader'
 import type { SectionIconComponent } from './SectionIcons'
 import {
   SECTION_ANCHOR_OFFSET_PX,
@@ -150,6 +154,24 @@ const SectionNavigator = forwardRef<
     const headerSectionId = headerSection?.id ?? null
     const headerSectionLabel = headerSection?.label ?? null
     const setActiveSection = headerContext?.setActiveSection ?? null
+    const pageSections = useMemo<readonly ActivePageSection[]>(
+      () =>
+        sections.map((section) => ({ id: section.id, label: section.label })),
+      [sections],
+    )
+    const setPageSections = headerContext?.setPageSections ?? null
+
+    useEffect(() => {
+      if (setPageSections === null) return
+      setPageSections(pageSections)
+    }, [pageSections, setPageSections])
+
+    useEffect(() => {
+      if (setPageSections === null) return
+      return () => {
+        setPageSections(EMPTY_PAGE_SECTIONS)
+      }
+    }, [setPageSections])
     const lastPublishedSectionRef = useRef<
       { id: string; label: string } | null | undefined
     >(undefined)

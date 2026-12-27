@@ -316,7 +316,9 @@ describe('Toolbox compacta — Notas em modal (#162)', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
     const popover = await openCompactPopover(user)
-    for (const opener of within(popover).getAllByRole('button')) {
+    for (const opener of within(popover).getAllByRole('button', {
+      name: /^Nota/,
+    })) {
       expect(opener).toHaveAttribute('aria-expanded', 'false')
     }
 

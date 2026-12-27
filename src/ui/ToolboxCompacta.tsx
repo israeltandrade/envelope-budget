@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { Dialog } from './Dialog'
 import { Eye, EyeOff } from './SectionIcons'
+import { EMPTY_PAGE_SECTIONS, useAppHeaderContext } from './appHeader'
 import { useFocusMode } from './focusMode'
+import { navigateToSection } from './sectionNavigation'
 import { useViewportProfile } from './useViewportProfile'
 
 export const COMPACT_TOOLBOX_POPOVER_ID = 'toolbox-compacto'
@@ -52,6 +54,14 @@ function PressedIndicator() {
   )
 }
 
+function isInsideHeader(target: EventTarget | null): boolean {
+  if (target instanceof Element) return target.closest('header') !== null
+  if (target instanceof Node) {
+    return target.parentElement?.closest('header') !== null
+  }
+  return false
+}
+
 /**
  * Acesso compacto à Toolbox, renderizado no nível do App como irmão do
  * `<header>` (nunca descendente da tag) para preservar os contratos de teste
@@ -69,6 +79,8 @@ export function ToolboxCompacta({
 }: ToolboxCompactaProps) {
   const { isCompactToolbox } = useViewportProfile()
   const { focusMode, setFocusMode } = useFocusMode()
+  const pageSections =
+    useAppHeaderContext()?.pageSections ?? EMPTY_PAGE_SECTIONS
   const [isOpen, setIsOpen] = useState(false)
   const [openNote, setOpenNote] = useState<CompactNote | null>(null)
   const groupRef = useRef<HTMLDivElement>(null)
@@ -81,9 +93,12 @@ export function ToolboxCompacta({
   }
 
   // Enquanto aberto, fecha por clique-fora e por Esc. O grupo de gatilhos
-  // (botão ⋯, popover e botão de Modo foco irmão) é preservado.
+  // (botão ⋯, popover e botão de Modo foco irmão) é preservado; cliques nas
+  // abas do cabeçalho também mantêm o popover aberto para atualizar os
+  // atalhos ao vivo na troca de aba.
   useEffect(() => {
     if (!isOpen) return
+    let headerPointerActive = false
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setIsOpen(false)
     }
@@ -91,28 +106,43 @@ export function ToolboxCompacta({
       const group = groupRef.current
       if (group === null) return
       if (event.target instanceof Node && group.contains(event.target)) return
+      if (isInsideHeader(event.target)) return
       setIsOpen(false)
     }
-    // Perda de foco só fecha quando o foco sai do grupo de gatilhos.
+    // Perda de foco só fecha quando o foco sai do grupo de gatilhos; a
+    // interação por ponteiro com as abas do cabeçalho é preservada.
     const handleFocusOut = (event: FocusEvent) => {
       const group = groupRef.current
       if (group === null) return
       if (!(event.target instanceof Node) || !group.contains(event.target)) {
         return
       }
+      if (headerPointerActive) return
       const next = event.relatedTarget
       if (next instanceof Node && group.contains(next)) return
       setIsOpen(false)
+    }
+    const handleHeaderPointer = (event: Event) => {
+      headerPointerActive = isInsideHeader(event.target)
+    }
+    const resetHeaderPointer = () => {
+      headerPointerActive = false
     }
     document.addEventListener('keydown', handleKeyDown)
     document.addEventListener('mousedown', handleOutsidePointer)
     document.addEventListener('click', handleOutsidePointer)
     document.addEventListener('focusout', handleFocusOut)
+    document.addEventListener('pointerdown', handleHeaderPointer, true)
+    document.addEventListener('mousedown', handleHeaderPointer, true)
+    document.addEventListener('click', resetHeaderPointer, true)
     return () => {
       document.removeEventListener('keydown', handleKeyDown)
       document.removeEventListener('mousedown', handleOutsidePointer)
       document.removeEventListener('click', handleOutsidePointer)
       document.removeEventListener('focusout', handleFocusOut)
+      document.removeEventListener('pointerdown', handleHeaderPointer, true)
+      document.removeEventListener('mousedown', handleHeaderPointer, true)
+      document.removeEventListener('click', resetHeaderPointer, true)
     }
   }, [isOpen])
 
@@ -171,6 +201,25 @@ export function ToolboxCompacta({
           className="absolute top-full left-1/2 z-40 mt-2 w-64 -translate-x-1/2 rounded-2xl border border-slate-200 bg-white p-3 shadow-lg focus:outline-none"
         >
           {/* T4: atalhos de seção da aba ativa. */}
+          {!focusMode && pageSections.length > 0 && (
+            <ul
+              aria-label="Atalhos de seção"
+              className="mb-2 space-y-1 border-b border-slate-200 pb-2"
+            >
+              {pageSections.map((section) => (
+                <li key={section.id}>
+                  <button
+                    type="button"
+                    className="w-full rounded-lg px-2 py-1.5 text-left text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 motion-reduce:transition-none"
+                    onClick={() => navigateToSection(section.id)}
+                  >
+                    {section.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {/* T3: abridores de Nota. */}
           <div className="space-y-1.5">
             {COMPACT_NOTE_BUTTONS.map(({ note, label }) => {
               const isNoteOpen = openNote === note

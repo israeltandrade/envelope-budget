@@ -16,12 +16,18 @@ export interface ActivePageSection {
   label: string
 }
 
+/** Lista vazia estável para abas sem seções (ex.: Backup) e fallbacks. */
+export const EMPTY_PAGE_SECTIONS: readonly ActivePageSection[] = []
+
 export interface AppHeaderContextValue {
   /** Altura real do cabeçalho fixo em px (fallback: SECTION_ANCHOR_OFFSET_PX). */
   headerOffset: number
   /** Seção ativa exibida no indicador do cabeçalho; null no topo/primeira seção. */
   activeSection: ActivePageSection | null
   setActiveSection: (section: ActivePageSection | null) => void
+  /** Seções da aba ativa, na ordem exibida pela barra inferior (vazia no Backup). */
+  pageSections?: readonly ActivePageSection[]
+  setPageSections?: (sections: readonly ActivePageSection[]) => void
 }
 
 export const AppHeaderContext = createContext<AppHeaderContextValue | null>(

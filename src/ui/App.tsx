@@ -8,6 +8,7 @@ import type { MovementsService } from '../application/movements-service'
 import type { PlanService } from '../application/plan-service'
 import {
   AppHeaderContext,
+  EMPTY_PAGE_SECTIONS,
   useAppHeaderOffset,
   type ActivePageSection,
   type AppHeaderContextValue,
@@ -84,6 +85,8 @@ export function App({
   const [activeSection, setActiveSection] = useState<ActivePageSection | null>(
     null,
   )
+  const [pageSections, setPageSections] =
+    useState<readonly ActivePageSection[]>(EMPTY_PAGE_SECTIONS)
   const [focusMode, setFocusMode] = useState(false)
   const headerRef = useRef<HTMLElement>(null)
   const headerOffset = useAppHeaderOffset(headerRef)
@@ -130,7 +133,10 @@ export function App({
   // Única entrada de seleção (clique e wheel): zera a acumulação e limpa o
   // breadcrumb só quando a aba realmente muda (guarda Q4).
   const selectTab = useCallback((nextTab: TabId) => {
-    if (nextTab !== activeTabRef.current) setActiveSection(null)
+    if (nextTab !== activeTabRef.current) {
+      setActiveSection(null)
+      setPageSections(EMPTY_PAGE_SECTIONS)
+    }
     activeTabRef.current = nextTab
     setActiveTab(nextTab)
     accumulatedRef.current = 0
@@ -201,8 +207,14 @@ export function App({
   }, [clearCooldown, selectTab, startCooldown])
 
   const headerContext = useMemo<AppHeaderContextValue>(
-    () => ({ headerOffset, activeSection, setActiveSection }),
-    [headerOffset, activeSection],
+    () => ({
+      headerOffset,
+      activeSection,
+      setActiveSection,
+      pageSections,
+      setPageSections,
+    }),
+    [headerOffset, activeSection, pageSections],
   )
   const focusContext = useMemo<FocusModeContextValue>(
     () => ({ focusMode, setFocusMode }),

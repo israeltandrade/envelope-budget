@@ -232,9 +232,14 @@ const SectionNavigator = forwardRef<
         const currentId = activeIdRef.current
         const exitingId = currentId === id ? null : currentId
         goToSection(id)
-        fade.startFade(exitingId, id, notifyFade, {
-          fadeInOnly: focusMode,
-        })
+        // O fade entre seções é exclusivo do Modo foco: em modo normal a
+        // troca é imediata e não há fase de `out` nem de `in`, então não
+        // há opacidade transitória nas seções.
+        if (focusMode) {
+          fade.startFade(exitingId, id, notifyFade, {
+            fadeInOnly: true,
+          })
+        }
       },
       [fade, goToSection, notifyFade, activeIdRef, focusMode],
     )

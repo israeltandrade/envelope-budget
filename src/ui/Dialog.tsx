@@ -117,6 +117,7 @@ export function Dialog({
     >
       <div
         ref={panelRef}
+        id={id}
         role="dialog"
         aria-modal="true"
         aria-labelledby={`${id}-title`}

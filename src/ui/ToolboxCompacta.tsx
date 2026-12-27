@@ -1,10 +1,38 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { Dialog } from './Dialog'
 import { Eye, EyeOff } from './SectionIcons'
 import { useFocusMode } from './focusMode'
 import { useViewportProfile } from './useViewportProfile'
 
 export const COMPACT_TOOLBOX_POPOVER_ID = 'toolbox-compacto'
+export const COMPACT_NOTE_DIALOG_ID = 'toolbox-compacto-nota'
+
+type CompactNote = 'general' | 'tab' | 'section'
+
+const COMPACT_NOTE_BUTTONS: readonly {
+  note: CompactNote
+  label: string
+}[] = [
+  { note: 'general', label: 'Nota geral' },
+  { note: 'tab', label: 'Nota da aba' },
+  { note: 'section', label: 'Nota da seção' },
+]
+
+function compactNoteTitle(
+  note: CompactNote,
+  activeTabLabel: string,
+  activeSectionLabel: string | null,
+): string {
+  switch (note) {
+    case 'general':
+      return 'Nota geral'
+    case 'tab':
+      return `Nota da aba — ${activeTabLabel}`
+    case 'section':
+      return `Nota da seção — ${activeSectionLabel ?? 'Sem seção ativa'}`
+  }
+}
 
 const COMPACT_BUTTON_CLASS =
   'relative flex h-10 w-10 items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 motion-reduce:transition-none'
@@ -30,11 +58,27 @@ function PressedIndicator() {
  * do cabeçalho. Visível apenas quando `isCompactToolbox` (largura < 1872px
  * ou altura ≤ 720px).
  */
-export function ToolboxCompacta() {
+export interface ToolboxCompactaProps {
+  activeTabLabel: string
+  activeSectionLabel: string | null
+}
+
+export function ToolboxCompacta({
+  activeTabLabel,
+  activeSectionLabel,
+}: ToolboxCompactaProps) {
   const { isCompactToolbox } = useViewportProfile()
   const { focusMode, setFocusMode } = useFocusMode()
   const [isOpen, setIsOpen] = useState(false)
+  const [openNote, setOpenNote] = useState<CompactNote | null>(null)
   const groupRef = useRef<HTMLDivElement>(null)
+
+  const closeNote = useCallback(() => setOpenNote(null), [])
+
+  const selectNote = (note: CompactNote) => {
+    setOpenNote((current) => (current === note ? null : note))
+    setIsOpen(false)
+  }
 
   // Enquanto aberto, fecha por clique-fora e por Esc. O grupo de gatilhos
   // (botão ⋯, popover e botão de Modo foco irmão) é preservado.
@@ -75,7 +119,10 @@ export function ToolboxCompacta() {
   // Fora do perfil compacto o acesso não está montado: garante que o
   // popover não reapareça aberto ao voltar para um viewport compacto.
   useEffect(() => {
-    if (!isCompactToolbox) setIsOpen(false)
+    if (!isCompactToolbox) {
+      setIsOpen(false)
+      setOpenNote(null)
+    }
   }, [isCompactToolbox])
 
   if (!isCompactToolbox) return null
@@ -123,8 +170,53 @@ export function ToolboxCompacta() {
           tabIndex={-1}
           className="absolute top-full left-1/2 z-40 mt-2 w-64 -translate-x-1/2 rounded-2xl border border-slate-200 bg-white p-3 shadow-lg focus:outline-none"
         >
-          {/* T3/T4: atalhos de seção da aba ativa e abridores de Nota. */}
+          {/* T4: atalhos de seção da aba ativa. */}
+          <div className="space-y-1.5">
+            {COMPACT_NOTE_BUTTONS.map(({ note, label }) => {
+              const isNoteOpen = openNote === note
+              return (
+                <button
+                  key={note}
+                  type="button"
+                  aria-label={label}
+                  title={label}
+                  aria-expanded={isNoteOpen}
+                  aria-controls={COMPACT_NOTE_DIALOG_ID}
+                  onClick={() => selectNote(note)}
+                  className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 motion-reduce:transition-none ${
+                    isNoteOpen
+                      ? 'border-slate-900 bg-slate-100 text-slate-900 shadow-sm'
+                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  }`}
+                >
+                  {label}
+                </button>
+              )
+            })}
+          </div>
         </section>
+      )}
+      {openNote !== null && (
+        <Dialog
+          id={COMPACT_NOTE_DIALOG_ID}
+          title={compactNoteTitle(openNote, activeTabLabel, activeSectionLabel)}
+          onClose={closeNote}
+          className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
+        >
+          <div className="mt-3 flex justify-end">
+            <button
+              type="button"
+              onClick={closeNote}
+              className="shrink-0 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 motion-reduce:transition-none"
+            >
+              Fechar
+            </button>
+          </div>
+          <div
+            aria-hidden="true"
+            className="mt-3 min-h-24 rounded-lg border border-dashed border-slate-200 bg-slate-50"
+          />
+        </Dialog>
       )}
     </div>
   )

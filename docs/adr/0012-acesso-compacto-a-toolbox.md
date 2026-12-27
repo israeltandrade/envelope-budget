@@ -44,24 +44,24 @@ Quando `largura ≥ 1872px` **e** `altura ≤ 720px`, a coluna lateral e o acess
 
 ### Posicionamento e camadas
 
-O grupo é `fixed` na faixa do cabeçalho (`left-1/2 top-0 -translate-x-1/2`, `h-16`, `z-40`), acima do cabeçalho (`z-30`) e abaixo dos modais (`z-50`), fora do fluxo do documento: não desloca tabs, tabelas nem a barra inferior de seções. O popover abre logo abaixo do grupo (`absolute top-full mt-2 w-64`, `z-40`) e é transitório. O acesso não altera o DOM, a medição ou o layout do `<main>`.
+O grupo é `fixed` na faixa do cabeçalho (`left-1/2 top-0 -translate-x-1/2`, `h-16`, `z-40`), acima do cabeçalho (`z-30`) e abaixo dos modais (`z-50`), fora do fluxo do documento: não desloca tabs, tabelas nem a barra inferior de seções. Para assentar no **vão entre a marca e as abas** sem sobrepor nenhuma das duas (e sem medição dinâmica nem alteração do DOM/classe do `<header>` — contrato de snapshot congelado), uma media query estática em `src/index.css` no mesmo critério OR (`max-width: 1871.98px` ou `max-height: 720px`) converte o contêiner interno do header em grid de 3 colunas com um vão central reservado de `7rem` (`minmax(0,1fr) 7rem minmax(0,1fr)`, mantendo o `gap-3` existente): a marca assenta na coluna 1 (`justify-self: start`) e as abas na coluna 3 (`justify-self: end`), com o grupo (86px) centralizado no vão. O popover abre logo abaixo do grupo (`absolute top-full mt-2 w-64`, `z-40`, `shadow-sm`) e é transitório. O acesso não altera o DOM, a medição ou o layout do `<main>`.
 
 ### Popover: atalhos de seção e abridores de Nota
 
 O popover é uma `<section id="toolbox-compacto" aria-label="Ferramentas">` não-modal, sem `role="dialog"` nem `aria-modal`. Contém:
 
-- **Atalhos de seção** da aba ativa, renderizados como lista (`ul aria-label="Atalhos de seção"` com `li > button`), **nunca** como `<nav>` — preservando a contagem de landmarks de navegação dos testes existentes. A lista é publicada pelo `SectionNavigator` no contexto do cabeçalho (`pageSections`), acompanha ao vivo a aba ativa, fica vazia na aba **Backup** (limpeza no unmount/troca de aba, sem seções fantasmas) e fica **oculta em Modo foco**. O clique reutiliza diretamente o helper de navegação por âncora existente (`navigateToSection`), sem nova lógica de domínio; o popover permanece aberto após o clique.
+- **Atalhos de seção** da aba ativa, renderizados como lista (`ul aria-label="Atalhos de seção"` com `li > button`), **nunca** como `<nav>` — preservando a contagem de landmarks de navegação dos testes existentes. A lista é publicada pelo `SectionNavigator` no contexto do cabeçalho (`pageSections`), acompanha ao vivo a aba ativa, fica vazia na aba **Backup** (limpeza no unmount/troca de aba, sem seções fantasmas) e fica **oculta em Modo foco**. O clique reutiliza o helper de navegação por âncora existente (`navigateToSection`) e publica a seção no indicador do cabeçalho (`setActiveSection`), em paridade com a barra inferior — sem nova lógica de domínio; o popover permanece aberto após o clique.
 - Os **três abridores de Nota** (`Nota geral`, `Nota da aba`, `Nota da seção`), cada um com `aria-expanded` e `aria-controls="toolbox-compacto-nota"`.
 
 ### Modal de Nota por reuso do diálogo compartilhado
 
 Abrir uma Nota fecha o popover e abre um modal pelo componente `Dialog` compartilhado: `id="toolbox-compacto-nota"`, `role="dialog"`, `aria-modal="true"`, backdrop `fixed inset-0 z-50` centralizado, fechamento por `Esc`, clique no backdrop ou botão **Fechar**, foco preso e restaurado. O conteúdo mantém paridade com a Decisão #33: título contextual (geral → `Nota geral`; aba → `Nota da aba — <aba ativa>`; seção → `Nota da seção — <seção ativa>` ou `Nota da seção — Sem seção ativa`, inclusive na aba Backup), botão **Fechar** e área placeholder vazia `aria-hidden` — **sem** editor (`textarea`/`input`/`contenteditable`) nem salvamento. O painel recebe `max-h-[calc(100dvh-2rem)] overflow-y-auto` para caber nos perfis curtos de 720px e 640px.
 
-O estado de "qual Nota está aberta" no acesso compacto é **independente** do estado do drawer da Toolbox lateral: abrir Nota pela lateral nunca instancia o modal compacto, e abrir Nota compacta não fecha nem altera o drawer lateral. O mesmo abridor clicado de novo fecha o modal; outro abridor troca o contexto mantendo um único modal; o título acompanha ao vivo a aba e a seção ativas.
+O estado de "qual Nota está aberta" no acesso compacto é **independente** do estado do drawer da Toolbox lateral: abrir Nota pela lateral nunca instancia o modal compacto, e abrir Nota compacta não fecha nem altera o drawer lateral. Abrir uma Nota fecha o popover e instancia um único modal cujo título contextual deriva da aba/seção ativas no momento da abertura; encerrá-lo por **Fechar**, `Esc` ou clique no backdrop limpa o estado compacto (ao reabrir o popover, todos os abridores têm `aria-expanded=false`).
 
 ### Fechamento do popover
 
-O popover fecha por **clique-fora**, **`Esc`** e **perda de foco** para fora do grupo de gatilhos. Permanece aberto ao interagir com o próprio grupo (botão de Modo foco irmão, foco/clique no popover) e ao clicar nas abas do cabeçalho por ponteiro — a troca de aba o mantém aberto e atualiza os atalhos ao vivo. Fecha ao abrir uma Nota e ao sair do perfil compacto.
+O popover fecha por **clique-fora**, **`Esc`** e **perda de foco** para fora do grupo de gatilhos. Permanece aberto ao interagir com o próprio grupo (botão de Modo foco irmão, foco/clique no popover) e ao interagir com as abas do cabeçalho (ponteiro **ou** teclado) — a troca de aba o mantém aberto e atualiza os atalhos ao vivo. Fecha ao abrir uma Nota e ao sair do perfil compacto.
 
 ### Guardrails
 

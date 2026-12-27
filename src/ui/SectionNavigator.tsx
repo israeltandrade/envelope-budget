@@ -164,14 +164,10 @@ const SectionNavigator = forwardRef<
     useEffect(() => {
       if (setPageSections === null) return
       setPageSections(pageSections)
-    }, [pageSections, setPageSections])
-
-    useEffect(() => {
-      if (setPageSections === null) return
       return () => {
         setPageSections(EMPTY_PAGE_SECTIONS)
       }
-    }, [setPageSections])
+    }, [pageSections, setPageSections])
     const lastPublishedSectionRef = useRef<
       { id: string; label: string } | null | undefined
     >(undefined)

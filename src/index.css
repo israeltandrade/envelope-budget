@@ -27,3 +27,29 @@ select option[data-placeholder='true'] {
   color: var(--color-slate-400);
   padding-right: 1rem;
 }
+
+/*
+ * Acesso compacto à Toolbox (critério OR: largura < 1872px ou altura ≤ 720px):
+ * o grupo compacto é fixo no centro da faixa do cabeçalho. Para que ele
+ * assente no vão entre a marca e as abas — sem sobrepor nenhuma das duas e
+ * sem alterar o DOM nem as classes do <header> (contrato de snapshot
+ * congelado nos testes) — o contêiner interno do header vira uma grid de 3
+ * colunas com um vão central reservado de 7rem (o grupo tem 86px) no mesmo
+ * critério OR via media query estática:
+ */
+@media (max-width: 1871.98px), (max-height: 720px) {
+  header > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 7rem minmax(0, 1fr);
+  }
+
+  header > div > :first-child {
+    grid-column: 1;
+    justify-self: start;
+  }
+
+  header > div > nav {
+    grid-column: 3;
+    justify-self: end;
+  }
+}

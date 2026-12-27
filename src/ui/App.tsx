@@ -220,6 +220,8 @@ export function App({
     () => ({ focusMode, setFocusMode }),
     [focusMode],
   )
+  const activeTabLabel =
+    TABS.find((tab) => tab.id === activeTab)?.label ?? TABS[0]!.label
 
   return (
     <FocusModeContext.Provider value={focusContext}>
@@ -282,9 +284,7 @@ export function App({
           </header>
 
           <ToolboxCompacta
-            activeTabLabel={
-              TABS.find((tab) => tab.id === activeTab)?.label ?? TABS[0]!.label
-            }
+            activeTabLabel={activeTabLabel}
             activeSectionLabel={activeSection?.label ?? null}
           />
 
@@ -314,9 +314,7 @@ export function App({
             {activeTab === 'backup' && <BackupPage service={backupService} />}
           </main>
           <Toolbox
-            activeTabLabel={
-              TABS.find((tab) => tab.id === activeTab)?.label ?? TABS[0]!.label
-            }
+            activeTabLabel={activeTabLabel}
             activeSectionLabel={activeSection?.label ?? null}
           />
         </div>

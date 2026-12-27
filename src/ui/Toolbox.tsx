@@ -2,31 +2,21 @@ import { useEffect, useState, type ReactNode } from 'react'
 
 import { Eye, EyeOff } from './SectionIcons'
 import { useFocusMode } from './focusMode'
+import {
+  DARK_TOOL_ICON,
+  NOTE_TOOL_ICONS,
+  TOOLBOX_NOTE_LABELS,
+  toolboxNoteTitle,
+  ToolboxToolIcon,
+  type ToolboxNoteKind,
+} from './toolboxTools'
 
 interface ToolboxProps {
   activeTabLabel: string
   activeSectionLabel: string | null
 }
 
-type ToolboxNote = 'general' | 'tab' | 'section'
-
-function ToolboxIcon({ children }: { children: ReactNode }) {
-  return (
-    <svg
-      aria-hidden="true"
-      focusable="false"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-4 w-4"
-    >
-      {children}
-    </svg>
-  )
-}
+type ToolboxNote = ToolboxNoteKind
 
 const TOOL_BUTTON_CLASS =
   'relative flex h-10 w-full items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 motion-reduce:transition-none'
@@ -80,7 +70,7 @@ function NoteButton({
       aria-controls={DRAWER_ID}
       onClick={() => onToggle(note)}
     >
-      <ToolboxIcon>{children}</ToolboxIcon>
+      <ToolboxToolIcon>{children}</ToolboxToolIcon>
     </button>
   )
 }
@@ -92,28 +82,18 @@ const NOTE_BUTTONS: readonly {
 }[] = [
   {
     note: 'general',
-    label: 'Nota geral',
-    icon: (
-      <>
-        <path d="M15.5 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z" />
-        <path d="M15 3v6h6" />
-      </>
-    ),
+    label: TOOLBOX_NOTE_LABELS.general,
+    icon: NOTE_TOOL_ICONS.general,
   },
   {
     note: 'tab',
-    label: 'Nota da aba',
-    icon: (
-      <>
-        <rect width="18" height="18" x="3" y="3" rx="2" />
-        <path d="M3 9h18" />
-      </>
-    ),
+    label: TOOLBOX_NOTE_LABELS.tab,
+    icon: NOTE_TOOL_ICONS.tab,
   },
   {
     note: 'section',
-    label: 'Nota da seção',
-    icon: <path d="M4 6h16M4 12h16M4 18h10" />,
+    label: TOOLBOX_NOTE_LABELS.section,
+    icon: NOTE_TOOL_ICONS.section,
   },
 ]
 
@@ -122,14 +102,7 @@ function noteDrawerTitle(
   activeTabLabel: string,
   activeSectionLabel: string | null,
 ): string {
-  switch (note) {
-    case 'general':
-      return 'Nota geral'
-    case 'tab':
-      return `Nota da aba — ${activeTabLabel}`
-    case 'section':
-      return `Nota da seção — ${activeSectionLabel ?? 'Sem seção ativa'}`
-  }
+  return toolboxNoteTitle(note, activeTabLabel, activeSectionLabel)
 }
 
 export function Toolbox({ activeTabLabel, activeSectionLabel }: ToolboxProps) {
@@ -194,9 +167,7 @@ export function Toolbox({ activeTabLabel, activeSectionLabel }: ToolboxProps) {
           aria-pressed={darkMode}
           onClick={() => setDarkMode((pressed) => !pressed)}
         >
-          <ToolboxIcon>
-            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
-          </ToolboxIcon>
+          <ToolboxToolIcon>{DARK_TOOL_ICON}</ToolboxToolIcon>
           {darkMode && <PressedIndicator />}
         </button>
       </fieldset>

@@ -395,7 +395,7 @@ describe('MovementsPage', () => {
 
     const wrapper = container.querySelector('.space-y-8') as HTMLElement | null
     expect(wrapper).not.toBeNull()
-    expect(wrapper).toHaveClass('space-y-8', 'pb-24', 'xl:pb-0')
+    expect(wrapper).toHaveClass('space-y-8', 'pb-24', 'min-[1872px]:pb-0')
     expect(
       within(wrapper as HTMLElement).getByRole('heading', {
         level: 2,
@@ -616,7 +616,7 @@ describe('MovementsPage', () => {
       name: 'Movimentações',
     })
     const outer = heading.closest('.space-y-8') as HTMLElement
-    expect(outer).toHaveClass('space-y-8', 'pb-24', 'xl:pb-0')
+    expect(outer).toHaveClass('space-y-8', 'pb-24', 'min-[1872px]:pb-0')
     const breathing = outer.querySelector('.space-y-10')
     expect(breathing).not.toBeNull()
     for (const id of ['movement-form', 'extrato']) {

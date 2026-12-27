@@ -39,6 +39,13 @@ export function SectionWithArrows({
 }: SectionWithArrowsProps) {
   const { isShort } = useViewportProfile()
   const { focusMode } = useFocusMode()
+  // No Modo foco em perfil curto, o contêiner externo da página aplica
+  // `space-y-8` (32px) no bloco visível — que nunca é o último filho do DOM —
+  // somando um vão exagerado acima da seta `↑`. A margem negativa cancela
+  // esse respiro duplo, igualando o vão acima da seta ao `gap-4` até o card.
+  const previousWrapperClass = isShort
+    ? 'flex justify-center -mt-8'
+    : 'flex justify-center'
   return (
     <div
       data-section-block={sectionId}
@@ -48,7 +55,7 @@ export function SectionWithArrows({
       }
     >
       {focusMode && isActive && previous !== undefined && (
-        <div className="flex justify-center">
+        <div className={previousWrapperClass}>
           <SectionNavigationArrow
             direction="previous"
             section={previous}
@@ -58,7 +65,7 @@ export function SectionWithArrows({
       )}
       {children}
       {focusMode && isActive && next !== undefined && (
-        <div className="flex justify-center">
+        <div className="flex justify-center pt-1 pb-6">
           <SectionNavigationArrow
             direction="next"
             section={next}

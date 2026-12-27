@@ -8,7 +8,6 @@ import type { MovementsService } from '../application/movements-service'
 import type { PlanService } from '../application/plan-service'
 import {
   AppHeaderContext,
-  EMPTY_PAGE_SECTIONS,
   useAppHeaderOffset,
   type ActivePageSection,
   type AppHeaderContextValue,
@@ -85,8 +84,6 @@ export function App({
   const [activeSection, setActiveSection] = useState<ActivePageSection | null>(
     null,
   )
-  const [pageSections, setPageSections] =
-    useState<readonly ActivePageSection[]>(EMPTY_PAGE_SECTIONS)
   const [focusMode, setFocusMode] = useState(false)
   const headerRef = useRef<HTMLElement>(null)
   const headerOffset = useAppHeaderOffset(headerRef)
@@ -135,7 +132,6 @@ export function App({
   const selectTab = useCallback((nextTab: TabId) => {
     if (nextTab !== activeTabRef.current) {
       setActiveSection(null)
-      setPageSections(EMPTY_PAGE_SECTIONS)
     }
     activeTabRef.current = nextTab
     setActiveTab(nextTab)
@@ -206,22 +202,22 @@ export function App({
     }
   }, [clearCooldown, selectTab, startCooldown])
 
+  const activeTabLabel =
+    TABS.find((tab) => tab.id === activeTab)?.label ?? TABS[0]!.label
+
   const headerContext = useMemo<AppHeaderContextValue>(
     () => ({
       headerOffset,
       activeSection,
       setActiveSection,
-      pageSections,
-      setPageSections,
+      activeTabLabel,
     }),
-    [headerOffset, activeSection, pageSections],
+    [headerOffset, activeSection, activeTabLabel],
   )
   const focusContext = useMemo<FocusModeContextValue>(
     () => ({ focusMode, setFocusMode }),
     [focusMode],
   )
-  const activeTabLabel =
-    TABS.find((tab) => tab.id === activeTab)?.label ?? TABS[0]!.label
 
   return (
     <FocusModeContext.Provider value={focusContext}>

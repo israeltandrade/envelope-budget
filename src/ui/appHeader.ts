@@ -16,9 +16,6 @@ export interface ActivePageSection {
   label: string
 }
 
-/** Lista vazia estável para abas sem seções (ex.: Backup) e fallbacks. */
-export const EMPTY_PAGE_SECTIONS: readonly ActivePageSection[] = []
-
 export interface AppHeaderContextValue {
   /** Altura real do cabeçalho fixo em px (fallback: SECTION_ANCHOR_OFFSET_PX). */
   headerOffset: number
@@ -26,17 +23,11 @@ export interface AppHeaderContextValue {
   activeSection: ActivePageSection | null
   setActiveSection: (section: ActivePageSection | null) => void
   /**
-   * Seções da aba ativa, na ordem exibida pela barra inferior (vazia no
-   * Backup). Opcionais por compatibilidade: providers existentes (inclusive
-   * os de testes congelados) podem não publicá-las.
+   * Rótulo da aba ativa (para títulos contextuais das Notas nas
+   * superfícies da Toolbox). Opcional por compatibilidade: providers
+   * existentes (inclusive os de testes congelados) podem não publicá-lo.
    */
-  pageSections?: readonly ActivePageSection[]
-  /**
-   * Publica as seções da aba ativa (o `SectionNavigator` de cada página;
-   * `App` limpa na troca de aba). Opcional, por compatibilidade com
-   * providers existentes.
-   */
-  setPageSections?: (sections: readonly ActivePageSection[]) => void
+  activeTabLabel?: string
 }
 
 export const AppHeaderContext = createContext<AppHeaderContextValue | null>(

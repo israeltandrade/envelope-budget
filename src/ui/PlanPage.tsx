@@ -574,7 +574,7 @@ export function PlanPage({
         className={isShort ? SECTION_PAGE_CLASS_SHORT : SECTION_PAGE_CLASS}
       >
         <div>
-          <div className="flex items-center gap-2">
+          <div className={`flex items-center gap-2 ${isShort ? 'pt-2' : ''}`}>
             <h2
               className={`text-2xl font-bold tracking-tight text-slate-900${focusMode && isShort ? ' sr-only' : ''}`}
             >

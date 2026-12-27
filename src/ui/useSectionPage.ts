@@ -2,7 +2,10 @@ import { useRef, type CSSProperties, type RefObject } from 'react'
 
 import { useAppHeaderContext } from './appHeader'
 import { useFocusMode } from './focusMode'
-import { SECTION_ANCHOR_OFFSET_PX } from './sectionNavigation'
+import {
+  COMPACT_FOOTER_RESERVE_PX,
+  SECTION_ANCHOR_OFFSET_PX,
+} from './sectionNavigation'
 import { useTrailingSectionSpace } from './useTrailingSectionSpace'
 import { useViewportProfile } from './useViewportProfile'
 
@@ -60,13 +63,16 @@ export function useSectionPage({
   const trailingTargetId = focusMode
     ? (focusedSectionId ?? lastSectionId)
     : lastSectionId
-  // No Modo foco com perfil curto (≤ 720px) a folga final dinâmica é zerada:
-  // medimos apenas fora dessa condição, evitando margem artificial sob a seta.
-  const shouldMeasureTrailing = measure && !(focusMode && isShort)
+  // Em perfil curto a reserva do footer compacto é descontada da viewport
+  // útil em ambos os modos (com e sem Modo foco): o rodapé unificado é fixo
+  // e cobriria o fim do conteúdo (paginador, última linha) ao rolar até o fim.
+  const shouldMeasureTrailing = measure
+  const footerOffsetPx = isShort ? COMPACT_FOOTER_RESERVE_PX : 0
   const trailingSpace = useTrailingSectionSpace(
     pageRef,
     shouldMeasureTrailing ? trailingTargetId : null,
     headerOffset,
+    footerOffsetPx,
   )
   const hasTrailingSpace = trailingSpace > 0
 
@@ -76,11 +82,7 @@ export function useSectionPage({
       : undefined
 
   const trailingBlockStyleFor = (id: string): CSSProperties | undefined =>
-    measure &&
-    focusMode &&
-    !isShort &&
-    hasTrailingSpace &&
-    id === trailingTargetId
+    measure && focusMode && hasTrailingSpace && id === trailingTargetId
       ? { marginBottom: `${trailingSpace}px` }
       : undefined
 

@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 
 interface DialogProps {
   /** Unique id for the dialog (used for aria-labelledby) */
@@ -57,10 +58,9 @@ export function Dialog({
       panelRef.current?.focus()
     }
 
-    // Prevent body scroll while preserving scrollbar space to avoid page shift
+    document.body.style.overflow = 'hidden'
     const scrollbarWidth =
       window.innerWidth - document.documentElement.clientWidth
-    document.body.style.overflow = 'hidden'
     if (scrollbarWidth > 0) {
       document.body.style.paddingRight = `${scrollbarWidth}px`
     }
@@ -104,7 +104,10 @@ export function Dialog({
     }
   }
 
-  return (
+  // Portal no `<body>`: posiciona o overlay à parte do tree de render, de
+  // modo que um antecessor com `transform` (ex.: o grupo do acesso compacto)
+  // não vire containing block e colapse a largura/posição do modal.
+  return createPortal(
     // biome-ignore lint/a11y/noStaticElementInteractions: backdrop click handler for modal dismissal
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
@@ -135,6 +138,7 @@ export function Dialog({
         )}
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

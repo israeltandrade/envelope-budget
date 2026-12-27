@@ -685,6 +685,6 @@ describe('SECTION_PAGE_CLASS', () => {
   it('mantém o ritmo vertical e o respiro inferior em mobile', () => {
     expect(SECTION_PAGE_CLASS).toContain('space-y-8')
     expect(SECTION_PAGE_CLASS).toContain('pb-24')
-    expect(SECTION_PAGE_CLASS).toContain('xl:pb-0')
+    expect(SECTION_PAGE_CLASS).toContain('min-[1872px]:pb-0')
   })
 })

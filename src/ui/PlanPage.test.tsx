@@ -624,7 +624,7 @@ describe('PlanPage (UI smoke)', () => {
     })
     const wrapper = heading.closest('.space-y-8')
     expect(wrapper).not.toBeNull()
-    expect(wrapper).toHaveClass('space-y-8', 'pb-24', 'xl:pb-0')
+    expect(wrapper).toHaveClass('space-y-8', 'pb-24', 'min-[1872px]:pb-0')
     expect(heading.closest('details')).toBeNull()
 
     for (const id of ['balance-sources-list', 'income-list', 'envelope-list']) {
@@ -1297,7 +1297,7 @@ describe('PlanPage (UI smoke)', () => {
       name: 'Fontes e planejamento',
     })
     const outer = heading.closest('.space-y-8') as HTMLElement
-    expect(outer).toHaveClass('space-y-8', 'pb-24', 'xl:pb-0')
+    expect(outer).toHaveClass('space-y-8', 'pb-24', 'min-[1872px]:pb-0')
     const breathing = outer.querySelector('.space-y-10')
     expect(breathing).not.toBeNull()
     for (const id of ['balance-sources-list', 'income-list', 'envelope-list']) {

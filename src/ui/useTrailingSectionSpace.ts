@@ -15,6 +15,7 @@ export function useTrailingSectionSpace(
   pageRef: RefObject<HTMLElement | null>,
   lastSectionId: string | null,
   headerOffset: number,
+  footerOffsetPx: number = 0,
 ): number {
   const [space, setSpace] = useState(0)
   const appliedSpaceRef = useRef(0)
@@ -45,6 +46,7 @@ export function useTrailingSectionSpace(
         contentBottom,
         viewportHeight: window.innerHeight,
         headerOffset,
+        footerOffsetPx,
       })
       setSpace((current) => (current === next ? current : next))
     }
@@ -63,7 +65,7 @@ export function useTrailingSectionSpace(
       observer?.disconnect()
       window.removeEventListener('resize', measure)
     }
-  }, [headerOffset, lastSectionId, pageRef])
+  }, [headerOffset, lastSectionId, pageRef, footerOffsetPx])
 
   return space
 }

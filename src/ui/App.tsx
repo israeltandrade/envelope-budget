@@ -19,6 +19,7 @@ import { PlanPage } from './PlanPage'
 import { MovementsPage } from './MovementsPage'
 import { DashboardPage } from './DashboardPage'
 import { Toolbox } from './Toolbox'
+import { ToolboxCompacta } from './ToolboxCompacta'
 import { useViewportProfile } from './useViewportProfile'
 
 type TabId = 'plan' | 'movements' | 'dashboard' | 'backup'
@@ -129,7 +130,9 @@ export function App({
   // Única entrada de seleção (clique e wheel): zera a acumulação e limpa o
   // breadcrumb só quando a aba realmente muda (guarda Q4).
   const selectTab = useCallback((nextTab: TabId) => {
-    if (nextTab !== activeTabRef.current) setActiveSection(null)
+    if (nextTab !== activeTabRef.current) {
+      setActiveSection(null)
+    }
     activeTabRef.current = nextTab
     setActiveTab(nextTab)
     accumulatedRef.current = 0
@@ -199,9 +202,17 @@ export function App({
     }
   }, [clearCooldown, selectTab, startCooldown])
 
+  const activeTabLabel =
+    TABS.find((tab) => tab.id === activeTab)?.label ?? TABS[0]!.label
+
   const headerContext = useMemo<AppHeaderContextValue>(
-    () => ({ headerOffset, activeSection, setActiveSection }),
-    [headerOffset, activeSection],
+    () => ({
+      headerOffset,
+      activeSection,
+      setActiveSection,
+      activeTabLabel,
+    }),
+    [headerOffset, activeSection, activeTabLabel],
   )
   const focusContext = useMemo<FocusModeContextValue>(
     () => ({ focusMode, setFocusMode }),
@@ -268,6 +279,11 @@ export function App({
             </div>
           </header>
 
+          <ToolboxCompacta
+            activeTabLabel={activeTabLabel}
+            activeSectionLabel={activeSection?.label ?? null}
+          />
+
           <main
             className={`mx-auto max-w-[1360px] px-4 ${
               isShort && activeTab !== 'backup' ? 'py-4' : 'py-8'
@@ -294,9 +310,7 @@ export function App({
             {activeTab === 'backup' && <BackupPage service={backupService} />}
           </main>
           <Toolbox
-            activeTabLabel={
-              TABS.find((tab) => tab.id === activeTab)?.label ?? TABS[0]!.label
-            }
+            activeTabLabel={activeTabLabel}
             activeSectionLabel={activeSection?.label ?? null}
           />
         </div>

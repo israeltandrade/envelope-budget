@@ -56,15 +56,21 @@ function makeRect({ top, bottom }: Rect): DOMRect {
 function setWindowMetrics({
   scrollY = 0,
   innerHeight = 800,
+  innerWidth = 1024,
   scrollHeight = 3000,
 }: {
   scrollY?: number
   innerHeight?: number
+  innerWidth?: number
   scrollHeight?: number
 }) {
   Object.defineProperty(window, 'innerHeight', {
     configurable: true,
     value: innerHeight,
+  })
+  Object.defineProperty(window, 'innerWidth', {
+    configurable: true,
+    value: innerWidth,
   })
   Object.defineProperty(window, 'scrollY', {
     configurable: true,
@@ -253,8 +259,9 @@ describe('SectionNavigator', () => {
     expect(revenueIcon?.querySelector('path[d="M12 18V6"]')).toBeInTheDocument()
   })
 
-  it('nav em xl usa largura ampliada (w-60) e posicionamento adaptativo (right: max(1rem, calc(25vw - 452px)))', () => {
-    render(<TestPage />)
+  it('nav em viewport larga e alta usa largura ampliada (w-60) e posicionamento adaptativo (right: max(1rem, calc(25vw - 452px)))', () => {
+    setWindowMetrics({ innerWidth: 1900, innerHeight: 900 })
+    render(<TestPage sections={THREE_SECTIONS} />)
     const nav = screen.getByRole('navigation', {
       name: 'Seções de Fontes e planejamento',
     })

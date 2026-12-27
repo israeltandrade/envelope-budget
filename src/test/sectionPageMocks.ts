@@ -17,6 +17,7 @@ const originalDescriptors = {
     'getBoundingClientRect',
   ),
   innerHeight: Object.getOwnPropertyDescriptor(window, 'innerHeight'),
+  innerWidth: Object.getOwnPropertyDescriptor(window, 'innerWidth'),
   scrollY: Object.getOwnPropertyDescriptor(window, 'scrollY'),
   scrollTo: Object.getOwnPropertyDescriptor(window, 'scrollTo'),
   scrollIntoView: Object.getOwnPropertyDescriptor(
@@ -50,6 +51,7 @@ export function restoreSectionPageMocks(): void {
     originalDescriptors.getBoundingClientRect,
   )
   restoreProperty(window, 'innerHeight', originalDescriptors.innerHeight)
+  restoreProperty(window, 'innerWidth', originalDescriptors.innerWidth)
   restoreProperty(window, 'scrollY', originalDescriptors.scrollY)
   restoreProperty(window, 'scrollTo', originalDescriptors.scrollTo)
   restoreProperty(
@@ -84,6 +86,14 @@ export function setWindowHeight(innerHeight: number) {
     configurable: true,
     writable: true,
     value: 0,
+  })
+}
+
+export function setWindowWidth(innerWidth: number) {
+  Object.defineProperty(window, 'innerWidth', {
+    configurable: true,
+    writable: true,
+    value: innerWidth,
   })
 }
 

@@ -11,10 +11,12 @@ export const WHEEL_STEP_PX = 100
 export const MAX_WHEEL_STEPS = 4
 export const SECTION_ANCHOR_OFFSET_PX = 64
 export const SECTION_ANCHOR_GAP_PX = 24
+/** Reserva vertical do footer unificado compacto (descontada da folga final). */
+export const COMPACT_FOOTER_RESERVE_PX = 64
 export const HEADER_OFFSET_CSS_VAR = '--app-header-offset'
 export const SECTION_SCROLL_MARGIN_TOP = `calc(var(${HEADER_OFFSET_CSS_VAR}, ${SECTION_ANCHOR_OFFSET_PX}px) + ${SECTION_ANCHOR_GAP_PX}px)`
-export const SECTION_PAGE_CLASS = 'space-y-8 pb-24 xl:pb-0'
-export const SECTION_PAGE_CLASS_SHORT = 'space-y-8 pb-16 xl:pb-0'
+export const SECTION_PAGE_CLASS = 'space-y-8 pb-24 min-[1872px]:pb-0'
+export const SECTION_PAGE_CLASS_SHORT = 'space-y-8 pb-16 min-[1872px]:pb-0'
 
 /**
  * Altura real do cabeçalho fixo em px; medidas inválidas ou ausentes caem no
@@ -39,6 +41,8 @@ export interface TrailingSectionSpaceInput {
   viewportHeight: number
   /** Altura real do cabeçalho fixo (fallback `SECTION_ANCHOR_OFFSET_PX`). */
   headerOffset?: number
+  /** Desconto da reserva do footer compacto da altura útil da viewport (default 0). */
+  footerOffsetPx?: number
   /** Respiro alvo acima do cartão (default `SECTION_ANCHOR_GAP_PX`). */
   gapPx?: number
 }
@@ -54,16 +58,18 @@ export function computeTrailingSectionSpace({
   contentBottom,
   viewportHeight,
   headerOffset,
+  footerOffsetPx = 0,
   gapPx = SECTION_ANCHOR_GAP_PX,
 }: TrailingSectionSpaceInput): number {
   if (!(viewportHeight > 0)) return 0
   if (!Number.isFinite(lastSectionTop) || !Number.isFinite(contentBottom)) {
     return 0
   }
+  const effectiveViewportHeight = Math.max(0, viewportHeight - footerOffsetPx)
   const targetTop = resolveHeaderOffset(headerOffset) + gapPx
   const requiredScroll = lastSectionTop - targetTop
   if (requiredScroll <= 0) return 0
-  const missing = requiredScroll + viewportHeight - contentBottom
+  const missing = requiredScroll + effectiveViewportHeight - contentBottom
   if (missing <= 0) return 0
   return Math.ceil(missing)
 }

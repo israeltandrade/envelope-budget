@@ -22,6 +22,12 @@ export interface AppHeaderContextValue {
   /** Seção ativa exibida no indicador do cabeçalho; null no topo/primeira seção. */
   activeSection: ActivePageSection | null
   setActiveSection: (section: ActivePageSection | null) => void
+  /**
+   * Rótulo da aba ativa (para títulos contextuais das Notas nas
+   * superfícies da Toolbox). Opcional por compatibilidade: providers
+   * existentes (inclusive os de testes congelados) podem não publicá-lo.
+   */
+  activeTabLabel?: string
 }
 
 export const AppHeaderContext = createContext<AppHeaderContextValue | null>(

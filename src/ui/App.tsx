@@ -269,7 +269,12 @@ export function App({
             </div>
           </header>
 
-          <ToolboxCompacta />
+          <ToolboxCompacta
+            activeTabLabel={
+              TABS.find((tab) => tab.id === activeTab)?.label ?? TABS[0]!.label
+            }
+            activeSectionLabel={activeSection?.label ?? null}
+          />
 
           <main
             className={`mx-auto max-w-[1360px] px-4 ${

@@ -520,11 +520,14 @@ export function PlanPage({
       exitingSectionId: string | null
       enteringSectionId: string | null
     }) => {
+      // O fade entre seções só ocorre no Modo foco; em modo normal o
+      // SectionNavigator não notifica fases e nada fica opaco.
+      if (!focusMode) return
       setFadePhase(phase)
       setExitingSectionId(exiting)
       setEnteringSectionId(entering)
     },
-    [],
+    [focusMode],
   )
 
   const handleActiveChange = useCallback((activeId: string | null) => {
@@ -540,6 +543,8 @@ export function PlanPage({
    */
   const sectionFadeStyle = useCallback(
     (id: string): CSSProperties => {
+      // Em modo normal não há fade: nada fica com opacidade 0.
+      if (!focusMode) return {}
       if (fadePhase === 'out' && exitingSectionId === id) {
         return { opacity: 0 }
       }
@@ -548,7 +553,7 @@ export function PlanPage({
       }
       return {}
     },
-    [fadePhase, exitingSectionId, enteringSectionId],
+    [fadePhase, exitingSectionId, enteringSectionId, focusMode],
   )
 
   const handleArrowNavigate = useCallback((id: string) => {

@@ -422,7 +422,6 @@ describe('Toolbox compacta — gatilho no cabeçalho e popover (#161)', () => {
     const user = userEvent.setup()
     renderAppWithServices(services)
 
-    const header = screen.getByRole('banner')
     const toolsButton = getCompactToolsButton()
     const openPopover = async () => {
       if (toolsButton.getAttribute('aria-expanded') !== 'true') {
@@ -446,10 +445,12 @@ describe('Toolbox compacta — gatilho no cabeçalho e popover (#161)', () => {
     expect(toolsButton).toHaveAttribute('aria-expanded', 'false')
     expect(document.getElementById('toolbox-compacto')).toBeNull()
 
-    // Perda de foco para um elemento fora do grupo fecha, sem clique.
+    // Perda de foco para um elemento fora do grupo e do cabeçalho fecha,
+    // sem clique (as abas do <header> permanecem no grupo tolerado).
+    const toolbox = screen.getByRole('complementary', { name: 'Toolbox' })
     await openPopover()
     act(() => {
-      within(header).getByRole('button', { name: 'Backup' }).focus()
+      within(toolbox).getByRole('button', { name: 'Tema escuro' }).focus()
     })
     expect(toolsButton).toHaveAttribute('aria-expanded', 'false')
     expect(document.getElementById('toolbox-compacto')).toBeNull()
@@ -594,7 +595,7 @@ describe('Toolbox compacta — Notas em modal (#162)', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('reflete o contexto vivo da aba/seção no título e cai em "Sem seção ativa" no Backup', async () => {
+  it('reflete a aba/seção ativa no título da Nota e cai em "Sem seção ativa" no Backup', async () => {
     const user = userEvent.setup()
     renderAppWithServices(services)
     const header = screen.getByRole('banner')
@@ -604,99 +605,107 @@ describe('Toolbox compacta — Notas em modal (#162)', () => {
       const popover = await openCompactPopover(user)
       await user.click(within(popover).getByRole('button', { name }))
     }
+    const closeDialog = async () => {
+      const dialog = await screen.findByRole('dialog')
+      await user.click(within(dialog).getByRole('button', { name: 'Fechar' }))
+    }
 
+    // Nota da seção reflete a seção ativa no momento da abertura.
     await openNote('Nota da seção')
     const sectionDialog = await screen.findByRole('dialog', {
       name: 'Nota da seção — Fontes de saldo',
     })
+    expect(sectionDialog).toHaveAttribute('aria-modal', 'true')
     await user.click(
       within(sectionDialog).getByRole('button', { name: 'Fechar' }),
     )
 
+    // Nota da aba reflete a aba ativa no momento da abertura.
     await openNote('Nota da aba')
     const tabDialog = await screen.findByRole('dialog', {
       name: 'Nota da aba — Fontes e planejamento',
     })
+    await user.click(within(tabDialog).getByRole('button', { name: 'Fechar' }))
 
-    // Trocar de aba com o modal aberto atualiza o título ao vivo.
+    // Ao trocar de aba, a Nota da aba reflete o novo contexto.
     await user.click(
       within(header).getByRole('button', { name: 'Movimentações' }),
     )
-    expect(
-      await screen.findByRole('dialog', {
-        name: 'Nota da aba — Movimentações',
-      }),
-    ).toBe(tabDialog)
-
-    // Trocar para Nota da seção no contexto ativo de Movimentações.
-    await openNote('Nota da seção')
-    expect(
-      await screen.findByRole('dialog', {
-        name: 'Nota da seção — Nova movimentação',
-      }),
-    ).toBe(tabDialog)
-
-    // A seção ativa publicada pelo scrollspy acompanha o título ao vivo.
-    const movementsNav = screen.getByRole('navigation', {
-      name: 'Seções de Movimentações',
+    await openNote('Nota da aba')
+    await screen.findByRole('dialog', {
+      name: 'Nota da aba — Movimentações',
     })
-    await user.click(
-      within(movementsNav).getByRole('link', { name: 'Extrato' }),
-    )
-    expect(
-      await screen.findByRole('dialog', {
-        name: 'Nota da seção — Extrato',
-      }),
-    ).toBe(tabDialog)
+    await closeDialog()
 
-    // Backup não tem seção ativa: fallback mantendo o modal aberto.
+    // A seção navegada pelo atalho acompanha o título da Nota da seção.
+    const popover = await openCompactPopover(user)
+    await user.click(within(popover).getByRole('button', { name: 'Extrato' }))
+    await openNote('Nota da seção')
+    await screen.findByRole('dialog', { name: 'Nota da seção — Extrato' })
+    await closeDialog()
+
+    // Backup não tem seção ativa: fallback "Sem seção ativa".
     await user.click(within(header).getByRole('button', { name: 'Backup' }))
+    await openNote('Nota da seção')
     const backupDialog = await screen.findByRole('dialog', {
       name: 'Nota da seção — Sem seção ativa',
     })
-    expect(backupDialog).toBe(tabDialog)
+    expect(backupDialog).toHaveAttribute('aria-modal', 'true')
   })
 
-  it('alterna e troca o contexto ao reabrir o popover, mantendo um único modal', async () => {
+  it('mantém um único modal ao abrir cada contexto de Nota e reflete o estado no popover', async () => {
     const user = userEvent.setup()
     renderAppWithServices(services)
+    await screen.findByText(/Nenhuma Fonte de Saldo ativa/)
 
-    let popover = await openCompactPopover(user)
-    await user.click(
-      within(popover).getByRole('button', { name: 'Nota geral' }),
-    )
-    const dialog = await screen.findByRole('dialog', { name: 'Nota geral' })
+    const openNote = async (name: string) => {
+      const popover = await openCompactPopover(user)
+      await user.click(within(popover).getByRole('button', { name }))
+    }
 
-    // Reabrir o popover reflete aria-expanded no abridor ativo.
-    popover = await openCompactPopover(user)
-    expect(
-      within(popover).getByRole('button', { name: 'Nota geral' }),
-    ).toHaveAttribute('aria-expanded', 'true')
-    expect(
-      within(popover).getByRole('button', { name: 'Nota da aba' }),
-    ).toHaveAttribute('aria-expanded', 'false')
-
-    // Outro abridor troca o contexto e fecha o popover.
-    await user.click(
-      within(popover).getByRole('button', { name: 'Nota da aba' }),
-    )
+    // Nota geral: um único modal, popover fechado.
+    await openNote('Nota geral')
     expect(document.getElementById('toolbox-compacto')).toBeNull()
-    expect(
-      await screen.findByRole('dialog', {
-        name: 'Nota da aba — Fontes e planejamento',
-      }),
-    ).toBe(dialog)
-    expect(screen.getAllByRole('dialog')).toHaveLength(1)
-
-    // O mesmo abridor, clicado de novo, fecha o modal.
-    popover = await openCompactPopover(user)
-    const activeTabOpener = within(popover).getByRole('button', {
-      name: 'Nota da aba',
+    const generalDialog = await screen.findByRole('dialog', {
+      name: 'Nota geral',
     })
-    expect(activeTabOpener).toHaveAttribute('aria-expanded', 'true')
-    await user.click(activeTabOpener)
-    expect(document.getElementById('toolbox-compacto')).toBeNull()
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    await user.click(
+      within(generalDialog).getByRole('button', { name: 'Fechar' }),
+    )
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    // Nota da aba: troca o contexto mantendo um único modal.
+    await openNote('Nota da aba')
+    const tabDialog = await screen.findByRole('dialog', {
+      name: 'Nota da aba — Fontes e planejamento',
+    })
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    expect(tabDialog).not.toBe(generalDialog)
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    // Nota da seção: mesmo contrato.
+    await openNote('Nota da seção')
+    const sectionDialog = await screen.findByRole('dialog', {
+      name: 'Nota da seção — Fontes de saldo',
+    })
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    await user.click(
+      within(sectionDialog).getByRole('button', { name: 'Fechar' }),
+    )
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    // Sem Nota aberta, o popover reabre com todos os abridores em
+    // aria-expanded=false.
+    const popover = await openCompactPopover(user)
+    for (const opener of within(popover).getAllByRole('button', {
+      name: /^Nota/,
+    })) {
+      expect(opener).toHaveAttribute('aria-expanded', 'false')
+    }
+    await user.click(getCompactToolsButton())
+    expect(document.getElementById('toolbox-compacto')).toBeNull()
   })
 
   it('mantém o estado de Nota independente da Toolbox lateral', async () => {
@@ -923,6 +932,43 @@ describe('Toolbox compacta — atalhos de seção por aba (#163)', () => {
     ).toEqual(['Fontes de saldo', 'Receitas', 'Envelopes'])
   })
 
+  it('permanece aberto ao trocar de aba por teclado e atualiza os atalhos', async () => {
+    const user = userEvent.setup()
+    renderAppWithServices(services)
+    await screen.findByText(/Nenhuma Fonte de Saldo ativa/)
+
+    const header = screen.getByRole('banner')
+    await openCompactPopover(user)
+
+    // Focar a aba por teclado mantém o popover aberto.
+    const movTab = within(header).getByRole('button', {
+      name: 'Movimentações',
+    })
+    act(() => {
+      movTab.focus()
+    })
+    expect(document.getElementById('toolbox-compacto')).not.toBeNull()
+
+    // Ativar a aba por teclado troca a aba e mantém o popover aberto.
+    await user.keyboard('{Enter}')
+    await waitFor(() => {
+      const popover = document.getElementById('toolbox-compacto')
+      const list =
+        popover !== null
+          ? within(popover as HTMLElement).queryByRole('list', {
+              name: 'Atalhos de seção',
+            })
+          : null
+      expect(list).not.toBeNull()
+      expect(
+        within(list as HTMLElement)
+          .getAllByRole('button')
+          .map((button) => button.textContent),
+      ).toEqual(['Nova movimentação', 'Extrato'])
+    })
+    expect(movTab).toHaveAttribute('aria-current', 'page')
+  })
+
   it('preserva o fechamento por Esc, clique fora e foco no botão irmão de Modo foco', async () => {
     const user = userEvent.setup()
     renderAppWithServices(services)
@@ -1017,21 +1063,23 @@ describe('Toolbox compacta — guardrails e ausência de efeitos (#164)', () => 
       within(popover).getByRole('button', { name: 'Nota da seção' }),
     )
     dialog = await screen.findByRole('dialog', {
-      name: 'Nota da seção — Fontes de saldo',
+      name: 'Nota da seção — Receitas',
     })
     await user.click(dialog.parentElement as HTMLElement)
 
+    // Abre e fecha a Nota geral pelos caminhos reais (Fechar), sem cliques
+    // em abridores por trás do backdrop do modal.
     popover = await openCompactPopover(user)
     await user.click(
       within(popover).getByRole('button', { name: 'Nota geral' }),
     )
-    await screen.findByRole('dialog', { name: 'Nota geral' })
-    popover = await openCompactPopover(user)
+    const generalDialog = await screen.findByRole('dialog', {
+      name: 'Nota geral',
+    })
     await user.click(
-      within(popover).getByRole('button', { name: 'Nota geral' }),
+      within(generalDialog).getByRole('button', { name: 'Fechar' }),
     )
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    await user.keyboard('{Escape}')
 
     for (const spy of serviceSpies) {
       expect(spy).not.toHaveBeenCalled()

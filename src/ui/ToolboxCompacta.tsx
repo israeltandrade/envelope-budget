@@ -79,8 +79,8 @@ export function ToolboxCompacta({
 }: ToolboxCompactaProps) {
   const { isCompactToolbox } = useViewportProfile()
   const { focusMode, setFocusMode } = useFocusMode()
-  const pageSections =
-    useAppHeaderContext()?.pageSections ?? EMPTY_PAGE_SECTIONS
+  const headerContext = useAppHeaderContext()
+  const pageSections = headerContext?.pageSections ?? EMPTY_PAGE_SECTIONS
   const [isOpen, setIsOpen] = useState(false)
   const [openNote, setOpenNote] = useState<CompactNote | null>(null)
   const groupRef = useRef<HTMLDivElement>(null)
@@ -110,7 +110,8 @@ export function ToolboxCompacta({
       setIsOpen(false)
     }
     // Perda de foco só fecha quando o foco sai do grupo de gatilhos; a
-    // interação por ponteiro com as abas do cabeçalho é preservada.
+    // interação com as abas do cabeçalho (ponteiro ou teclado) é
+    // preservada para a troca de aba manter o popover aberto.
     const handleFocusOut = (event: FocusEvent) => {
       const group = groupRef.current
       if (group === null) return
@@ -120,6 +121,7 @@ export function ToolboxCompacta({
       if (headerPointerActive) return
       const next = event.relatedTarget
       if (next instanceof Node && group.contains(next)) return
+      if (isInsideHeader(next)) return
       setIsOpen(false)
     }
     const handleHeaderPointer = (event: Event) => {
@@ -198,7 +200,7 @@ export function ToolboxCompacta({
           id={COMPACT_TOOLBOX_POPOVER_ID}
           aria-label="Ferramentas"
           tabIndex={-1}
-          className="absolute top-full left-1/2 z-40 mt-2 w-64 -translate-x-1/2 rounded-2xl border border-slate-200 bg-white p-3 shadow-lg focus:outline-none"
+          className="absolute top-full left-1/2 z-40 mt-2 w-64 -translate-x-1/2 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm focus:outline-none"
         >
           {/* T4: atalhos de seção da aba ativa. */}
           {!focusMode && pageSections.length > 0 && (
@@ -211,7 +213,15 @@ export function ToolboxCompacta({
                   <button
                     type="button"
                     className="w-full rounded-lg px-2 py-1.5 text-left text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 motion-reduce:transition-none"
-                    onClick={() => navigateToSection(section.id)}
+                    onClick={() => {
+                      navigateToSection(section.id)
+                      // Em paridade com a barra inferior: publica a seção
+                      // ativa no indicador do cabeçalho ao navegar.
+                      headerContext?.setActiveSection({
+                        id: section.id,
+                        label: section.label,
+                      })
+                    }}
                   >
                     {section.label}
                   </button>

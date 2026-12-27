@@ -25,8 +25,17 @@ export interface AppHeaderContextValue {
   /** Seção ativa exibida no indicador do cabeçalho; null no topo/primeira seção. */
   activeSection: ActivePageSection | null
   setActiveSection: (section: ActivePageSection | null) => void
-  /** Seções da aba ativa, na ordem exibida pela barra inferior (vazia no Backup). */
+  /**
+   * Seções da aba ativa, na ordem exibida pela barra inferior (vazia no
+   * Backup). Opcionais por compatibilidade: providers existentes (inclusive
+   * os de testes congelados) podem não publicá-las.
+   */
   pageSections?: readonly ActivePageSection[]
+  /**
+   * Publica as seções da aba ativa (o `SectionNavigator` de cada página;
+   * `App` limpa na troca de aba). Opcional, por compatibilidade com
+   * providers existentes.
+   */
   setPageSections?: (sections: readonly ActivePageSection[]) => void
 }
 

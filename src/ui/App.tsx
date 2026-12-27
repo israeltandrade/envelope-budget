@@ -19,6 +19,7 @@ import { PlanPage } from './PlanPage'
 import { MovementsPage } from './MovementsPage'
 import { DashboardPage } from './DashboardPage'
 import { Toolbox } from './Toolbox'
+import { ToolboxCompacta } from './ToolboxCompacta'
 import { useViewportProfile } from './useViewportProfile'
 
 type TabId = 'plan' | 'movements' | 'dashboard' | 'backup'
@@ -267,6 +268,8 @@ export function App({
               </nav>
             </div>
           </header>
+
+          <ToolboxCompacta />
 
           <main
             className={`mx-auto max-w-[1360px] px-4 ${

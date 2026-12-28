@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposto
+Proposto → Aprovado → **Implementado**
 
 ## Contexto
 
@@ -30,6 +30,11 @@ sincronização cross-device**, mantendo `schemaVersion: 2` do backup e **sem**
 enxergar CSV, e **sem** poluir o domínio financeiro nem o `GLOSSARY.md`.
 
 ## Decisão
+
+> **Implementado** (feature de Notas da Toolbox entregue: tabela `toolboxNotes`
+> em `version(4)`, `ToolboxNotesService`, editor compartilhado, backup JSON
+> v2-compat com `toolboxNotes`, docs sincronizados). Decisão registrada como
+> Decisão #37 em `especificacao-app.md`.
 
 ### Modelo de dado: um rascunho por contexto
 

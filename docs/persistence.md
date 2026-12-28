@@ -18,8 +18,9 @@
   biblioteca **Dexie** (v4.4.7). Não há servidor, banco remoto, API ou
   backend (ADR-0001: *local-first, single-user, no backend*).
 - O banco é um **único banco IndexedDB chamado `envelope-budget`**, com
-  **4 tabelas**: `balanceSources`, `incomeCategories`, `expenseEnvelopes`,
-  `transactions`.
+  **5 tabelas**: `balanceSources`, `incomeCategories`, `expenseEnvelopes`,
+  `transactions` e `toolboxNotes` (Notas da Toolbox — rascunhos de texto livre;
+  ver seção 16).
 - A conexão é aberta **lazy** e **escopada por origem** (`scheme + host +
   port` do app). O nome do banco (`envelope-budget`) é o que agrupa as
   tabelas; a **origem** é o que isola o banco de outros sites.
@@ -60,8 +61,8 @@ Núcleo de cálculo (puro)      src/core/*, src/domain/*           [Seam B]
 
 - **Seam A** — *application services* (`BalanceSourcesService`,
   `MovementsService`, `PlanService`, `DashboardService`, `DeletionService`,
-  `BackupService`). Donos das regras de negócio e da validação de esquema de
-  entrada. Falam com os **ports** por DI (injeção de dependência).
+  `BackupService`, `ToolboxNotesService`). Donos das regras de negócio e da
+  validação de esquema de entrada. Falam com os **ports** por DI (injeção de dependência).
 - **Seam B** — *núcleo puro* (`src/core` + `src/domain`). Matemática de
   dinheiro sem I/O. Não importa React nem Dexie.
 - **Seam C** — *adaptadores de infra* (`src/infra/dexie-repositories.ts`,
@@ -112,12 +113,14 @@ export class EnvelopeBudgetDatabase extends Dexie {
   transactions!: Table<FinancialTransaction, string>
   incomeCategories!: Table<IncomeCategory, string>
   expenseEnvelopes!: Table<ExpenseEnvelope, string>
+  toolboxNotes!: Table<ToolboxNote, string>
 
   constructor(name = DEFAULT_DATABASE_NAME) {
     super(name)
     this.version(1).stores({ balanceSources: '...', transactions: '...' })
     this.version(2).stores({ incomeCategories: '...', expenseEnvelopes: '...' })
     this.version(3).stores({ transactions: '...' }) // + índice isArchived
+    this.version(4).stores({ toolboxNotes: 'key' }) // Notas da Toolbox
   }
 }
 ```
@@ -157,8 +160,9 @@ const database = new EnvelopeBudgetDatabase()   // nome = 'envelope-budget'
 ## 4. O esquema (stores + índices, por versão)
 
 Índices declarados em `src/infra/database.ts`. Sintaxe Dexie:
-- **primeiro campo** = **chave primária** (aqui, `id` em todas as tabelas —
-  sempre explícito, nunca auto-incremento).
+- **primeiro campo** = **chave primária** (aqui, `id` nas 4 tabelas
+  financeiras e `key` em `toolboxNotes` — sempre explícito, nunca
+  auto-incremento).
 - `&campo` = **índice secundário ÚNICO** (violação de duplicidade rejeita a
   escrita no banco).
 - `campo` = **índice secundário não-único**.
@@ -168,13 +172,7 @@ const database = new EnvelopeBudgetDatabase()   // nome = 'envelope-budget'
 | `1` | cria `balanceSources` (`'id, &name, isArchived'`) e `transactions` (`'id, sourceId, destinationSourceId, type, date, incomeCategoryId, envelopeId'`) |
 | `2` | adiciona `incomeCategories` e `expenseEnvelopes` (ambas `'id, &name, isArchived'`) |
 | `3` | adiciona o índice `isArchived` a `transactions` (agora `'id, sourceId, destinationSourceId, type, date, incomeCategoryId, envelopeId, isArchived'`) |
-| `4` | **planejada (ADR-0013, Decisão #37)** — adiciona a tabela `toolboxNotes` (`'key'`); detalhada na seção 16 |
-
-> **Nota de estado**: o sistema **implementado hoje** está em **`version(3)` /
-> 4 tabelas**. A linha `4` acima e a seção 16 documentam o **estado-alvo** da
-> feature de Notas da Toolbox (ADR-0013), ainda **não implementada** — ela
-> estende o banco para `version(4)` / 5 tabelas e adiciona a coleção raiz
-> `toolboxNotes` ao backup.
+| `4` | **implementada (ADR-0013, Decisão #37)** — adiciona a tabela `toolboxNotes` (`'key'`); detalhada na seção 16 |
 
 ### 4.1 `balanceSources` — Fontes de Saldo
 `'id, &name, isArchived'`
@@ -275,7 +273,21 @@ Ambos são `PlannedItem`:
   Nunca `float`. Formatação para BRL acontece só na borda de UI. Percentuais/
   alvos de alocação são frações exatas em `[0, 1]`.
 
-### 5.7 `id`: de onde vem
+### 5.7 `ToolboxNote` (`src/domain/toolbox-note.ts`)
+
+```ts
+{
+  key: string   // chave canônica (general | tab/{tabId} | section/{tabId}/{sectionId})
+  text: string  // corpo normalizado (trim preservando \n, teto de 2000 caracteres)
+}
+```
+
+- Rascunho de UI (ADR-0013); não é dado financeiro e **não** tem `isArchived`,
+  `createdAt` nem `updatedAt`.
+- Corpo vazio após normalização **não** vira registro: o serviço chama
+  `remove(key)`.
+
+### 5.8 `id`: de onde vem
 
 - `src/application/ids.ts`:
   ```ts
@@ -318,7 +330,7 @@ async unarchive(id)   { await this.db.transactions.update(id, { isArchived: fals
 ### 6.2 Exclusão permanente em cascata (Purge, ADR-0008)
 
 `DexiePurgeRepository` executa tudo num **único transaction Dexie**
-(all-or-nothing) sobre as 4 tabelas:
+(all-or-nothing) sobre as 4 tabelas financeiras (Notas não entram no purge):
 
 ```ts
 await this.db.transaction('rw',
@@ -338,19 +350,23 @@ await this.db.transaction('rw',
 `DexieBackupRepository.importAll` — **wipe total + reload atômico**:
 
 ```ts
-await this.db.transaction('rw', [ ...as 4 tabelas... ], async () => {
+await this.db.transaction('rw', [ ...as 5 tabelas... ], async () => {
   await Promise.all(TABLES.map(t => db.table(t).clear()))     // limpa tudo
   await Promise.all([
     db.balanceSources.bulkPut(data.balanceSources),
     db.incomeCategories.bulkPut(data.incomeCategories),
     db.expenseEnvelopes.bulkPut(data.expenseEnvelopes),
     db.transactions.bulkPut(data.transactions),
+    db.toolboxNotes.bulkPut(data.toolboxNotes ?? []), // ausência = Notas vazias
   ])
 })
 ```
 
-- `exportAll` faz o inverso: `toArray()` das 4 tabelas e devolve arrays
+- `exportAll` faz o inverso: `toArray()` das 5 tabelas e devolve arrays
   plain (isso que *alimenta* o arquivo de backup; não é a permanência em si).
+- O backup JSON (`schemaVersion: 2`) carrega `toolboxNotes` como coleção raiz
+  opcional (sempre emitida pelo writer; ausência no reader vira `[]`), fora do
+  CSV — ver seção 16.5.
 
 ---
 
@@ -370,8 +386,9 @@ await this.db.transaction('rw', [ ...as 4 tabelas... ], async () => {
 
 1. **Fechamento**: fechar a aba/app **não** fecha nem apaga o banco
    IndexedDB. Os bytes já estão **flushados para o disco** pelo navegador.
-   (O app não tem handler de `beforeunload` nem `close()` — só testes
-   chamam `database.close()`/`delete()`.)
+   (O único handler de `beforeunload`/`pagehide` é o flush best-effort das
+   Notas da Toolbox, seção 16.4; o app não chama `close()` — só testes chamam
+   `database.close()`/`delete()`.)
 2. **Reabertura**: novo carregamento da página → `main.tsx` executa e cria
    `new EnvelopeBudgetDatabase()` (nome `envelope-budget`).
 3. **Lazy open**: na primeira operação (ex.: o load inicial da aba
@@ -398,8 +415,9 @@ gravado; se você reabrir, é refeito. (ADR-0002.)
 ## 8. O que **persiste** e o que **não** persiste
 
 ### Persiste (IndexedDB `envelope-budget`, do disco do perfil)
-- Todas as 4 tabelas de estado: Fontes, Receitas, Envelopes, Movimentações
+- Todas as 4 tabelas financeiras: Fontes, Receitas, Envelopes, Movimentações
   (inativas incluídas — `listAll()` traz as arquivadas).
+- A tabela `toolboxNotes` (Notas da Toolbox: geral, por aba e por seção).
 - As preferências de UI em `localStorage` (seção 9) — mesmo canal "sobrevive à
   reinicialização".
 
@@ -467,6 +485,7 @@ Separado do estado financeiro. **Perdê-lo não perde o orçamento.**
   - v1 → v2: **adiciona** as tabelas `incomeCategories` e `expenseEnvelopes`
     (nova planilha de domínio).
   - v2 → v3: **adiciona** o índice `isArchived` a `transactions`.
+  - v3 → v4: **adiciona** a tabela `toolboxNotes` (PK `key`, ADR-0013).
 - **Não há** `beforeupgrade`/função de upgrade customizada: Dexie cria os
   stores/índices novos automaticamente ao subir a versão; os registros
   existentes **mantêm** seus campos. Como as mudanças foram *aditivas*
@@ -487,7 +506,8 @@ Separado do estado financeiro. **Perdê-lo não perde o orçamento.**
 | Serviços de aplicação (regras, validação, injeção de ids) | `src/application/*-service.ts` |
 | Geração de id (UUID) | `src/application/ids.ts` |
 | Regras de normalização/duplicidade | `src/application/validation.ts` |
-| Formas de registros | `src/domain/balance-source.ts`, `src/domain/plan.ts`, `src/domain/money.ts`, `src/domain/period.ts` |
+| Formas de registros | `src/domain/balance-source.ts`, `src/domain/plan.ts`, `src/domain/toolbox-note.ts`, `src/domain/money.ts`, `src/domain/period.ts` |
+| Chave canônica e serviço das Notas | `src/application/toolbox-note-key.ts`, `src/application/toolbox-notes-service.ts` |
 | Núcleo puro (derivações, nada de I/O) | `src/core/*.ts` |
 | Cria a instância do banco + injeta tudo | `src/main.tsx` |
 | Padrão de carregamento das telas | `src/ui/useEntityList.ts` |
@@ -505,6 +525,8 @@ Separado do estado financeiro. **Perdê-lo não perde o orçamento.**
 - **ADR-0003** — dinheiro em centavos inteiros.
 - **ADR-0008** — exclusão permanente em dois passos (arquivar → purgar).
 - **ADR-0005** — snapshot do período atual; sem histórico de planos no MVP.
+- **ADR-0013** — Notas da Toolbox persistentes no IndexedDB (`toolboxNotes`,
+  `version(4)`) com transporte em backup JSON v2-compat (seção 16).
 
 ---
 
@@ -516,7 +538,7 @@ Separado do estado financeiro. **Perdê-lo não perde o orçamento.**
    do índice `&name` (que é valor exato).
 3. **Arquivar ≠ apagar**: `isArchived` é flag; linhas arquivadas continuam no
    banco e aparecem no Extrato.
-4. **Purge é atômico** (transação Dexie sobre 4 tabelas); revalida ids e, se
+4. **Purge é atômico** (transação Dexie sobre as 4 tabelas financeiras); revalida ids e, se
    algo não existe, **não** apaga nada.
 5. **Backup import = wipe + reload** atômico; é uma mutação total do estado,
    separada do mecanismo de permanência.
@@ -549,11 +571,12 @@ Separado do estado financeiro. **Perdê-lo não perde o orçamento.**
 
 ---
 
-## 16. Extensão: Notas da Toolbox (ADR-0013, Decisão #37 — **estado-alvo, ainda não implementado**)
+## 16. Extensão: Notas da Toolbox (ADR-0013, Decisão #37 — **implementada**)
 
 > Seção aditiva ao doc. Descreve **como a feature de Notas estende** a
-> persistência acima. O **implementado hoje** é `version(3)`/4 tabelas; este
-> item documenta o **`version(4)`**/5 tabelas que a branch da feature produz.
+> persistência acima. **Implementada**: o banco está em **`version(4)`** /
+> 5 tabelas (`toolboxNotes` incluída) e o backup JSON ganhou a coleção raiz
+> opcional `toolboxNotes`.
 
 ### 16.1 Por que existe e o que muda
 
@@ -606,6 +629,9 @@ persistência).
 - **Ciclo de save**: debounce **500 ms** + **flush ao fechar** (garantia) +
   cancela no unmount + `beforeunload`/`pagehide` best-effort; **sem botão
   "Salvar"** (preserva `['Fechar']`).
+- **Validação no backup** (`parseBackupJson`): `toolboxNotes`, quando presente,
+  deve ser array de objetos `{ key, text }` exatos, ambos textos não vazios, sem
+  chaves duplicadas.
 
 ### 16.5 Transporte em backup (coleção raiz opcional, v2-compat, fora do CSV)
 
@@ -626,8 +652,13 @@ persistência).
 
 - Um **`<NoteTextEditor>` único** (`textarea` de altura fixa + scroll interno)
   no drawer lateral (`Toolbox.tsx`) e no modal compacto (`SectionNavigator.tsx`),
-  consumido via `ToolboxNotesContext` (fornecido em `App`, service injetado em
-  `main.tsx` como prop — mesma DI dos demais services).
+  através do wrapper `NoteEditorContent` (carrega a chave no abrir via `get` e
+  remonta o editor por chave) consumido via `ToolboxNotesContext` (fornecido em
+  `App`, service injetado em `main.tsx` como prop — mesma DI dos demais
+  services).
+- Em **"Sem seção ativa"** (`section` com chave `null`, ex. aba Backup), o
+  `textarea` abre **desabilitado** com o hint "Abra uma seção para anotar" (via
+  `aria-describedby`) e **sem** chamadas ao serviço.
 - **1280×684** (e ≤640): Nota abre no `Dialog`
   (`max-h-[calc(100dvh-2rem)] overflow-y-auto`); texto rola **dentro** do modal,
   **sem rolagem residual de página** (ADR-0011; teste em arquivo separado).
@@ -641,5 +672,7 @@ persistência).
   - `App.test.tsx` e `toolboxCompacta.test.tsx` — interagir com a Nota
     **chama `ToolboxNotesService`/grava em `toolboxNotes`**; Modo foco e Tema
     escuro seguem **sem** gravação.
-- `InMemoryBackupRepository.data` e `factories`/`seed` ganham o campo
+- `InMemoryBackupRepository.data`, `seed` e `importAll` expõem o campo
   `toolboxNotes` para os testes de Seam A/backup.
+- Teste de estabilidade visual em arquivo separado
+  (`src/ui/viewportCurtoNota.test.tsx`): 1280×684 e ≤640.

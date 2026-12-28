@@ -564,7 +564,9 @@ const SectionNavigator = forwardRef<
             </div>
             <NoteEditorContent
               note={openNote}
+              activeTabLabel={activeTabLabel}
               activeTabId={activeTabId}
+              activeSectionLabel={activeSectionLabel}
               activeSectionId={headerSectionId}
             />
           </Dialog>

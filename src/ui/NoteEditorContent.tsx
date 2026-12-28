@@ -1,15 +1,23 @@
 import { useEffect, useState } from 'react'
 
 import { resolveToolboxNoteKey } from '../application/toolbox-note-key'
-import { TOOLBOX_NOTE_LABELS, type ToolboxNoteKind } from './toolboxTools'
+import { toolboxNoteTitle, type ToolboxNoteKind } from './toolboxTools'
 import { NoteTextEditor } from './NoteTextEditor'
 import { useToolboxNotesService } from './toolboxNotesContext'
+
+const NO_SECTION_HINT = 'Abra uma seção para anotar'
+
+function ignoreSave() {}
 
 interface NoteEditorContentProps {
   /** Nota aberta; `null` desliga o conteúdo. */
   note: ToolboxNoteKind | null
+  /** Rótulo da aba ativa: compõe o título contextual (rótulo acessível). */
+  activeTabLabel: string
   /** ID da aba ativa: compõe as chaves `tab/{tabId}` e `section/{tabId}/{sectionId}`. */
   activeTabId: string
+  /** Rótulo da seção ativa; `null` em "Sem seção ativa". */
+  activeSectionLabel: string | null
   /** ID da seção ativa publicada pelo scrollspy; `null` em "Sem seção ativa". */
   activeSectionId: string | null
 }
@@ -17,12 +25,15 @@ interface NoteEditorContentProps {
 /**
  * Conteúdo das Notas da Toolbox (drawer lateral + modal compacto, ADR-0013):
  * carrega o texto da chave canônica no repositório e renderiza o
- * `<NoteTextEditor>` com auto-save. Nota geral e Nota da aba já persistem;
- * a Nota da seção mantém o placeholder visual até T4.
+ * `<NoteTextEditor>` com auto-save. Na Nota da seção sem seção ativa
+ * (`key === null`), renderiza o editor desabilitado com hint e não persiste
+ * nada.
  */
 export function NoteEditorContent({
   note,
+  activeTabLabel,
   activeTabId,
+  activeSectionLabel,
   activeSectionId,
 }: NoteEditorContentProps) {
   const service = useToolboxNotesService()
@@ -30,18 +41,16 @@ export function NoteEditorContent({
     note === null
       ? null
       : resolveToolboxNoteKey(note, activeTabId, activeSectionId)
-  const [initialText, setInitialText] = useState<string | null>(null)
+  const [loaded, setLoaded] = useState<{ key: string; text: string } | null>(
+    null,
+  )
 
   useEffect(() => {
-    if (key === null) {
-      setInitialText(null)
-      return
-    }
+    if (key === null) return
     let cancelled = false
-    setInitialText(null)
     service.get(key).then((value) => {
       if (!cancelled) {
-        setInitialText(value)
+        setLoaded({ key, text: value })
       }
     })
     return () => {
@@ -49,20 +58,25 @@ export function NoteEditorContent({
     }
   }, [service, key])
 
-  const saveNote = (text: string) => {
-    if (key === null) return
-    service.set(key, text)
-  }
-
   if (note === null) return null
 
-  // T2/T3: Nota geral e Nota da aba já persistem; a Nota da seção mantém o
-  // placeholder visual até T4.
-  if (
-    (note !== 'general' && note !== 'tab') ||
-    key === null ||
-    initialText === null
-  ) {
+  const ariaLabel = toolboxNoteTitle(note, activeTabLabel, activeSectionLabel)
+
+  if (note === 'section' && key === null) {
+    return (
+      <div className="mt-3">
+        <NoteTextEditor
+          initialText=""
+          onSave={ignoreSave}
+          ariaLabel={ariaLabel}
+          disabled
+          hint={NO_SECTION_HINT}
+        />
+      </div>
+    )
+  }
+
+  if (key === null || loaded?.key !== key) {
     return (
       <div
         aria-hidden="true"
@@ -71,12 +85,17 @@ export function NoteEditorContent({
     )
   }
 
+  const saveNote = (text: string) => {
+    service.set(key, text)
+  }
+
   return (
     <div className="mt-3">
       <NoteTextEditor
-        initialText={initialText}
+        key={key}
+        initialText={loaded.text}
         onSave={saveNote}
-        ariaLabel={TOOLBOX_NOTE_LABELS[note]}
+        ariaLabel={ariaLabel}
       />
     </div>
   )

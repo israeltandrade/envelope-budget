@@ -1333,9 +1333,14 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
 
     // Backup não tem seção ativa: cai no fallback mantendo o drawer aberto.
     await user.click(within(header).getByRole('button', { name: 'Backup' }))
-    await within(toolbox).findByRole('region', {
+    const noSectionDrawer = await within(toolbox).findByRole('region', {
       name: 'Nota da seção — Sem seção ativa',
     })
+    const disabledEditor = await within(noSectionDrawer).findByRole('textbox')
+    expect(disabledEditor).toBeDisabled()
+    expect(
+      within(noSectionDrawer).getByText('Abra uma seção para anotar'),
+    ).toBeInTheDocument()
     expect(document.getElementById('toolbox-drawer')).not.toBeNull()
     expect(screen.getAllByRole('navigation')).toHaveLength(1)
     expect(document.querySelector('nav.fixed')).toBeNull()

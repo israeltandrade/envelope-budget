@@ -205,7 +205,9 @@ export function Toolbox({
           </div>
           <NoteEditorContent
             note={openNote}
+            activeTabLabel={activeTabLabel}
             activeTabId={activeTabId}
+            activeSectionLabel={activeSectionLabel}
             activeSectionId={activeSectionId}
           />
         </section>

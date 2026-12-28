@@ -277,9 +277,14 @@ describe('Modo foco v1 — troca de aba e guarda da aba Backup (T4)', () => {
       name: 'Nota da seção',
     })
     await user.click(sectionButton)
-    await within(toolbox).findByRole('region', {
+    const sectionDrawer = await within(toolbox).findByRole('region', {
       name: 'Nota da seção — Sem seção ativa',
     })
+    const sectionEditor = await within(sectionDrawer).findByRole('textbox')
+    expect(sectionEditor).toBeDisabled()
+    expect(
+      within(sectionDrawer).getByText('Abra uma seção para anotar'),
+    ).toBeInTheDocument()
     expect(document.getElementById('toolbox-drawer')).not.toBeNull()
   })
 })

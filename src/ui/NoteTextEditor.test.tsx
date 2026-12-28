@@ -98,4 +98,29 @@ describe('NoteTextEditor (ADR-0013)', () => {
     render(<NoteTextEditor initialText="nota salva" onSave={vi.fn()} />)
     expect(screen.getByRole('textbox')).toHaveValue('nota salva')
   })
+
+  it('desabilitado exibe hint associado pela descrição acessível e não grava', () => {
+    vi.useFakeTimers()
+    const onSave = vi.fn()
+    const { unmount } = render(
+      <NoteTextEditor
+        initialText=""
+        onSave={onSave}
+        ariaLabel="Nota da seção — Sem seção ativa"
+        disabled
+        hint="Abra uma seção para anotar"
+      />,
+    )
+
+    const textarea = screen.getByRole('textbox', {
+      name: 'Nota da seção — Sem seção ativa',
+    })
+    expect(textarea).toBeDisabled()
+    expect(textarea).toHaveAccessibleDescription('Abra uma seção para anotar')
+    expect(screen.getByText('Abra uma seção para anotar')).toBeInTheDocument()
+
+    unmount()
+    vi.advanceTimersByTime(1000)
+    expect(onSave).not.toHaveBeenCalled()
+  })
 })

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 
 import { TOOLBOX_NOTE_MAX_LENGTH } from '../domain/toolbox-note'
 
@@ -6,15 +6,19 @@ import { TOOLBOX_NOTE_MAX_LENGTH } from '../domain/toolbox-note'
 const AUTOSAVE_DELAY_MS = 500
 
 const NOTE_TEXTAREA_CLASS =
-  'h-40 w-full resize-none rounded-lg border border-slate-300 bg-white p-3 text-sm text-slate-900 outline-none transition-colors focus:border-slate-500 focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1'
+  'h-40 w-full resize-none rounded-lg border border-slate-300 bg-white p-3 text-sm text-slate-900 outline-none transition-colors focus:border-slate-500 focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500'
 
 interface NoteTextEditorProps {
   /** Texto carregado do repositório na abertura do editor. */
   initialText: string
   /** Persistência: chamado pelo debounce e no flush de unmount. */
   onSave: (text: string) => void
-  /** Rótulo acessível da textarea (nome do contexto da Nota). */
+  /** Rótulo acessível da textarea (título contextual da Nota). */
   ariaLabel?: string
+  /** Estado "Sem seção ativa": textarea bloqueada, sem persistência. */
+  disabled?: boolean
+  /** Hint exibido e associado à textarea via `aria-describedby`. */
+  hint?: string
 }
 
 /**
@@ -27,12 +31,15 @@ export function NoteTextEditor({
   initialText,
   onSave,
   ariaLabel,
+  disabled = false,
+  hint,
 }: NoteTextEditorProps) {
   const [text, setText] = useState(initialText)
   const pendingRef = useRef<string | null>(null)
   const timeoutRef = useRef<number | null>(null)
   const onSaveRef = useRef(onSave)
   onSaveRef.current = onSave
+  const hintId = useId()
 
   // Flush-on-close + cancelamento: no unmount, grava o texto pendente e
   // cancela o debounce (escrita-zumbi some com o componente).
@@ -72,16 +79,25 @@ export function NoteTextEditor({
   }
 
   return (
-    <textarea
-      value={text}
-      maxLength={TOOLBOX_NOTE_MAX_LENGTH}
-      aria-label={ariaLabel}
-      onChange={(event) => {
-        const next = event.target.value.slice(0, TOOLBOX_NOTE_MAX_LENGTH)
-        setText(next)
-        scheduleSave(next)
-      }}
-      className={NOTE_TEXTAREA_CLASS}
-    />
+    <div>
+      <textarea
+        value={text}
+        disabled={disabled}
+        maxLength={TOOLBOX_NOTE_MAX_LENGTH}
+        aria-label={ariaLabel}
+        aria-describedby={hint !== undefined ? hintId : undefined}
+        onChange={(event) => {
+          const next = event.target.value.slice(0, TOOLBOX_NOTE_MAX_LENGTH)
+          setText(next)
+          scheduleSave(next)
+        }}
+        className={NOTE_TEXTAREA_CLASS}
+      />
+      {hint !== undefined && (
+        <p id={hintId} className="mt-1.5 text-xs text-slate-500">
+          {hint}
+        </p>
+      )}
+    </div>
   )
 }

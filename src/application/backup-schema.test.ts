@@ -64,6 +64,65 @@ describe('backup schema (Seam A)', () => {
     expect(data.transactions[0]).toMatchObject({ id: 'tx-1' })
   })
 
+  it('accepts a legacy v2 backup without toolboxNotes and treats absence as empty', () => {
+    const legacy = { ...validBackup(), schemaVersion: 2 }
+    const data = parseBackupJson(JSON.stringify(legacy))
+
+    expect(data.toolboxNotes).toEqual([])
+    expect(data.balanceSources).toHaveLength(1)
+  })
+
+  it('accepts and returns the optional toolboxNotes collection', () => {
+    const backup = {
+      ...validBackup(),
+      schemaVersion: 2,
+      toolboxNotes: [
+        { key: 'general', text: 'Linha 1\nLinha 2' },
+        { key: 'section/plan/income-list', text: 'Nota da seção' },
+      ],
+    }
+
+    const data = parseBackupJson(JSON.stringify(backup))
+
+    expect(data.toolboxNotes).toEqual([
+      { key: 'general', text: 'Linha 1\nLinha 2' },
+      { key: 'section/plan/income-list', text: 'Nota da seção' },
+    ])
+  })
+
+  it('rejects invalid toolboxNotes values', () => {
+    const withNotes = (toolboxNotes: unknown) =>
+      JSON.stringify({
+        ...validBackup(),
+        schemaVersion: 2,
+        toolboxNotes,
+      })
+
+    expect(() => parseBackupJson(withNotes('not-array'))).toThrow(
+      /'toolboxNotes' deve ser um array/,
+    )
+    expect(() => parseBackupJson(withNotes([{ key: 'general' }]))).toThrow(
+      /Nota na posição 0: 'text' é obrigatório/,
+    )
+    expect(() =>
+      parseBackupJson(withNotes([{ key: 'general', text: 'x', extra: 1 }])),
+    ).toThrow(/Nota na posição 0: campo desconhecido 'extra'/)
+    expect(() => parseBackupJson(withNotes([{ key: ' ', text: 'x' }]))).toThrow(
+      /Nota na posição 0: 'key' deve ser texto não vazio/,
+    )
+    expect(() =>
+      parseBackupJson(withNotes([{ key: 'general', text: '   ' }])),
+    ).toThrow(/Nota na posição 0: 'text' deve ser texto não vazio/)
+    expect(() =>
+      parseBackupJson(
+        withNotes([
+          { key: 'general', text: 'a' },
+          { key: 'general', text: 'b' },
+        ]),
+      ),
+    ).toThrow(/chave duplicada 'general' em 'toolboxNotes'/)
+  })
+
   it('exposes the current schema version for the export side', () => {
     expect(BACKUP_SCHEMA_VERSION).toBe(2)
   })
@@ -84,6 +143,7 @@ describe('backup schema (Seam A)', () => {
       incomeCategories: [],
       expenseEnvelopes: [],
       transactions: [],
+      toolboxNotes: [],
     })
   })
 

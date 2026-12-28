@@ -49,6 +49,7 @@ function sampleData(): BackupData {
         isArchived: false,
       },
     ],
+    toolboxNotes: [],
   }
 }
 
@@ -111,6 +112,7 @@ describe('BackupPage (UI smoke)', () => {
       incomeCategories: [],
       expenseEnvelopes: [],
       transactions: [],
+      toolboxNotes: [],
     }
     const file = new File([backupFile(empty)], 'backup.json', {
       type: 'application/json',

@@ -102,6 +102,29 @@ describe('BackupService (Seam A)', () => {
       ])
     })
 
+    it('includes toolboxNotes in the export', async () => {
+      repository.seed({
+        ...sampleData(),
+        toolboxNotes: [
+          { key: 'general', text: 'Lembrete' },
+          { key: 'tab/plan', text: 'Nota da aba' },
+        ],
+      })
+
+      const file = JSON.parse(await service.exportJson())
+
+      expect(file.toolboxNotes).toEqual([
+        { key: 'general', text: 'Lembrete' },
+        { key: 'tab/plan', text: 'Nota da aba' },
+      ])
+    })
+
+    it('emits an empty toolboxNotes collection when the data omits it', async () => {
+      const file = JSON.parse(await service.exportJson())
+
+      expect(file.toolboxNotes).toEqual([])
+    })
+
     it('exposes no metadata besides schemaVersion and exportedAt', async () => {
       const file = JSON.parse(await service.exportJson())
 
@@ -111,6 +134,7 @@ describe('BackupService (Seam A)', () => {
         'exportedAt',
         'incomeCategories',
         'schemaVersion',
+        'toolboxNotes',
         'transactions',
       ])
     })
@@ -151,6 +175,19 @@ describe('BackupService (Seam A)', () => {
 
       expect(await repository.exportAll()).toEqual(before)
       expect(repository.importCalls).toHaveLength(1)
+    })
+
+    it('imports a legacy v2 file without toolboxNotes and leaves notes empty (complete restore)', async () => {
+      repository.seed({
+        ...sampleData(),
+        toolboxNotes: [{ key: 'general', text: 'Nota antiga' }],
+      })
+
+      await service.importJson(validJson())
+
+      const restored = await repository.exportAll()
+      expect(restored.toolboxNotes).toEqual([])
+      expect(restored.balanceSources).toHaveLength(1)
     })
 
     it('fails schema validation without persisting', async () => {
@@ -194,6 +231,7 @@ describe('BackupService (Seam A)', () => {
       expect(summary.metadata.counts.incomeCategories).toBe(1)
       expect(summary.metadata.counts.expenseEnvelopes).toBe(1)
       expect(summary.metadata.counts.transactions).toBe(1)
+      expect(summary.metadata.counts.toolboxNotes).toBe(0)
       expect(summary.metadata.archivedCounts.balanceSources).toBe(0)
       expect(summary.metadata.archivedCounts.incomeCategories).toBe(0)
       expect(summary.metadata.archivedCounts.expenseEnvelopes).toBe(0)
@@ -204,6 +242,18 @@ describe('BackupService (Seam A)', () => {
       expect(summary.warning).toBe(
         'Esta operação substituirá todos os dados atuais do dispositivo. Para guardá-los, baixe o backup atual antes de confirmar.',
       )
+    })
+
+    it('reports the toolboxNotes count in the restore summary', () => {
+      const json = validJson({
+        toolboxNotes: [
+          { key: 'general', text: 'Uma' },
+          { key: 'tab/plan', text: 'Duas' },
+        ],
+      })
+      const summary = service.getRestoreSummary(json)
+
+      expect(summary.metadata.counts.toolboxNotes).toBe(2)
     })
 
     it('includes archived counts in metadata', () => {

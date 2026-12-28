@@ -40,6 +40,7 @@ export function serializeBackup(data: BackupData, exportedAt: string): string {
     incomeCategories: data.incomeCategories,
     expenseEnvelopes: data.expenseEnvelopes,
     transactions: data.transactions,
+    toolboxNotes: data.toolboxNotes ?? [],
   }
   return JSON.stringify(file, null, 2)
 }
@@ -53,6 +54,7 @@ export interface BackupMetadata {
     incomeCategories: number
     expenseEnvelopes: number
     transactions: number
+    toolboxNotes: number
   }
   archivedCounts: {
     balanceSources: number
@@ -94,6 +96,7 @@ export function getBackupMetadata(json: string): BackupMetadata {
     incomeCategories: data.incomeCategories.length,
     expenseEnvelopes: data.expenseEnvelopes.length,
     transactions: data.transactions.length,
+    toolboxNotes: (data.toolboxNotes ?? []).length,
   }
 
   const archivedCounts = {

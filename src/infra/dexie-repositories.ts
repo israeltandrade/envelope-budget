@@ -28,6 +28,7 @@ const TABLES = [
   'incomeCategories',
   'expenseEnvelopes',
   'transactions',
+  'toolboxNotes',
 ] as const
 
 /** Seam C: Dexie/IndexedDB adapter for the Balance Source port. */
@@ -192,15 +193,27 @@ export class DexieBackupRepository implements BackupRepository {
   constructor(private readonly db: EnvelopeBudgetDatabase) {}
 
   async exportAll(): Promise<BackupData> {
-    const [balanceSources, incomeCategories, expenseEnvelopes, transactions] =
-      await Promise.all([
-        this.db.balanceSources.toArray(),
-        this.db.incomeCategories.toArray(),
-        this.db.expenseEnvelopes.toArray(),
-        this.db.transactions.toArray(),
-      ])
+    const [
+      balanceSources,
+      incomeCategories,
+      expenseEnvelopes,
+      transactions,
+      toolboxNotes,
+    ] = await Promise.all([
+      this.db.balanceSources.toArray(),
+      this.db.incomeCategories.toArray(),
+      this.db.expenseEnvelopes.toArray(),
+      this.db.transactions.toArray(),
+      this.db.toolboxNotes.toArray(),
+    ])
 
-    return { balanceSources, incomeCategories, expenseEnvelopes, transactions }
+    return {
+      balanceSources,
+      incomeCategories,
+      expenseEnvelopes,
+      transactions,
+      toolboxNotes,
+    }
   }
 
   async importAll(data: BackupData): Promise<void> {
@@ -211,6 +224,7 @@ export class DexieBackupRepository implements BackupRepository {
         this.db.incomeCategories,
         this.db.expenseEnvelopes,
         this.db.transactions,
+        this.db.toolboxNotes,
       ],
       async () => {
         await Promise.all(TABLES.map((table) => this.db.table(table).clear()))
@@ -219,6 +233,7 @@ export class DexieBackupRepository implements BackupRepository {
           this.db.incomeCategories.bulkPut(data.incomeCategories),
           this.db.expenseEnvelopes.bulkPut(data.expenseEnvelopes),
           this.db.transactions.bulkPut(data.transactions),
+          this.db.toolboxNotes.bulkPut(data.toolboxNotes ?? []),
         ])
       },
     )

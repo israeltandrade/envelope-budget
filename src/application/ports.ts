@@ -97,6 +97,8 @@ export interface BackupData {
   incomeCategories: IncomeCategory[]
   expenseEnvelopes: ExpenseEnvelope[]
   transactions: FinancialTransaction[]
+  /** Optional root collection (v2-compatible); absent reads as `[]` (ADR-0013). */
+  toolboxNotes?: ToolboxNote[]
 }
 
 /**

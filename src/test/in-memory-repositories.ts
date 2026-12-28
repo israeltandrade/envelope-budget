@@ -197,16 +197,21 @@ export class InMemoryBackupRepository implements BackupRepository {
     incomeCategories: [],
     expenseEnvelopes: [],
     transactions: [],
+    toolboxNotes: [],
   }
   failOnImport = false
   importCalls: BackupData[] = []
 
   seed(data: BackupData): void {
-    this.data = JSON.parse(JSON.stringify(data))
+    this.data = {
+      ...JSON.parse(JSON.stringify(data)),
+      toolboxNotes: JSON.parse(JSON.stringify(data.toolboxNotes ?? [])),
+    }
   }
 
   async exportAll(): Promise<BackupData> {
-    return JSON.parse(JSON.stringify(this.data))
+    const cloned = JSON.parse(JSON.stringify(this.data)) as BackupData
+    return { ...cloned, toolboxNotes: cloned.toolboxNotes ?? [] }
   }
 
   async importAll(data: BackupData): Promise<void> {
@@ -214,7 +219,10 @@ export class InMemoryBackupRepository implements BackupRepository {
     if (this.failOnImport) {
       throw new Error('falha simulada de persistência')
     }
-    this.data = JSON.parse(JSON.stringify(data))
+    this.data = {
+      ...JSON.parse(JSON.stringify(data)),
+      toolboxNotes: JSON.parse(JSON.stringify(data.toolboxNotes ?? [])),
+    }
   }
 }
 

@@ -20,6 +20,7 @@ import {
   DexieBalanceSourceRepository,
   DexieExpenseEnvelopeRepository,
   DexieIncomeCategoryRepository,
+  DexieToolboxNoteRepository,
   DexieTransactionRepository,
 } from './dexie-repositories'
 
@@ -67,6 +68,8 @@ describe('DexieBackupRepository (Seam C)', () => {
       plannedAmount: 0,
       isArchived: true,
     })
+    const notes = new DexieToolboxNoteRepository(database)
+    await notes.save({ key: 'general', text: 'Rascunho geral' })
   }
 
   it('exports the complete state, archived records included', async () => {
@@ -92,6 +95,9 @@ describe('DexieBackupRepository (Seam C)', () => {
     })
     expect(data.expenseEnvelopes).toHaveLength(1)
     expect(data.transactions).toHaveLength(1)
+    expect(data.toolboxNotes).toEqual([
+      { key: 'general', text: 'Rascunho geral' },
+    ])
   })
 
   it('replaces every table on import (wipe+load, Q3)', async () => {
@@ -110,6 +116,7 @@ describe('DexieBackupRepository (Seam C)', () => {
       incomeCategories: [] as IncomeCategory[],
       expenseEnvelopes: [] as ExpenseEnvelope[],
       transactions: [] as FinancialTransaction[],
+      toolboxNotes: [{ key: 'general', text: 'Substituída' }],
     }
 
     await backup.importAll(replacement)
@@ -134,6 +141,7 @@ describe('DexieBackupRepository (Seam C)', () => {
       incomeCategories: [],
       expenseEnvelopes: [],
       transactions: [],
+      toolboxNotes: [],
     })
   })
 

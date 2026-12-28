@@ -6,7 +6,7 @@ import { TOOLBOX_NOTE_MAX_LENGTH } from '../domain/toolbox-note'
 const AUTOSAVE_DELAY_MS = 500
 
 const NOTE_TEXTAREA_CLASS =
-  'h-40 w-full resize-none rounded-lg border border-slate-300 bg-white p-3 text-sm text-slate-900 outline-none transition-colors focus:border-slate-500 focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500'
+  'h-40 w-full resize-none overflow-y-auto overscroll-contain rounded-lg border border-slate-300 bg-white p-3 text-sm text-slate-900 outline-none transition-colors focus:border-slate-500 focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500'
 
 interface NoteTextEditorProps {
   /** Texto carregado do repositório na abertura do editor. */

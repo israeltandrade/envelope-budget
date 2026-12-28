@@ -2,7 +2,6 @@ import {
   forwardRef,
   useCallback,
   useEffect,
-  useId,
   useImperativeHandle,
   useRef,
   useState,
@@ -14,7 +13,7 @@ import { TOOLBOX_NOTE_MAX_LENGTH } from '../domain/toolbox-note'
 const AUTOSAVE_DELAY_MS = 500
 
 const NOTE_TEXTAREA_CLASS =
-  'h-40 w-full resize-none overflow-y-auto overscroll-contain rounded-lg border border-slate-300 bg-white p-3 text-sm text-slate-900 outline-none transition-colors focus:border-slate-500 focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500'
+  'h-40 w-full resize-none overflow-y-auto overscroll-contain rounded-lg border border-slate-300 bg-white p-3 text-sm text-slate-900 outline-none transition-colors focus:border-slate-500 focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1'
 
 export interface NoteTextEditorHandle {
   /**
@@ -31,10 +30,6 @@ interface NoteTextEditorProps {
   onSave: (text: string) => unknown
   /** Rótulo acessível da textarea (título contextual da Nota). */
   ariaLabel?: string
-  /** Estado "Sem seção ativa": textarea bloqueada, sem persistência. */
-  disabled?: boolean
-  /** Hint exibido e associado à textarea via `aria-describedby`. */
-  hint?: string
 }
 
 /**
@@ -47,16 +42,12 @@ interface NoteTextEditorProps {
 export const NoteTextEditor = forwardRef<
   NoteTextEditorHandle,
   NoteTextEditorProps
->(function NoteTextEditor(
-  { initialText, onSave, ariaLabel, disabled = false, hint },
-  ref,
-) {
+>(function NoteTextEditor({ initialText, onSave, ariaLabel }, ref) {
   const [text, setText] = useState(initialText)
   const pendingRef = useRef<string | null>(null)
   const timeoutRef = useRef<number | null>(null)
   const onSaveRef = useRef(onSave)
   onSaveRef.current = onSave
-  const hintId = useId()
 
   const flush = useCallback(async () => {
     if (timeoutRef.current !== null) {
@@ -106,10 +97,8 @@ export const NoteTextEditor = forwardRef<
     <div>
       <textarea
         value={text}
-        disabled={disabled}
         maxLength={TOOLBOX_NOTE_MAX_LENGTH}
         aria-label={ariaLabel}
-        aria-describedby={hint !== undefined ? hintId : undefined}
         onChange={(event) => {
           const next = event.target.value.slice(0, TOOLBOX_NOTE_MAX_LENGTH)
           setText(next)
@@ -117,11 +106,6 @@ export const NoteTextEditor = forwardRef<
         }}
         className={NOTE_TEXTAREA_CLASS}
       />
-      {hint !== undefined && (
-        <p id={hintId} className="mt-1.5 text-xs text-slate-500">
-          {hint}
-        </p>
-      )}
     </div>
   )
 })

@@ -60,7 +60,7 @@ pelo serviço e pelo backup:
 
 A seção **sempre escopada à aba** elimina colisão cross-aba e **não colide com o
 scrollspy** (que usa apenas o `sectionId`) nem com os rótulos. O valor em
-`null` é o que habilita o estado "Sem seção ativa" (abaixo).
+`null` desabilita o botão da Nota da seção (abaixo) e não persiste nada.
 
 ### Persistência (Seam C): tabela `toolboxNotes` em `version(4)`
 
@@ -121,13 +121,22 @@ Onde vivem a **normalização** e o **descarte de vazios**:
   `ENTITY_FIELDS`/`csvHeaders`/`CSV_ENTITIES`; é uma **coleção raiz à parte**
   (precedente: `createdAt`, que é "JSON-only metadata").
 
-### Editor: componente único + estado "Sem seção ativa"
+### Editor: componente único e Nota da seção sem seção ativa
 
 Um **`<NoteTextEditor>` compartilhado** (drawer lateral + modal compacto):
 `textarea` de **altura fixa** com **scroll interno** (zero deslocamento de
-layout ao digitar). Com **`activeSection` nulo** ("Sem seção ativa", ex.: aba
-Backup), o editor abre com o título preservado mas o `textarea` fica
-**`disabled`** + hint "Abra uma seção para anotar" — **sem novo botão**.
+layout ao digitar). Com **`activeSection` nulo** (ex.: aba Backup), o botão
+**Nota da seção** fica **desabilitado** (visual apagado, não clicável) e
+**nenhuma superfície/editor abre** — o estado "Sem seção ativa" e o hint
+"Abra uma seção para anotar" foram removidos por serem inúteis. Uma Nota da
+seção aberta que perde a seção (troca para Backup) fecha após **flush** do
+texto pendente; em troca para outra aba com seções permanece aberta e migra
+para a 1ª seção da nova aba. O título principal de cada Nota é curto
+(`Nota geral` / `Nota da aba` / `Nota da seção`), com subtítulo contextual
+(aba/seção ativa) logo abaixo, espaçado (`mt-1.5`) e em linha única
+(`whitespace-nowrap`), mantendo o nome acessível contextual completo; o botão
+da Nota ativa no drawer usa a mesma inversão escura (`bg-slate-900 text-white`)
+do compacto.
 
 ### Estabilidade visual em perfil curto
 
@@ -142,8 +151,8 @@ Esta decisão **reverte de propósito** o guardrail do ADR 0012 "nada em
 IndexedDB". Três asserções congeladas são **atualizadas** (não apenas
 acrescentadas):
 
-- `App.test.tsx` — o drawer da Nota passa a **ter** `textarea`
-  (desabilitada em "Sem seção ativa");
+- `App.test.tsx` — o drawer da Nota passa a **ter** `textarea` (e o botão
+  da Nota da seção fica desabilitado em aba sem seções, como Backup);
 - `App.test.tsx` e `toolboxCompacta.test.tsx` — interagir com a Nota **chama
   `ToolboxNotesService`/grav em `toolboxNotes`** (abrir já dispara `get`);
   **Modo foco** e **Tema escuro** continuam **sem** gravar nada.

@@ -581,7 +581,7 @@ Separado do estado financeiro. **Perdê-lo não perde o orçamento.**
 ### 16.1 Por que existe e o que muda
 
 As três Notas da Toolbox (`'general' | 'tab' | 'section'`,
-`src/ui/toolboxTools.tsx`) deixam de ser **casca visual** (ADR-0012/Decisão #36:
+`src/domain/toolbox-note.ts`) deixam de ser **casca visual** (ADR-0012/Decisão #36:
 "sem editor/salvamento, nada em IndexedDB") e passam a ser **rascunhos
 persistentes**. O guardrail "nada em IndexedDB" do ADR-0012 é **suprimido de
 propósito, delimitado às Notas** (Modo foco e Tema escuro seguem sem
@@ -615,8 +615,10 @@ persistência).
 
 - `section` **sempre escopada à aba** ⇒ sem colisão cross-aba e **sem colisão
   com o scrollspy** (que usa só o `sectionId`) nem com os rótulos.
-- `null` (sem seção ativa, ex. aba Backup) ⇒ editor **desabilitado**; nada
-  gravado.
+- `null` (sem seção ativa, ex. aba Backup) ⇒ botão **Nota da seção**
+  desabilitado, nenhuma superfície/editor abre e nada é gravado; uma Nota da
+  seção aberta fecha após flush ao trocar para aba sem seções (e migra para a
+  1ª seção ao trocar para aba com seções).
 
 ### 16.4 Camadas (Seam A / C) e regras
 
@@ -656,9 +658,14 @@ persistência).
   remonta o editor por chave) consumido via `ToolboxNotesContext` (fornecido em
   `App`, service injetado em `main.tsx` como prop — mesma DI dos demais
   services).
-- Em **"Sem seção ativa"** (`section` com chave `null`, ex. aba Backup), o
-  `textarea` abre **desabilitado** com o hint "Abra uma seção para anotar" (via
-  `aria-describedby`) e **sem** chamadas ao serviço.
+- Sem seção ativa (`section` com chave `null`, ex. aba Backup), o botão da
+  Nota da seção fica **desabilitado** (visual apagado, não clicável), nenhum
+  drawer/modal abre e não há chamadas ao serviço; "Sem seção ativa" e o hint
+  "Abra uma seção para anotar" foram removidos.
+- Título principal curto (`Nota geral` / `Nota da aba` / `Nota da seção`) com
+  subtítulo contextual (aba/seção) abaixo, espaçado (`mt-1.5`) e em linha
+  única (`whitespace-nowrap`); o nome acessível contextual completo permanece.
+  O botão da Nota ativa no drawer usa a mesma inversão escura do compacto.
 - **1280×684** (e ≤640): Nota abre no `Dialog`
   (`max-h-[calc(100dvh-2rem)] overflow-y-auto`); texto rola **dentro** do modal,
   **sem rolagem residual de página** (ADR-0011; teste em arquivo separado).
@@ -667,8 +674,8 @@ persistência).
 ### 16.7 Contratos afetados
 
 - 3 testes congelados **atualizados** (não só acrescentados):
-  - `App.test.tsx` — drawer passa a **ter** `textarea` (desabilitada em
-    "Sem seção ativa");
+  - `App.test.tsx` — drawer passa a **ter** `textarea` (e o botão da Nota da
+    seção fica desabilitado em aba sem seções, como Backup);
   - `App.test.tsx` e `toolboxCompacta.test.tsx` — interagir com a Nota
     **chama `ToolboxNotesService`/grava em `toolboxNotes`**; Modo foco e Tema
     escuro seguem **sem** gravação.

@@ -29,13 +29,15 @@ type TabId = 'plan' | 'movements' | 'dashboard' | 'backup'
 interface Tab {
   id: TabId
   label: string
+  /** A aba publica seções no `SectionNavigator` (Backup não). */
+  hasSections: boolean
 }
 
 const TABS: readonly Tab[] = [
-  { id: 'plan', label: 'Fontes e planejamento' },
-  { id: 'movements', label: 'Movimentações' },
-  { id: 'dashboard', label: 'Dashboard' },
-  { id: 'backup', label: 'Backup' },
+  { id: 'plan', label: 'Fontes e planejamento', hasSections: true },
+  { id: 'movements', label: 'Movimentações', hasSections: true },
+  { id: 'dashboard', label: 'Dashboard', hasSections: true },
+  { id: 'backup', label: 'Backup', hasSections: false },
 ]
 
 interface AppProps {
@@ -206,8 +208,9 @@ export function App({
     }
   }, [clearCooldown, selectTab, startCooldown])
 
-  const activeTabLabel =
-    TABS.find((tab) => tab.id === activeTab)?.label ?? TABS[0]!.label
+  const activeTabEntry = TABS.find((tab) => tab.id === activeTab) ?? TABS[0]!
+  const activeTabLabel = activeTabEntry.label
+  const activeTabHasSections = activeTabEntry.hasSections
 
   const headerContext = useMemo<AppHeaderContextValue>(
     () => ({
@@ -320,6 +323,7 @@ export function App({
               activeSectionLabel={activeSection?.label ?? null}
               activeTabId={activeTab}
               activeSectionId={activeSection?.id ?? null}
+              hasSections={activeTabHasSections}
             />
           </div>
         </ToolboxNotesContext.Provider>

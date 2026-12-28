@@ -6,6 +6,7 @@ import {
   DARK_TOOL_ICON,
   NOTE_TOOL_ICONS,
   TOOLBOX_NOTE_LABELS,
+  toolboxNoteSubtitle,
   toolboxNoteTitle,
   ToolboxToolIcon,
 } from './toolboxTools'
@@ -22,6 +23,11 @@ interface ToolboxProps {
   activeTabId: string
   /** ID da seção ativa publicada pelo scrollspy: compõe `section/{tabId}/{sectionId}` (T4). */
   activeSectionId: string | null
+  /**
+   * A aba ativa publica seções (false na aba Backup). Sem seções, a Nota da
+   * seção fica desabilitada e uma nota aberta é fechada após flush.
+   */
+  hasSections?: boolean
 }
 
 type ToolboxNote = ToolboxNoteKind
@@ -34,8 +40,10 @@ const TOOL_BUTTON_IDLE =
 
 const TOOL_BUTTON_PRESSED = 'border-slate-900 bg-slate-900 text-white shadow-sm'
 
-const NOTE_BUTTON_OPEN =
-  'border-slate-900 bg-slate-100 text-slate-900 shadow-sm'
+const TOOL_BUTTON_DISABLED =
+  'cursor-not-allowed border-slate-200 bg-slate-50 text-slate-300'
+
+const NOTE_BUTTON_OPEN = TOOL_BUTTON_PRESSED
 
 const DRAWER_ID = 'toolbox-drawer'
 const DRAWER_TITLE_ID = 'toolbox-drawer-title'
@@ -57,6 +65,7 @@ interface NoteButtonProps {
   note: ToolboxNote
   label: string
   isOpen: boolean
+  disabled?: boolean
   onToggle: (note: ToolboxNote) => void
   children: ReactNode
 }
@@ -65,18 +74,25 @@ function NoteButton({
   note,
   label,
   isOpen,
+  disabled = false,
   onToggle,
   children,
 }: NoteButtonProps) {
+  const className = disabled
+    ? `${TOOL_BUTTON_CLASS} ${TOOL_BUTTON_DISABLED}`
+    : toolButtonClass(isOpen, NOTE_BUTTON_OPEN)
   return (
     <button
       type="button"
-      className={toolButtonClass(isOpen, NOTE_BUTTON_OPEN)}
+      className={className}
       aria-label={label}
       title={label}
       aria-expanded={isOpen}
       aria-controls={DRAWER_ID}
-      onClick={() => onToggle(note)}
+      disabled={disabled}
+      onClick={() => {
+        if (!disabled) onToggle(note)
+      }}
     >
       <ToolboxToolIcon>{children}</ToolboxToolIcon>
     </button>
@@ -105,19 +121,12 @@ const NOTE_BUTTONS: readonly {
   },
 ]
 
-function noteDrawerTitle(
-  note: ToolboxNote,
-  activeTabLabel: string,
-  activeSectionLabel: string | null,
-): string {
-  return toolboxNoteTitle(note, activeTabLabel, activeSectionLabel)
-}
-
 export function Toolbox({
   activeTabLabel,
   activeSectionLabel,
   activeTabId,
   activeSectionId,
+  hasSections = true,
 }: ToolboxProps) {
   const { focusMode, setFocusMode } = useFocusMode()
   const [darkMode, setDarkMode] = useState(false)
@@ -140,6 +149,16 @@ export function Toolbox({
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [openNote, closeNote])
 
+  // Aba sem seções (Backup) não tem Nota da seção: fecha a superfície aberta
+  // (após flush) em vez de manter uma janela sem conteúdo. Em troca de aba
+  // com seções o `activeSection` fica nulo por um render até o novo
+  // `SectionNavigator` publicar a 1ª seção; a nota permanece aberta e migra.
+  useEffect(() => {
+    if (openNote === 'section' && !hasSections) {
+      void closeNote()
+    }
+  }, [openNote, hasSections, closeNote])
+
   const toggleNote = (note: ToolboxNote) => {
     if (openNote === note) {
       void closeNote()
@@ -154,7 +173,12 @@ export function Toolbox({
   const drawerTitle =
     openNote === null
       ? null
-      : noteDrawerTitle(openNote, activeTabLabel, activeSectionLabel)
+      : toolboxNoteTitle(openNote, activeTabLabel, activeSectionLabel)
+  const drawerSubtitle =
+    openNote === null
+      ? null
+      : toolboxNoteSubtitle(openNote, activeTabLabel, activeSectionLabel)
+  const noteUnavailable = openNote === 'section' && !hasSections
 
   return (
     <aside
@@ -176,17 +200,21 @@ export function Toolbox({
           {focusMode ? <Eye /> : <EyeOff />}
           {focusMode && <PressedIndicator />}
         </button>
-        {NOTE_BUTTONS.map(({ note, label, icon }) => (
-          <NoteButton
-            key={note}
-            note={note}
-            label={label}
-            isOpen={openNote === note}
-            onToggle={toggleNote}
-          >
-            {icon}
-          </NoteButton>
-        ))}
+        {NOTE_BUTTONS.map(({ note, label, icon }) => {
+          const isDisabled = note === 'section' && activeSectionId === null
+          return (
+            <NoteButton
+              key={note}
+              note={note}
+              label={label}
+              isOpen={openNote === note}
+              disabled={isDisabled}
+              onToggle={toggleNote}
+            >
+              {icon}
+            </NoteButton>
+          )
+        })}
         <button
           type="button"
           className={toolButtonClass(darkMode, TOOL_BUTTON_PRESSED)}
@@ -200,25 +228,38 @@ export function Toolbox({
         </button>
       </fieldset>
 
-      {drawerTitle !== null && (
+      {openNote !== null && drawerTitle !== null && (
         <section
           id={DRAWER_ID}
           aria-labelledby={DRAWER_TITLE_ID}
-          className="w-full rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+          className={`w-full rounded-2xl border border-slate-200 bg-white p-4 shadow-sm ${
+            noteUnavailable ? 'hidden' : ''
+          }`}
         >
-          <div className="flex items-start justify-between gap-2">
+          <div className="relative">
             <h2
               id={DRAWER_TITLE_ID}
+              aria-label={drawerTitle}
               className="min-w-0 text-sm font-semibold tracking-tight text-slate-900"
             >
-              {drawerTitle}
+              <span className="block pr-16" aria-hidden="true">
+                {TOOLBOX_NOTE_LABELS[openNote]}
+              </span>
+              {drawerSubtitle !== null && (
+                <span
+                  className="mt-1.5 block whitespace-nowrap text-xs font-medium text-slate-500"
+                  aria-hidden="true"
+                >
+                  {drawerSubtitle}
+                </span>
+              )}
             </h2>
             <button
               type="button"
               onClick={() => {
                 void closeNote()
               }}
-              className="shrink-0 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 motion-reduce:transition-none"
+              className="absolute right-0 top-0 shrink-0 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 motion-reduce:transition-none"
             >
               Fechar
             </button>

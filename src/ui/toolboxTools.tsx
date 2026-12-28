@@ -56,7 +56,10 @@ export function ToolboxToolIcon({ children }: { children: ReactNode }) {
   )
 }
 
-/** Título contextual em paridade com a Decisão #33 (Decisão #36). */
+/**
+ * Nome acessível contextual completo de cada Nota (região/dialog/textarea).
+ * O visual usa `TOOLBOX_NOTE_LABELS` como título curto + subtítulo abaixo.
+ */
 export function toolboxNoteTitle(
   note: ToolboxNoteKind,
   activeTabLabel: string,
@@ -68,6 +71,27 @@ export function toolboxNoteTitle(
     case 'tab':
       return `Nota da aba — ${activeTabLabel}`
     case 'section':
-      return `Nota da seção — ${activeSectionLabel ?? 'Sem seção ativa'}`
+      return activeSectionLabel === null
+        ? 'Nota da seção'
+        : `Nota da seção — ${activeSectionLabel}`
+  }
+}
+
+/**
+ * Subtítulo visual (aba/seção ativa) exibido abaixo do título principal.
+ * `null` para a Nota geral, que não tem contexto adicional.
+ */
+export function toolboxNoteSubtitle(
+  note: ToolboxNoteKind,
+  activeTabLabel: string,
+  activeSectionLabel: string | null,
+): string | null {
+  switch (note) {
+    case 'general':
+      return null
+    case 'tab':
+      return activeTabLabel
+    case 'section':
+      return activeSectionLabel
   }
 }

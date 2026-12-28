@@ -233,7 +233,7 @@ describe('Modo foco v1 — troca de aba e guarda da aba Backup (T4)', () => {
     }
   })
 
-  it('aba Backup com Modo foco ligado: sem isolamento de seção e Nota da seção "Sem seção ativa"', async () => {
+  it('aba Backup com Modo foco ligado: sem isolamento de seção e Nota da seção desabilitada', async () => {
     const user = userEvent.setup()
     renderApp(services)
     const header = screen.getByRole('banner')
@@ -271,20 +271,22 @@ describe('Modo foco v1 — troca de aba e guarda da aba Backup (T4)', () => {
     )
     expect(backupServiceSpy).toHaveBeenCalled()
 
-    // Nota da seção cai no fallback "Sem seção ativa" (Backup não publica activeSection).
+    // Backup não publica activeSection: o botão da Nota da seção fica
+    // desabilitado e não abre drawer/editor.
     const toolbox = screen.getByRole('complementary', { name: 'Toolbox' })
     const sectionButton = within(toolbox).getByRole('button', {
       name: 'Nota da seção',
     })
-    await user.click(sectionButton)
-    const sectionDrawer = await within(toolbox).findByRole('region', {
-      name: 'Nota da seção — Sem seção ativa',
+    await waitFor(() => {
+      expect(sectionButton).toBeDisabled()
     })
-    const sectionEditor = await within(sectionDrawer).findByRole('textbox')
-    expect(sectionEditor).toBeDisabled()
+    await user.click(sectionButton)
+    expect(document.getElementById('toolbox-drawer')).toBeNull()
     expect(
-      within(sectionDrawer).getByText('Abra uma seção para anotar'),
-    ).toBeInTheDocument()
-    expect(document.getElementById('toolbox-drawer')).not.toBeNull()
+      within(toolbox).queryByRole('region', { name: /Nota da seção/ }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByText('Abra uma seção para anotar'),
+    ).not.toBeInTheDocument()
   })
 })

@@ -16,6 +16,7 @@ import {
   DARK_TOOL_ICON,
   NOTE_TOOL_ICONS,
   TOOLBOX_NOTE_LABELS,
+  toolboxNoteSubtitle,
   toolboxNoteTitle,
   ToolboxToolIcon,
 } from './toolboxTools'
@@ -97,6 +98,8 @@ const COMPACT_TOOL_BUTTON_IDLE =
   'border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900'
 const COMPACT_TOOL_BUTTON_PRESSED =
   'border-slate-900 bg-slate-900 text-white shadow-sm'
+const COMPACT_TOOL_BUTTON_DISABLED =
+  'cursor-not-allowed border-slate-200 bg-slate-50 text-slate-300'
 
 const CIRCLE_CLASS =
   'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition motion-reduce:transition-none'
@@ -186,6 +189,15 @@ const SectionNavigator = forwardRef<
     }, [])
     const headerSectionId = headerSection?.id ?? null
     const headerSectionLabel = headerSection?.label ?? null
+
+    // Sem seção ativa (ex.: seção condicional que sumiu) a Nota da seção não
+    // tem conteúdo: fecha o modal aberto (após flush) em vez de exibir um
+    // editor inútil.
+    useEffect(() => {
+      if (openNote === 'section' && headerSectionId === null) {
+        void closeNote()
+      }
+    }, [openNote, headerSectionId, closeNote])
     const activeTabLabel = headerContext?.activeTabLabel ?? ''
     const activeTabId = headerContext?.activeTabId ?? ''
     const activeSectionLabel = headerSectionLabel
@@ -514,19 +526,25 @@ const SectionNavigator = forwardRef<
               (note) => {
                 const label = TOOLBOX_NOTE_LABELS[note]
                 const isOpen = openNote === note
+                const isDisabled =
+                  note === 'section' && headerSectionId === null
                 return (
                   <button
                     key={note}
                     type="button"
                     className={`${COMPACT_TOOL_BUTTON_CLASS} ${
-                      isOpen
-                        ? COMPACT_TOOL_BUTTON_PRESSED
-                        : COMPACT_TOOL_BUTTON_IDLE
+                      isDisabled
+                        ? COMPACT_TOOL_BUTTON_DISABLED
+                        : isOpen
+                          ? COMPACT_TOOL_BUTTON_PRESSED
+                          : COMPACT_TOOL_BUTTON_IDLE
                     }`}
                     aria-label={label}
                     title={label}
                     aria-expanded={isOpen}
+                    disabled={isDisabled}
                     onClick={() => {
+                      if (isDisabled) return
                       if (openNote === note) {
                         void closeNote()
                         return
@@ -561,7 +579,15 @@ const SectionNavigator = forwardRef<
         {openNote !== null && (
           <Dialog
             id={COMPACT_NOTE_DIALOG_ID}
-            title={toolboxNoteTitle(
+            title={TOOLBOX_NOTE_LABELS[openNote]}
+            subtitle={
+              toolboxNoteSubtitle(
+                openNote,
+                activeTabLabel,
+                activeSectionLabel,
+              ) ?? undefined
+            }
+            titleAriaLabel={toolboxNoteTitle(
               openNote,
               activeTabLabel,
               activeSectionLabel,

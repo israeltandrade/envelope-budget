@@ -228,6 +228,13 @@ describe('Notas da Toolbox — Nota da aba (T3, chave tab/{tabId})', () => {
     let dialog = await screen.findByRole('dialog', {
       name: 'Nota da aba — Fontes e planejamento',
     })
+    const dialogHeading = within(dialog).getByRole('heading', {
+      name: 'Nota da aba — Fontes e planejamento',
+    })
+    expect(within(dialogHeading).getByText('Nota da aba')).toBeInTheDocument()
+    expect(
+      within(dialogHeading).getByText('Fontes e planejamento'),
+    ).toHaveClass('mt-1.5', 'whitespace-nowrap')
     let textarea = await within(dialog).findByRole('textbox')
     expect(textarea).toHaveValue('')
     await user.type(textarea, 'plano compacto')
@@ -269,5 +276,83 @@ describe('Notas da Toolbox — Nota da aba (T3, chave tab/{tabId})', () => {
     expect(await services.toolboxNotesService.get('tab/movements')).toBe(
       'movimentações compacto',
     )
+  })
+  it('exibe título curto e subtítulo da aba/seção em linha única e espaçada, mantendo o nome acessível contextual', async () => {
+    const user = userEvent.setup()
+    render(<App {...services} />)
+
+    const toolbox = screen.getByRole('complementary', { name: 'Toolbox' })
+
+    await user.click(
+      within(toolbox).getByRole('button', { name: 'Nota da aba' }),
+    )
+    const tabRegion = await within(toolbox).findByRole('region', {
+      name: 'Nota da aba — Fontes e planejamento',
+    })
+    const tabHeading = within(tabRegion).getByRole('heading', {
+      name: 'Nota da aba — Fontes e planejamento',
+    })
+    expect(within(tabHeading).getByText('Nota da aba')).toHaveClass('pr-16')
+    expect(within(tabHeading).getByText('Fontes e planejamento')).toHaveClass(
+      'mt-1.5',
+      'whitespace-nowrap',
+    )
+    expect(tabHeading).toHaveAttribute(
+      'aria-label',
+      'Nota da aba — Fontes e planejamento',
+    )
+
+    await user.click(
+      within(toolbox).getByRole('button', { name: 'Nota da seção' }),
+    )
+    const sectionRegion = await within(toolbox).findByRole('region', {
+      name: 'Nota da seção — Fontes de saldo',
+    })
+    const sectionHeading = within(sectionRegion).getByRole('heading', {
+      name: 'Nota da seção — Fontes de saldo',
+    })
+    expect(
+      within(sectionHeading).getByText('Nota da seção'),
+    ).toBeInTheDocument()
+    expect(within(sectionHeading).getByText('Fontes de saldo')).toHaveClass(
+      'mt-1.5',
+      'whitespace-nowrap',
+    )
+  })
+
+  it('destaca o botão da Nota ativa no drawer com fundo escuro e ícone branco, como no compacto', async () => {
+    const user = userEvent.setup()
+    render(<App {...services} />)
+
+    const toolbox = screen.getByRole('complementary', { name: 'Toolbox' })
+    const generalButton = within(toolbox).getByRole('button', {
+      name: 'Nota geral',
+    })
+    const tabButton = within(toolbox).getByRole('button', {
+      name: 'Nota da aba',
+    })
+
+    await user.click(generalButton)
+    expect(generalButton).toHaveClass(
+      'border-slate-900',
+      'bg-slate-900',
+      'text-white',
+    )
+    expect(tabButton).not.toHaveClass('bg-slate-900')
+
+    await user.click(tabButton)
+    expect(tabButton).toHaveClass(
+      'border-slate-900',
+      'bg-slate-900',
+      'text-white',
+    )
+    expect(generalButton).not.toHaveClass('bg-slate-900')
+
+    const region = within(toolbox).getByRole('region', {
+      name: 'Nota da aba — Fontes e planejamento',
+    })
+    await user.click(within(region).getByRole('button', { name: 'Fechar' }))
+    expect(tabButton).not.toHaveClass('bg-slate-900')
+    expect(tabButton).toHaveClass('bg-white', 'text-slate-600')
   })
 })

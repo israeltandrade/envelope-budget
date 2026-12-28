@@ -12,10 +12,6 @@ import { toolboxNoteTitle } from './toolboxTools'
 import { NoteTextEditor, type NoteTextEditorHandle } from './NoteTextEditor'
 import { useToolboxNotesService } from './toolboxNotesContext'
 
-const NO_SECTION_HINT = 'Abra uma seção para anotar'
-
-function ignoreSave() {}
-
 export interface NoteEditorContentHandle {
   /** Aguarda a gravação do texto pendente do editor ativo (se houver). */
   flush(): Promise<void>
@@ -28,18 +24,18 @@ interface NoteEditorContentProps {
   activeTabLabel: string
   /** ID da aba ativa: compõe as chaves `tab/{tabId}` e `section/{tabId}/{sectionId}`. */
   activeTabId: string
-  /** Rótulo da seção ativa; `null` em "Sem seção ativa". */
+  /** Rótulo da seção ativa; `null` quando a aba não publica seção (ex.: Backup). */
   activeSectionLabel: string | null
-  /** ID da seção ativa publicada pelo scrollspy; `null` em "Sem seção ativa". */
+  /** ID da seção ativa publicada pelo scrollspy; `null` sem seção (ex.: Backup). */
   activeSectionId: string | null
 }
 
 /**
  * Conteúdo das Notas da Toolbox (drawer lateral + modal compacto, ADR-0013):
  * carrega o texto da chave canônica no repositório e renderiza o
- * `<NoteTextEditor>` com auto-save. Na Nota da seção sem seção ativa
- * (`key === null`), renderiza o editor desabilitado com hint e não persiste
- * nada.
+ * `<NoteTextEditor>` com auto-save. Sem seção ativa (`key === null`) não há
+ * editor nem fallback: o botão da Nota da seção fica desabilitado na
+ * superfície e a nota aberta é fechada após o flush do texto pendente.
  */
 export const NoteEditorContent = forwardRef<
   NoteEditorContentHandle,
@@ -93,20 +89,10 @@ export const NoteEditorContent = forwardRef<
 
   const ariaLabel = toolboxNoteTitle(note, activeTabLabel, activeSectionLabel)
 
-  if (note === 'section' && key === null) {
-    if (loaded === null) {
-      return (
-        <div className="mt-3">
-          <NoteTextEditor
-            initialText=""
-            onSave={ignoreSave}
-            ariaLabel={ariaLabel}
-            disabled
-            hint={NO_SECTION_HINT}
-          />
-        </div>
-      )
-    }
+  if (key === null) {
+    // Sem chave (ex.: Nota da seção aberta quando a seção some): mantém o
+    // editor antigo montado e oculto até o fechamento aguardado fazer flush.
+    if (loaded === null) return null
     return (
       <div className="mt-3">
         <div className="hidden">

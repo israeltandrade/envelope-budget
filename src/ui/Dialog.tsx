@@ -6,6 +6,10 @@ interface DialogProps {
   id: string
   /** Dialog title */
   title: string
+  /** Optional subtitle under the title (single line, muted) */
+  subtitle?: string
+  /** Optional full accessible name for the title (keeps main+subtitle label) */
+  titleAriaLabel?: string
   /** Optional description under the title */
   description?: string
   /** Dialog content */
@@ -32,6 +36,8 @@ interface DialogProps {
 export function Dialog({
   id,
   title,
+  subtitle,
+  titleAriaLabel,
   description,
   children,
   onClose,
@@ -129,9 +135,23 @@ export function Dialog({
       >
         <h2
           id={`${id}-title`}
+          aria-label={titleAriaLabel}
           className="text-xl font-bold tracking-tight text-slate-900 text-left"
         >
-          {title}
+          <span
+            className="block"
+            aria-hidden={titleAriaLabel !== undefined ? 'true' : undefined}
+          >
+            {title}
+          </span>
+          {subtitle !== undefined && (
+            <span
+              className="mt-1.5 block whitespace-nowrap text-xs font-medium text-slate-500"
+              aria-hidden={titleAriaLabel !== undefined ? 'true' : undefined}
+            >
+              {subtitle}
+            </span>
+          )}
         </h2>
         {description && (
           <p className="mt-2 text-sm text-slate-500 text-left">{description}</p>

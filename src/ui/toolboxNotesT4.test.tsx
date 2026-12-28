@@ -188,7 +188,7 @@ describe('Notas da Toolbox — Nota da seção (T4, chave section/{tabId}/{secti
     ).toBe('nota movimentação')
   })
 
-  it('desabilita o editor com hint quando não há seção ativa e não persiste chave nula', async () => {
+  it('desabilita o botão da Nota da seção em aba sem seção ativa e não abre janela', async () => {
     const user = userEvent.setup()
     render(<App {...services} />)
 
@@ -200,33 +200,60 @@ describe('Notas da Toolbox — Nota da seção (T4, chave section/{tabId}/{secti
     const notesSet = vi.spyOn(services.toolboxNotesService, 'set')
 
     const toolbox = screen.getByRole('complementary', { name: 'Toolbox' })
-    await user.click(
-      within(toolbox).getByRole('button', { name: 'Nota da seção' }),
-    )
-    const region = await within(toolbox).findByRole('region', {
-      name: 'Nota da seção — Sem seção ativa',
+    const sectionButton = within(toolbox).getByRole('button', {
+      name: 'Nota da seção',
     })
-    const textarea = await within(region).findByRole('textbox', {
-      name: 'Nota da seção — Sem seção ativa',
+    await waitFor(() => {
+      expect(sectionButton).toBeDisabled()
     })
-    expect(textarea).toBeDisabled()
-    expect(textarea).toHaveValue('')
-    expect(textarea).toHaveAccessibleDescription('Abra uma seção para anotar')
-    expect(
-      within(region).getByText('Abra uma seção para anotar'),
-    ).toBeInTheDocument()
-    expect(
-      within(region)
-        .getAllByRole('button')
-        .map((button) => button.textContent),
-    ).toEqual(['Fechar'])
+    expect(sectionButton).toHaveClass('cursor-not-allowed')
+    expect(sectionButton).toHaveAttribute('aria-expanded', 'false')
 
-    await user.type(textarea, 'não deve gravar')
-    expect(textarea).toHaveValue('')
-    await user.click(within(region).getByRole('button', { name: 'Fechar' }))
-
+    await user.click(sectionButton)
+    expect(document.getElementById('toolbox-drawer')).toBeNull()
+    expect(
+      within(toolbox).queryByRole('region', { name: /Nota da seção/ }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByText('Abra uma seção para anotar'),
+    ).not.toBeInTheDocument()
+    expect(within(toolbox).queryByRole('textbox')).not.toBeInTheDocument()
     expect(notesGet).not.toHaveBeenCalled()
     expect(notesSet).not.toHaveBeenCalled()
+  })
+
+  it('fecha a Nota da seção aberta ao trocar para aba sem seção, gravando o rascunho pendente', async () => {
+    const user = userEvent.setup()
+    render(<App {...services} />)
+
+    const header = screen.getByRole('banner')
+    await within(header).findByText('Fontes de saldo')
+    const toolbox = screen.getByRole('complementary', { name: 'Toolbox' })
+    const sectionButton = within(toolbox).getByRole('button', {
+      name: 'Nota da seção',
+    })
+
+    await user.click(sectionButton)
+    const region = await within(toolbox).findByRole('region', {
+      name: 'Nota da seção — Fontes de saldo',
+    })
+    const textarea = await within(region).findByRole('textbox')
+    await user.type(textarea, 'rascunho pendente')
+
+    // Troca de aba sem fechar antes: a seção some, o drawer fecha e o texto
+    // pendente é gravado na chave da seção antiga (flush antes de desmontar).
+    await user.click(within(header).getByRole('button', { name: 'Backup' }))
+    await waitFor(() => {
+      expect(document.getElementById('toolbox-drawer')).toBeNull()
+    })
+    expect(
+      await services.toolboxNotesService.get(
+        'section/plan/balance-sources-list',
+      ),
+    ).toBe('rascunho pendente')
+    await waitFor(() => {
+      expect(sectionButton).toBeDisabled()
+    })
   })
 
   it('persiste a Nota da seção no modal compacto acompanhando a seção ativa', async () => {
@@ -364,5 +391,40 @@ describe('Notas da Toolbox — Nota da seção (T4, chave section/{tabId}/{secti
     expect(await within(region).findByRole('textbox')).toHaveValue(
       'lembrete arquivados',
     )
+  })
+  it('mantém a Nota da seção aberta ao trocar para outra aba com seções, migrando para a primeira seção', async () => {
+    const user = userEvent.setup()
+    render(<App {...services} />)
+
+    const header = screen.getByRole('banner')
+    await within(header).findByText('Fontes de saldo')
+    const toolbox = screen.getByRole('complementary', { name: 'Toolbox' })
+    const sectionButton = within(toolbox).getByRole('button', {
+      name: 'Nota da seção',
+    })
+
+    await user.click(sectionButton)
+    const planRegion = await within(toolbox).findByRole('region', {
+      name: 'Nota da seção — Fontes de saldo',
+    })
+    const planTextarea = await within(planRegion).findByRole('textbox')
+    await user.type(planTextarea, 'nota do plano')
+
+    // Troca para aba com seções: a superfície continua aberta e o editor
+    // migra para a 1ª seção da nova aba, gravando a nota pendente na antiga.
+    await user.click(
+      within(header).getByRole('button', { name: 'Movimentações' }),
+    )
+    const movementsRegion = await within(toolbox).findByRole('region', {
+      name: 'Nota da seção — Nova movimentação',
+    })
+    const movementsTextarea =
+      await within(movementsRegion).findByRole('textbox')
+    expect(movementsTextarea).toHaveValue('')
+    expect(
+      await services.toolboxNotesService.get(
+        'section/plan/balance-sources-list',
+      ),
+    ).toBe('nota do plano')
   })
 })

@@ -374,7 +374,7 @@ describe('App smoke (Fontes e planejamento)', () => {
     expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
   })
 
-  it('mantém a aba Backup sem SectionNavigator, sem barra inferior e com cabeçalho limpo', async () => {
+  it('mantém a aba Backup sem SectionNavigator, com cabeçalho limpo e footer compacto da Toolbox', async () => {
     const user = userEvent.setup()
     renderApp()
     const header = screen.getByRole('banner')
@@ -404,6 +404,22 @@ describe('App smoke (Fontes e planejamento)', () => {
     ).not.toBeInTheDocument()
     expect(document.querySelector('nav[aria-label^="Seções"]')).toBeNull()
     expect(document.querySelector('nav.fixed')).toBeNull()
+
+    const footer = screen.getByRole('contentinfo')
+    expect(footer).toHaveClass('fixed', 'inset-x-0', 'bottom-0', 'z-20')
+    const footerButtons = within(footer).getAllByRole('button')
+    expect(
+      footerButtons.map((button) => button.getAttribute('aria-label')),
+    ).toEqual([
+      'Modo foco',
+      'Nota geral',
+      'Nota da aba',
+      'Nota da seção',
+      'Tema escuro',
+    ])
+    expect(
+      within(footer).getByRole('button', { name: 'Nota da seção' }),
+    ).toBeDisabled()
 
     const main = screen.getByRole('main')
     expect(within(main).queryByRole('navigation')).not.toBeInTheDocument()
@@ -1243,7 +1259,11 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
         .getAllByRole('button')
         .map((button) => button.textContent),
     ).toEqual(['Fechar'])
-    expect(within(generalDrawer).getByRole('textbox')).toBeInTheDocument()
+    // O editor é carregado de forma assíncrona (service.get); aguarda a
+    // textarea em vez de asserção síncrona (flake sob carga).
+    expect(
+      await within(generalDrawer).findByRole('textbox'),
+    ).toBeInTheDocument()
 
     // Clicar no mesmo ícone fecha o drawer.
     await user.click(generalButton)
@@ -1331,15 +1351,13 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
       name: 'Nota da seção — Extrato',
     })
 
-    // Backup não tem seção ativa: a Nota da seção fecha e o botão fica
-    // desabilitado (não abre janela inútil).
+    // Backup não tem seção ativa: a Nota da seção fica suspensa (oculta) e
+    // o botão desabilitado, preservando a seleção para reabrir ao voltar.
     await user.click(within(header).getByRole('button', { name: 'Backup' }))
-    await waitFor(() => {
-      expect(document.getElementById('toolbox-drawer')).toBeNull()
-    })
     await waitFor(() => {
       expect(sectionButton).toBeDisabled()
     })
+    expect(sectionButton).toHaveAttribute('aria-expanded', 'false')
     expect(
       within(toolbox).queryByRole('region', { name: /Nota da seção/ }),
     ).not.toBeInTheDocument()
@@ -1348,6 +1366,15 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
     ).not.toBeInTheDocument()
     expect(screen.getAllByRole('navigation')).toHaveLength(1)
     expect(document.querySelector('nav.fixed')).toBeNull()
+
+    // Ao voltar para uma aba com seções, a Nota da seção reabre sozinha.
+    await user.click(
+      within(header).getByRole('button', { name: 'Movimentações' }),
+    )
+    await within(toolbox).findByRole('region', {
+      name: 'Nota da seção — Nova movimentação',
+    })
+    expect(sectionButton).toHaveAttribute('aria-expanded', 'true')
   })
 
   it('não grava em storage nem chama serviços de domínio/Backup; a Nota persiste via ToolboxNotesService', async () => {

@@ -22,6 +22,12 @@ interface DialogProps {
   className?: string
   /** If true, skips auto-focusing the first focusable element */
   skipAutoFocus?: boolean
+  /**
+   * Controla visibilidade sem desmontar o conteúdo (preserva editor/estado
+   * interno enquanto suspenso). Quando falso, o portal fica oculto e os
+   * efeitos de foco/scroll/Esc são desligados.
+   */
+  open?: boolean
 }
 
 /**
@@ -44,11 +50,14 @@ export function Dialog({
   isSubmitting = false,
   className,
   skipAutoFocus = false,
+  open = true,
 }: DialogProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const previousActiveElement = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
+    if (!open) return
+
     // Save the previously focused element to restore on close
     previousActiveElement.current = document.activeElement as HTMLElement
 
@@ -102,10 +111,10 @@ export function Dialog({
       // Restore focus to the element that opened the dialog
       previousActiveElement.current?.focus()
     }
-  }, [isSubmitting, onClose, skipAutoFocus])
+  }, [open, isSubmitting, onClose, skipAutoFocus])
 
   function handleBackdropClick(event: React.MouseEvent) {
-    if (event.target === event.currentTarget && !isSubmitting) {
+    if (open && event.target === event.currentTarget && !isSubmitting) {
       onClose()
     }
   }
@@ -114,12 +123,17 @@ export function Dialog({
   // modo que um antecessor com `transform` (ex.: o grupo do acesso compacto)
   // não vire containing block e colapse a largura/posição do modal.
   return createPortal(
-    // biome-ignore lint/a11y/noStaticElementInteractions: backdrop click handler for modal dismissal
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+      hidden={!open}
+      aria-hidden={!open || undefined}
+      className={
+        open
+          ? 'fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4'
+          : 'hidden'
+      }
       onClick={handleBackdropClick}
       onKeyDown={(e) => {
-        if (e.key === 'Escape' && !isSubmitting) {
+        if (open && e.key === 'Escape' && !isSubmitting) {
           onClose()
         }
       }}
@@ -129,6 +143,7 @@ export function Dialog({
         id={id}
         role="dialog"
         aria-modal="true"
+        aria-hidden={!open || undefined}
         aria-labelledby={`${id}-title`}
         tabIndex={-1}
         className={`w-full max-w-md rounded-2xl bg-white p-6 shadow-xl ${className ?? ''}`}

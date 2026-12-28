@@ -353,6 +353,6 @@ describe('Notas da Toolbox — Nota da aba (T3, chave tab/{tabId})', () => {
     })
     await user.click(within(region).getByRole('button', { name: 'Fechar' }))
     expect(tabButton).not.toHaveClass('bg-slate-900')
-    expect(tabButton).toHaveClass('bg-white', 'text-slate-600')
+    expect(tabButton).toHaveClass('bg-white', 'text-slate-700')
   })
 })

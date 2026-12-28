@@ -222,7 +222,7 @@ describe('Notas da Toolbox — Nota da seção (T4, chave section/{tabId}/{secti
     expect(notesSet).not.toHaveBeenCalled()
   })
 
-  it('fecha a Nota da seção aberta ao trocar para aba sem seção, gravando o rascunho pendente', async () => {
+  it('suspende a Nota da seção ao trocar para aba sem seção, grava o rascunho pendente e reabre ao voltar', async () => {
     const user = userEvent.setup()
     render(<App {...services} />)
 
@@ -240,20 +240,33 @@ describe('Notas da Toolbox — Nota da seção (T4, chave section/{tabId}/{secti
     const textarea = await within(region).findByRole('textbox')
     await user.type(textarea, 'rascunho pendente')
 
-    // Troca de aba sem fechar antes: a seção some, o drawer fecha e o texto
-    // pendente é gravado na chave da seção antiga (flush antes de desmontar).
+    // Troca de aba sem fechar antes: a seção some, o drawer fica suspenso
+    // (sem seleção visual) e o texto pendente é gravado na chave antiga.
     await user.click(within(header).getByRole('button', { name: 'Backup' }))
     await waitFor(() => {
-      expect(document.getElementById('toolbox-drawer')).toBeNull()
+      expect(sectionButton).toBeDisabled()
     })
+    expect(sectionButton).toHaveAttribute('aria-expanded', 'false')
+    expect(
+      within(toolbox).queryByRole('region', { name: /Nota da seção/ }),
+    ).not.toBeInTheDocument()
     expect(
       await services.toolboxNotesService.get(
         'section/plan/balance-sources-list',
       ),
     ).toBe('rascunho pendente')
-    await waitFor(() => {
-      expect(sectionButton).toBeDisabled()
+
+    // Ao voltar, a seleção persistida reabre a Nota da seção automaticamente.
+    await user.click(
+      within(header).getByRole('button', { name: 'Fontes e planejamento' }),
+    )
+    const reopened = await within(toolbox).findByRole('region', {
+      name: 'Nota da seção — Fontes de saldo',
     })
+    expect(await within(reopened).findByRole('textbox')).toHaveValue(
+      'rascunho pendente',
+    )
+    expect(sectionButton).toHaveAttribute('aria-expanded', 'true')
   })
 
   it('persiste a Nota da seção no modal compacto acompanhando a seção ativa', async () => {

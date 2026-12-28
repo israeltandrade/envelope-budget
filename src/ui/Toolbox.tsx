@@ -36,12 +36,15 @@ const TOOL_BUTTON_CLASS =
   'relative flex h-10 w-full items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 motion-reduce:transition-none'
 
 const TOOL_BUTTON_IDLE =
-  'border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+  'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900'
 
 const TOOL_BUTTON_PRESSED = 'border-slate-900 bg-slate-900 text-white shadow-sm'
 
 const TOOL_BUTTON_DISABLED =
   'cursor-not-allowed border-slate-200 bg-slate-50 text-slate-300'
+
+/** Ícones mais presentes na Toolbox lateral (a compacta usa 16px). */
+const TOOL_ICON_CLASS = 'h-[18px] w-[18px]'
 
 const NOTE_BUTTON_OPEN = TOOL_BUTTON_PRESSED
 
@@ -94,7 +97,7 @@ function NoteButton({
         if (!disabled) onToggle(note)
       }}
     >
-      <ToolboxToolIcon>{children}</ToolboxToolIcon>
+      <ToolboxToolIcon className={TOOL_ICON_CLASS}>{children}</ToolboxToolIcon>
     </button>
   )
 }
@@ -140,24 +143,21 @@ export function Toolbox({
     setOpenNote(null)
   }, [])
 
+  const sectionAvailable = hasSections && activeSectionId !== null
+  // Aba sem seções (Backup) ou seção ativa transitória: preserva a seleção
+  // preferida da Nota da seção, mas oculta a superfície (o editor continua
+  // montado para fazer flush ao trocar a chave). Ao voltar para uma aba com
+  // seção ativa, a Nota reabre automaticamente.
+  const noteUnavailable = openNote === 'section' && !sectionAvailable
+
   useEffect(() => {
-    if (openNote === null) return
+    if (openNote === null || noteUnavailable) return
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') void closeNote()
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [openNote, closeNote])
-
-  // Aba sem seções (Backup) não tem Nota da seção: fecha a superfície aberta
-  // (após flush) em vez de manter uma janela sem conteúdo. Em troca de aba
-  // com seções o `activeSection` fica nulo por um render até o novo
-  // `SectionNavigator` publicar a 1ª seção; a nota permanece aberta e migra.
-  useEffect(() => {
-    if (openNote === 'section' && !hasSections) {
-      void closeNote()
-    }
-  }, [openNote, hasSections, closeNote])
+  }, [openNote, noteUnavailable, closeNote])
 
   const toggleNote = (note: ToolboxNote) => {
     if (openNote === note) {
@@ -178,7 +178,6 @@ export function Toolbox({
     openNote === null
       ? null
       : toolboxNoteSubtitle(openNote, activeTabLabel, activeSectionLabel)
-  const noteUnavailable = openNote === 'section' && !hasSections
 
   return (
     <aside
@@ -197,17 +196,21 @@ export function Toolbox({
           aria-pressed={focusMode}
           onClick={() => setFocusMode((pressed) => !pressed)}
         >
-          {focusMode ? <Eye /> : <EyeOff />}
+          {focusMode ? (
+            <Eye className={TOOL_ICON_CLASS} />
+          ) : (
+            <EyeOff className={TOOL_ICON_CLASS} />
+          )}
           {focusMode && <PressedIndicator />}
         </button>
         {NOTE_BUTTONS.map(({ note, label, icon }) => {
-          const isDisabled = note === 'section' && activeSectionId === null
+          const isDisabled = note === 'section' && !sectionAvailable
           return (
             <NoteButton
               key={note}
               note={note}
               label={label}
-              isOpen={openNote === note}
+              isOpen={openNote === note && !isDisabled}
               disabled={isDisabled}
               onToggle={toggleNote}
             >
@@ -223,7 +226,9 @@ export function Toolbox({
           aria-pressed={darkMode}
           onClick={() => setDarkMode((pressed) => !pressed)}
         >
-          <ToolboxToolIcon>{DARK_TOOL_ICON}</ToolboxToolIcon>
+          <ToolboxToolIcon className={TOOL_ICON_CLASS}>
+            {DARK_TOOL_ICON}
+          </ToolboxToolIcon>
           {darkMode && <PressedIndicator />}
         </button>
       </fieldset>
@@ -232,9 +237,8 @@ export function Toolbox({
         <section
           id={DRAWER_ID}
           aria-labelledby={DRAWER_TITLE_ID}
-          className={`w-full rounded-2xl border border-slate-200 bg-white p-4 shadow-sm ${
-            noteUnavailable ? 'hidden' : ''
-          }`}
+          hidden={noteUnavailable}
+          className="w-full rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
         >
           <div className="relative">
             <h2

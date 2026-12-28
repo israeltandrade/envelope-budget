@@ -38,7 +38,13 @@ export const DARK_TOOL_ICON: ReactNode = (
   <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
 )
 
-export function ToolboxToolIcon({ children }: { children: ReactNode }) {
+export function ToolboxToolIcon({
+  children,
+  className = 'h-4 w-4',
+}: {
+  children: ReactNode
+  className?: string
+}) {
   return (
     <svg
       aria-hidden="true"
@@ -49,7 +55,7 @@ export function ToolboxToolIcon({ children }: { children: ReactNode }) {
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="h-4 w-4 shrink-0"
+      className={`${className} shrink-0`}
     >
       {children}
     </svg>

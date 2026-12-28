@@ -2,7 +2,6 @@ import {
   forwardRef,
   useCallback,
   useEffect,
-  useState,
   useImperativeHandle,
   useMemo,
   useRef,
@@ -13,20 +12,9 @@ import { useAppHeaderContext } from './appHeader'
 import { useViewportProfile } from './useViewportProfile'
 import { useFocusMode } from './focusMode'
 import {
-  DARK_TOOL_ICON,
-  NOTE_TOOL_ICONS,
-  TOOLBOX_NOTE_LABELS,
-  toolboxNoteSubtitle,
-  toolboxNoteTitle,
-  ToolboxToolIcon,
-} from './toolboxTools'
-import { Dialog } from './Dialog'
-import type { ToolboxNoteKind } from '../domain/toolbox-note'
-import {
-  NoteEditorContent,
-  type NoteEditorContentHandle,
-} from './NoteEditorContent'
-import { Eye, EyeOff } from './SectionIcons'
+  COMPACT_FOOTER_BAR_CLASS,
+  CompactToolboxToolbar,
+} from './CompactToolboxToolbar'
 import type { SectionIconComponent } from './SectionIcons'
 import {
   SECTION_ANCHOR_OFFSET_PX,
@@ -38,7 +26,7 @@ import {
 import { useActiveSection } from './useActiveSection'
 import { useSectionFade, type FadePhase } from './useSectionFade'
 
-export const COMPACT_NOTE_DIALOG_ID = 'toolbox-compacto-nota'
+export { COMPACT_NOTE_DIALOG_ID } from './CompactNoteDialog'
 
 export interface SectionNavigatorItem {
   id: string
@@ -92,15 +80,6 @@ export interface SectionNavigatorHandle {
 const LINK_CLASS =
   'group flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-2 py-1.5 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 motion-reduce:transition-none min-[1872px]:min-h-0 min-[1872px]:w-full'
 
-const COMPACT_TOOL_BUTTON_CLASS =
-  'relative flex h-9 w-9 items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 motion-reduce:transition-none'
-const COMPACT_TOOL_BUTTON_IDLE =
-  'border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-const COMPACT_TOOL_BUTTON_PRESSED =
-  'border-slate-900 bg-slate-900 text-white shadow-sm'
-const COMPACT_TOOL_BUTTON_DISABLED =
-  'cursor-not-allowed border-slate-200 bg-slate-50 text-slate-300'
-
 const CIRCLE_CLASS =
   'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition motion-reduce:transition-none'
 
@@ -123,7 +102,7 @@ const SectionNavigator = forwardRef<
     const sectionsRef = useRef(sections)
     sectionsRef.current = sections
     const headerContext = useAppHeaderContext()
-    const { focusMode, setFocusMode } = useFocusMode()
+    const { focusMode } = useFocusMode()
     const resolvedOffsetTop =
       offsetTop ?? headerContext?.headerOffset ?? SECTION_ANCHOR_OFFSET_PX
 
@@ -178,29 +157,10 @@ const SectionNavigator = forwardRef<
     // seção ativa ou em abas sem `SectionNavigator` (Backup).
     const headerSection = activeSection
     const { isCompactToolbox } = useViewportProfile()
-    const [openNote, setOpenNote] = useState<ToolboxNoteKind | null>(null)
-    const [darkMode, setDarkMode] = useState(false)
-    const editorRef = useRef<NoteEditorContentHandle>(null)
-    // Flush (await) antes de fechar o modal — garantia de persistência
-    // (ADR-0013); o unmount cancela o debounce restante.
-    const closeNote = useCallback(async () => {
-      await editorRef.current?.flush()
-      setOpenNote(null)
-    }, [])
     const headerSectionId = headerSection?.id ?? null
     const headerSectionLabel = headerSection?.label ?? null
-
-    // Sem seção ativa (ex.: seção condicional que sumiu) a Nota da seção não
-    // tem conteúdo: fecha o modal aberto (após flush) em vez de exibir um
-    // editor inútil.
-    useEffect(() => {
-      if (openNote === 'section' && headerSectionId === null) {
-        void closeNote()
-      }
-    }, [openNote, headerSectionId, closeNote])
     const activeTabLabel = headerContext?.activeTabLabel ?? ''
     const activeTabId = headerContext?.activeTabId ?? ''
-    const activeSectionLabel = headerSectionLabel
     const setActiveSection = headerContext?.setActiveSection ?? null
     const lastPublishedSectionRef = useRef<
       { id: string; label: string } | null | undefined
@@ -420,7 +380,7 @@ const SectionNavigator = forwardRef<
         <nav
           ref={navRef}
           aria-label={ariaLabel}
-          className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(15,23,42,0.06)] backdrop-blur xl:inset-x-auto xl:right-[max(1rem,calc(25vw_-_452px))] xl:top-1/2 xl:bottom-auto xl:w-60 xl:-translate-y-1/2 xl:rounded-2xl xl:border xl:bg-white/95 xl:p-2 xl:shadow-lg"
+          className={`${COMPACT_FOOTER_BAR_CLASS} xl:inset-x-auto xl:right-[max(1rem,calc(25vw_-_452px))] xl:top-1/2 xl:bottom-auto xl:w-60 xl:-translate-y-1/2 xl:rounded-2xl xl:border xl:bg-white/95 xl:p-2 xl:shadow-lg`}
         >
           <ul className="flex gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden xl:flex-col xl:overflow-visible">
             {sections.map((section) => {
@@ -467,7 +427,7 @@ const SectionNavigator = forwardRef<
       <nav
         ref={navRef}
         aria-label={ariaLabel}
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(15,23,42,0.06)] backdrop-blur"
+        className={COMPACT_FOOTER_BAR_CLASS}
       >
         <div className="flex items-center justify-between gap-2">
           <ul className="flex min-w-0 flex-1 gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -507,117 +467,14 @@ const SectionNavigator = forwardRef<
               )
             })}
           </ul>
-          <div className="flex shrink-0 items-center gap-1">
-            <button
-              type="button"
-              className={`${COMPACT_TOOL_BUTTON_CLASS} ${
-                focusMode
-                  ? COMPACT_TOOL_BUTTON_PRESSED
-                  : COMPACT_TOOL_BUTTON_IDLE
-              }`}
-              aria-label="Modo foco"
-              title="Modo foco"
-              aria-pressed={focusMode}
-              onClick={() => setFocusMode((pressed) => !pressed)}
-            >
-              {focusMode ? <Eye /> : <EyeOff />}
-            </button>
-            {(Object.keys(TOOLBOX_NOTE_LABELS) as ToolboxNoteKind[]).map(
-              (note) => {
-                const label = TOOLBOX_NOTE_LABELS[note]
-                const isOpen = openNote === note
-                const isDisabled =
-                  note === 'section' && headerSectionId === null
-                return (
-                  <button
-                    key={note}
-                    type="button"
-                    className={`${COMPACT_TOOL_BUTTON_CLASS} ${
-                      isDisabled
-                        ? COMPACT_TOOL_BUTTON_DISABLED
-                        : isOpen
-                          ? COMPACT_TOOL_BUTTON_PRESSED
-                          : COMPACT_TOOL_BUTTON_IDLE
-                    }`}
-                    aria-label={label}
-                    title={label}
-                    aria-expanded={isOpen}
-                    disabled={isDisabled}
-                    onClick={() => {
-                      if (isDisabled) return
-                      if (openNote === note) {
-                        void closeNote()
-                        return
-                      }
-                      void (async () => {
-                        await editorRef.current?.flush()
-                        setOpenNote(note)
-                      })()
-                    }}
-                  >
-                    <ToolboxToolIcon>{NOTE_TOOL_ICONS[note]}</ToolboxToolIcon>
-                  </button>
-                )
-              },
-            )}
-            <button
-              type="button"
-              className={`${COMPACT_TOOL_BUTTON_CLASS} ${
-                darkMode
-                  ? COMPACT_TOOL_BUTTON_PRESSED
-                  : COMPACT_TOOL_BUTTON_IDLE
-              }`}
-              aria-label="Tema escuro"
-              title="Tema escuro"
-              aria-pressed={darkMode}
-              onClick={() => setDarkMode((pressed) => !pressed)}
-            >
-              <ToolboxToolIcon>{DARK_TOOL_ICON}</ToolboxToolIcon>
-            </button>
-          </div>
+          <CompactToolboxToolbar
+            activeTabLabel={activeTabLabel}
+            activeSectionLabel={headerSectionLabel}
+            activeTabId={activeTabId}
+            activeSectionId={headerSectionId}
+            hasSections
+          />
         </div>
-        {openNote !== null && (
-          <Dialog
-            id={COMPACT_NOTE_DIALOG_ID}
-            title={TOOLBOX_NOTE_LABELS[openNote]}
-            subtitle={
-              toolboxNoteSubtitle(
-                openNote,
-                activeTabLabel,
-                activeSectionLabel,
-              ) ?? undefined
-            }
-            titleAriaLabel={toolboxNoteTitle(
-              openNote,
-              activeTabLabel,
-              activeSectionLabel,
-            )}
-            onClose={() => {
-              void closeNote()
-            }}
-            className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
-          >
-            <div className="mt-3 flex justify-end">
-              <button
-                type="button"
-                onClick={() => {
-                  void closeNote()
-                }}
-                className="shrink-0 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 motion-reduce:transition-none"
-              >
-                Fechar
-              </button>
-            </div>
-            <NoteEditorContent
-              ref={editorRef}
-              note={openNote}
-              activeTabLabel={activeTabLabel}
-              activeTabId={activeTabId}
-              activeSectionLabel={activeSectionLabel}
-              activeSectionId={headerSectionId}
-            />
-          </Dialog>
-        )}
       </nav>
     )
   },

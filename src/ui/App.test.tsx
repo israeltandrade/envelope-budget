@@ -8,6 +8,8 @@ import { DashboardService } from '../application/dashboard-service'
 import { DeletionService } from '../application/deletion-service'
 import { MovementsService } from '../application/movements-service'
 import { PlanService } from '../application/plan-service'
+import { ToolboxNotesService } from '../application/toolbox-notes-service'
+import { InMemoryToolboxNoteRepository } from '../test/in-memory-repositories'
 import {
   InMemoryBackupRepository,
   InMemoryBalanceSourceRepository,
@@ -36,6 +38,7 @@ interface AppServices {
   dashboardService: DashboardService
   deletionService: DeletionService
   backupService: BackupService
+  toolboxNotesService: ToolboxNotesService
 }
 
 function createAppServices(): AppServices {
@@ -82,6 +85,9 @@ function createAppServices(): AppServices {
     ),
   )
   const backupService = new BackupService(backupRepository)
+  const toolboxNotesService = new ToolboxNotesService(
+    new InMemoryToolboxNoteRepository(),
+  )
 
   return {
     service,
@@ -90,6 +96,7 @@ function createAppServices(): AppServices {
     dashboardService,
     deletionService,
     backupService,
+    toolboxNotesService,
   }
 }
 
@@ -100,6 +107,7 @@ function renderAppWithServices({
   dashboardService,
   deletionService,
   backupService,
+  toolboxNotesService,
 }: AppServices) {
   return render(
     <App
@@ -109,6 +117,7 @@ function renderAppWithServices({
       dashboardService={dashboardService}
       deletionService={deletionService}
       backupService={backupService}
+      toolboxNotesService={toolboxNotesService}
     />,
   )
 }
@@ -120,6 +129,7 @@ describe('App smoke (Fontes e planejamento)', () => {
   let dashboardService: DashboardService
   let deletionService: DeletionService
   let backupService: BackupService
+  let toolboxNotesService: ToolboxNotesService
   let scrollTo: ReturnType<typeof vi.fn>
   let scrollIntoView: ReturnType<typeof vi.fn>
 
@@ -134,6 +144,7 @@ describe('App smoke (Fontes e planejamento)', () => {
       dashboardService,
       deletionService,
       backupService,
+      toolboxNotesService,
     } = createAppServices())
   })
 
@@ -145,6 +156,7 @@ describe('App smoke (Fontes e planejamento)', () => {
       dashboardService,
       deletionService,
       backupService,
+      toolboxNotesService,
     })
   }
 
@@ -709,6 +721,7 @@ describe('wheel nas abas do header', () => {
   let dashboardService: DashboardService
   let deletionService: DeletionService
   let backupService: BackupService
+  let toolboxNotesService: ToolboxNotesService
   let scrollIntoView: ReturnType<typeof vi.fn>
 
   afterEach(restoreSectionPageMocks)
@@ -722,6 +735,7 @@ describe('wheel nas abas do header', () => {
       dashboardService,
       deletionService,
       backupService,
+      toolboxNotesService,
     } = createAppServices())
   })
 
@@ -733,6 +747,7 @@ describe('wheel nas abas do header', () => {
       dashboardService,
       deletionService,
       backupService,
+      toolboxNotesService,
     })
   }
 
@@ -1054,6 +1069,7 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
   let dashboardService: DashboardService
   let deletionService: DeletionService
   let backupService: BackupService
+  let toolboxNotesService: ToolboxNotesService
 
   afterEach(() => {
     vi.restoreAllMocks()
@@ -1069,6 +1085,7 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
       dashboardService,
       deletionService,
       backupService,
+      toolboxNotesService,
     } = createAppServices())
   })
 
@@ -1080,6 +1097,7 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
       dashboardService,
       deletionService,
       backupService,
+      toolboxNotesService,
     })
   }
 
@@ -1225,10 +1243,7 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
         .getAllByRole('button')
         .map((button) => button.textContent),
     ).toEqual(['Fechar'])
-    expect(within(generalDrawer).queryByRole('textbox')).not.toBeInTheDocument()
-    expect(
-      generalDrawer.querySelector('textarea, input, [contenteditable="true"]'),
-    ).toBeNull()
+    expect(within(generalDrawer).getByRole('textbox')).toBeInTheDocument()
 
     // Clicar no mesmo ícone fecha o drawer.
     await user.click(generalButton)
@@ -1326,7 +1341,7 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
     expect(document.querySelector('nav.fixed')).toBeNull()
   })
 
-  it('não grava em storage nem chama serviços, domínio ou Backup ao interagir com a Toolbox', async () => {
+  it('não grava em storage nem chama serviços de domínio/Backup; a Nota persiste via ToolboxNotesService', async () => {
     const user = userEvent.setup()
     renderApp()
     await screen.findByText(/Nenhuma Fonte de Saldo ativa/)
@@ -1351,6 +1366,8 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
       vi.spyOn(backupService, 'restoreBackup'),
       vi.spyOn(backupService, 'importJson'),
     ]
+    const notesGet = vi.spyOn(toolboxNotesService, 'get')
+    const notesSet = vi.spyOn(toolboxNotesService, 'set')
 
     const storageWriteSpies = [
       vi.spyOn(Storage.prototype, 'setItem'),
@@ -1374,9 +1391,25 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
     const button = (name: string) =>
       within(toolbox).getByRole('button', { name })
 
+    // Modo foco e Tema escuro continuam sem gravar nada (ADR-0013).
     await user.click(button('Modo foco'))
     await user.click(button('Tema escuro'))
+    expect(notesGet).not.toHaveBeenCalled()
+    expect(notesSet).not.toHaveBeenCalled()
+
+    // Abrir a Nota geral já dispara `get`; digitar e fechar faz flush-on-close.
     await user.click(button('Nota geral'))
+    await waitFor(() => expect(notesGet).toHaveBeenCalledWith('general'))
+    const drawer = within(toolbox).getByRole('region', { name: 'Nota geral' })
+    const textarea = await within(drawer).findByRole('textbox')
+    await user.type(textarea, 'Rascunho persistente')
+    await user.click(within(drawer).getByRole('button', { name: 'Fechar' }))
+    expect(notesSet).toHaveBeenCalledWith('general', 'Rascunho persistente')
+    expect(await toolboxNotesService.get('general')).toBe(
+      'Rascunho persistente',
+    )
+
+    // Nota da aba e Nota da seção seguem interagíveis sem tocar domínio/Backup.
     await user.click(button('Nota da aba'))
     await user.click(button('Nota da seção'))
     await user.click(within(toolbox).getByRole('button', { name: 'Fechar' }))

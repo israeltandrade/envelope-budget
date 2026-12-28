@@ -12,7 +12,7 @@ export type ToolboxNoteKind = 'general' | 'tab' | 'section'
 export function resolveToolboxNoteKey(
   kind: ToolboxNoteKind,
   tabId: string,
-  sectionId: string | null,
+  sectionId?: string | null,
 ): string | null {
   switch (kind) {
     case 'general':
@@ -20,6 +20,7 @@ export function resolveToolboxNoteKey(
     case 'tab':
       return `tab/${tabId}`
     case 'section':
-      return sectionId === null ? null : `section/${tabId}/${sectionId}`
+      if (sectionId === null || sectionId === undefined) return null
+      return `section/${tabId}/${sectionId}`
   }
 }

@@ -28,6 +28,12 @@ export interface AppHeaderContextValue {
    * existentes (inclusive os de testes congelados) podem não publicá-lo.
    */
   activeTabLabel?: string
+  /**
+   * ID da aba ativa (`plan`, `movements`, ...), usado para compor a chave
+   * canônica das Notas da aba/seção (`tab/{tabId}`, `section/{tabId}/{sectionId}`).
+   * Opcional pela mesma razão de `activeTabLabel`.
+   */
+  activeTabId?: string
 }
 
 export const AppHeaderContext = createContext<AppHeaderContextValue | null>(

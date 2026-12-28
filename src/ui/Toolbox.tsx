@@ -10,10 +10,15 @@ import {
   ToolboxToolIcon,
   type ToolboxNoteKind,
 } from './toolboxTools'
+import { NoteEditorContent } from './NoteEditorContent'
 
 interface ToolboxProps {
   activeTabLabel: string
   activeSectionLabel: string | null
+  /** ID da aba ativa: compõe a chave `tab/{tabId}` (T3). */
+  activeTabId: string
+  /** ID da seção ativa publicada pelo scrollspy: compõe `section/{tabId}/{sectionId}` (T4). */
+  activeSectionId: string | null
 }
 
 type ToolboxNote = ToolboxNoteKind
@@ -105,7 +110,12 @@ function noteDrawerTitle(
   return toolboxNoteTitle(note, activeTabLabel, activeSectionLabel)
 }
 
-export function Toolbox({ activeTabLabel, activeSectionLabel }: ToolboxProps) {
+export function Toolbox({
+  activeTabLabel,
+  activeSectionLabel,
+  activeTabId,
+  activeSectionId,
+}: ToolboxProps) {
   const { focusMode, setFocusMode } = useFocusMode()
   const [darkMode, setDarkMode] = useState(false)
   const [openNote, setOpenNote] = useState<ToolboxNote | null>(null)
@@ -193,9 +203,10 @@ export function Toolbox({ activeTabLabel, activeSectionLabel }: ToolboxProps) {
               Fechar
             </button>
           </div>
-          <div
-            aria-hidden="true"
-            className="mt-3 min-h-24 rounded-lg border border-dashed border-slate-200 bg-slate-50"
+          <NoteEditorContent
+            note={openNote}
+            activeTabId={activeTabId}
+            activeSectionId={activeSectionId}
           />
         </section>
       )}

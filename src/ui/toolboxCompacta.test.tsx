@@ -8,12 +8,14 @@ import { DashboardService } from '../application/dashboard-service'
 import { DeletionService } from '../application/deletion-service'
 import { MovementsService } from '../application/movements-service'
 import { PlanService } from '../application/plan-service'
+import { ToolboxNotesService } from '../application/toolbox-notes-service'
 import {
   InMemoryBackupRepository,
   InMemoryBalanceSourceRepository,
   InMemoryPlannedItemRepository,
   InMemoryPurgeRepository,
   InMemoryTransactionRepository,
+  InMemoryToolboxNoteRepository,
 } from '../test/in-memory-repositories'
 import {
   installScrollMocks,
@@ -30,6 +32,7 @@ interface AppServices {
   dashboardService: DashboardService
   deletionService: DeletionService
   backupService: BackupService
+  toolboxNotesService: ToolboxNotesService
 }
 
 function createAppServices(): AppServices {
@@ -76,6 +79,9 @@ function createAppServices(): AppServices {
     ),
   )
   const backupService = new BackupService(backupRepository)
+  const toolboxNotesService = new ToolboxNotesService(
+    new InMemoryToolboxNoteRepository(),
+  )
 
   return {
     service,
@@ -84,6 +90,7 @@ function createAppServices(): AppServices {
     dashboardService,
     deletionService,
     backupService,
+    toolboxNotesService,
   }
 }
 
@@ -395,21 +402,33 @@ describe('Toolbox compacta — footer unificado (#159)', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('não grava em storage nem chama serviços ao interagir com o acesso compacto', async () => {
+  it('não grava em storage nem chama serviços de domínio; a Nota do modal compacto persiste via ToolboxNotesService', async () => {
     const user = userEvent.setup()
     renderAppWithServices(services)
 
     const serviceSpies = installServiceSpies(services)
     const storageGuard = installStorageGuard()
+    const notesGet = vi.spyOn(services.toolboxNotesService, 'get')
+    const notesSet = vi.spyOn(services.toolboxNotesService, 'set')
 
     await user.click(getCompactFocusButton())
     await user.click(getCompactFocusButton())
+    expect(notesGet).not.toHaveBeenCalled()
+    expect(notesSet).not.toHaveBeenCalled()
+
     await user.click(
       within(getCompactNav()).getByRole('button', { name: 'Nota geral' }),
     )
     const dialog = await screen.findByRole('dialog', { name: 'Nota geral' })
+    await waitFor(() => expect(notesGet).toHaveBeenCalledWith('general'))
+    const textarea = await within(dialog).findByRole('textbox')
+    await user.type(textarea, 'Nota compacta')
     await user.click(within(dialog).getByRole('button', { name: 'Fechar' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(notesSet).toHaveBeenCalledWith('general', 'Nota compacta')
+    expect(await services.toolboxNotesService.get('general')).toBe(
+      'Nota compacta',
+    )
 
     for (const spy of serviceSpies) {
       expect(spy).not.toHaveBeenCalled()

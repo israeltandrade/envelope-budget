@@ -17,7 +17,12 @@ function FocusModeProviderHarness({ children }: { children: ReactNode }) {
 function ToolboxHarness() {
   return (
     <FocusModeProviderHarness>
-      <Toolbox activeTabLabel="Aba" activeSectionLabel={null} />
+      <Toolbox
+        activeTabLabel="Aba"
+        activeSectionLabel={null}
+        activeTabId="plan"
+        activeSectionId={null}
+      />
     </FocusModeProviderHarness>
   )
 }

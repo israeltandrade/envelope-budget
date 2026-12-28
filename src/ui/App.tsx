@@ -18,6 +18,8 @@ import { BackupPage } from './BackupPage'
 import { PlanPage } from './PlanPage'
 import { MovementsPage } from './MovementsPage'
 import { DashboardPage } from './DashboardPage'
+import type { ToolboxNotesService } from '../application/toolbox-notes-service'
+import { ToolboxNotesContext } from './toolboxNotesContext'
 import { Toolbox } from './Toolbox'
 import { ToolboxCompacta } from './ToolboxCompacta'
 import { useViewportProfile } from './useViewportProfile'
@@ -43,6 +45,7 @@ interface AppProps {
   dashboardService: DashboardService
   deletionService: DeletionService
   backupService: BackupService
+  toolboxNotesService: ToolboxNotesService
 }
 
 /**
@@ -78,6 +81,7 @@ export function App({
   dashboardService,
   deletionService,
   backupService,
+  toolboxNotesService,
 }: AppProps) {
   const { isShort } = useViewportProfile()
   const [activeTab, setActiveTab] = useState<TabId>('plan')
@@ -211,8 +215,9 @@ export function App({
       activeSection,
       setActiveSection,
       activeTabLabel,
+      activeTabId: activeTab,
     }),
-    [headerOffset, activeSection, activeTabLabel],
+    [headerOffset, activeSection, activeTabLabel, activeTab],
   )
   const focusContext = useMemo<FocusModeContextValue>(
     () => ({ focusMode, setFocusMode }),
@@ -222,98 +227,102 @@ export function App({
   return (
     <FocusModeContext.Provider value={focusContext}>
       <AppHeaderContext.Provider value={headerContext}>
-        <div className="min-h-screen">
-          <header
-            ref={headerRef}
-            className="sticky top-0 z-30 h-16 border-b border-slate-200 bg-white/95 backdrop-blur"
-          >
-            <div className="mx-auto flex h-full max-w-[1360px] items-center justify-between gap-3 px-4">
-              <div className="min-w-0 space-y-0.5">
-                <p className="truncate text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
-                  Envelope Budget
-                </p>
-                <div className="flex min-w-0 items-center gap-4">
-                  <h1 className="min-w-0 truncate text-lg font-bold tracking-tight text-slate-900 sm:text-3xl">
-                    Finanças por envelopes
-                  </h1>
-                  {activeSection !== null && (
-                    <span className="flex shrink-0 translate-y-[2px] items-center gap-1.5 whitespace-nowrap text-sm font-medium text-slate-600">
-                      <span aria-hidden="true" className="text-slate-400">
-                        ›
+        <ToolboxNotesContext.Provider value={toolboxNotesService}>
+          <div className="min-h-screen">
+            <header
+              ref={headerRef}
+              className="sticky top-0 z-30 h-16 border-b border-slate-200 bg-white/95 backdrop-blur"
+            >
+              <div className="mx-auto flex h-full max-w-[1360px] items-center justify-between gap-3 px-4">
+                <div className="min-w-0 space-y-0.5">
+                  <p className="truncate text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
+                    Envelope Budget
+                  </p>
+                  <div className="flex min-w-0 items-center gap-4">
+                    <h1 className="min-w-0 truncate text-lg font-bold tracking-tight text-slate-900 sm:text-3xl">
+                      Finanças por envelopes
+                    </h1>
+                    {activeSection !== null && (
+                      <span className="flex shrink-0 translate-y-[2px] items-center gap-1.5 whitespace-nowrap text-sm font-medium text-slate-600">
+                        <span aria-hidden="true" className="text-slate-400">
+                          ›
+                        </span>
+                        <span className="translate-y-[1px] leading-none">
+                          {activeSection.label}
+                        </span>
                       </span>
-                      <span className="translate-y-[1px] leading-none">
-                        {activeSection.label}
-                      </span>
-                    </span>
-                  )}
+                    )}
+                  </div>
                 </div>
+
+                <nav
+                  ref={tabsNavRef}
+                  aria-label="Áreas do aplicativo"
+                  className="min-w-0"
+                >
+                  <ul className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    {TABS.map((tab) => {
+                      const isActive = tab.id === activeTab
+                      return (
+                        <li key={tab.id} className="shrink-0">
+                          <button
+                            type="button"
+                            aria-current={isActive ? 'page' : undefined}
+                            onClick={() => selectTab(tab.id)}
+                            className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-sm ${
+                              isActive
+                                ? 'bg-slate-900 font-semibold text-white'
+                                : 'font-medium text-slate-600 transition hover:bg-slate-100'
+                            }`}
+                          >
+                            {tab.label}
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </nav>
               </div>
+            </header>
 
-              <nav
-                ref={tabsNavRef}
-                aria-label="Áreas do aplicativo"
-                className="min-w-0"
-              >
-                <ul className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                  {TABS.map((tab) => {
-                    const isActive = tab.id === activeTab
-                    return (
-                      <li key={tab.id} className="shrink-0">
-                        <button
-                          type="button"
-                          aria-current={isActive ? 'page' : undefined}
-                          onClick={() => selectTab(tab.id)}
-                          className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-sm ${
-                            isActive
-                              ? 'bg-slate-900 font-semibold text-white'
-                              : 'font-medium text-slate-600 transition hover:bg-slate-100'
-                          }`}
-                        >
-                          {tab.label}
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </nav>
-            </div>
-          </header>
+            <ToolboxCompacta
+              activeTabLabel={activeTabLabel}
+              activeSectionLabel={activeSection?.label ?? null}
+            />
 
-          <ToolboxCompacta
-            activeTabLabel={activeTabLabel}
-            activeSectionLabel={activeSection?.label ?? null}
-          />
-
-          <main
-            className={`mx-auto max-w-[1360px] px-4 ${
-              isShort && activeTab !== 'backup' ? 'py-4' : 'py-8'
-            }`}
-          >
-            {activeTab === 'plan' && (
-              <PlanPage
-                service={planService}
-                sourcesService={service}
-                deletionService={deletionService}
-              />
-            )}
-            {activeTab === 'movements' && (
-              <MovementsPage
-                service={movementsService}
-                sourcesService={service}
-                planService={planService}
-                deletionService={deletionService}
-              />
-            )}
-            {activeTab === 'dashboard' && (
-              <DashboardPage service={dashboardService} />
-            )}
-            {activeTab === 'backup' && <BackupPage service={backupService} />}
-          </main>
-          <Toolbox
-            activeTabLabel={activeTabLabel}
-            activeSectionLabel={activeSection?.label ?? null}
-          />
-        </div>
+            <main
+              className={`mx-auto max-w-[1360px] px-4 ${
+                isShort && activeTab !== 'backup' ? 'py-4' : 'py-8'
+              }`}
+            >
+              {activeTab === 'plan' && (
+                <PlanPage
+                  service={planService}
+                  sourcesService={service}
+                  deletionService={deletionService}
+                />
+              )}
+              {activeTab === 'movements' && (
+                <MovementsPage
+                  service={movementsService}
+                  sourcesService={service}
+                  planService={planService}
+                  deletionService={deletionService}
+                />
+              )}
+              {activeTab === 'dashboard' && (
+                <DashboardPage service={dashboardService} />
+              )}
+              {activeTab === 'backup' && <BackupPage service={backupService} />}
+            </main>
+            <Toolbox
+              activeTabLabel={activeTabLabel}
+              activeSectionLabel={activeSection?.label ?? null}
+              activeTabId={activeTab}
+              activeSectionId={activeSection?.id ?? null}
+            />
+          </div>
+        </ToolboxNotesContext.Provider>
       </AppHeaderContext.Provider>
     </FocusModeContext.Provider>
   )

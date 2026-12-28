@@ -1,0 +1,87 @@
+import { useEffect, useRef, useState } from 'react'
+
+import { TOOLBOX_NOTE_MAX_LENGTH } from '../domain/toolbox-note'
+
+/** Janela de debounce do auto-save (ADR-0013). */
+const AUTOSAVE_DELAY_MS = 500
+
+const NOTE_TEXTAREA_CLASS =
+  'h-40 w-full resize-none rounded-lg border border-slate-300 bg-white p-3 text-sm text-slate-900 outline-none transition-colors focus:border-slate-500 focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1'
+
+interface NoteTextEditorProps {
+  /** Texto carregado do repositório na abertura do editor. */
+  initialText: string
+  /** Persistência: chamado pelo debounce e no flush de unmount. */
+  onSave: (text: string) => void
+  /** Rótulo acessível da textarea (nome do contexto da Nota). */
+  ariaLabel?: string
+}
+
+/**
+ * Editor de texto livre das Notas da Toolbox (ADR-0013): textarea de altura
+ * fixa com scroll interno, auto-save com debounce de 500 ms, flush-on-close
+ * (guarantee) e cancelamento do debounce pendente no unmount. Sem botão
+ * "Salvar" — o contrato de botões do drawer/modal continua `['Fechar']`.
+ */
+export function NoteTextEditor({
+  initialText,
+  onSave,
+  ariaLabel,
+}: NoteTextEditorProps) {
+  const [text, setText] = useState(initialText)
+  const pendingRef = useRef<string | null>(null)
+  const timeoutRef = useRef<number | null>(null)
+  const onSaveRef = useRef(onSave)
+  onSaveRef.current = onSave
+
+  // Flush-on-close + cancelamento: no unmount, grava o texto pendente e
+  // cancela o debounce (escrita-zumbi some com o componente).
+  // `beforeunload`/`pagehide`: best-effort apenas (ADR-0013).
+  useEffect(() => {
+    const flushPending = () => {
+      if (timeoutRef.current !== null) {
+        window.clearTimeout(timeoutRef.current)
+        timeoutRef.current = null
+      }
+      if (pendingRef.current !== null) {
+        onSaveRef.current(pendingRef.current)
+        pendingRef.current = null
+      }
+    }
+    window.addEventListener('beforeunload', flushPending)
+    window.addEventListener('pagehide', flushPending)
+    return () => {
+      window.removeEventListener('beforeunload', flushPending)
+      window.removeEventListener('pagehide', flushPending)
+      flushPending()
+    }
+  }, [])
+
+  const scheduleSave = (next: string) => {
+    pendingRef.current = next
+    if (timeoutRef.current !== null) {
+      window.clearTimeout(timeoutRef.current)
+    }
+    timeoutRef.current = window.setTimeout(() => {
+      timeoutRef.current = null
+      if (pendingRef.current !== null) {
+        onSaveRef.current(pendingRef.current)
+        pendingRef.current = null
+      }
+    }, AUTOSAVE_DELAY_MS)
+  }
+
+  return (
+    <textarea
+      value={text}
+      maxLength={TOOLBOX_NOTE_MAX_LENGTH}
+      aria-label={ariaLabel}
+      onChange={(event) => {
+        const next = event.target.value.slice(0, TOOLBOX_NOTE_MAX_LENGTH)
+        setText(next)
+        scheduleSave(next)
+      }}
+      className={NOTE_TEXTAREA_CLASS}
+    />
+  )
+}

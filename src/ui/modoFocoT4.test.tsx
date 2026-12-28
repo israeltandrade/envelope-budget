@@ -8,12 +8,14 @@ import { DashboardService } from '../application/dashboard-service'
 import { DeletionService } from '../application/deletion-service'
 import { MovementsService } from '../application/movements-service'
 import { PlanService } from '../application/plan-service'
+import { ToolboxNotesService } from '../application/toolbox-notes-service'
 import {
   InMemoryBackupRepository,
   InMemoryBalanceSourceRepository,
   InMemoryPlannedItemRepository,
   InMemoryPurgeRepository,
   InMemoryTransactionRepository,
+  InMemoryToolboxNoteRepository,
 } from '../test/in-memory-repositories'
 import {
   installScrollMocks,
@@ -35,6 +37,7 @@ interface AppServices {
   dashboardService: DashboardService
   deletionService: DeletionService
   backupService: BackupService
+  toolboxNotesService: ToolboxNotesService
 }
 
 function createAppServices(): AppServices {
@@ -81,6 +84,9 @@ function createAppServices(): AppServices {
     ),
   )
   const backupService = new BackupService(backupRepository)
+  const toolboxNotesService = new ToolboxNotesService(
+    new InMemoryToolboxNoteRepository(),
+  )
 
   return {
     service,
@@ -89,6 +95,7 @@ function createAppServices(): AppServices {
     dashboardService,
     deletionService,
     backupService,
+    toolboxNotesService,
   }
 }
 
@@ -101,6 +108,7 @@ function renderApp(services: AppServices) {
       dashboardService={services.dashboardService}
       deletionService={services.deletionService}
       backupService={services.backupService}
+      toolboxNotesService={services.toolboxNotesService}
     />,
   )
 }

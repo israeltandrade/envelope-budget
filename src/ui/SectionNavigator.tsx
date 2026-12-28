@@ -21,6 +21,7 @@ import {
   type ToolboxNoteKind,
 } from './toolboxTools'
 import { Dialog } from './Dialog'
+import { NoteEditorContent } from './NoteEditorContent'
 import { Eye, EyeOff } from './SectionIcons'
 import type { SectionIconComponent } from './SectionIcons'
 import {
@@ -177,6 +178,7 @@ const SectionNavigator = forwardRef<
     const headerSectionId = headerSection?.id ?? null
     const headerSectionLabel = headerSection?.label ?? null
     const activeTabLabel = headerContext?.activeTabLabel ?? ''
+    const activeTabId = headerContext?.activeTabId ?? ''
     const activeSectionLabel = headerSectionLabel
     const setActiveSection = headerContext?.setActiveSection ?? null
     const lastPublishedSectionRef = useRef<
@@ -560,9 +562,10 @@ const SectionNavigator = forwardRef<
                 Fechar
               </button>
             </div>
-            <div
-              aria-hidden="true"
-              className="mt-3 min-h-24 rounded-lg border border-dashed border-slate-200 bg-slate-50"
+            <NoteEditorContent
+              note={openNote}
+              activeTabId={activeTabId}
+              activeSectionId={headerSectionId}
             />
           </Dialog>
         )}

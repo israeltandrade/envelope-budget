@@ -1,3 +1,7 @@
+import type { ToolboxNoteKind } from '../domain/toolbox-note'
+
+export type { ToolboxNoteKind }
+
 /**
  * Canonical note key (ADR-0013, Decisão #37). Single source of truth for the
  * identity of a Toolbox note, shared by the UI, the service and the backup.
@@ -7,8 +11,6 @@
  * labels. When there is no active section the section key is `null` — there is
  * no canonical key to write to.
  */
-export type ToolboxNoteKind = 'general' | 'tab' | 'section'
-
 export function resolveToolboxNoteKey(
   kind: ToolboxNoteKind,
   tabId: string,
@@ -20,7 +22,9 @@ export function resolveToolboxNoteKey(
     case 'tab':
       return `tab/${tabId}`
     case 'section':
-      if (sectionId === null || sectionId === undefined) return null
+      if (sectionId === null || sectionId === undefined || sectionId === '') {
+        return null
+      }
       return `section/${tabId}/${sectionId}`
   }
 }

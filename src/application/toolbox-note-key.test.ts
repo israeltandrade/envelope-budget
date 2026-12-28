@@ -30,6 +30,8 @@ describe('resolveToolboxNoteKey (canonical note key)', () => {
 
   it('returns null for a section note with no active section', () => {
     expect(resolveToolboxNoteKey('section', 'backup', null)).toBeNull()
+    expect(resolveToolboxNoteKey('section', 'backup', undefined)).toBeNull()
+    expect(resolveToolboxNoteKey('section', 'backup', '')).toBeNull()
   })
 
   it('never collides across tabs even when two sections share an id', () => {

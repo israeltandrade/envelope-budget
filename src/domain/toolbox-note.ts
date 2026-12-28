@@ -1,3 +1,6 @@
+/** Context kinds of a Toolbox note (global / per-tab / per-section). */
+export type ToolboxNoteKind = 'general' | 'tab' | 'section'
+
 /**
  * A Toolbox note: a durable free-text scratchpad keyed to a context
  * (global / per-tab / per-section). The note `kind` is derived from the

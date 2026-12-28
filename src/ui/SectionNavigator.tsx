@@ -18,10 +18,13 @@ import {
   TOOLBOX_NOTE_LABELS,
   toolboxNoteTitle,
   ToolboxToolIcon,
-  type ToolboxNoteKind,
 } from './toolboxTools'
 import { Dialog } from './Dialog'
-import { NoteEditorContent } from './NoteEditorContent'
+import type { ToolboxNoteKind } from '../domain/toolbox-note'
+import {
+  NoteEditorContent,
+  type NoteEditorContentHandle,
+} from './NoteEditorContent'
 import { Eye, EyeOff } from './SectionIcons'
 import type { SectionIconComponent } from './SectionIcons'
 import {
@@ -174,7 +177,13 @@ const SectionNavigator = forwardRef<
     const { isCompactToolbox } = useViewportProfile()
     const [openNote, setOpenNote] = useState<ToolboxNoteKind | null>(null)
     const [darkMode, setDarkMode] = useState(false)
-    const closeNote = useCallback(() => setOpenNote(null), [])
+    const editorRef = useRef<NoteEditorContentHandle>(null)
+    // Flush (await) antes de fechar o modal — garantia de persistência
+    // (ADR-0013); o unmount cancela o debounce restante.
+    const closeNote = useCallback(async () => {
+      await editorRef.current?.flush()
+      setOpenNote(null)
+    }, [])
     const headerSectionId = headerSection?.id ?? null
     const headerSectionLabel = headerSection?.label ?? null
     const activeTabLabel = headerContext?.activeTabLabel ?? ''
@@ -517,9 +526,16 @@ const SectionNavigator = forwardRef<
                     aria-label={label}
                     title={label}
                     aria-expanded={isOpen}
-                    onClick={() =>
-                      setOpenNote((current) => (current === note ? null : note))
-                    }
+                    onClick={() => {
+                      if (openNote === note) {
+                        void closeNote()
+                        return
+                      }
+                      void (async () => {
+                        await editorRef.current?.flush()
+                        setOpenNote(note)
+                      })()
+                    }}
                   >
                     <ToolboxToolIcon>{NOTE_TOOL_ICONS[note]}</ToolboxToolIcon>
                   </button>
@@ -550,19 +566,24 @@ const SectionNavigator = forwardRef<
               activeTabLabel,
               activeSectionLabel,
             )}
-            onClose={closeNote}
+            onClose={() => {
+              void closeNote()
+            }}
             className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
           >
             <div className="mt-3 flex justify-end">
               <button
                 type="button"
-                onClick={closeNote}
+                onClick={() => {
+                  void closeNote()
+                }}
                 className="shrink-0 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 motion-reduce:transition-none"
               >
                 Fechar
               </button>
             </div>
             <NoteEditorContent
+              ref={editorRef}
               note={openNote}
               activeTabLabel={activeTabLabel}
               activeTabId={activeTabId}

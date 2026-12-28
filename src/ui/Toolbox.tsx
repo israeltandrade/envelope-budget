@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { Eye, EyeOff } from './SectionIcons'
 import { useFocusMode } from './focusMode'
@@ -8,9 +8,12 @@ import {
   TOOLBOX_NOTE_LABELS,
   toolboxNoteTitle,
   ToolboxToolIcon,
-  type ToolboxNoteKind,
 } from './toolboxTools'
-import { NoteEditorContent } from './NoteEditorContent'
+import type { ToolboxNoteKind } from '../domain/toolbox-note'
+import {
+  NoteEditorContent,
+  type NoteEditorContentHandle,
+} from './NoteEditorContent'
 
 interface ToolboxProps {
   activeTabLabel: string
@@ -119,18 +122,33 @@ export function Toolbox({
   const { focusMode, setFocusMode } = useFocusMode()
   const [darkMode, setDarkMode] = useState(false)
   const [openNote, setOpenNote] = useState<ToolboxNote | null>(null)
+  const editorRef = useRef<NoteEditorContentHandle>(null)
+
+  // Flush (await) antes de fechar a superfície — garantia de persistência
+  // (ADR-0013); o unmount cancela o debounce restante.
+  const closeNote = useCallback(async () => {
+    await editorRef.current?.flush()
+    setOpenNote(null)
+  }, [])
 
   useEffect(() => {
     if (openNote === null) return
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpenNote(null)
+      if (event.key === 'Escape') void closeNote()
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [openNote])
+  }, [openNote, closeNote])
 
   const toggleNote = (note: ToolboxNote) => {
-    setOpenNote((current) => (current === note ? null : note))
+    if (openNote === note) {
+      void closeNote()
+      return
+    }
+    void (async () => {
+      await editorRef.current?.flush()
+      setOpenNote(note)
+    })()
   }
 
   const drawerTitle =
@@ -197,13 +215,16 @@ export function Toolbox({
             </h2>
             <button
               type="button"
-              onClick={() => setOpenNote(null)}
+              onClick={() => {
+                void closeNote()
+              }}
               className="shrink-0 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 motion-reduce:transition-none"
             >
               Fechar
             </button>
           </div>
           <NoteEditorContent
+            ref={editorRef}
             note={openNote}
             activeTabLabel={activeTabLabel}
             activeTabId={activeTabId}

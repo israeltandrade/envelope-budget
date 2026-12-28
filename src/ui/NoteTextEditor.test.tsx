@@ -1,8 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { createRef } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { TOOLBOX_NOTE_MAX_LENGTH } from '../domain/toolbox-note'
-import { NoteTextEditor } from './NoteTextEditor'
+import { NoteTextEditor, type NoteTextEditorHandle } from './NoteTextEditor'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -43,7 +44,45 @@ describe('NoteTextEditor (ADR-0013)', () => {
     expect(onSave).toHaveBeenCalledWith('ab')
   })
 
-  it('no unmount cancela o debounce pendente e faz flush do texto uma única vez', () => {
+  it('flush aguarda a persistência do texto pendente e cancela o debounce', async () => {
+    vi.useFakeTimers()
+    let resolveSave: (() => void) | undefined
+    const onSave = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveSave = resolve
+        }),
+    )
+    const ref = createRef<NoteTextEditorHandle>()
+    render(<NoteTextEditor ref={ref} initialText="" onSave={onSave} />)
+
+    fireEvent.change(screen.getByRole('textbox'), {
+      target: { value: 'rascunho' },
+    })
+    let flushed = false
+    const pending = act(async () => {
+      await ref.current?.flush()
+      flushed = true
+    })
+
+    expect(onSave).toHaveBeenCalledTimes(1)
+    expect(onSave).toHaveBeenCalledWith('rascunho')
+    expect(flushed).toBe(false)
+
+    await act(async () => {
+      resolveSave?.()
+    })
+    await pending
+    expect(flushed).toBe(true)
+
+    // A pendência já foi consumida: não há segunda gravação.
+    await act(async () => {
+      vi.advanceTimersByTime(1000)
+    })
+    expect(onSave).toHaveBeenCalledTimes(1)
+  })
+
+  it('no unmount cancela o debounce pendente sem escrita-zumbi', () => {
     vi.useFakeTimers()
     const onSave = vi.fn()
     const { unmount } = render(
@@ -55,12 +94,11 @@ describe('NoteTextEditor (ADR-0013)', () => {
     })
     unmount()
 
-    expect(onSave).toHaveBeenCalledTimes(1)
-    expect(onSave).toHaveBeenCalledWith('rascunho')
-
-    // Nenhuma escrita-zumbi depois do unmount.
+    // O fechamento da superfície faz flush antes de desmontar; um unmount
+    // sem flush não grava e não deixa timer pendente.
+    expect(onSave).not.toHaveBeenCalled()
     vi.advanceTimersByTime(1000)
-    expect(onSave).toHaveBeenCalledTimes(1)
+    expect(onSave).not.toHaveBeenCalled()
   })
 
   it('beforeunload e pagehide fazem flush best-effort do texto pendente', () => {

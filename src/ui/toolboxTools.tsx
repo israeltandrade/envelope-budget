@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 
+import type { ToolboxNoteKind } from '../domain/toolbox-note'
+
 /**
  * Casca visual da Toolbox compartilhada entre as três superfícies:
  * coluna lateral (`Toolbox`), acesso compacto no cabeçalho
@@ -8,8 +10,6 @@ import type { ReactNode } from 'react'
  *
  * É apenas visual: sem tema real, sem persistência e sem serviço.
  */
-
-export type ToolboxNoteKind = 'general' | 'tab' | 'section'
 
 export const TOOLBOX_NOTE_LABELS: Record<ToolboxNoteKind, string> = {
   general: 'Nota geral',

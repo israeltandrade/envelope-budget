@@ -5,6 +5,7 @@ import type {
   FinancialTransaction,
 } from '../domain/balance-source'
 import type { ExpenseEnvelope, IncomeCategory } from '../domain/plan'
+import type { ToolboxNote } from '../domain/toolbox-note'
 
 export const DEFAULT_DATABASE_NAME = 'envelope-budget'
 
@@ -13,6 +14,7 @@ export class EnvelopeBudgetDatabase extends Dexie {
   transactions!: Table<FinancialTransaction, string>
   incomeCategories!: Table<IncomeCategory, string>
   expenseEnvelopes!: Table<ExpenseEnvelope, string>
+  toolboxNotes!: Table<ToolboxNote, string>
 
   constructor(name = DEFAULT_DATABASE_NAME) {
     super(name)
@@ -31,6 +33,10 @@ export class EnvelopeBudgetDatabase extends Dexie {
     this.version(3).stores({
       transactions:
         'id, sourceId, destinationSourceId, type, date, incomeCategoryId, envelopeId, isArchived',
+    })
+
+    this.version(4).stores({
+      toolboxNotes: 'key',
     })
   }
 }

@@ -9,6 +9,7 @@ import type {
   PurgeRepository,
   PurgeTarget,
   TransactionRepository,
+  ToolboxNoteRepository,
 } from '../application/ports'
 import type {
   BalanceSource,
@@ -19,6 +20,7 @@ import type {
   IncomeCategory,
   PlannedItem,
 } from '../domain/plan'
+import type { ToolboxNote } from '../domain/toolbox-note'
 import type { EnvelopeBudgetDatabase } from './database'
 
 const TABLES = [
@@ -109,6 +111,27 @@ export class DexieExpenseEnvelopeRepository
 {
   constructor(db: EnvelopeBudgetDatabase) {
     super(db.expenseEnvelopes)
+  }
+}
+
+/** Seam C: Dexie/IndexedDB adapter for the Toolbox note port (ADR-0013). */
+export class DexieToolboxNoteRepository implements ToolboxNoteRepository {
+  constructor(private readonly db: EnvelopeBudgetDatabase) {}
+
+  async get(key: string): Promise<ToolboxNote | undefined> {
+    return this.db.toolboxNotes.get(key)
+  }
+
+  async save(note: ToolboxNote): Promise<void> {
+    await this.db.toolboxNotes.put(note)
+  }
+
+  async remove(key: string): Promise<void> {
+    await this.db.toolboxNotes.delete(key)
+  }
+
+  async listAll(): Promise<ToolboxNote[]> {
+    return this.db.toolboxNotes.toArray()
   }
 }
 

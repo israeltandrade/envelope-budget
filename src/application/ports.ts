@@ -7,6 +7,7 @@ import type {
   IncomeCategory,
   PlannedItem,
 } from '../domain/plan'
+import type { ToolboxNote } from '../domain/toolbox-note'
 
 /**
  * Repository port. Archiving is the default removal operation; permanent
@@ -49,6 +50,18 @@ export interface PlannedItemRepository<T extends PlannedItem> {
 
 export type IncomeCategoryRepository = PlannedItemRepository<IncomeCategory>
 export type ExpenseEnvelopeRepository = PlannedItemRepository<ExpenseEnvelope>
+
+/**
+ * Toolbox note repository port (ADR-0013, Decisão #37). `key` is the
+ * canonical note key; `save` is an upsert (last-write-wins).
+ */
+export interface ToolboxNoteRepository {
+  get(key: string): Promise<ToolboxNote | undefined>
+  save(note: ToolboxNote): Promise<void>
+  remove(key: string): Promise<void>
+  /** All notes (there is no archive flag for notes). */
+  listAll(): Promise<ToolboxNote[]>
+}
 
 /** Kinds that can be permanently deleted once archived (ADR-0008). */
 export type PurgeTargetKind =

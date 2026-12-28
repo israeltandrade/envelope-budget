@@ -78,6 +78,21 @@ describe('backup CSV (Seam A)', () => {
     )
   })
 
+  it('excludes toolboxNotes from every CSV entity', () => {
+    const withNotes = data({
+      toolboxNotes: [{ key: 'general', text: 'Rascunho secreto' }],
+    })
+    for (const entity of [
+      'balanceSources',
+      'incomeCategories',
+      'expenseEnvelopes',
+      'transactions',
+    ] as const) {
+      expect(toEntityCsv(entity, withNotes)).not.toContain('Rascunho secreto')
+      expect(toEntityCsv(entity, withNotes)).not.toContain('toolboxNotes')
+    }
+  })
+
   it('renders missing optional references as empty cells', () => {
     const csv = toEntityCsv(
       'transactions',

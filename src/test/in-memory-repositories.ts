@@ -6,6 +6,7 @@ import type {
   PurgeRepository,
   PurgeTarget,
   TransactionRepository,
+  ToolboxNoteRepository,
 } from '../application/ports'
 import type {
   BalanceSource,
@@ -16,6 +17,7 @@ import type {
   IncomeCategory,
   PlannedItem,
 } from '../domain/plan'
+import type { ToolboxNote } from '../domain/toolbox-note'
 
 export class InMemoryBalanceSourceRepository
   implements BalanceSourceRepository
@@ -195,16 +197,21 @@ export class InMemoryBackupRepository implements BackupRepository {
     incomeCategories: [],
     expenseEnvelopes: [],
     transactions: [],
+    toolboxNotes: [],
   }
   failOnImport = false
   importCalls: BackupData[] = []
 
   seed(data: BackupData): void {
-    this.data = JSON.parse(JSON.stringify(data))
+    this.data = {
+      ...JSON.parse(JSON.stringify(data)),
+      toolboxNotes: JSON.parse(JSON.stringify(data.toolboxNotes ?? [])),
+    }
   }
 
   async exportAll(): Promise<BackupData> {
-    return JSON.parse(JSON.stringify(this.data))
+    const cloned = JSON.parse(JSON.stringify(this.data)) as BackupData
+    return { ...cloned, toolboxNotes: cloned.toolboxNotes ?? [] }
   }
 
   async importAll(data: BackupData): Promise<void> {
@@ -212,6 +219,41 @@ export class InMemoryBackupRepository implements BackupRepository {
     if (this.failOnImport) {
       throw new Error('falha simulada de persistência')
     }
-    this.data = JSON.parse(JSON.stringify(data))
+    this.data = {
+      ...JSON.parse(JSON.stringify(data)),
+      toolboxNotes: JSON.parse(JSON.stringify(data.toolboxNotes ?? [])),
+    }
+  }
+}
+
+/** In-memory Toolbox note repository for Seam A tests (ADR-0013). */
+export class InMemoryToolboxNoteRepository implements ToolboxNoteRepository {
+  private readonly items = new Map<string, ToolboxNote>()
+
+  async get(key: string): Promise<ToolboxNote | undefined> {
+    const found = this.items.get(key)
+    return found === undefined ? undefined : { ...found }
+  }
+
+  async save(note: ToolboxNote): Promise<void> {
+    this.items.set(note.key, { ...note })
+  }
+
+  async remove(key: string): Promise<void> {
+    this.items.delete(key)
+  }
+
+  async listAll(): Promise<ToolboxNote[]> {
+    return [...this.items.values()].map((note) => ({ ...note }))
+  }
+
+  seed(notes: readonly ToolboxNote[]): void {
+    for (const note of notes) {
+      this.items.set(note.key, { ...note })
+    }
+  }
+
+  clear(): void {
+    this.items.clear()
   }
 }

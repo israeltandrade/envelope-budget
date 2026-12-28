@@ -3,6 +3,7 @@ import type {
   FinancialTransaction,
 } from '../domain/balance-source'
 import type { ExpenseEnvelope, IncomeCategory } from '../domain/plan'
+import type { ToolboxNote } from '../domain/toolbox-note'
 import { ValidationError } from './errors'
 import type { BackupData } from './ports'
 import { validateIsoDate } from './validation'
@@ -36,6 +37,7 @@ const BALANCE_SOURCE_KEYS = ENTITY_FIELDS.balanceSources.fields
 const CATEGORY_KEYS = ENTITY_FIELDS.incomeCategories.fields
 const TRANSACTION_KEYS = jsonAllowedFields('transactions')
 const TRANSACTION_REQUIRED_KEYS = ENTITY_FIELDS.transactions.required
+const TOOLBOX_NOTE_KEYS = ['key', 'text'] as const
 
 function invalid(message: string): never {
   throw new ValidationError(`Backup inválido: ${message}`)
@@ -238,6 +240,26 @@ function expectOptionalReference(
   return expectText(value, label, key)
 }
 
+function parseToolboxNote(raw: unknown, index: number): ToolboxNote {
+  const label = `Nota na posição ${index}`
+  const item = expectObject(raw, label)
+  checkExactKeys(item, TOOLBOX_NOTE_KEYS, TOOLBOX_NOTE_KEYS, label)
+  return {
+    key: expectText(item.key, label, 'key'),
+    text: expectText(item.text, label, 'text'),
+  }
+}
+
+function checkUniqueNoteKeys(notes: readonly ToolboxNote[]): void {
+  const seen = new Set<string>()
+  for (const note of notes) {
+    if (seen.has(note.key)) {
+      invalid(`chave duplicada '${note.key}' em 'toolboxNotes'.`)
+    }
+    seen.add(note.key)
+  }
+}
+
 function parseArray(value: unknown, label: string): readonly unknown[] {
   if (!Array.isArray(value)) {
     invalid(`'${label}' deve ser um array.`)
@@ -318,11 +340,18 @@ export function parseBackupJson(text: string): BackupData {
     migratedRoot.transactions,
     'transactions',
   ).map((raw, index) => parseTransaction(raw, index))
+  const toolboxNotes =
+    migratedRoot.toolboxNotes === undefined
+      ? []
+      : parseArray(migratedRoot.toolboxNotes, 'toolboxNotes').map(
+          (raw, index) => parseToolboxNote(raw, index),
+        )
 
   checkUniqueIds(balanceSources, 'balanceSources')
   checkUniqueIds(incomeCategories, 'incomeCategories')
   checkUniqueIds(expenseEnvelopes, 'expenseEnvelopes')
   checkUniqueIds(transactions, 'transactions')
+  checkUniqueNoteKeys(toolboxNotes)
 
   const sourceIds = new Set(balanceSources.map((source) => source.id))
   const categoryIds = new Set(incomeCategories.map((category) => category.id))
@@ -357,5 +386,11 @@ export function parseBackupJson(text: string): BackupData {
     }
   })
 
-  return { balanceSources, incomeCategories, expenseEnvelopes, transactions }
+  return {
+    balanceSources,
+    incomeCategories,
+    expenseEnvelopes,
+    transactions,
+    toolboxNotes,
+  }
 }

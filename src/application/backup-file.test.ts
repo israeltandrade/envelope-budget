@@ -91,6 +91,7 @@ function sampleData(): BackupData {
         isArchived: true,
       },
     ],
+    toolboxNotes: [{ key: 'general', text: 'Lembrete geral' }],
   }
 }
 
@@ -174,6 +175,10 @@ describe('backup-file (single source of truth for the field set)', () => {
           isArchived: false,
         },
       ],
+      toolboxNotes: [
+        { key: 'general', text: 'Nota geral' },
+        { key: 'tab/plan', text: 'Nota da aba' },
+      ],
     }
 
     const roundTripped = parseBackupJson(
@@ -189,6 +194,20 @@ describe('backup-file (single source of truth for the field set)', () => {
       [...ROOT_KEYS].sort(),
     )
   })
+
+  it('always emits toolboxNotes in the writer even when data omits it', () => {
+    const data: BackupData = {
+      balanceSources: [],
+      incomeCategories: [],
+      expenseEnvelopes: [],
+      transactions: [],
+    }
+
+    const file = JSON.parse(serializeBackup(data, '2026-12-13T00:00:00.000Z'))
+
+    expect(file.schemaVersion).toBe(2)
+    expect(file.toolboxNotes).toEqual([])
+  })
 })
 
 describe('getBackupMetadata', () => {
@@ -202,6 +221,7 @@ describe('getBackupMetadata', () => {
     expect(meta.counts.incomeCategories).toBe(2)
     expect(meta.counts.expenseEnvelopes).toBe(2)
     expect(meta.counts.transactions).toBe(3)
+    expect(meta.counts.toolboxNotes).toBe(1)
     expect(meta.archivedCounts.balanceSources).toBe(1)
     expect(meta.archivedCounts.incomeCategories).toBe(1)
     expect(meta.archivedCounts.expenseEnvelopes).toBe(1)
@@ -227,6 +247,7 @@ describe('getBackupMetadata', () => {
     expect(meta.counts.incomeCategories).toBe(0)
     expect(meta.counts.expenseEnvelopes).toBe(0)
     expect(meta.counts.transactions).toBe(0)
+    expect(meta.counts.toolboxNotes).toBe(0)
     expect(meta.archivedCounts.balanceSources).toBe(0)
     expect(meta.archivedCounts.incomeCategories).toBe(0)
     expect(meta.archivedCounts.expenseEnvelopes).toBe(0)

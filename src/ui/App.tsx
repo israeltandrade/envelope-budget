@@ -18,8 +18,21 @@ import { BackupPage } from './BackupPage'
 import { PlanPage } from './PlanPage'
 import { MovementsPage } from './MovementsPage'
 import { DashboardPage } from './DashboardPage'
+import type { ToolboxNotesService } from '../application/toolbox-notes-service'
+import type { ToolboxNoteKind } from '../domain/toolbox-note'
+import { ToolboxNotesContext } from './toolboxNotesContext'
 import { Toolbox } from './Toolbox'
 import { ToolboxCompacta } from './ToolboxCompacta'
+import { CompactNoteDialog } from './CompactNoteDialog'
+import {
+  COMPACT_FOOTER_BAR_CLASS,
+  CompactToolboxToolbar,
+} from './CompactToolboxToolbar'
+import {
+  CompactToolboxContext,
+  type CompactToolboxState,
+} from './compactToolboxContext'
+import type { NoteEditorContentHandle } from './NoteEditorContent'
 import { useViewportProfile } from './useViewportProfile'
 
 type TabId = 'plan' | 'movements' | 'dashboard' | 'backup'
@@ -27,13 +40,15 @@ type TabId = 'plan' | 'movements' | 'dashboard' | 'backup'
 interface Tab {
   id: TabId
   label: string
+  /** A aba publica seções no `SectionNavigator` (Backup não). */
+  hasSections: boolean
 }
 
 const TABS: readonly Tab[] = [
-  { id: 'plan', label: 'Fontes e planejamento' },
-  { id: 'movements', label: 'Movimentações' },
-  { id: 'dashboard', label: 'Dashboard' },
-  { id: 'backup', label: 'Backup' },
+  { id: 'plan', label: 'Fontes e planejamento', hasSections: true },
+  { id: 'movements', label: 'Movimentações', hasSections: true },
+  { id: 'dashboard', label: 'Dashboard', hasSections: true },
+  { id: 'backup', label: 'Backup', hasSections: false },
 ]
 
 interface AppProps {
@@ -43,6 +58,7 @@ interface AppProps {
   dashboardService: DashboardService
   deletionService: DeletionService
   backupService: BackupService
+  toolboxNotesService: ToolboxNotesService
 }
 
 /**
@@ -78,13 +94,18 @@ export function App({
   dashboardService,
   deletionService,
   backupService,
+  toolboxNotesService,
 }: AppProps) {
-  const { isShort } = useViewportProfile()
+  const { isShort, isCompactToolbox } = useViewportProfile()
   const [activeTab, setActiveTab] = useState<TabId>('plan')
   const [activeSection, setActiveSection] = useState<ActivePageSection | null>(
     null,
   )
   const [focusMode, setFocusMode] = useState(false)
+  const [compactOpenNote, setCompactOpenNote] =
+    useState<ToolboxNoteKind | null>(null)
+  const [compactDarkMode, setCompactDarkMode] = useState(false)
+  const compactEditorRef = useRef<NoteEditorContentHandle>(null)
   const headerRef = useRef<HTMLElement>(null)
   const headerOffset = useAppHeaderOffset(headerRef)
   const tabsNavRef = useRef<HTMLElement | null>(null)
@@ -202,8 +223,62 @@ export function App({
     }
   }, [clearCooldown, selectTab, startCooldown])
 
-  const activeTabLabel =
-    TABS.find((tab) => tab.id === activeTab)?.label ?? TABS[0]!.label
+  const activeTabEntry = TABS.find((tab) => tab.id === activeTab) ?? TABS[0]!
+  const activeTabLabel = activeTabEntry.label
+  const activeTabHasSections = activeTabEntry.hasSections
+
+  const closeCompactNote = useCallback(async () => {
+    await compactEditorRef.current?.flush()
+    setCompactOpenNote(null)
+  }, [])
+
+  const requestCloseCompactNote = useCallback(() => {
+    void closeCompactNote()
+  }, [closeCompactNote])
+
+  const toggleCompactNote = useCallback(
+    (note: ToolboxNoteKind) => {
+      if (compactOpenNote === note) {
+        void closeCompactNote()
+        return
+      }
+      void (async () => {
+        await compactEditorRef.current?.flush()
+        setCompactOpenNote(note)
+      })()
+    },
+    [compactOpenNote, closeCompactNote],
+  )
+
+  // Ao sair do perfil compacto, fecha a Nota compacta (com flush).
+  useEffect(() => {
+    if (!isCompactToolbox && compactOpenNote !== null) {
+      void closeCompactNote()
+    }
+  }, [isCompactToolbox, compactOpenNote, closeCompactNote])
+
+  const compactSectionAvailable = activeTabHasSections && activeSection !== null
+  const compactVisibleNote =
+    compactOpenNote === 'section' && !compactSectionAvailable
+      ? null
+      : compactOpenNote
+  const showBackupFooter = activeTab === 'backup' && isCompactToolbox
+
+  const compactToolboxContext = useMemo<CompactToolboxState>(
+    () => ({
+      openNote: compactOpenNote,
+      darkMode: compactDarkMode,
+      setDarkMode: setCompactDarkMode,
+      toggleNote: toggleCompactNote,
+      closeNote: requestCloseCompactNote,
+    }),
+    [
+      compactOpenNote,
+      compactDarkMode,
+      toggleCompactNote,
+      requestCloseCompactNote,
+    ],
+  )
 
   const headerContext = useMemo<AppHeaderContextValue>(
     () => ({
@@ -211,8 +286,9 @@ export function App({
       activeSection,
       setActiveSection,
       activeTabLabel,
+      activeTabId: activeTab,
     }),
-    [headerOffset, activeSection, activeTabLabel],
+    [headerOffset, activeSection, activeTabLabel, activeTab],
   )
   const focusContext = useMemo<FocusModeContextValue>(
     () => ({ focusMode, setFocusMode }),
@@ -222,98 +298,130 @@ export function App({
   return (
     <FocusModeContext.Provider value={focusContext}>
       <AppHeaderContext.Provider value={headerContext}>
-        <div className="min-h-screen">
-          <header
-            ref={headerRef}
-            className="sticky top-0 z-30 h-16 border-b border-slate-200 bg-white/95 backdrop-blur"
-          >
-            <div className="mx-auto flex h-full max-w-[1360px] items-center justify-between gap-3 px-4">
-              <div className="min-w-0 space-y-0.5">
-                <p className="truncate text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
-                  Envelope Budget
-                </p>
-                <div className="flex min-w-0 items-center gap-4">
-                  <h1 className="min-w-0 truncate text-lg font-bold tracking-tight text-slate-900 sm:text-3xl">
-                    Finanças por envelopes
-                  </h1>
-                  {activeSection !== null && (
-                    <span className="flex shrink-0 translate-y-[2px] items-center gap-1.5 whitespace-nowrap text-sm font-medium text-slate-600">
-                      <span aria-hidden="true" className="text-slate-400">
-                        ›
-                      </span>
-                      <span className="translate-y-[1px] leading-none">
-                        {activeSection.label}
-                      </span>
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              <nav
-                ref={tabsNavRef}
-                aria-label="Áreas do aplicativo"
-                className="min-w-0"
+        <ToolboxNotesContext.Provider value={toolboxNotesService}>
+          <CompactToolboxContext.Provider value={compactToolboxContext}>
+            <div className="min-h-screen">
+              <header
+                ref={headerRef}
+                className="sticky top-0 z-30 h-16 border-b border-slate-200 bg-white/95 backdrop-blur"
               >
-                <ul className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                  {TABS.map((tab) => {
-                    const isActive = tab.id === activeTab
-                    return (
-                      <li key={tab.id} className="shrink-0">
-                        <button
-                          type="button"
-                          aria-current={isActive ? 'page' : undefined}
-                          onClick={() => selectTab(tab.id)}
-                          className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-sm ${
-                            isActive
-                              ? 'bg-slate-900 font-semibold text-white'
-                              : 'font-medium text-slate-600 transition hover:bg-slate-100'
-                          }`}
-                        >
-                          {tab.label}
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </nav>
+                <div className="mx-auto flex h-full max-w-[1360px] items-center justify-between gap-3 px-4">
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="truncate text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
+                      Envelope Budget
+                    </p>
+                    <div className="flex min-w-0 items-center gap-4">
+                      <h1 className="min-w-0 truncate text-lg font-bold tracking-tight text-slate-900 sm:text-3xl">
+                        Finanças por envelopes
+                      </h1>
+                      {activeSection !== null && (
+                        <span className="flex shrink-0 translate-y-[2px] items-center gap-1.5 whitespace-nowrap text-sm font-medium text-slate-600">
+                          <span aria-hidden="true" className="text-slate-400">
+                            ›
+                          </span>
+                          <span className="translate-y-[1px] leading-none">
+                            {activeSection.label}
+                          </span>
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <nav
+                    ref={tabsNavRef}
+                    aria-label="Áreas do aplicativo"
+                    className="min-w-0"
+                  >
+                    <ul className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                      {TABS.map((tab) => {
+                        const isActive = tab.id === activeTab
+                        return (
+                          <li key={tab.id} className="shrink-0">
+                            <button
+                              type="button"
+                              aria-current={isActive ? 'page' : undefined}
+                              onClick={() => selectTab(tab.id)}
+                              className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-sm ${
+                                isActive
+                                  ? 'bg-slate-900 font-semibold text-white'
+                                  : 'font-medium text-slate-600 transition hover:bg-slate-100'
+                              }`}
+                            >
+                              {tab.label}
+                            </button>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </nav>
+                </div>
+              </header>
+
+              <ToolboxCompacta
+                activeTabLabel={activeTabLabel}
+                activeSectionLabel={activeSection?.label ?? null}
+              />
+
+              <main
+                className={`mx-auto max-w-[1360px] px-4 ${
+                  isShort && activeTab !== 'backup' ? 'py-4' : 'py-8'
+                } ${showBackupFooter ? (isShort ? 'pb-16' : 'pb-24') : ''}`}
+              >
+                {activeTab === 'plan' && (
+                  <PlanPage
+                    service={planService}
+                    sourcesService={service}
+                    deletionService={deletionService}
+                  />
+                )}
+                {activeTab === 'movements' && (
+                  <MovementsPage
+                    service={movementsService}
+                    sourcesService={service}
+                    planService={planService}
+                    deletionService={deletionService}
+                  />
+                )}
+                {activeTab === 'dashboard' && (
+                  <DashboardPage service={dashboardService} />
+                )}
+                {activeTab === 'backup' && (
+                  <BackupPage service={backupService} />
+                )}
+              </main>
+              <Toolbox
+                activeTabLabel={activeTabLabel}
+                activeSectionLabel={activeSection?.label ?? null}
+                activeTabId={activeTab}
+                activeSectionId={activeSection?.id ?? null}
+                hasSections={activeTabHasSections}
+              />
+              {showBackupFooter && (
+                <footer
+                  className={`${COMPACT_FOOTER_BAR_CLASS} flex items-center justify-end`}
+                >
+                  <CompactToolboxToolbar
+                    activeTabLabel={activeTabLabel}
+                    activeSectionLabel={null}
+                    activeTabId={activeTab}
+                    activeSectionId={null}
+                    hasSections={false}
+                  />
+                </footer>
+              )}
+              <CompactNoteDialog
+                selectedNote={compactOpenNote}
+                visibleNote={compactVisibleNote}
+                activeTabLabel={activeTabLabel}
+                activeTabId={activeTab}
+                activeSectionLabel={activeSection?.label ?? null}
+                activeSectionId={activeSection?.id ?? null}
+                onClose={requestCloseCompactNote}
+                editorRef={compactEditorRef}
+              />
             </div>
-          </header>
-
-          <ToolboxCompacta
-            activeTabLabel={activeTabLabel}
-            activeSectionLabel={activeSection?.label ?? null}
-          />
-
-          <main
-            className={`mx-auto max-w-[1360px] px-4 ${
-              isShort && activeTab !== 'backup' ? 'py-4' : 'py-8'
-            }`}
-          >
-            {activeTab === 'plan' && (
-              <PlanPage
-                service={planService}
-                sourcesService={service}
-                deletionService={deletionService}
-              />
-            )}
-            {activeTab === 'movements' && (
-              <MovementsPage
-                service={movementsService}
-                sourcesService={service}
-                planService={planService}
-                deletionService={deletionService}
-              />
-            )}
-            {activeTab === 'dashboard' && (
-              <DashboardPage service={dashboardService} />
-            )}
-            {activeTab === 'backup' && <BackupPage service={backupService} />}
-          </main>
-          <Toolbox
-            activeTabLabel={activeTabLabel}
-            activeSectionLabel={activeSection?.label ?? null}
-          />
-        </div>
+          </CompactToolboxContext.Provider>
+        </ToolboxNotesContext.Provider>
       </AppHeaderContext.Provider>
     </FocusModeContext.Provider>
   )

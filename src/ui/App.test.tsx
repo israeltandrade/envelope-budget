@@ -8,6 +8,8 @@ import { DashboardService } from '../application/dashboard-service'
 import { DeletionService } from '../application/deletion-service'
 import { MovementsService } from '../application/movements-service'
 import { PlanService } from '../application/plan-service'
+import { ToolboxNotesService } from '../application/toolbox-notes-service'
+import { InMemoryToolboxNoteRepository } from '../test/in-memory-repositories'
 import {
   InMemoryBackupRepository,
   InMemoryBalanceSourceRepository,
@@ -36,6 +38,7 @@ interface AppServices {
   dashboardService: DashboardService
   deletionService: DeletionService
   backupService: BackupService
+  toolboxNotesService: ToolboxNotesService
 }
 
 function createAppServices(): AppServices {
@@ -82,6 +85,9 @@ function createAppServices(): AppServices {
     ),
   )
   const backupService = new BackupService(backupRepository)
+  const toolboxNotesService = new ToolboxNotesService(
+    new InMemoryToolboxNoteRepository(),
+  )
 
   return {
     service,
@@ -90,6 +96,7 @@ function createAppServices(): AppServices {
     dashboardService,
     deletionService,
     backupService,
+    toolboxNotesService,
   }
 }
 
@@ -100,6 +107,7 @@ function renderAppWithServices({
   dashboardService,
   deletionService,
   backupService,
+  toolboxNotesService,
 }: AppServices) {
   return render(
     <App
@@ -109,6 +117,7 @@ function renderAppWithServices({
       dashboardService={dashboardService}
       deletionService={deletionService}
       backupService={backupService}
+      toolboxNotesService={toolboxNotesService}
     />,
   )
 }
@@ -120,6 +129,7 @@ describe('App smoke (Fontes e planejamento)', () => {
   let dashboardService: DashboardService
   let deletionService: DeletionService
   let backupService: BackupService
+  let toolboxNotesService: ToolboxNotesService
   let scrollTo: ReturnType<typeof vi.fn>
   let scrollIntoView: ReturnType<typeof vi.fn>
 
@@ -134,6 +144,7 @@ describe('App smoke (Fontes e planejamento)', () => {
       dashboardService,
       deletionService,
       backupService,
+      toolboxNotesService,
     } = createAppServices())
   })
 
@@ -145,6 +156,7 @@ describe('App smoke (Fontes e planejamento)', () => {
       dashboardService,
       deletionService,
       backupService,
+      toolboxNotesService,
     })
   }
 
@@ -362,7 +374,7 @@ describe('App smoke (Fontes e planejamento)', () => {
     expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
   })
 
-  it('mantém a aba Backup sem SectionNavigator, sem barra inferior e com cabeçalho limpo', async () => {
+  it('mantém a aba Backup sem SectionNavigator, com cabeçalho limpo e footer compacto da Toolbox', async () => {
     const user = userEvent.setup()
     renderApp()
     const header = screen.getByRole('banner')
@@ -392,6 +404,22 @@ describe('App smoke (Fontes e planejamento)', () => {
     ).not.toBeInTheDocument()
     expect(document.querySelector('nav[aria-label^="Seções"]')).toBeNull()
     expect(document.querySelector('nav.fixed')).toBeNull()
+
+    const footer = screen.getByRole('contentinfo')
+    expect(footer).toHaveClass('fixed', 'inset-x-0', 'bottom-0', 'z-20')
+    const footerButtons = within(footer).getAllByRole('button')
+    expect(
+      footerButtons.map((button) => button.getAttribute('aria-label')),
+    ).toEqual([
+      'Modo foco',
+      'Nota geral',
+      'Nota da aba',
+      'Nota da seção',
+      'Tema escuro',
+    ])
+    expect(
+      within(footer).getByRole('button', { name: 'Nota da seção' }),
+    ).toBeDisabled()
 
     const main = screen.getByRole('main')
     expect(within(main).queryByRole('navigation')).not.toBeInTheDocument()
@@ -709,6 +737,7 @@ describe('wheel nas abas do header', () => {
   let dashboardService: DashboardService
   let deletionService: DeletionService
   let backupService: BackupService
+  let toolboxNotesService: ToolboxNotesService
   let scrollIntoView: ReturnType<typeof vi.fn>
 
   afterEach(restoreSectionPageMocks)
@@ -722,6 +751,7 @@ describe('wheel nas abas do header', () => {
       dashboardService,
       deletionService,
       backupService,
+      toolboxNotesService,
     } = createAppServices())
   })
 
@@ -733,6 +763,7 @@ describe('wheel nas abas do header', () => {
       dashboardService,
       deletionService,
       backupService,
+      toolboxNotesService,
     })
   }
 
@@ -1054,6 +1085,7 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
   let dashboardService: DashboardService
   let deletionService: DeletionService
   let backupService: BackupService
+  let toolboxNotesService: ToolboxNotesService
 
   afterEach(() => {
     vi.restoreAllMocks()
@@ -1069,6 +1101,7 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
       dashboardService,
       deletionService,
       backupService,
+      toolboxNotesService,
     } = createAppServices())
   })
 
@@ -1080,6 +1113,7 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
       dashboardService,
       deletionService,
       backupService,
+      toolboxNotesService,
     })
   }
 
@@ -1225,10 +1259,11 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
         .getAllByRole('button')
         .map((button) => button.textContent),
     ).toEqual(['Fechar'])
-    expect(within(generalDrawer).queryByRole('textbox')).not.toBeInTheDocument()
+    // O editor é carregado de forma assíncrona (service.get); aguarda a
+    // textarea em vez de asserção síncrona (flake sob carga).
     expect(
-      generalDrawer.querySelector('textarea, input, [contenteditable="true"]'),
-    ).toBeNull()
+      await within(generalDrawer).findByRole('textbox'),
+    ).toBeInTheDocument()
 
     // Clicar no mesmo ícone fecha o drawer.
     await user.click(generalButton)
@@ -1316,17 +1351,33 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
       name: 'Nota da seção — Extrato',
     })
 
-    // Backup não tem seção ativa: cai no fallback mantendo o drawer aberto.
+    // Backup não tem seção ativa: a Nota da seção fica suspensa (oculta) e
+    // o botão desabilitado, preservando a seleção para reabrir ao voltar.
     await user.click(within(header).getByRole('button', { name: 'Backup' }))
-    await within(toolbox).findByRole('region', {
-      name: 'Nota da seção — Sem seção ativa',
+    await waitFor(() => {
+      expect(sectionButton).toBeDisabled()
     })
-    expect(document.getElementById('toolbox-drawer')).not.toBeNull()
+    expect(sectionButton).toHaveAttribute('aria-expanded', 'false')
+    expect(
+      within(toolbox).queryByRole('region', { name: /Nota da seção/ }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByText('Abra uma seção para anotar'),
+    ).not.toBeInTheDocument()
     expect(screen.getAllByRole('navigation')).toHaveLength(1)
     expect(document.querySelector('nav.fixed')).toBeNull()
+
+    // Ao voltar para uma aba com seções, a Nota da seção reabre sozinha.
+    await user.click(
+      within(header).getByRole('button', { name: 'Movimentações' }),
+    )
+    await within(toolbox).findByRole('region', {
+      name: 'Nota da seção — Nova movimentação',
+    })
+    expect(sectionButton).toHaveAttribute('aria-expanded', 'true')
   })
 
-  it('não grava em storage nem chama serviços, domínio ou Backup ao interagir com a Toolbox', async () => {
+  it('não grava em storage nem chama serviços de domínio/Backup; a Nota persiste via ToolboxNotesService', async () => {
     const user = userEvent.setup()
     renderApp()
     await screen.findByText(/Nenhuma Fonte de Saldo ativa/)
@@ -1351,6 +1402,8 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
       vi.spyOn(backupService, 'restoreBackup'),
       vi.spyOn(backupService, 'importJson'),
     ]
+    const notesGet = vi.spyOn(toolboxNotesService, 'get')
+    const notesSet = vi.spyOn(toolboxNotesService, 'set')
 
     const storageWriteSpies = [
       vi.spyOn(Storage.prototype, 'setItem'),
@@ -1374,9 +1427,25 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
     const button = (name: string) =>
       within(toolbox).getByRole('button', { name })
 
+    // Modo foco e Tema escuro continuam sem gravar nada (ADR-0013).
     await user.click(button('Modo foco'))
     await user.click(button('Tema escuro'))
+    expect(notesGet).not.toHaveBeenCalled()
+    expect(notesSet).not.toHaveBeenCalled()
+
+    // Abrir a Nota geral já dispara `get`; digitar e fechar faz flush-on-close.
     await user.click(button('Nota geral'))
+    await waitFor(() => expect(notesGet).toHaveBeenCalledWith('general'))
+    const drawer = within(toolbox).getByRole('region', { name: 'Nota geral' })
+    const textarea = await within(drawer).findByRole('textbox')
+    await user.type(textarea, 'Rascunho persistente')
+    await user.click(within(drawer).getByRole('button', { name: 'Fechar' }))
+    expect(notesSet).toHaveBeenCalledWith('general', 'Rascunho persistente')
+    expect(await toolboxNotesService.get('general')).toBe(
+      'Rascunho persistente',
+    )
+
+    // Nota da aba e Nota da seção seguem interagíveis sem tocar domínio/Backup.
     await user.click(button('Nota da aba'))
     await user.click(button('Nota da seção'))
     await user.click(within(toolbox).getByRole('button', { name: 'Fechar' }))

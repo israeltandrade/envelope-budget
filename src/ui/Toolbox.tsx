@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { Eye, EyeOff } from './SectionIcons'
 import { useFocusMode } from './focusMode'
@@ -6,14 +6,28 @@ import {
   DARK_TOOL_ICON,
   NOTE_TOOL_ICONS,
   TOOLBOX_NOTE_LABELS,
+  toolboxNoteSubtitle,
   toolboxNoteTitle,
   ToolboxToolIcon,
-  type ToolboxNoteKind,
 } from './toolboxTools'
+import type { ToolboxNoteKind } from '../domain/toolbox-note'
+import {
+  NoteEditorContent,
+  type NoteEditorContentHandle,
+} from './NoteEditorContent'
 
 interface ToolboxProps {
   activeTabLabel: string
   activeSectionLabel: string | null
+  /** ID da aba ativa: compõe a chave `tab/{tabId}` (T3). */
+  activeTabId: string
+  /** ID da seção ativa publicada pelo scrollspy: compõe `section/{tabId}/{sectionId}` (T4). */
+  activeSectionId: string | null
+  /**
+   * A aba ativa publica seções (false na aba Backup). Sem seções, a Nota da
+   * seção fica desabilitada e uma nota aberta é fechada após flush.
+   */
+  hasSections?: boolean
 }
 
 type ToolboxNote = ToolboxNoteKind
@@ -22,12 +36,17 @@ const TOOL_BUTTON_CLASS =
   'relative flex h-10 w-full items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 motion-reduce:transition-none'
 
 const TOOL_BUTTON_IDLE =
-  'border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+  'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900'
 
 const TOOL_BUTTON_PRESSED = 'border-slate-900 bg-slate-900 text-white shadow-sm'
 
-const NOTE_BUTTON_OPEN =
-  'border-slate-900 bg-slate-100 text-slate-900 shadow-sm'
+const TOOL_BUTTON_DISABLED =
+  'cursor-not-allowed border-slate-200 bg-slate-50 text-slate-300'
+
+/** Ícones mais presentes na Toolbox lateral (a compacta usa 16px). */
+const TOOL_ICON_CLASS = 'h-[18px] w-[18px]'
+
+const NOTE_BUTTON_OPEN = TOOL_BUTTON_PRESSED
 
 const DRAWER_ID = 'toolbox-drawer'
 const DRAWER_TITLE_ID = 'toolbox-drawer-title'
@@ -49,6 +68,7 @@ interface NoteButtonProps {
   note: ToolboxNote
   label: string
   isOpen: boolean
+  disabled?: boolean
   onToggle: (note: ToolboxNote) => void
   children: ReactNode
 }
@@ -57,20 +77,27 @@ function NoteButton({
   note,
   label,
   isOpen,
+  disabled = false,
   onToggle,
   children,
 }: NoteButtonProps) {
+  const className = disabled
+    ? `${TOOL_BUTTON_CLASS} ${TOOL_BUTTON_DISABLED}`
+    : toolButtonClass(isOpen, NOTE_BUTTON_OPEN)
   return (
     <button
       type="button"
-      className={toolButtonClass(isOpen, NOTE_BUTTON_OPEN)}
+      className={className}
       aria-label={label}
       title={label}
       aria-expanded={isOpen}
       aria-controls={DRAWER_ID}
-      onClick={() => onToggle(note)}
+      disabled={disabled}
+      onClick={() => {
+        if (!disabled) onToggle(note)
+      }}
     >
-      <ToolboxToolIcon>{children}</ToolboxToolIcon>
+      <ToolboxToolIcon className={TOOL_ICON_CLASS}>{children}</ToolboxToolIcon>
     </button>
   )
 }
@@ -97,36 +124,60 @@ const NOTE_BUTTONS: readonly {
   },
 ]
 
-function noteDrawerTitle(
-  note: ToolboxNote,
-  activeTabLabel: string,
-  activeSectionLabel: string | null,
-): string {
-  return toolboxNoteTitle(note, activeTabLabel, activeSectionLabel)
-}
-
-export function Toolbox({ activeTabLabel, activeSectionLabel }: ToolboxProps) {
+export function Toolbox({
+  activeTabLabel,
+  activeSectionLabel,
+  activeTabId,
+  activeSectionId,
+  hasSections = true,
+}: ToolboxProps) {
   const { focusMode, setFocusMode } = useFocusMode()
   const [darkMode, setDarkMode] = useState(false)
   const [openNote, setOpenNote] = useState<ToolboxNote | null>(null)
+  const editorRef = useRef<NoteEditorContentHandle>(null)
+
+  // Flush (await) antes de fechar a superfície — garantia de persistência
+  // (ADR-0013); o unmount cancela o debounce restante.
+  const closeNote = useCallback(async () => {
+    await editorRef.current?.flush()
+    setOpenNote(null)
+  }, [])
+
+  const sectionAvailable = hasSections && activeSectionId !== null
+  // Aba sem seções (Backup) ou seção ativa transitória: preserva a seleção
+  // preferida da Nota da seção, mas oculta a superfície (o editor continua
+  // montado para fazer flush ao trocar a chave). Ao voltar para uma aba com
+  // seção ativa, a Nota reabre automaticamente.
+  const noteUnavailable = openNote === 'section' && !sectionAvailable
 
   useEffect(() => {
-    if (openNote === null) return
+    if (openNote === null || noteUnavailable) return
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpenNote(null)
+      if (event.key === 'Escape') void closeNote()
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [openNote])
+  }, [openNote, noteUnavailable, closeNote])
 
   const toggleNote = (note: ToolboxNote) => {
-    setOpenNote((current) => (current === note ? null : note))
+    if (openNote === note) {
+      void closeNote()
+      return
+    }
+    void (async () => {
+      await editorRef.current?.flush()
+      setOpenNote(note)
+    })()
   }
 
   const drawerTitle =
     openNote === null
       ? null
-      : noteDrawerTitle(openNote, activeTabLabel, activeSectionLabel)
+      : toolboxNoteTitle(openNote, activeTabLabel, activeSectionLabel)
+  const drawerSubtitle =
+    openNote === null
+      ? null
+      : toolboxNoteSubtitle(openNote, activeTabLabel, activeSectionLabel)
 
   return (
     <aside
@@ -145,20 +196,28 @@ export function Toolbox({ activeTabLabel, activeSectionLabel }: ToolboxProps) {
           aria-pressed={focusMode}
           onClick={() => setFocusMode((pressed) => !pressed)}
         >
-          {focusMode ? <Eye /> : <EyeOff />}
+          {focusMode ? (
+            <Eye className={TOOL_ICON_CLASS} />
+          ) : (
+            <EyeOff className={TOOL_ICON_CLASS} />
+          )}
           {focusMode && <PressedIndicator />}
         </button>
-        {NOTE_BUTTONS.map(({ note, label, icon }) => (
-          <NoteButton
-            key={note}
-            note={note}
-            label={label}
-            isOpen={openNote === note}
-            onToggle={toggleNote}
-          >
-            {icon}
-          </NoteButton>
-        ))}
+        {NOTE_BUTTONS.map(({ note, label, icon }) => {
+          const isDisabled = note === 'section' && !sectionAvailable
+          return (
+            <NoteButton
+              key={note}
+              note={note}
+              label={label}
+              isOpen={openNote === note && !isDisabled}
+              disabled={isDisabled}
+              onToggle={toggleNote}
+            >
+              {icon}
+            </NoteButton>
+          )
+        })}
         <button
           type="button"
           className={toolButtonClass(darkMode, TOOL_BUTTON_PRESSED)}
@@ -167,35 +226,55 @@ export function Toolbox({ activeTabLabel, activeSectionLabel }: ToolboxProps) {
           aria-pressed={darkMode}
           onClick={() => setDarkMode((pressed) => !pressed)}
         >
-          <ToolboxToolIcon>{DARK_TOOL_ICON}</ToolboxToolIcon>
+          <ToolboxToolIcon className={TOOL_ICON_CLASS}>
+            {DARK_TOOL_ICON}
+          </ToolboxToolIcon>
           {darkMode && <PressedIndicator />}
         </button>
       </fieldset>
 
-      {drawerTitle !== null && (
+      {openNote !== null && drawerTitle !== null && (
         <section
           id={DRAWER_ID}
           aria-labelledby={DRAWER_TITLE_ID}
+          hidden={noteUnavailable}
           className="w-full rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
         >
-          <div className="flex items-start justify-between gap-2">
+          <div className="relative">
             <h2
               id={DRAWER_TITLE_ID}
+              aria-label={drawerTitle}
               className="min-w-0 text-sm font-semibold tracking-tight text-slate-900"
             >
-              {drawerTitle}
+              <span className="block pr-16" aria-hidden="true">
+                {TOOLBOX_NOTE_LABELS[openNote]}
+              </span>
+              {drawerSubtitle !== null && (
+                <span
+                  className="mt-1.5 block whitespace-nowrap text-xs font-medium text-slate-500"
+                  aria-hidden="true"
+                >
+                  {drawerSubtitle}
+                </span>
+              )}
             </h2>
             <button
               type="button"
-              onClick={() => setOpenNote(null)}
-              className="shrink-0 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 motion-reduce:transition-none"
+              onClick={() => {
+                void closeNote()
+              }}
+              className="absolute right-0 top-0 shrink-0 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 motion-reduce:transition-none"
             >
               Fechar
             </button>
           </div>
-          <div
-            aria-hidden="true"
-            className="mt-3 min-h-24 rounded-lg border border-dashed border-slate-200 bg-slate-50"
+          <NoteEditorContent
+            ref={editorRef}
+            note={openNote}
+            activeTabLabel={activeTabLabel}
+            activeTabId={activeTabId}
+            activeSectionLabel={activeSectionLabel}
+            activeSectionId={activeSectionId}
           />
         </section>
       )}

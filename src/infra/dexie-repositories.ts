@@ -9,6 +9,7 @@ import type {
   PurgeRepository,
   PurgeTarget,
   TransactionRepository,
+  ToolboxNoteRepository,
 } from '../application/ports'
 import type {
   BalanceSource,
@@ -19,6 +20,7 @@ import type {
   IncomeCategory,
   PlannedItem,
 } from '../domain/plan'
+import type { ToolboxNote } from '../domain/toolbox-note'
 import type { EnvelopeBudgetDatabase } from './database'
 
 const TABLES = [
@@ -26,6 +28,7 @@ const TABLES = [
   'incomeCategories',
   'expenseEnvelopes',
   'transactions',
+  'toolboxNotes',
 ] as const
 
 /** Seam C: Dexie/IndexedDB adapter for the Balance Source port. */
@@ -112,6 +115,27 @@ export class DexieExpenseEnvelopeRepository
   }
 }
 
+/** Seam C: Dexie/IndexedDB adapter for the Toolbox note port (ADR-0013). */
+export class DexieToolboxNoteRepository implements ToolboxNoteRepository {
+  constructor(private readonly db: EnvelopeBudgetDatabase) {}
+
+  async get(key: string): Promise<ToolboxNote | undefined> {
+    return this.db.toolboxNotes.get(key)
+  }
+
+  async save(note: ToolboxNote): Promise<void> {
+    await this.db.toolboxNotes.put(note)
+  }
+
+  async remove(key: string): Promise<void> {
+    await this.db.toolboxNotes.delete(key)
+  }
+
+  async listAll(): Promise<ToolboxNote[]> {
+    return this.db.toolboxNotes.toArray()
+  }
+}
+
 /**
  * Seam C: permanent deletion (ADR-0008). The service passes the exact
  * cascade; the Dexie transaction makes target + Movimentações all-or-nothing.
@@ -169,15 +193,27 @@ export class DexieBackupRepository implements BackupRepository {
   constructor(private readonly db: EnvelopeBudgetDatabase) {}
 
   async exportAll(): Promise<BackupData> {
-    const [balanceSources, incomeCategories, expenseEnvelopes, transactions] =
-      await Promise.all([
-        this.db.balanceSources.toArray(),
-        this.db.incomeCategories.toArray(),
-        this.db.expenseEnvelopes.toArray(),
-        this.db.transactions.toArray(),
-      ])
+    const [
+      balanceSources,
+      incomeCategories,
+      expenseEnvelopes,
+      transactions,
+      toolboxNotes,
+    ] = await Promise.all([
+      this.db.balanceSources.toArray(),
+      this.db.incomeCategories.toArray(),
+      this.db.expenseEnvelopes.toArray(),
+      this.db.transactions.toArray(),
+      this.db.toolboxNotes.toArray(),
+    ])
 
-    return { balanceSources, incomeCategories, expenseEnvelopes, transactions }
+    return {
+      balanceSources,
+      incomeCategories,
+      expenseEnvelopes,
+      transactions,
+      toolboxNotes,
+    }
   }
 
   async importAll(data: BackupData): Promise<void> {
@@ -188,6 +224,7 @@ export class DexieBackupRepository implements BackupRepository {
         this.db.incomeCategories,
         this.db.expenseEnvelopes,
         this.db.transactions,
+        this.db.toolboxNotes,
       ],
       async () => {
         await Promise.all(TABLES.map((table) => this.db.table(table).clear()))
@@ -196,6 +233,7 @@ export class DexieBackupRepository implements BackupRepository {
           this.db.incomeCategories.bulkPut(data.incomeCategories),
           this.db.expenseEnvelopes.bulkPut(data.expenseEnvelopes),
           this.db.transactions.bulkPut(data.transactions),
+          this.db.toolboxNotes.bulkPut(data.toolboxNotes ?? []),
         ])
       },
     )

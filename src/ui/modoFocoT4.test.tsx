@@ -8,12 +8,14 @@ import { DashboardService } from '../application/dashboard-service'
 import { DeletionService } from '../application/deletion-service'
 import { MovementsService } from '../application/movements-service'
 import { PlanService } from '../application/plan-service'
+import { ToolboxNotesService } from '../application/toolbox-notes-service'
 import {
   InMemoryBackupRepository,
   InMemoryBalanceSourceRepository,
   InMemoryPlannedItemRepository,
   InMemoryPurgeRepository,
   InMemoryTransactionRepository,
+  InMemoryToolboxNoteRepository,
 } from '../test/in-memory-repositories'
 import {
   installScrollMocks,
@@ -35,6 +37,7 @@ interface AppServices {
   dashboardService: DashboardService
   deletionService: DeletionService
   backupService: BackupService
+  toolboxNotesService: ToolboxNotesService
 }
 
 function createAppServices(): AppServices {
@@ -81,6 +84,9 @@ function createAppServices(): AppServices {
     ),
   )
   const backupService = new BackupService(backupRepository)
+  const toolboxNotesService = new ToolboxNotesService(
+    new InMemoryToolboxNoteRepository(),
+  )
 
   return {
     service,
@@ -89,6 +95,7 @@ function createAppServices(): AppServices {
     dashboardService,
     deletionService,
     backupService,
+    toolboxNotesService,
   }
 }
 
@@ -101,6 +108,7 @@ function renderApp(services: AppServices) {
       dashboardService={services.dashboardService}
       deletionService={services.deletionService}
       backupService={services.backupService}
+      toolboxNotesService={services.toolboxNotesService}
     />,
   )
 }
@@ -225,7 +233,7 @@ describe('Modo foco v1 — troca de aba e guarda da aba Backup (T4)', () => {
     }
   })
 
-  it('aba Backup com Modo foco ligado: sem isolamento de seção e Nota da seção "Sem seção ativa"', async () => {
+  it('aba Backup com Modo foco ligado: sem isolamento de seção e Nota da seção desabilitada', async () => {
     const user = userEvent.setup()
     renderApp(services)
     const header = screen.getByRole('banner')
@@ -263,15 +271,22 @@ describe('Modo foco v1 — troca de aba e guarda da aba Backup (T4)', () => {
     )
     expect(backupServiceSpy).toHaveBeenCalled()
 
-    // Nota da seção cai no fallback "Sem seção ativa" (Backup não publica activeSection).
+    // Backup não publica activeSection: o botão da Nota da seção fica
+    // desabilitado e não abre drawer/editor.
     const toolbox = screen.getByRole('complementary', { name: 'Toolbox' })
     const sectionButton = within(toolbox).getByRole('button', {
       name: 'Nota da seção',
     })
-    await user.click(sectionButton)
-    await within(toolbox).findByRole('region', {
-      name: 'Nota da seção — Sem seção ativa',
+    await waitFor(() => {
+      expect(sectionButton).toBeDisabled()
     })
-    expect(document.getElementById('toolbox-drawer')).not.toBeNull()
+    await user.click(sectionButton)
+    expect(document.getElementById('toolbox-drawer')).toBeNull()
+    expect(
+      within(toolbox).queryByRole('region', { name: /Nota da seção/ }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByText('Abra uma seção para anotar'),
+    ).not.toBeInTheDocument()
   })
 })

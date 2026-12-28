@@ -1,0 +1,184 @@
+import { useCallback, useRef, useState } from 'react'
+
+import type { ToolboxNoteKind } from '../domain/toolbox-note'
+import { useCompactToolboxContext } from './compactToolboxContext'
+import { CompactNoteDialog } from './CompactNoteDialog'
+import { useFocusMode } from './focusMode'
+import type { NoteEditorContentHandle } from './NoteEditorContent'
+import { Eye, EyeOff } from './SectionIcons'
+import {
+  DARK_TOOL_ICON,
+  NOTE_TOOL_ICONS,
+  TOOLBOX_NOTE_LABELS,
+  ToolboxToolIcon,
+} from './toolboxTools'
+
+export const COMPACT_FOOTER_BAR_CLASS =
+  'fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(15,23,42,0.06)] backdrop-blur'
+
+const COMPACT_TOOL_BUTTON_CLASS =
+  'relative flex h-9 w-9 items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 motion-reduce:transition-none'
+const COMPACT_TOOL_BUTTON_IDLE =
+  'border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+const COMPACT_TOOL_BUTTON_PRESSED =
+  'border-slate-900 bg-slate-900 text-white shadow-sm'
+const COMPACT_TOOL_BUTTON_DISABLED =
+  'cursor-not-allowed border-slate-200 bg-slate-50 text-slate-300'
+
+export interface CompactToolboxToolbarProps {
+  activeTabLabel: string
+  activeSectionLabel: string | null
+  activeTabId: string
+  activeSectionId: string | null
+  /** A aba ativa publica seções (false no Backup). */
+  hasSections: boolean
+}
+
+interface CompactToolbarButtonsProps extends CompactToolboxToolbarProps {
+  openNote: ToolboxNoteKind | null
+  darkMode: boolean
+  setDarkMode: (updater: (pressed: boolean) => boolean) => void
+  toggleNote: (note: ToolboxNoteKind) => void
+}
+
+function CompactToolbarButtons({
+  activeSectionId,
+  hasSections,
+  openNote,
+  darkMode,
+  setDarkMode,
+  toggleNote,
+}: CompactToolbarButtonsProps) {
+  const { focusMode, setFocusMode } = useFocusMode()
+  const sectionAvailable = hasSections && activeSectionId !== null
+
+  return (
+    <div className="flex shrink-0 items-center gap-1">
+      <button
+        type="button"
+        className={`${COMPACT_TOOL_BUTTON_CLASS} ${
+          focusMode ? COMPACT_TOOL_BUTTON_PRESSED : COMPACT_TOOL_BUTTON_IDLE
+        }`}
+        aria-label="Modo foco"
+        title="Modo foco"
+        aria-pressed={focusMode}
+        onClick={() => setFocusMode((pressed) => !pressed)}
+      >
+        {focusMode ? <Eye /> : <EyeOff />}
+      </button>
+      {(Object.keys(TOOLBOX_NOTE_LABELS) as ToolboxNoteKind[]).map((note) => {
+        const label = TOOLBOX_NOTE_LABELS[note]
+        const isDisabled = note === 'section' && !sectionAvailable
+        const isOpen = openNote === note && !isDisabled
+        return (
+          <button
+            key={note}
+            type="button"
+            className={`${COMPACT_TOOL_BUTTON_CLASS} ${
+              isDisabled
+                ? COMPACT_TOOL_BUTTON_DISABLED
+                : isOpen
+                  ? COMPACT_TOOL_BUTTON_PRESSED
+                  : COMPACT_TOOL_BUTTON_IDLE
+            }`}
+            aria-label={label}
+            title={label}
+            aria-expanded={isOpen}
+            disabled={isDisabled}
+            onClick={() => {
+              if (!isDisabled) toggleNote(note)
+            }}
+          >
+            <ToolboxToolIcon>{NOTE_TOOL_ICONS[note]}</ToolboxToolIcon>
+          </button>
+        )
+      })}
+      <button
+        type="button"
+        className={`${COMPACT_TOOL_BUTTON_CLASS} ${
+          darkMode ? COMPACT_TOOL_BUTTON_PRESSED : COMPACT_TOOL_BUTTON_IDLE
+        }`}
+        aria-label="Tema escuro"
+        title="Tema escuro"
+        aria-pressed={darkMode}
+        onClick={() => setDarkMode((pressed) => !pressed)}
+      >
+        <ToolboxToolIcon>{DARK_TOOL_ICON}</ToolboxToolIcon>
+      </button>
+    </div>
+  )
+}
+
+function StandaloneCompactToolbar(props: CompactToolboxToolbarProps) {
+  const [openNote, setOpenNote] = useState<ToolboxNoteKind | null>(null)
+  const [darkMode, setDarkMode] = useState(false)
+  const editorRef = useRef<NoteEditorContentHandle>(null)
+
+  const closeNote = useCallback(() => {
+    void (async () => {
+      await editorRef.current?.flush()
+      setOpenNote(null)
+    })()
+  }, [])
+
+  const toggleNote = useCallback(
+    (note: ToolboxNoteKind) => {
+      if (openNote === note) {
+        closeNote()
+        return
+      }
+      void (async () => {
+        await editorRef.current?.flush()
+        setOpenNote(note)
+      })()
+    },
+    [openNote, closeNote],
+  )
+
+  const sectionAvailable = props.hasSections && props.activeSectionId !== null
+  const visibleNote =
+    openNote === 'section' && !sectionAvailable ? null : openNote
+
+  return (
+    <>
+      <CompactToolbarButtons
+        {...props}
+        openNote={openNote}
+        darkMode={darkMode}
+        setDarkMode={setDarkMode}
+        toggleNote={toggleNote}
+      />
+      <CompactNoteDialog
+        selectedNote={openNote}
+        visibleNote={visibleNote}
+        activeTabLabel={props.activeTabLabel}
+        activeTabId={props.activeTabId}
+        activeSectionLabel={props.activeSectionLabel}
+        activeSectionId={props.activeSectionId}
+        onClose={closeNote}
+        editorRef={editorRef}
+      />
+    </>
+  )
+}
+
+/**
+ * Barra de ferramentas da Toolbox compacta (Modo foco, Notas e Tema escuro)
+ * usada no footer unificado do `SectionNavigator` e no footer persistente da
+ * aba Backup. Com o provider do App, estado e modal vivem no App e persistem
+ * entre abas; sem provider (testes isolados), usa estado local.
+ */
+export function CompactToolboxToolbar(props: CompactToolboxToolbarProps) {
+  const shared = useCompactToolboxContext()
+  if (shared === null) return <StandaloneCompactToolbar {...props} />
+
+  return (
+    <CompactToolbarButtons
+      {...props}
+      openNote={shared.openNote}
+      darkMode={shared.darkMode}
+      setDarkMode={shared.setDarkMode}
+      toggleNote={shared.toggleNote}
+    />
+  )
+}

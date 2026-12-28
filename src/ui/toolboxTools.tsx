@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 
+import type { ToolboxNoteKind } from '../domain/toolbox-note'
+
 /**
  * Casca visual da Toolbox compartilhada entre as três superfícies:
  * coluna lateral (`Toolbox`), acesso compacto no cabeçalho
@@ -8,8 +10,6 @@ import type { ReactNode } from 'react'
  *
  * É apenas visual: sem tema real, sem persistência e sem serviço.
  */
-
-export type ToolboxNoteKind = 'general' | 'tab' | 'section'
 
 export const TOOLBOX_NOTE_LABELS: Record<ToolboxNoteKind, string> = {
   general: 'Nota geral',
@@ -38,7 +38,13 @@ export const DARK_TOOL_ICON: ReactNode = (
   <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
 )
 
-export function ToolboxToolIcon({ children }: { children: ReactNode }) {
+export function ToolboxToolIcon({
+  children,
+  className = 'h-4 w-4',
+}: {
+  children: ReactNode
+  className?: string
+}) {
   return (
     <svg
       aria-hidden="true"
@@ -49,14 +55,17 @@ export function ToolboxToolIcon({ children }: { children: ReactNode }) {
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="h-4 w-4 shrink-0"
+      className={`${className} shrink-0`}
     >
       {children}
     </svg>
   )
 }
 
-/** Título contextual em paridade com a Decisão #33 (Decisão #36). */
+/**
+ * Nome acessível contextual completo de cada Nota (região/dialog/textarea).
+ * O visual usa `TOOLBOX_NOTE_LABELS` como título curto + subtítulo abaixo.
+ */
 export function toolboxNoteTitle(
   note: ToolboxNoteKind,
   activeTabLabel: string,
@@ -68,6 +77,27 @@ export function toolboxNoteTitle(
     case 'tab':
       return `Nota da aba — ${activeTabLabel}`
     case 'section':
-      return `Nota da seção — ${activeSectionLabel ?? 'Sem seção ativa'}`
+      return activeSectionLabel === null
+        ? 'Nota da seção'
+        : `Nota da seção — ${activeSectionLabel}`
+  }
+}
+
+/**
+ * Subtítulo visual (aba/seção ativa) exibido abaixo do título principal.
+ * `null` para a Nota geral, que não tem contexto adicional.
+ */
+export function toolboxNoteSubtitle(
+  note: ToolboxNoteKind,
+  activeTabLabel: string,
+  activeSectionLabel: string | null,
+): string | null {
+  switch (note) {
+    case 'general':
+      return null
+    case 'tab':
+      return activeTabLabel
+    case 'section':
+      return activeSectionLabel
   }
 }

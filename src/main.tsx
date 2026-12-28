@@ -8,6 +8,7 @@ import { MovementsService } from './application/movements-service'
 import { PlanService } from './application/plan-service'
 import { BalanceSourcesService } from './application/balance-sources-service'
 import { EnvelopeBudgetDatabase } from './infra/database'
+import { ToolboxNotesService } from './application/toolbox-notes-service'
 import {
   DexieBalanceSourceRepository,
   DexieBackupRepository,
@@ -15,6 +16,7 @@ import {
   DexieIncomeCategoryRepository,
   DexiePurgeRepository,
   DexieTransactionRepository,
+  DexieToolboxNoteRepository,
 } from './infra/dexie-repositories'
 import './index.css'
 import { App } from './ui/App'
@@ -56,6 +58,10 @@ const deletionService = new DeletionService(
   new DexiePurgeRepository(database),
 )
 
+const toolboxNotesService = new ToolboxNotesService(
+  new DexieToolboxNoteRepository(database),
+)
+
 const rootElement = document.getElementById('root')
 if (rootElement === null) {
   throw new Error('Elemento #root não encontrado.')
@@ -70,6 +76,7 @@ createRoot(rootElement).render(
       dashboardService={dashboardService}
       deletionService={deletionService}
       backupService={backupService}
+      toolboxNotesService={toolboxNotesService}
     />
   </StrictMode>,
 )

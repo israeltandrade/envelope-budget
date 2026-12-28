@@ -3,7 +3,7 @@ import type { EntityKind } from './ports'
 /** Versioned: an unknown version is rejected on import instead of silently misread. */
 export const BACKUP_SCHEMA_VERSION = 2
 
-/** Root object keys of a backup file (metadata + the four entity lists). */
+/** Root object keys of a backup file (metadata + the four entity lists + optional notes). */
 export const ROOT_KEYS = [
   'schemaVersion',
   'exportedAt',
@@ -11,6 +11,7 @@ export const ROOT_KEYS = [
   'incomeCategories',
   'expenseEnvelopes',
   'transactions',
+  'toolboxNotes',
 ] as const
 
 export interface EntityFieldSet {

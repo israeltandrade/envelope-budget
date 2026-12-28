@@ -1,0 +1,273 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { BalanceSourcesService } from '../application/balance-sources-service'
+import { BackupService } from '../application/backup-service'
+import { DashboardService } from '../application/dashboard-service'
+import { DeletionService } from '../application/deletion-service'
+import { MovementsService } from '../application/movements-service'
+import { PlanService } from '../application/plan-service'
+import { ToolboxNotesService } from '../application/toolbox-notes-service'
+import {
+  InMemoryBackupRepository,
+  InMemoryBalanceSourceRepository,
+  InMemoryPlannedItemRepository,
+  InMemoryPurgeRepository,
+  InMemoryToolboxNoteRepository,
+  InMemoryTransactionRepository,
+} from '../test/in-memory-repositories'
+import {
+  installScrollMocks,
+  restoreSectionPageMocks,
+  setWindowHeight,
+  setWindowWidth,
+} from '../test/sectionPageMocks'
+import { App } from './App'
+
+interface AppServices {
+  service: BalanceSourcesService
+  movementsService: MovementsService
+  planService: PlanService
+  dashboardService: DashboardService
+  deletionService: DeletionService
+  backupService: BackupService
+  toolboxNotesService: ToolboxNotesService
+}
+
+function createAppServices(): AppServices {
+  let nextId = 0
+  const sourceRepository = new InMemoryBalanceSourceRepository()
+  const transactionRepository = new InMemoryTransactionRepository()
+  const incomeRepository = new InMemoryPlannedItemRepository()
+  const envelopeRepository = new InMemoryPlannedItemRepository()
+  const backupRepository = new InMemoryBackupRepository()
+  const generateId = () => {
+    nextId += 1
+    return `id-${nextId}`
+  }
+
+  const service = new BalanceSourcesService(
+    sourceRepository,
+    transactionRepository,
+    { generateId },
+  )
+  const planService = new PlanService(
+    incomeRepository,
+    envelopeRepository,
+    transactionRepository,
+    { generateId },
+  )
+  const movementsService = new MovementsService(
+    transactionRepository,
+    sourceRepository,
+    incomeRepository,
+    envelopeRepository,
+    { generateId },
+  )
+  const dashboardService = new DashboardService(service, planService)
+  const deletionService = new DeletionService(
+    sourceRepository,
+    incomeRepository,
+    envelopeRepository,
+    transactionRepository,
+    new InMemoryPurgeRepository(
+      sourceRepository,
+      incomeRepository,
+      envelopeRepository,
+      transactionRepository,
+    ),
+  )
+  const backupService = new BackupService(backupRepository)
+  const toolboxNotesService = new ToolboxNotesService(
+    new InMemoryToolboxNoteRepository(),
+  )
+
+  return {
+    service,
+    movementsService,
+    planService,
+    dashboardService,
+    deletionService,
+    backupService,
+    toolboxNotesService,
+  }
+}
+
+describe('Notas da Toolbox — Nota da aba (T3, chave tab/{tabId})', () => {
+  let services: AppServices
+
+  beforeEach(() => {
+    setWindowWidth(1280)
+    setWindowHeight(800)
+    installScrollMocks()
+    services = createAppServices()
+  })
+
+  afterEach(() => {
+    restoreSectionPageMocks()
+    vi.restoreAllMocks()
+  })
+
+  it('persiste notas da aba independentes por aba no drawer lateral', async () => {
+    const user = userEvent.setup()
+    render(<App {...services} />)
+
+    const toolbox = screen.getByRole('complementary', { name: 'Toolbox' })
+    const header = screen.getByRole('banner')
+
+    // Aba Fontes e planejamento → Nota da aba com título da aba ativa.
+    await user.click(
+      within(toolbox).getByRole('button', { name: 'Nota da aba' }),
+    )
+    const planRegion = within(toolbox).getByRole('region', {
+      name: 'Nota da aba — Fontes e planejamento',
+    })
+    const planTextarea = await within(planRegion).findByRole('textbox')
+    expect(planTextarea).toHaveValue('')
+    await user.type(planTextarea, 'nota do plano')
+    await user.click(within(planRegion).getByRole('button', { name: 'Fechar' }))
+
+    // Troca para Movimentações: a nota da aba é outra (começa vazia).
+    await user.click(
+      within(header).getByRole('button', { name: 'Movimentações' }),
+    )
+    await user.click(
+      within(toolbox).getByRole('button', { name: 'Nota da aba' }),
+    )
+    const movementsRegion = within(toolbox).getByRole('region', {
+      name: 'Nota da aba — Movimentações',
+    })
+    const movementsTextarea =
+      await within(movementsRegion).findByRole('textbox')
+    expect(movementsTextarea).toHaveValue('')
+    await user.type(movementsTextarea, 'nota das movimentações')
+    await user.click(
+      within(movementsRegion).getByRole('button', { name: 'Fechar' }),
+    )
+
+    // Fecha/reabre: cada aba mantém a sua própria nota.
+    await user.click(
+      within(header).getByRole('button', { name: 'Fontes e planejamento' }),
+    )
+    await user.click(
+      within(toolbox).getByRole('button', { name: 'Nota da aba' }),
+    )
+    const planRegionAgain = within(toolbox).getByRole('region', {
+      name: 'Nota da aba — Fontes e planejamento',
+    })
+    expect(await within(planRegionAgain).findByRole('textbox')).toHaveValue(
+      'nota do plano',
+    )
+
+    await user.click(
+      within(header).getByRole('button', { name: 'Movimentações' }),
+    )
+    expect(await within(toolbox).findByRole('textbox')).toHaveValue(
+      'nota das movimentações',
+    )
+
+    // Persistência sob a chave canônica tab/{tabId}.
+    expect(await services.toolboxNotesService.get('tab/plan')).toBe(
+      'nota do plano',
+    )
+    expect(await services.toolboxNotesService.get('tab/movements')).toBe(
+      'nota das movimentações',
+    )
+  })
+
+  it('mantém uma nota distinta para cada uma das quatro abas', async () => {
+    const user = userEvent.setup()
+    render(<App {...services} />)
+
+    const tabs = [
+      { id: 'plan', label: 'Fontes e planejamento' },
+      { id: 'movements', label: 'Movimentações' },
+      { id: 'dashboard', label: 'Dashboard' },
+      { id: 'backup', label: 'Backup' },
+    ] as const
+    const toolbox = screen.getByRole('complementary', { name: 'Toolbox' })
+    const header = screen.getByRole('banner')
+
+    for (const tab of tabs) {
+      await user.click(within(header).getByRole('button', { name: tab.label }))
+      await user.click(
+        within(toolbox).getByRole('button', { name: 'Nota da aba' }),
+      )
+      const region = within(toolbox).getByRole('region', {
+        name: `Nota da aba — ${tab.label}`,
+      })
+      const textarea = await within(region).findByRole('textbox')
+      expect(textarea).toHaveValue('')
+      await user.type(textarea, `nota de ${tab.id}`)
+      await user.click(within(region).getByRole('button', { name: 'Fechar' }))
+    }
+
+    for (const tab of tabs) {
+      expect(await services.toolboxNotesService.get(`tab/${tab.id}`)).toBe(
+        `nota de ${tab.id}`,
+      )
+    }
+  })
+
+  it('persiste a Nota da aba independente por aba no modal compacto', async () => {
+    setWindowWidth(1024)
+    setWindowHeight(768)
+    const user = userEvent.setup()
+    render(<App {...services} />)
+
+    const header = screen.getByRole('banner')
+    const compactNav = () =>
+      screen.getByRole('navigation', {
+        name: 'Seções de Fontes e planejamento',
+      })
+
+    await user.click(
+      within(compactNav()).getByRole('button', { name: 'Nota da aba' }),
+    )
+    let dialog = await screen.findByRole('dialog', {
+      name: 'Nota da aba — Fontes e planejamento',
+    })
+    let textarea = await within(dialog).findByRole('textbox')
+    expect(textarea).toHaveValue('')
+    await user.type(textarea, 'plano compacto')
+    await user.click(within(dialog).getByRole('button', { name: 'Fechar' }))
+
+    await user.click(
+      within(header).getByRole('button', { name: 'Movimentações' }),
+    )
+    const movementsNav = screen.getByRole('navigation', {
+      name: 'Seções de Movimentações',
+    })
+    await user.click(
+      within(movementsNav).getByRole('button', { name: 'Nota da aba' }),
+    )
+    dialog = await screen.findByRole('dialog', {
+      name: 'Nota da aba — Movimentações',
+    })
+    textarea = await within(dialog).findByRole('textbox')
+    expect(textarea).toHaveValue('')
+    await user.type(textarea, 'movimentações compacto')
+    await user.click(within(dialog).getByRole('button', { name: 'Fechar' }))
+
+    await user.click(
+      within(header).getByRole('button', { name: 'Fontes e planejamento' }),
+    )
+    await user.click(
+      within(compactNav()).getByRole('button', { name: 'Nota da aba' }),
+    )
+    dialog = await screen.findByRole('dialog', {
+      name: 'Nota da aba — Fontes e planejamento',
+    })
+    expect(await within(dialog).findByRole('textbox')).toHaveValue(
+      'plano compacto',
+    )
+
+    expect(await services.toolboxNotesService.get('tab/plan')).toBe(
+      'plano compacto',
+    )
+    expect(await services.toolboxNotesService.get('tab/movements')).toBe(
+      'movimentações compacto',
+    )
+  })
+})

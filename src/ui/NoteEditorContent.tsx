@@ -17,8 +17,8 @@ interface NoteEditorContentProps {
 /**
  * Conteúdo das Notas da Toolbox (drawer lateral + modal compacto, ADR-0013):
  * carrega o texto da chave canônica no repositório e renderiza o
- * `<NoteTextEditor>` com auto-save. A Nota geral é persistida no T2; as
- * Notas da aba e da seção mantêm o placeholder visual até T3/T4.
+ * `<NoteTextEditor>` com auto-save. Nota geral e Nota da aba já persistem;
+ * a Nota da seção mantém o placeholder visual até T4.
  */
 export function NoteEditorContent({
   note,
@@ -56,7 +56,13 @@ export function NoteEditorContent({
 
   if (note === null) return null
 
-  if (note !== 'general' || key === null || initialText === null) {
+  // T2/T3: Nota geral e Nota da aba já persistem; a Nota da seção mantém o
+  // placeholder visual até T4.
+  if (
+    (note !== 'general' && note !== 'tab') ||
+    key === null ||
+    initialText === null
+  ) {
     return (
       <div
         aria-hidden="true"
@@ -70,7 +76,7 @@ export function NoteEditorContent({
       <NoteTextEditor
         initialText={initialText}
         onSave={saveNote}
-        ariaLabel={TOOLBOX_NOTE_LABELS.general}
+        ariaLabel={TOOLBOX_NOTE_LABELS[note]}
       />
     </div>
   )

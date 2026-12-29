@@ -131,16 +131,16 @@ const SUMMARY_SPECS: readonly SummaryCardSpec[] = [
     key: 'totalRealizedIncome',
     label: 'Receitas realizadas',
     value: (s: DashboardSummary) => s.totalRealizedIncome,
-    toneClass: () => 'text-emerald-700',
-    bgClass: 'bg-emerald-50',
+    toneClass: () => 'text-emerald-700 dark:text-[#34D399]',
+    bgClass: 'bg-emerald-50 dark:bg-[#34D399]/10',
     description: () => 'Entradas confirmadas no período',
   },
   {
     key: 'totalSpentEnvelopes',
     label: 'Gastos realizados',
     value: (s: DashboardSummary) => s.totalSpentEnvelopes,
-    toneClass: () => 'text-rose-700',
-    bgClass: 'bg-rose-50',
+    toneClass: () => 'text-rose-700 dark:text-[#FB7185]',
+    bgClass: 'bg-rose-50 dark:bg-[#FB7185]/10',
     description: () => 'Saídas efetivadas nos envelopes no período',
   },
   {
@@ -270,13 +270,13 @@ function AlertGroup({
           : undefined
       }
     >
-      <h4 className="text-sm font-semibold tracking-wide text-rose-700 tabular-nums">
+      <h4 className="text-sm font-semibold tracking-wide text-rose-700 dark:text-[#FB7185] tabular-nums">
         <button
           type="button"
           aria-expanded={open}
           aria-controls={controlsId}
           onClick={() => setOpen((value) => !value)}
-          className="inline-flex items-center gap-1.5 rounded text-left transition hover:text-rose-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 focus-visible:ring-offset-1"
+          className="inline-flex items-center gap-1.5 rounded text-left transition hover:text-rose-800 dark:hover:text-rose-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 focus-visible:ring-offset-1"
         >
           {title}
           <svg
@@ -727,7 +727,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
                 <span
                   className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${
                     hasAlerts
-                      ? 'bg-rose-50 text-rose-800'
+                      ? 'bg-rose-50 text-rose-800 dark:bg-[#FB7185]/10 dark:text-[#FB7185]'
                       : 'bg-slate-100 dark:bg-[#1E293B] text-slate-600 dark:text-[#E2E8F0]'
                   }`}
                 >
@@ -813,7 +813,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
                                 <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums text-slate-600 dark:text-[#E2E8F0]">
                                   {formatBRL(alert.plannedAmount)}
                                 </td>
-                                <td className="px-4 py-2.5 text-right whitespace-nowrap font-semibold tabular-nums text-rose-700">
+                                <td className="px-4 py-2.5 text-right whitespace-nowrap font-semibold tabular-nums text-rose-700 dark:text-[#FB7185]">
                                   {formatBRL(alert.overBudget)}
                                 </td>
                               </tr>
@@ -891,7 +891,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
                                 <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums text-slate-600 dark:text-[#E2E8F0]">
                                   {formatBRL(alert.minimumBalance)}
                                 </td>
-                                <td className="px-4 py-2.5 text-right whitespace-nowrap font-semibold tabular-nums text-rose-700">
+                                <td className="px-4 py-2.5 text-right whitespace-nowrap font-semibold tabular-nums text-rose-700 dark:text-[#FB7185]">
                                   {formatBRL(alert.deficit)}
                                 </td>
                               </tr>

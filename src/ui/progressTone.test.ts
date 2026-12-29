@@ -2,10 +2,22 @@ import { describe, expect, it } from 'vitest'
 
 import { progressTone } from './progressTone'
 
-const slate = { bar: 'bg-slate-400', text: 'text-slate-600' }
-const amber = { bar: 'bg-amber-500', text: 'text-amber-500' }
-const emerald700 = { bar: 'bg-emerald-700', text: 'text-emerald-700' }
-const rose = { bar: 'bg-rose-600', text: 'text-rose-600' }
+const slate = {
+  bar: 'bg-slate-400 dark:bg-[#94A3B8]',
+  text: 'text-slate-600 dark:text-[#E2E8F0]',
+}
+const amber = {
+  bar: 'bg-amber-500 dark:bg-amber-400',
+  text: 'text-amber-500 dark:text-amber-300',
+}
+const emerald700 = {
+  bar: 'bg-emerald-700 dark:bg-[#34D399]',
+  text: 'text-emerald-700 dark:text-[#34D399]',
+}
+const rose = {
+  bar: 'bg-rose-600 dark:bg-[#FB7185]',
+  text: 'text-rose-600 dark:text-[#FB7185]',
+}
 
 describe('progressTone', () => {
   it.each([0, 49.9, 50, 60, 74.9])(

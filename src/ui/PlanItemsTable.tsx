@@ -146,7 +146,7 @@ export function PlanItemsTable({
         onReset={handleResetSort}
       />
       <div className={LIST_NATURAL_CLASS}>
-        <table className="min-w-full divide-y divide-slate-200 text-sm sm:w-full">
+        <table className="min-w-full divide-y divide-slate-200 dark:divide-[#334155] text-sm sm:w-full">
           <colgroup>
             <col className="w-10" />
             <col className="sm:w-[21%]" />
@@ -234,7 +234,7 @@ export function PlanItemsTable({
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-slate-100 dark:divide-[#334155]">
             {pageRows.map((row) => {
               const { item } = row
 

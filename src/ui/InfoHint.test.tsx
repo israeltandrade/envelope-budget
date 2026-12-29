@@ -62,6 +62,15 @@ describe('InfoHint', () => {
     )
   })
 
+  it('gatilho do hint usa anel de foco sky no escuro', () => {
+    renderHint()
+    const trigger = screen.getByRole('button', { name: 'Sobre Teste' })
+    expect(trigger).toHaveClass(
+      'focus-visible:ring-slate-300',
+      'dark:focus-visible:ring-[#38BDF8]',
+    )
+  })
+
   it('closes on Escape', () => {
     renderHint()
     fireEvent.click(screen.getByRole('button', { name: 'Sobre Teste' }))

@@ -48,7 +48,7 @@ const TOOL_BUTTON_THEME_PRESSED =
   'border-blue-600 bg-blue-600 text-white shadow-sm'
 
 const TOOL_BUTTON_DISABLED =
-  'cursor-not-allowed border-slate-200 dark:border-[#334155] bg-slate-50 dark:bg-[#1E293B] text-slate-300'
+  'cursor-not-allowed border-slate-200 dark:border-[#334155] bg-slate-50 dark:bg-[#1E293B] text-slate-300 dark:text-[#64748B]'
 
 /** Ícones mais presentes na Toolbox lateral (a compacta usa 16px). */
 const TOOL_ICON_CLASS = 'h-[18px] w-[18px]'

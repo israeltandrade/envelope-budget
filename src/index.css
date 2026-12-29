@@ -26,6 +26,7 @@ body {
    estilização completa das superfícies segue nos tickets de superfície. */
 .dark {
   color-scheme: dark;
+  scrollbar-color: #334155 #0b1120;
 }
 
 .dark body {

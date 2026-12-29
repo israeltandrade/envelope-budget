@@ -10,6 +10,7 @@ import { isoDate } from '../domain/period'
 import {
   downloadTextFile,
   DownloadCancelledError,
+  type DownloadMethod,
   type DownloadOptions,
 } from './download'
 import { errorMessage } from './errors'
@@ -47,7 +48,9 @@ const CSV_ENTITIES: readonly { kind: EntityKind; label: string }[] = [
 interface BackupPageProps {
   service: BackupService
   /** Injected for tests; the real browser download is the default. */
-  download?: (options: DownloadOptions) => Promise<void> | void
+  download?: (
+    options: DownloadOptions,
+  ) => Promise<DownloadMethod | void> | DownloadMethod | void
 }
 
 export function BackupPage({
@@ -82,18 +85,32 @@ export function BackupPage({
     }
   }
 
+  /**
+   * Only the File System Access picker confirms the save. The anchor
+   * fallback fires the browser download and resolves immediately, so it
+   * must not record a "last export" nor claim the save was confirmed.
+   */
+  function reportJsonDownload(method: DownloadMethod) {
+    if (method === 'picker') {
+      writeLastExport()
+      setNotice('Backup JSON exportado.')
+    } else {
+      setNotice('Download do backup JSON iniciado.')
+    }
+  }
+
   async function exportJson() {
     setIsBusy(true)
     setError(null)
     try {
       const json = await service.exportJson()
-      await download({
-        filename: `envelope-budget-backup-${isoDate()}.json`,
-        content: json,
-        mimeType: 'application/json',
-      })
-      writeLastExport()
-      setNotice('Backup JSON exportado.')
+      const method =
+        (await download({
+          filename: `envelope-budget-backup-${isoDate()}.json`,
+          content: json,
+          mimeType: 'application/json',
+        })) ?? 'picker'
+      reportJsonDownload(method)
     } catch (err) {
       handleDownloadFailure(err)
     } finally {
@@ -163,13 +180,19 @@ export function BackupPage({
     setError(null)
     try {
       const csv = await service.exportCsv(kind)
-      await download({
-        filename: `envelope-budget-${kind}-${isoDate()}.csv`,
-        // BOM so planilhas (Excel) read the UTF-8 text correctly.
-        content: `\uFEFF${csv}`,
-        mimeType: 'text/csv;charset=utf-8',
-      })
-      setNotice(`CSV de ${label} exportado.`)
+      const method =
+        (await download({
+          filename: `envelope-budget-${kind}-${isoDate()}.csv`,
+          // BOM so planilhas (Excel) read the UTF-8 text correctly.
+          content: `\uFEFF${csv}`,
+          mimeType: 'text/csv;charset=utf-8',
+        })) ?? 'picker'
+      // CSV never updates the complete-backup timestamp.
+      setNotice(
+        method === 'picker'
+          ? `CSV de ${label} exportado.`
+          : `Download do CSV de ${label} iniciado.`,
+      )
     } catch (err) {
       handleDownloadFailure(err)
     } finally {
@@ -308,6 +331,7 @@ export function BackupPage({
         filename={pendingRestore?.filename}
         onCancel={handleRestoreCancel}
         onConfirm={() => void handleRestoreConfirm()}
+        onDownloadSuccess={reportJsonDownload}
       />
     </div>
   )

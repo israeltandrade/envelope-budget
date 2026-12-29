@@ -4,6 +4,9 @@ export interface DownloadOptions {
   mimeType: string
 }
 
+/** How the browser delivered the file: confirmed picker vs unconfirmable anchor fallback. */
+export type DownloadMethod = 'picker' | 'anchor'
+
 export class DownloadCancelledError extends Error {
   constructor() {
     super('Download cancelado pelo usuário.')
@@ -48,11 +51,11 @@ function downloadViaAnchor({
  */
 export async function downloadTextFile(
   options: DownloadOptions,
-): Promise<void> {
+): Promise<DownloadMethod> {
   const picker = (window as SaveFilePickerWindow).showSaveFilePicker
   if (typeof picker !== 'function') {
     downloadViaAnchor(options)
-    return
+    return 'anchor'
   }
 
   type SaveFileHandle = Awaited<
@@ -88,4 +91,5 @@ export async function downloadTextFile(
   const writable = await handle.createWritable()
   await writable.write(new Blob([options.content], { type: options.mimeType }))
   await writable.close()
+  return 'picker'
 }

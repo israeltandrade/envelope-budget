@@ -9,6 +9,7 @@ import { formatDateLabel, isoDate } from '../domain/period'
 import {
   downloadTextFile,
   DownloadCancelledError,
+  type DownloadMethod,
   type DownloadOptions,
 } from './download'
 import { errorMessage } from './errors'
@@ -55,7 +56,9 @@ function contentBreakdown(metadata: BackupMetadata): ReactNode {
 interface BackupRestoreModalProps {
   service: BackupService
   /** Injected for tests; the real browser download is the default. */
-  download?: (options: DownloadOptions) => Promise<void> | void
+  download?: (
+    options: DownloadOptions,
+  ) => Promise<DownloadMethod | void> | DownloadMethod | void
   isOpen: boolean
   /** True while a database read/write is running; blocks every action. */
   isBusy: boolean
@@ -72,6 +75,8 @@ interface BackupRestoreModalProps {
   onCancel: () => void
   /** Confirms the destructive replace of the current data. */
   onConfirm: () => void
+  /** Called when the current backup download completes successfully. */
+  onDownloadSuccess?: (method: DownloadMethod) => void
 }
 
 /**
@@ -88,6 +93,7 @@ export function BackupRestoreModal({
   filename,
   onCancel,
   onConfirm,
+  onDownloadSuccess,
 }: BackupRestoreModalProps) {
   const [isDownloading, setIsDownloading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -151,11 +157,13 @@ export function BackupRestoreModal({
     setError(null)
     try {
       const json = await service.exportJson()
-      await download({
-        filename: `envelope-budget-backup-${isoDate()}.json`,
-        content: json,
-        mimeType: 'application/json',
-      })
+      const method =
+        (await download({
+          filename: `envelope-budget-backup-${isoDate()}.json`,
+          content: json,
+          mimeType: 'application/json',
+        })) ?? 'picker'
+      onDownloadSuccess?.(method)
     } catch (err) {
       if (!(err instanceof DownloadCancelledError)) {
         setError(errorMessage(err))

@@ -1162,7 +1162,7 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
     expect(grid).toHaveClass('grid', 'grid-cols-5')
   })
 
-  it('alterna Modo foco e Tema escuro de forma independente sem alterar o app', async () => {
+  it('alterna Modo foco e Tema escuro de forma independente; o tema se aplica ao <html> e persiste', async () => {
     const user = userEvent.setup()
     renderApp()
     const header = screen.getByRole('banner')
@@ -1179,42 +1179,61 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
     expect(focusButton).toHaveAttribute('aria-pressed', 'false')
     expect(darkButton).toHaveAttribute('aria-pressed', 'false')
 
+    // Conteúdo do app e cabeçalho: não mudam quando o TEMA alterna (o Modo
+    // foco muda o layout de seção — ticket de superfícies estila o resto no
+    // tema escuro). O snapshot de conteúdo é tomado com o foco já ligado.
+    const mainEl = screen.getByRole('main')
+    const content = mainEl.lastElementChild as HTMLElement
     const headerSnapshot = header.outerHTML
-    const mainSnapshot = screen.getByRole('main').outerHTML
-    const sectionsSnapshot = screen.getByRole('navigation', {
-      name: 'Seções de Fontes e planejamento',
-    }).outerHTML
-    const htmlClass = document.documentElement.getAttribute('class')
-    const bodyClass = document.body.getAttribute('class')
-    const rootStyle = document.documentElement.getAttribute('style')
-    const colorScheme = document.documentElement.style.colorScheme
+    const focusIcon = () =>
+      focusButton.querySelector('svg[aria-hidden="true"]')!.innerHTML
+    const focusOffIcon = focusIcon()
 
+    // Modo foco não toca no tema (independência).
     await user.click(focusButton)
     expect(focusButton).toHaveAttribute('aria-pressed', 'true')
-    expect(darkButton).toHaveAttribute('aria-pressed', 'false')
     expect(focusButton.querySelector('span[aria-hidden="true"]')).not.toBeNull()
+    expect(darkButton).toHaveAttribute('aria-pressed', 'false')
+    expect(document.documentElement).not.toHaveClass('dark')
+    const contentSnapshot = content.outerHTML
+    const focusOnIcon = focusIcon()
 
+    // Tema escuro: .dark + color-scheme no <html>, gravação em localStorage,
+    // paridade com o rodapé compacto e independência do Modo foco.
     await user.click(darkButton)
-    expect(focusButton).toHaveAttribute('aria-pressed', 'true')
     expect(darkButton).toHaveAttribute('aria-pressed', 'true')
-
-    await user.click(focusButton)
-    expect(focusButton).toHaveAttribute('aria-pressed', 'false')
-    expect(darkButton).toHaveAttribute('aria-pressed', 'true')
-    expect(focusButton.querySelector('span[aria-hidden="true"]')).toBeNull()
     expect(darkButton.querySelector('span[aria-hidden="true"]')).not.toBeNull()
-
-    expect(header.outerHTML).toBe(headerSnapshot)
-    expect(screen.getByRole('main').outerHTML).toBe(mainSnapshot)
-    expect(
+    // O tema não interferiu no estado do Modo foco: o ícone segue o do foco.
+    expect(focusButton).toHaveAttribute('aria-pressed', 'true')
+    expect(focusIcon()).toBe(focusOnIcon)
+    expect(document.documentElement).toHaveClass('dark')
+    expect(document.documentElement.style.colorScheme).toBe('dark')
+    expect(localStorage.getItem('envelope-budget-theme')).toBe('dark')
+    const compactDarkButton = within(
       screen.getByRole('navigation', {
         name: 'Seções de Fontes e planejamento',
-      }).outerHTML,
-    ).toBe(sectionsSnapshot)
-    expect(document.documentElement.getAttribute('class')).toBe(htmlClass)
-    expect(document.body.getAttribute('class')).toBe(bodyClass)
-    expect(document.documentElement.getAttribute('style')).toBe(rootStyle)
-    expect(document.documentElement.style.colorScheme).toBe(colorScheme)
+      }),
+    ).getByRole('button', { name: 'Tema escuro' })
+    expect(compactDarkButton).toHaveAttribute('aria-pressed', 'true')
+    // O tema não alterou o conteúdo do app nem o cabeçalho.
+    expect(content.outerHTML).toBe(contentSnapshot)
+    expect(header.outerHTML).toBe(headerSnapshot)
+
+    // Modo foco desliga sem tocar no tema.
+    await user.click(focusButton)
+    expect(focusButton).toHaveAttribute('aria-pressed', 'false')
+    expect(focusButton.querySelector('span[aria-hidden="true"]')).toBeNull()
+    expect(focusIcon()).toBe(focusOffIcon)
+    expect(darkButton).toHaveAttribute('aria-pressed', 'true')
+    expect(document.documentElement).toHaveClass('dark')
+
+    // Tema claro: remove .dark do <html> e persiste a escolha.
+    await user.click(darkButton)
+    expect(darkButton).toHaveAttribute('aria-pressed', 'false')
+    expect(compactDarkButton).toHaveAttribute('aria-pressed', 'false')
+    expect(document.documentElement).not.toHaveClass('dark')
+    expect(document.documentElement.style.colorScheme).toBe('light')
+    expect(localStorage.getItem('envelope-budget-theme')).toBe('light')
   })
 
   it('abre e fecha o drawer não-modal pelos ícones, por Fechar e por Esc, trocando o contexto', async () => {
@@ -1405,11 +1424,9 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
     const notesGet = vi.spyOn(toolboxNotesService, 'get')
     const notesSet = vi.spyOn(toolboxNotesService, 'set')
 
-    const storageWriteSpies = [
-      vi.spyOn(Storage.prototype, 'setItem'),
-      vi.spyOn(Storage.prototype, 'removeItem'),
-      vi.spyOn(Storage.prototype, 'clear'),
-    ]
+    const setItemSpy = vi.spyOn(Storage.prototype, 'setItem')
+    const storageRemoveSpy = vi.spyOn(Storage.prototype, 'removeItem')
+    const storageClearSpy = vi.spyOn(Storage.prototype, 'clear')
     const indexedDbOpen =
       typeof indexedDB !== 'undefined' && typeof indexedDB.open === 'function'
         ? vi.spyOn(indexedDB, 'open')
@@ -1427,11 +1444,20 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
     const button = (name: string) =>
       within(toolbox).getByRole('button', { name })
 
-    // Modo foco e Tema escuro continuam sem gravar nada (ADR-0013).
+    // Modo foco não grava nada; o Tema escuro escreve apenas a chave
+    // `envelope-budget-theme` (reversão deliberada do guardrail ADR-0013,
+    // registrada no ADR-0014). O valor exato depende do estado inicial, então
+    // assertamos que a escolha foi escrita (mudou o valor salvo) e que não há
+    // outra escrita.
+    const themeBefore = localStorage.getItem('envelope-budget-theme')
     await user.click(button('Modo foco'))
     await user.click(button('Tema escuro'))
     expect(notesGet).not.toHaveBeenCalled()
     expect(notesSet).not.toHaveBeenCalled()
+    expect(localStorage.getItem('envelope-budget-theme')).not.toBe(themeBefore)
+    expect(localStorage.getItem('envelope-budget-theme')).toMatch(
+      /^light|dark$/,
+    )
 
     // Abrir a Nota geral já dispara `get`; digitar e fechar faz flush-on-close.
     await user.click(button('Nota geral'))
@@ -1455,13 +1481,26 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
     for (const spy of serviceSpies) {
       expect(spy).not.toHaveBeenCalled()
     }
-    for (const spy of storageWriteSpies) {
-      expect(spy).not.toHaveBeenCalled()
-    }
+    // removeItem/clear nunca são usados; setItem é chamado apenas para a
+    // chave do tema (a única gravação em localStorage da interação acima).
+    const setItemCalls = setItemSpy.mock.calls.map((call) => call[0])
+    expect(
+      setItemCalls.filter((key) => key !== 'envelope-budget-theme'),
+    ).toEqual([])
+    expect(storageRemoveSpy).not.toHaveBeenCalled()
+    expect(storageClearSpy).not.toHaveBeenCalled()
     if (indexedDbOpen !== null) {
       expect(indexedDbOpen).not.toHaveBeenCalled()
     }
-    expect(snapshot(window.localStorage)).toEqual(localBefore)
-    expect(snapshot(window.sessionStorage)).toEqual(sessionBefore)
+    // Ignora a chave do tema ao comparar os demais conteúdos de storage
+    // (a única escrita em localStorage da interação foi a escolha do tema).
+    const withoutTheme = (entries: Array<Array<string | null>>) =>
+      entries.filter((entry) => entry[0] !== 'envelope-budget-theme')
+    expect(withoutTheme(snapshot(window.localStorage))).toEqual(
+      withoutTheme(localBefore),
+    )
+    expect(withoutTheme(snapshot(window.sessionStorage))).toEqual(
+      withoutTheme(sessionBefore),
+    )
   })
 })

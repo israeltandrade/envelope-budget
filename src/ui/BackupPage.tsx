@@ -190,7 +190,7 @@ export function BackupPage({
       {error !== null && (
         <p
           role="alert"
-          className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700"
+          className="rounded-xl bg-rose-50 dark:bg-[#FB7185]/10 px-4 py-3 text-sm text-rose-700 dark:text-[#FB7185]"
         >
           {error}
         </p>
@@ -198,7 +198,7 @@ export function BackupPage({
       {notice !== null && (
         <p
           role="status"
-          className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700"
+          className="rounded-xl bg-emerald-50 dark:bg-[#34D399]/10 px-4 py-3 text-sm text-emerald-700 dark:text-[#34D399]"
         >
           {notice}
         </p>
@@ -226,7 +226,7 @@ export function BackupPage({
               type="button"
               onClick={() => void exportJson()}
               disabled={isBusy}
-              className="rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:opacity-50"
+              className="rounded-lg bg-slate-900 dark:bg-[#2563EB] px-3 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 dark:hover:bg-[#1D4ED8] disabled:opacity-50"
             >
               Exportar JSON
             </button>

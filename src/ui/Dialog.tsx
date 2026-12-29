@@ -128,7 +128,7 @@ export function Dialog({
       aria-hidden={!open || undefined}
       className={
         open
-          ? 'fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4'
+          ? 'fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 dark:bg-[#0B1120]/80 p-4'
           : 'hidden'
       }
       onClick={handleBackdropClick}
@@ -146,7 +146,7 @@ export function Dialog({
         aria-hidden={!open || undefined}
         aria-labelledby={`${id}-title`}
         tabIndex={-1}
-        className={`w-full max-w-md rounded-2xl bg-white dark:bg-[#111827] p-6 shadow-xl ${className ?? ''}`}
+        className={`w-full max-w-md rounded-2xl bg-white dark:bg-[#111827] p-6 shadow-xl dark:border dark:border-[#334155] ${className ?? ''}`}
       >
         <h2
           id={`${id}-title`}

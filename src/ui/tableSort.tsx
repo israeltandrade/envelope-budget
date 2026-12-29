@@ -137,7 +137,7 @@ export function SortableHeader<K extends string>({
         onClick={() => onToggle(sortKey)}
         title={`Ordenar por ${labelText}`}
         aria-label={accessibleLabel}
-        className={`inline-flex items-center gap-1 whitespace-nowrap rounded transition hover:text-slate-900 dark:hover:text-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 ${
+        className={`inline-flex items-center gap-1 whitespace-nowrap rounded transition hover:text-slate-900 dark:hover:text-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 dark:focus-visible:ring-[#38BDF8] dark:focus-visible:ring-offset-[#0B1120] ${
           direction === null
             ? 'text-slate-500 dark:text-[#94A3B8]'
             : 'text-slate-900 dark:text-[#F8FAFC]'

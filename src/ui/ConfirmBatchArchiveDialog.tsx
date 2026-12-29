@@ -37,12 +37,12 @@ export function ConfirmBatchArchiveDialog({
         : 'Envelopes'
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 dark:bg-[#0B1120]/80 p-4">
       <div
         role="dialog"
         aria-modal="true"
         aria-label={`Arquivar ${items.length} ${items.length === 1 ? 'item' : 'itens'} em ${sectionLabel.toLowerCase()}?`}
-        className="max-w-md w-full rounded-2xl bg-white dark:bg-[#111827] p-6 shadow-xl"
+        className="max-w-md w-full rounded-2xl bg-white dark:bg-[#111827] p-6 shadow-xl dark:border dark:border-[#334155]"
       >
         <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-[#F8FAFC]">
           Arquivar {items.length} {items.length === 1 ? 'item' : 'itens'} em{' '}
@@ -79,7 +79,7 @@ export function ConfirmBatchArchiveDialog({
         {error !== null && (
           <p
             role="alert"
-            className="mt-4 rounded-lg bg-rose-100 px-3 py-2 text-sm text-rose-800"
+            className="mt-4 rounded-lg bg-rose-100 dark:bg-[#FB7185]/15 px-3 py-2 text-sm text-rose-800 dark:text-[#FB7185]"
           >
             {error}
           </p>
@@ -99,7 +99,7 @@ export function ConfirmBatchArchiveDialog({
             type="button"
             onClick={onConfirm}
             disabled={isConfirming}
-            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-lg bg-slate-900 dark:bg-[#2563EB] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 dark:hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isConfirming ? 'Arquivando…' : 'Arquivar'}
           </button>

@@ -153,7 +153,7 @@ function ExpandableText({
           aria-controls={id}
           aria-label={`${expanded ? 'Recolher' : 'Expandir'} ${label}: ${text}`}
           onClick={() => setExpanded((value) => !value)}
-          className="rounded text-xs font-medium text-slate-600 dark:text-[#E2E8F0] underline underline-offset-2 transition hover:text-slate-900 dark:hover:text-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
+          className="rounded text-xs font-medium text-slate-600 dark:text-[#E2E8F0] underline underline-offset-2 transition hover:text-slate-900 dark:hover:text-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 dark:focus-visible:ring-[#38BDF8] dark:focus-visible:ring-offset-[#0B1120]"
         >
           {expanded ? 'Recolher' : 'Expandir'}
         </button>
@@ -197,7 +197,7 @@ const PAGE_SIZE_STORAGE_KEY = 'extrato.page-size'
 
 /** Native checkbox used for row selection and the page-level header toggle. */
 const SELECTION_CHECKBOX_CLASS =
-  'h-4 w-4 block mx-auto cursor-pointer rounded border-slate-300 dark:border-[#94A3B8] accent-slate-900 dark:accent-[#2563EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1'
+  'h-4 w-4 block mx-auto cursor-pointer rounded border-slate-300 dark:border-[#94A3B8] accent-slate-900 dark:accent-[#2563EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 dark:focus-visible:ring-[#38BDF8] dark:focus-visible:ring-offset-[#0B1120]'
 
 /**
  * Discrete textual clear button, one per active filter (same pattern as
@@ -205,9 +205,9 @@ const SELECTION_CHECKBOX_CLASS =
  * that filter, drops the selection and returns to the first page.
  */
 const FILTER_CLEAR_BUTTON_CLASS =
-  'mt-2 rounded text-xs font-medium text-slate-600 dark:text-[#E2E8F0] underline underline-offset-2 transition hover:text-slate-900 dark:hover:text-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1'
+  'mt-2 rounded text-xs font-medium text-slate-600 dark:text-[#E2E8F0] underline underline-offset-2 transition hover:text-slate-900 dark:hover:text-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 dark:focus-visible:ring-[#38BDF8] dark:focus-visible:ring-offset-[#0B1120]'
 const FILTER_CLEAR_BUTTON_CLASS_SHORT =
-  'mt-1 rounded text-xs font-medium text-slate-600 dark:text-[#E2E8F0] underline underline-offset-2 transition hover:text-slate-900 dark:hover:text-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1'
+  'mt-1 rounded text-xs font-medium text-slate-600 dark:text-[#E2E8F0] underline underline-offset-2 transition hover:text-slate-900 dark:hover:text-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 dark:focus-visible:ring-[#38BDF8] dark:focus-visible:ring-offset-[#0B1120]'
 
 export function readStoredPageSize(): PageSize {
   try {
@@ -532,7 +532,7 @@ export function MovementList({
             onChange(event.target.value)
             resetView()
           }}
-          className="w-full rounded-lg border border-slate-300 dark:border-[#334155] px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
+          className="w-full rounded-lg border border-slate-300 dark:border-[#334155] dark:bg-[#1E293B] px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500 dark:focus:border-[#38BDF8] dark:focus:ring-[#38BDF8]/30"
         >
           <option value="all">Todos</option>
           {options.map((option) => (
@@ -901,7 +901,7 @@ export function MovementList({
                           type="button"
                           onClick={() => onEdit?.(movement)}
                           aria-label={`Editar Movimentação: ${rowContext}`}
-                          className="whitespace-nowrap rounded-lg border border-slate-300 dark:border-[#334155] px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-[#E2E8F0] transition hover:bg-slate-100 dark:hover:bg-[#1E293B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
+                          className="whitespace-nowrap rounded-lg border border-slate-300 dark:border-[#334155] px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-[#E2E8F0] transition hover:bg-slate-100 dark:hover:bg-[#1E293B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 dark:focus-visible:ring-[#38BDF8] dark:focus-visible:ring-offset-[#0B1120]"
                         >
                           Editar
                         </button>
@@ -909,7 +909,7 @@ export function MovementList({
                           type="button"
                           onClick={() => onDelete?.(movement)}
                           aria-label={`Excluir Movimentação: ${rowContext}`}
-                          className="whitespace-nowrap rounded-lg border border-rose-200 dark:border-[#FB7185]/40 px-3 py-1.5 text-xs font-medium text-rose-700 dark:text-[#FB7185] transition hover:bg-rose-50 dark:hover:bg-[#FB7185]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
+                          className="whitespace-nowrap rounded-lg border border-rose-200 dark:border-[#FB7185]/40 px-3 py-1.5 text-xs font-medium text-rose-700 dark:text-[#FB7185] transition hover:bg-rose-50 dark:hover:bg-[#FB7185]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 dark:focus-visible:ring-[#38BDF8] dark:focus-visible:ring-offset-[#0B1120]"
                         >
                           Excluir
                         </button>
@@ -949,7 +949,7 @@ export function MovementList({
                   onChange={(event) =>
                     changePageSize(Number(event.target.value) as PageSize)
                   }
-                  className="rounded-lg border border-slate-300 dark:border-[#334155] px-2 py-1 text-xs outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
+                  className="rounded-lg border border-slate-300 dark:border-[#334155] dark:bg-[#1E293B] px-2 py-1 text-xs outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500 dark:focus:border-[#38BDF8] dark:focus:ring-[#38BDF8]/30"
                 >
                   {PAGE_SIZES.map((size) => (
                     <option key={size} value={size}>
@@ -984,7 +984,7 @@ export function MovementList({
               aria-expanded={filtersExpanded}
               aria-controls={`${idPrefix}-filters-panel`}
               onClick={() => setFiltersExpanded((current) => !current)}
-              className="rounded-lg border border-slate-300 dark:border-[#334155] px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-[#E2E8F0] transition hover:bg-slate-100 dark:hover:bg-[#1E293B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
+              className="rounded-lg border border-slate-300 dark:border-[#334155] px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-[#E2E8F0] transition hover:bg-slate-100 dark:hover:bg-[#1E293B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 dark:focus-visible:ring-[#38BDF8] dark:focus-visible:ring-offset-[#0B1120]"
             >
               {filtersExpanded ? 'Ocultar filtros' : 'Mostrar filtros'}
             </button>
@@ -1001,7 +1001,7 @@ export function MovementList({
           <button
             type="button"
             onClick={clearFilters}
-            className={`${isShort ? 'mt-2' : 'mt-4'} rounded-lg border border-slate-300 dark:border-[#334155] px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-[#E2E8F0] transition hover:bg-slate-100 dark:hover:bg-[#1E293B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1`}
+            className={`${isShort ? 'mt-2' : 'mt-4'} rounded-lg border border-slate-300 dark:border-[#334155] px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-[#E2E8F0] transition hover:bg-slate-100 dark:hover:bg-[#1E293B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 dark:focus-visible:ring-[#38BDF8] dark:focus-visible:ring-offset-[#0B1120]`}
           >
             Limpar filtros
           </button>
@@ -1046,14 +1046,14 @@ export function MovementList({
                       onChange={(event) =>
                         handleDateFromChange(event.target.value)
                       }
-                      className={`w-full rounded-lg border px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-slate-500 ${
+                      className={`w-full rounded-lg border dark:bg-[#1E293B] px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-slate-500 dark:focus:ring-[#38BDF8] ${
                         dateFrom === ''
                           ? 'text-slate-400 dark:text-[#94A3B8]'
                           : 'text-slate-900 dark:text-[#F8FAFC]'
                       } ${
                         invertedDateRange
-                          ? 'border-rose-400 focus:border-rose-500'
-                          : 'border-slate-300 dark:border-[#334155] focus:border-slate-500'
+                          ? 'border-rose-400 dark:border-[#FB7185] focus:border-rose-500 dark:focus:border-[#FB7185]'
+                          : 'border-slate-300 dark:border-[#334155] focus:border-slate-500 dark:focus:border-[#38BDF8]'
                       }`}
                     />
                   </div>
@@ -1078,14 +1078,14 @@ export function MovementList({
                       onChange={(event) =>
                         handleDateToChange(event.target.value)
                       }
-                      className={`w-full rounded-lg border px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-slate-500 ${
+                      className={`w-full rounded-lg border dark:bg-[#1E293B] px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-slate-500 dark:focus:ring-[#38BDF8] ${
                         dateTo === ''
                           ? 'text-slate-400 dark:text-[#94A3B8]'
                           : 'text-slate-900 dark:text-[#F8FAFC]'
                       } ${
                         invertedDateRange
-                          ? 'border-rose-400 focus:border-rose-500'
-                          : 'border-slate-300 dark:border-[#334155] focus:border-slate-500'
+                          ? 'border-rose-400 dark:border-[#FB7185] focus:border-rose-500 dark:focus:border-[#FB7185]'
+                          : 'border-slate-300 dark:border-[#334155] focus:border-slate-500 dark:focus:border-[#38BDF8]'
                       }`}
                     />
                   </div>
@@ -1094,7 +1094,7 @@ export function MovementList({
                   <p
                     id={`${idPrefix}-date-range-error`}
                     role="alert"
-                    className="mt-2 text-xs font-medium text-rose-700"
+                    className="mt-2 text-xs font-medium text-rose-700 dark:text-[#FB7185]"
                   >
                     A data inicial deve ser anterior ou igual à data final.
                   </p>
@@ -1126,7 +1126,7 @@ export function MovementList({
                     resetView()
                   }}
                   placeholder="Buscar..."
-                  className="w-full rounded-lg border border-slate-300 dark:border-[#334155] px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
+                  className="w-full rounded-lg border border-slate-300 dark:border-[#334155] dark:bg-[#1E293B] px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500 dark:focus:border-[#38BDF8] dark:focus:ring-[#38BDF8]/30"
                 />
                 {descriptionFilter !== '' && (
                   <button
@@ -1219,7 +1219,7 @@ export function MovementList({
                     }
                     resetView()
                   }}
-                  className="w-full rounded-lg border border-slate-300 dark:border-[#334155] px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
+                  className="w-full rounded-lg border border-slate-300 dark:border-[#334155] dark:bg-[#1E293B] px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500 dark:focus:border-[#38BDF8] dark:focus:ring-[#38BDF8]/30"
                 >
                   <option value="all">Todos</option>
                   <optgroup label="Receitas">
@@ -1278,7 +1278,7 @@ export function MovementList({
                         resetView()
                       }}
                       placeholder="Mín."
-                      className="w-full rounded-lg border border-slate-300 dark:border-[#334155] px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
+                      className="w-full rounded-lg border border-slate-300 dark:border-[#334155] dark:bg-[#1E293B] px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500 dark:focus:border-[#38BDF8] dark:focus:ring-[#38BDF8]/30"
                     />
                   </div>
                   <div>
@@ -1298,7 +1298,7 @@ export function MovementList({
                         resetView()
                       }}
                       placeholder="Máx."
-                      className="w-full rounded-lg border border-slate-300 dark:border-[#334155] px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
+                      className="w-full rounded-lg border border-slate-300 dark:border-[#334155] dark:bg-[#1E293B] px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500 dark:focus:border-[#38BDF8] dark:focus:ring-[#38BDF8]/30"
                     />
                   </div>
                 </div>
@@ -1331,14 +1331,14 @@ export function MovementList({
             <button
               type="button"
               onClick={handleDeleteSelected}
-              className="rounded-lg border border-rose-200 dark:border-[#FB7185]/40 bg-white dark:bg-[#111827] px-3 py-1.5 text-xs font-medium text-rose-700 dark:text-[#FB7185] transition hover:bg-rose-50 dark:hover:bg-[#FB7185]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
+              className="rounded-lg border border-rose-200 dark:border-[#FB7185]/40 bg-white dark:bg-[#111827] px-3 py-1.5 text-xs font-medium text-rose-700 dark:text-[#FB7185] transition hover:bg-rose-50 dark:hover:bg-[#FB7185]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 dark:focus-visible:ring-[#38BDF8] dark:focus-visible:ring-offset-[#0B1120]"
             >
               Excluir selecionadas
             </button>
             <button
               type="button"
               onClick={clearSelection}
-              className="rounded-lg border border-slate-300 dark:border-[#334155] bg-white dark:bg-[#111827] px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-[#E2E8F0] transition hover:bg-slate-100 dark:hover:bg-[#1E293B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
+              className="rounded-lg border border-slate-300 dark:border-[#334155] bg-white dark:bg-[#111827] px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-[#E2E8F0] transition hover:bg-slate-100 dark:hover:bg-[#1E293B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 dark:focus-visible:ring-[#38BDF8] dark:focus-visible:ring-offset-[#0B1120]"
             >
               Limpar seleção
             </button>

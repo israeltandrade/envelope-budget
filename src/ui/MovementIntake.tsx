@@ -27,7 +27,7 @@ const EMPTY_AMOUNT = '0,00'
 type QuickCreateTarget = 'source' | 'destination' | 'envelope' | 'income'
 
 const SELECT_CLASS =
-  'w-full rounded-lg border py-2 pl-3 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200'
+  'w-full rounded-lg border dark:bg-[#1E293B] py-2 pl-3 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 dark:focus:border-[#38BDF8] dark:focus:ring-[#38BDF8]/30'
 
 function selectClass(options: {
   isPlaceholder: boolean
@@ -38,14 +38,16 @@ function selectClass(options: {
     : 'text-slate-900 dark:text-[#F8FAFC]'
   const rightPadding = options.isPlaceholder ? 'pr-10' : 'pr-3'
   const border = options.invalid
-    ? 'border-rose-400'
+    ? 'border-rose-400 dark:border-[#FB7185]'
     : 'border-slate-300 dark:border-[#334155]'
   return `${SELECT_CLASS} ${rightPadding} ${color} ${border}`
 }
 
 function labelClass(invalid: boolean): string {
-  return `mb-1 block text-sm font-medium after:ml-0.5 after:text-rose-500 after:content-['*'] ${
-    invalid ? 'text-rose-600' : 'text-slate-700 dark:text-[#E2E8F0]'
+  return `mb-1 block text-sm font-medium after:ml-0.5 after:text-rose-500 dark:after:text-[#FB7185] after:content-['*'] ${
+    invalid
+      ? 'text-rose-600 dark:text-[#FB7185]'
+      : 'text-slate-700 dark:text-[#E2E8F0]'
   }`
 }
 
@@ -338,7 +340,7 @@ export function MovementIntake({
         ) : loadError !== null ? (
           <p
             role="alert"
-            className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700"
+            className="rounded-lg bg-rose-50 dark:bg-[#FB7185]/10 px-3 py-2 text-sm text-rose-700 dark:text-[#FB7185]"
           >
             {loadError}
           </p>
@@ -361,13 +363,13 @@ export function MovementIntake({
                   setDate(event.target.value)
                   clearInvalid('date')
                 }}
-                className={`w-full rounded-lg border px-3 py-2 text-sm ${
+                className={`w-full rounded-lg border dark:bg-[#1E293B] px-3 py-2 text-sm ${
                   date === ''
                     ? 'text-slate-400 dark:text-[#94A3B8]'
                     : 'text-slate-900 dark:text-[#F8FAFC]'
-                } outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 ${
+                } outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 dark:focus:border-[#38BDF8] dark:focus:ring-[#38BDF8]/30 ${
                   isInvalid('date')
-                    ? 'border-rose-400'
+                    ? 'border-rose-400 dark:border-[#FB7185]'
                     : 'border-slate-300 dark:border-[#334155]'
                 }`}
               />
@@ -421,7 +423,7 @@ export function MovementIntake({
                   value={description}
                   onChange={(event) => setDescription(event.target.value)}
                   placeholder="Ex.: compras da semana"
-                  className="w-full rounded-lg border border-slate-300 dark:border-[#334155] px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 placeholder:text-slate-400"
+                  className="w-full rounded-lg border border-slate-300 dark:border-[#334155] dark:bg-[#1E293B] px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 dark:focus:border-[#38BDF8] dark:focus:ring-[#38BDF8]/30 placeholder:text-slate-400 dark:placeholder:text-[#94A3B8]"
                 />
               </div>
             )}
@@ -642,7 +644,7 @@ export function MovementIntake({
             {warning !== null && (
               <p
                 role="status"
-                className="sm:col-span-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800"
+                className="sm:col-span-2 rounded-lg bg-amber-50 dark:bg-amber-400/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-300"
               >
                 {warning}
               </p>
@@ -651,7 +653,7 @@ export function MovementIntake({
             {errors.length > 0 && (
               <div
                 role="alert"
-                className="sm:col-span-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700"
+                className="sm:col-span-2 rounded-lg bg-rose-50 dark:bg-[#FB7185]/10 px-3 py-2 text-sm text-rose-700 dark:text-[#FB7185]"
               >
                 <p className="font-medium">Faltam informações:</p>
                 <ul className="mt-1 list-disc space-y-0.5 pl-5">
@@ -663,7 +665,7 @@ export function MovementIntake({
             )}
 
             {success !== null && (
-              <div className="sm:col-span-2 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+              <div className="sm:col-span-2 rounded-lg bg-emerald-50 dark:bg-[#34D399]/10 px-4 py-3 text-sm text-emerald-700 dark:text-[#34D399]">
                 <p role="status">{success}</p>
               </div>
             )}
@@ -672,7 +674,7 @@ export function MovementIntake({
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-lg bg-slate-900 dark:bg-[#2563EB] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 dark:hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isSubmitting
                   ? 'Registrando…'

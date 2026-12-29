@@ -614,7 +614,7 @@ export function PlanPage({
         {actionError !== null && (
           <p
             role="alert"
-            className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700"
+            className="rounded-xl bg-rose-50 dark:bg-[#FB7185]/10 px-4 py-3 text-sm text-rose-700 dark:text-[#FB7185]"
           >
             {actionError}
           </p>
@@ -623,7 +623,7 @@ export function PlanPage({
         {sources.actionError !== null && (
           <p
             role="alert"
-            className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700"
+            className="rounded-xl bg-rose-50 dark:bg-[#FB7185]/10 px-4 py-3 text-sm text-rose-700 dark:text-[#FB7185]"
           >
             {sources.actionError}
           </p>
@@ -636,7 +636,7 @@ export function PlanPage({
         ) : loadError !== null ? (
           <p
             role="alert"
-            className="rounded-2xl border border-slate-200 dark:border-[#334155] bg-white dark:bg-[#111827] px-5 py-8 text-sm text-rose-700"
+            className="rounded-2xl border border-slate-200 dark:border-[#334155] bg-white dark:bg-[#111827] px-5 py-8 text-sm text-rose-700 dark:text-[#FB7185]"
           >
             {loadError}
           </p>
@@ -671,7 +671,7 @@ export function PlanPage({
                 <button
                   type="button"
                   onClick={sources.openCreate}
-                  className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 shrink-0 min-w-[140px]"
+                  className="rounded-lg bg-slate-900 dark:bg-[#2563EB] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 dark:hover:bg-[#1D4ED8] shrink-0 min-w-[140px]"
                 >
                   Nova fonte
                 </button>
@@ -682,7 +682,10 @@ export function PlanPage({
                   Carregando…
                 </p>
               ) : sources.loadError !== null ? (
-                <p role="alert" className="px-5 py-8 text-sm text-rose-700">
+                <p
+                  role="alert"
+                  className="px-5 py-8 text-sm text-rose-700 dark:text-[#FB7185]"
+                >
                   {sources.loadError}
                 </p>
               ) : sources.activeSources.length === 0 ? (
@@ -739,7 +742,7 @@ export function PlanPage({
                 <button
                   type="button"
                   onClick={() => setDialog({ kind: 'income', mode: 'create' })}
-                  className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 shrink-0 min-w-[140px]"
+                  className="rounded-lg bg-slate-900 dark:bg-[#2563EB] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 dark:hover:bg-[#1D4ED8] shrink-0 min-w-[140px]"
                 >
                   Nova receita
                 </button>
@@ -797,7 +800,7 @@ export function PlanPage({
                   onClick={() =>
                     setDialog({ kind: 'envelope', mode: 'create' })
                   }
-                  className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 shrink-0 min-w-[140px]"
+                  className="rounded-lg bg-slate-900 dark:bg-[#2563EB] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 dark:hover:bg-[#1D4ED8] shrink-0 min-w-[140px]"
                 >
                   Novo envelope
                 </button>

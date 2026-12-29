@@ -260,14 +260,14 @@ export function MovementEditDialog({
     : (fixedOrigin?.name ?? movement.sourceId)
 
   const inputClass =
-    'w-full rounded-lg border border-slate-300 dark:border-[#334155] px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200'
+    'w-full rounded-lg border border-slate-300 dark:border-[#334155] dark:bg-[#1E293B] px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 dark:focus:border-[#38BDF8] dark:focus:ring-[#38BDF8]/30'
 
   // A select shows its "Selecione..." placeholder dimmed until a real option
   // is chosen, then reads as active dark text — the same tone as the
   // Valor/Descrição placeholders. Placeholder/guidance text gets extra right
   // padding so it does not touch the selector edge.
   const selectValueClass = (hasSelection: boolean): string =>
-    `w-full rounded-lg border border-slate-300 dark:border-[#334155] py-2 pl-3 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 ${
+    `w-full rounded-lg border border-slate-300 dark:border-[#334155] dark:bg-[#1E293B] py-2 pl-3 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 dark:focus:border-[#38BDF8] dark:focus:ring-[#38BDF8]/30 ${
       hasSelection
         ? 'pr-3 text-slate-900 dark:text-[#F8FAFC]'
         : 'pr-10 text-slate-400 dark:text-[#94A3B8]'
@@ -315,7 +315,7 @@ export function MovementEditDialog({
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               placeholder="Ex.: compras da semana"
-              className={`${inputClass} placeholder:text-slate-400`}
+              className={`${inputClass} placeholder:text-slate-400 dark:placeholder:text-[#94A3B8]`}
             />
           </div>
         </div>
@@ -428,7 +428,7 @@ export function MovementEditDialog({
         {warning !== null && (
           <p
             role="status"
-            className="rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-800"
+            className="rounded-lg bg-amber-100 dark:bg-amber-400/15 px-3 py-2 text-sm text-amber-800 dark:text-amber-300"
           >
             {warning}
           </p>
@@ -437,7 +437,7 @@ export function MovementEditDialog({
         {error !== null && (
           <p
             role="alert"
-            className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700"
+            className="rounded-lg bg-rose-50 dark:bg-[#FB7185]/10 px-3 py-2 text-sm text-rose-700 dark:text-[#FB7185]"
           >
             {error}
           </p>
@@ -455,7 +455,7 @@ export function MovementEditDialog({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-lg bg-slate-900 dark:bg-[#2563EB] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 dark:hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSubmitting ? 'Salvando…' : 'Salvar alterações'}
           </button>

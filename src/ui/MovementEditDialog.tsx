@@ -260,15 +260,17 @@ export function MovementEditDialog({
     : (fixedOrigin?.name ?? movement.sourceId)
 
   const inputClass =
-    'w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200'
+    'w-full rounded-lg border border-slate-300 dark:border-[#334155] px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200'
 
   // A select shows its "Selecione..." placeholder dimmed until a real option
   // is chosen, then reads as active dark text — the same tone as the
   // Valor/Descrição placeholders. Placeholder/guidance text gets extra right
   // padding so it does not touch the selector edge.
   const selectValueClass = (hasSelection: boolean): string =>
-    `w-full rounded-lg border border-slate-300 py-2 pl-3 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 ${
-      hasSelection ? 'pr-3 text-slate-900' : 'pr-10 text-slate-400'
+    `w-full rounded-lg border border-slate-300 dark:border-[#334155] py-2 pl-3 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 ${
+      hasSelection
+        ? 'pr-3 text-slate-900 dark:text-[#F8FAFC]'
+        : 'pr-10 text-slate-400 dark:text-[#94A3B8]'
     }`
 
   return (
@@ -284,7 +286,7 @@ export function MovementEditDialog({
           <div>
             <label
               htmlFor={`${id}-date`}
-              className="mb-1 block text-sm font-medium text-slate-700"
+              className="mb-1 block text-sm font-medium text-slate-700 dark:text-[#E2E8F0]"
             >
               Data
             </label>
@@ -294,7 +296,9 @@ export function MovementEditDialog({
               value={date}
               onChange={(event) => setDate(event.target.value)}
               className={`${inputClass} ${
-                date === '' ? 'text-slate-400' : 'text-slate-900'
+                date === ''
+                  ? 'text-slate-400 dark:text-[#94A3B8]'
+                  : 'text-slate-900 dark:text-[#F8FAFC]'
               }`}
             />
           </div>
@@ -302,7 +306,7 @@ export function MovementEditDialog({
           <div>
             <label
               htmlFor={`${id}-description`}
-              className="mb-1 block text-sm font-medium text-slate-700 after:ml-1 after:font-normal after:text-slate-400 after:content-['(opcional)']"
+              className="mb-1 block text-sm font-medium text-slate-700 dark:text-[#E2E8F0] after:ml-1 after:font-normal after:text-slate-400 after:content-['(opcional)']"
             >
               Descrição
             </label>
@@ -320,7 +324,7 @@ export function MovementEditDialog({
           <div>
             <label
               htmlFor={`${id}-type`}
-              className="mb-1 block text-sm font-medium text-slate-700"
+              className="mb-1 block text-sm font-medium text-slate-700 dark:text-[#E2E8F0]"
             >
               Tipo
             </label>
@@ -352,7 +356,7 @@ export function MovementEditDialog({
           <div>
             <label
               htmlFor={`${id}-source`}
-              className="mb-1 block text-sm font-medium text-slate-700"
+              className="mb-1 block text-sm font-medium text-slate-700 dark:text-[#E2E8F0]"
             >
               {kind === 'transfer'
                 ? 'Fonte de saldo (origem)'
@@ -392,7 +396,7 @@ export function MovementEditDialog({
           <div>
             <label
               htmlFor={`${id}-reference`}
-              className="mb-1 block text-sm font-medium text-slate-700"
+              className="mb-1 block text-sm font-medium text-slate-700 dark:text-[#E2E8F0]"
             >
               {REFERENCE_FIELD_LABELS[kindToType(kind)]}
             </label>
@@ -444,7 +448,7 @@ export function MovementEditDialog({
             type="button"
             onClick={onCancel}
             disabled={isSubmitting}
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-lg border border-slate-300 dark:border-[#334155] px-4 py-2 text-sm font-medium text-slate-700 dark:text-[#E2E8F0] transition hover:bg-slate-100 dark:hover:bg-[#1E293B] disabled:cursor-not-allowed disabled:opacity-60"
           >
             Cancelar
           </button>

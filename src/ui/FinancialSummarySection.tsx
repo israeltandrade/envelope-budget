@@ -56,11 +56,13 @@ export function FinancialSummarySection({
             data-testid={testIdMap[spec.key]}
             className={`${spec.bgClass} rounded-xl p-4 flex flex-col`}
           >
-            <dt className="text-sm font-medium text-slate-600">{spec.label}</dt>
+            <dt className="text-sm font-medium text-slate-600 dark:text-[#E2E8F0]">
+              {spec.label}
+            </dt>
             <dd className={`mt-1 text-2xl font-semibold tabular-nums ${tone}`}>
               {formattedValue}
             </dd>
-            <p className="mt-2 text-xs text-slate-600">
+            <p className="mt-2 text-xs text-slate-600 dark:text-[#E2E8F0]">
               {spec.description(summary)}
             </p>
           </article>

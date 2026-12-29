@@ -96,7 +96,7 @@ export function AmountField({
                 showRequired
                   ? "after:ml-0.5 after:text-rose-500 after:content-['*']"
                   : ''
-              } ${invalid ? 'text-rose-600' : 'text-slate-700'}`
+              } ${invalid ? 'text-rose-600' : 'text-slate-700 dark:text-[#E2E8F0]'}`
         }
       >
         {label}
@@ -117,8 +117,8 @@ export function AmountField({
         // biome-ignore lint/a11y/noAutofocus: focusing the amount when the inline editor opens is deliberate UX
         autoFocus={autoFocus}
         className={`w-full rounded-lg border px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 placeholder:text-slate-400 ${
-          invalid ? 'border-rose-400' : 'border-slate-300'
-        } ${showAsPlaceholder ? 'text-slate-400' : 'text-slate-900'}`}
+          invalid ? 'border-rose-400' : 'border-slate-300 dark:border-[#334155]'
+        } ${showAsPlaceholder ? 'text-slate-400 dark:text-[#94A3B8]' : 'text-slate-900 dark:text-[#F8FAFC]'}`}
       />
     </div>
   )

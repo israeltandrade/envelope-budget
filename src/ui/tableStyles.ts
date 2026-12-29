@@ -5,10 +5,11 @@
  * Headers are sentence case: no `uppercase` here.
  */
 export const TABLE_HEADER_LABEL_CLASS =
-  'text-xs font-semibold tracking-wide text-slate-500'
+  'text-xs font-semibold tracking-wide text-slate-500 dark:text-[#94A3B8]'
 
 /** Sticky header row for tables inside a horizontal scroll container. */
-export const TABLE_HEADER_ROW_CLASS = 'sticky top-0 z-10 bg-slate-50'
+export const TABLE_HEADER_ROW_CLASS =
+  'sticky top-0 z-10 bg-slate-50 dark:bg-[#1E293B]'
 
 /**
  * Non-sortable trailing "Ações" header, centered over the compact action

@@ -16,7 +16,7 @@ import { useRowSelection } from './useRowSelection'
 import type { PurgeTarget } from '../application/ports'
 
 const SELECTION_CHECKBOX_CLASS =
-  'h-4 w-4 block mx-auto cursor-pointer rounded border-slate-300 accent-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1'
+  'h-4 w-4 block mx-auto cursor-pointer rounded border-slate-300 dark:border-[#94A3B8] accent-slate-900 dark:accent-[#2563EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1'
 const SELECTION_CELL_HEAD_CLASS = 'w-10 px-3 py-3 align-middle'
 const SELECTION_CELL_CLASS = 'w-10 px-3 py-4 align-middle'
 
@@ -131,7 +131,11 @@ export function ArchivedItemsTable({
   const selectedPageTargets = selectedPageRows.map(rowPurgeTarget)
 
   if (rows.length === 0) {
-    return <p className="px-5 py-8 text-sm text-slate-500">{emptyMessage}</p>
+    return (
+      <p className="px-5 py-8 text-sm text-slate-500 dark:text-[#94A3B8]">
+        {emptyMessage}
+      </p>
+    )
   }
 
   return (
@@ -145,9 +149,9 @@ export function ArchivedItemsTable({
         <section
           aria-label="Seleção de itens arquivados"
           aria-live="polite"
-          className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-3"
+          className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-[#334155] bg-slate-50 dark:bg-[#1E293B] px-5 py-3"
         >
-          <p className="text-sm font-medium text-slate-700">
+          <p className="text-sm font-medium text-slate-700 dark:text-[#E2E8F0]">
             {rowSelection.selectedCount}{' '}
             {rowSelection.selectedCount === 1
               ? 'item selecionado'
@@ -158,7 +162,7 @@ export function ArchivedItemsTable({
               type="button"
               disabled={onUnarchiveSelected === undefined}
               onClick={() => onUnarchiveSelected?.(selectedPageRows)}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-lg border border-slate-300 dark:border-[#334155] bg-white dark:bg-[#111827] px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-[#E2E8F0] transition hover:bg-slate-100 dark:hover:bg-[#1E293B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60"
             >
               Desarquivar selecionados
             </button>
@@ -166,14 +170,14 @@ export function ArchivedItemsTable({
               type="button"
               disabled={onDeleteSelected === undefined}
               onClick={() => onDeleteSelected?.(selectedPageTargets)}
-              className="rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-lg border border-rose-200 bg-white dark:bg-[#111827] px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60"
             >
               Excluir selecionados
             </button>
             <button
               type="button"
               onClick={rowSelection.clearSelection}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
+              className="rounded-lg border border-slate-300 dark:border-[#334155] bg-white dark:bg-[#111827] px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-[#E2E8F0] transition hover:bg-slate-100 dark:hover:bg-[#1E293B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
             >
               Limpar seleção
             </button>
@@ -226,7 +230,7 @@ export function ArchivedItemsTable({
               />
               <th
                 scope="col"
-                className={`${TABLE_ACTIONS_HEAD_CLASS} border-l border-slate-200 bg-slate-50 sm:sticky sm:right-0 sm:z-20`}
+                className={`${TABLE_ACTIONS_HEAD_CLASS} border-l border-slate-200 dark:border-[#334155] bg-slate-50 dark:bg-[#1E293B] sm:sticky sm:right-0 sm:z-20`}
               >
                 Ações
               </th>
@@ -254,24 +258,24 @@ export function ArchivedItemsTable({
                   <ReferencePill kind={row.kind} />
                 </td>
                 <td
-                  className={`px-5 ${cellPadding} font-medium text-slate-900`}
+                  className={`px-5 ${cellPadding} font-medium text-slate-900 dark:text-[#F8FAFC]`}
                 >
                   {row.name}
                 </td>
                 <td
-                  className={`px-5 ${cellPadding} text-right tabular-nums text-slate-600`}
+                  className={`px-5 ${cellPadding} text-right tabular-nums text-slate-600 dark:text-[#E2E8F0]`}
                 >
                   {row.movementCount}
                 </td>
                 <td
-                  className={`w-px min-w-max shrink-0 whitespace-nowrap border-l border-slate-200 bg-white px-2 ${cellPadding} sm:sticky sm:right-0 sm:z-10`}
+                  className={`w-px min-w-max shrink-0 whitespace-nowrap border-l border-slate-200 dark:border-[#334155] bg-white dark:bg-[#111827] px-2 ${cellPadding} sm:sticky sm:right-0 sm:z-10`}
                 >
                   <div className="flex items-center justify-center gap-2">
                     <button
                       type="button"
                       onClick={row.onUnarchive}
                       aria-label={`Desarquivar ${row.name}`}
-                      className="whitespace-nowrap rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+                      className="whitespace-nowrap rounded-lg border border-slate-300 dark:border-[#334155] px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-[#E2E8F0] transition hover:bg-slate-100 dark:hover:bg-[#1E293B]"
                     >
                       Desarquivar
                     </button>

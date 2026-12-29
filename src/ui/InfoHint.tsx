@@ -21,7 +21,7 @@ export function InfoHint({ label, children }: InfoHintProps) {
   return (
     <InfoPopover
       label={label}
-      triggerClassName="inline-flex h-4 w-4 translate-y-px items-center justify-center rounded-full text-slate-600 transition hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-300"
+      triggerClassName="inline-flex h-4 w-4 translate-y-px items-center justify-center rounded-full text-slate-600 dark:text-[#E2E8F0] transition hover:text-slate-900 dark:hover:text-[#F8FAFC] focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-300"
       trigger={
         <svg
           aria-hidden="true"

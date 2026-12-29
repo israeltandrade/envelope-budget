@@ -1504,3 +1504,163 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
     )
   })
 })
+
+describe('Superfícies e navegação no tema escuro (#177) — contrato de classes', () => {
+  let service: BalanceSourcesService
+  let movementsService: MovementsService
+  let planService: PlanService
+  let dashboardService: DashboardService
+  let deletionService: DeletionService
+  let backupService: BackupService
+  let toolboxNotesService: ToolboxNotesService
+
+  afterEach(restoreSectionPageMocks)
+
+  beforeEach(() => {
+    installScrollMocks()
+    ;({
+      service,
+      movementsService,
+      planService,
+      dashboardService,
+      deletionService,
+      backupService,
+      toolboxNotesService,
+    } = createAppServices())
+  })
+
+  function renderApp() {
+    return renderAppWithServices({
+      service,
+      movementsService,
+      planService,
+      dashboardService,
+      deletionService,
+      backupService,
+      toolboxNotesService,
+    })
+  }
+
+  it('header: faixa escura translúcida com borda #334155, marca e título off-white', () => {
+    renderApp()
+
+    const header = screen.getByRole('banner')
+    // Classes claras permanecem (zero regressão no tema claro).
+    expect(header).toHaveClass('bg-white/95', 'border-slate-200')
+    expect(header).toHaveClass('dark:bg-[#0B1120]/95', 'dark:border-[#334155]')
+
+    expect(within(header).getByText('Envelope Budget')).toHaveClass(
+      'text-slate-400',
+      'dark:text-[#94A3B8]',
+    )
+    expect(
+      within(header).getByRole('heading', {
+        level: 1,
+        name: 'Finanças por envelopes',
+      }),
+    ).toHaveClass('text-slate-900', 'dark:text-[#F8FAFC]')
+  })
+
+  it('abas: ativa em pílula #2563EB com texto branco; inativas #94A3B8 com hover #1E293B', () => {
+    renderApp()
+    const header = screen.getByRole('banner')
+
+    const active = within(header).getByRole('button', {
+      name: 'Fontes e planejamento',
+    })
+    expect(active).toHaveAttribute('aria-current', 'page')
+    expect(active).toHaveClass('bg-slate-900', 'text-white')
+    expect(active).toHaveClass('dark:bg-[#2563EB]', 'dark:text-white')
+
+    for (const label of ['Movimentações', 'Dashboard', 'Backup']) {
+      const inactive = within(header).getByRole('button', { name: label })
+      expect(inactive).toHaveClass(
+        'text-slate-600',
+        'hover:bg-slate-100',
+        'dark:text-[#94A3B8]',
+        'dark:hover:bg-[#1E293B]',
+      )
+    }
+  })
+
+  it('faixa compacta da navegação (rodapé fixo): superfície escura translúcida', () => {
+    renderApp()
+
+    const nav = screen.getByRole('navigation', {
+      name: 'Seções de Fontes e planejamento',
+    })
+    expect(nav).toHaveClass('dark:bg-[#0B1120]/95', 'dark:border-[#334155]')
+    expect(nav).toHaveClass('bg-white/95')
+  })
+
+  it('sidebar: item ativo com fundo azul translúcido, indicador lateral e texto branco; inativos slate suave', async () => {
+    renderApp()
+    const nav = screen.getByRole('navigation', {
+      name: 'Seções de Fontes e planejamento',
+    })
+
+    const active = await within(nav).findByRole('link', {
+      name: 'Fontes de saldo',
+    })
+    expect(active).toHaveAttribute('aria-current', 'location')
+    expect(active).toHaveClass(
+      'bg-slate-100',
+      'text-slate-900',
+      'dark:bg-[#2563EB]/25',
+      'dark:text-white',
+      'dark:before:absolute',
+      'dark:before:bg-[#2563EB]',
+      "dark:before:content-['']",
+    )
+
+    const inactive = within(nav).getByRole('link', { name: 'Receitas' })
+    expect(inactive).toHaveClass(
+      'text-slate-600',
+      'dark:text-[#94A3B8]',
+      'dark:hover:bg-[#1E293B]',
+    )
+  })
+
+  it('cartões (Disclosure): superfície #111827 com borda #334155', () => {
+    renderApp()
+
+    const card = document.querySelector<HTMLElement>('[data-section-id]')
+    expect(card).not.toBeNull()
+    expect(card).toHaveClass('bg-white', 'border-slate-200')
+    expect(card).toHaveClass('dark:bg-[#111827]', 'dark:border-[#334155]')
+  })
+
+  it('checkboxes de seleção: contorno #94A3B8 visível no fundo escuro', async () => {
+    await planService.createEnvelope({
+      name: 'Mercado',
+      plannedAmount: 100_000,
+    })
+    renderApp()
+
+    const checkbox = await screen.findByRole('checkbox', {
+      name: /Selecionar todos os Envelopes/,
+    })
+    const classes = checkbox.className
+    expect(classes).toContain('dark:border-[#94A3B8]')
+    expect(classes).toContain('dark:accent-[#2563EB]')
+  })
+
+  it('cabeçalhos sticky de tabela: linha #1E293B, rótulos #94A3B8', async () => {
+    await service.create({
+      name: 'Carteira',
+      initialBalance: 100_000,
+      minimumBalance: 0,
+    })
+    renderApp()
+    await screen.findByText('Carteira')
+
+    const thead = document.querySelector<HTMLElement>('thead')
+    expect(thead).not.toBeNull()
+    expect(thead!.className).toContain('bg-slate-50')
+    expect(thead!.className).toContain('dark:bg-[#1E293B]')
+    expect(thead!.className).toContain('sticky')
+
+    const label = screen.getByRole('columnheader', { name: /Fonte de saldo/ })
+    expect(label.className).toContain('dark:text-[#94A3B8]')
+  })
+})

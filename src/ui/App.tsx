@@ -297,20 +297,23 @@ export function App({
               <div className="min-h-screen">
                 <header
                   ref={headerRef}
-                  className="sticky top-0 z-30 h-16 border-b border-slate-200 bg-white/95 backdrop-blur"
+                  className="sticky top-0 z-30 h-16 border-b border-slate-200 dark:border-[#334155] bg-white/95 dark:bg-[#0B1120]/95 backdrop-blur"
                 >
                   <div className="mx-auto flex h-full max-w-[1360px] items-center justify-between gap-3 px-4">
                     <div className="min-w-0 space-y-0.5">
-                      <p className="truncate text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
+                      <p className="truncate text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 dark:text-[#94A3B8]">
                         Envelope Budget
                       </p>
                       <div className="flex min-w-0 items-center gap-4">
-                        <h1 className="min-w-0 truncate text-lg font-bold tracking-tight text-slate-900 sm:text-3xl">
+                        <h1 className="min-w-0 truncate text-lg font-bold tracking-tight text-slate-900 dark:text-[#F8FAFC] sm:text-3xl">
                           Finanças por envelopes
                         </h1>
                         {activeSection !== null && (
-                          <span className="flex shrink-0 translate-y-[2px] items-center gap-1.5 whitespace-nowrap text-sm font-medium text-slate-600">
-                            <span aria-hidden="true" className="text-slate-400">
+                          <span className="flex shrink-0 translate-y-[2px] items-center gap-1.5 whitespace-nowrap text-sm font-medium text-slate-600 dark:text-[#94A3B8]">
+                            <span
+                              aria-hidden="true"
+                              className="text-slate-400 dark:text-[#94A3B8]"
+                            >
                               ›
                             </span>
                             <span className="translate-y-[1px] leading-none">
@@ -337,8 +340,8 @@ export function App({
                                 onClick={() => selectTab(tab.id)}
                                 className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-sm ${
                                   isActive
-                                    ? 'bg-slate-900 font-semibold text-white'
-                                    : 'font-medium text-slate-600 transition hover:bg-slate-100'
+                                    ? 'bg-slate-900 dark:bg-[#2563EB] font-semibold text-white dark:text-white'
+                                    : 'font-medium text-slate-600 dark:text-[#94A3B8] transition hover:bg-slate-100 dark:hover:bg-[#1E293B] dark:hover:text-[#E2E8F0]'
                                 }`}
                               >
                                 {tab.label}

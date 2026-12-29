@@ -15,19 +15,19 @@ import {
 } from './toolboxTools'
 
 export const COMPACT_FOOTER_BAR_CLASS =
-  'fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(15,23,42,0.06)] backdrop-blur'
+  'fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 dark:border-[#334155] bg-white/95 dark:bg-[#0B1120]/95 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(15,23,42,0.06)] backdrop-blur'
 
 const COMPACT_TOOL_BUTTON_CLASS =
   'relative flex h-9 w-9 items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 motion-reduce:transition-none'
 const COMPACT_TOOL_BUTTON_IDLE =
-  'border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+  'border-slate-200 dark:border-[#334155] bg-white dark:bg-[#111827] text-slate-600 dark:text-[#E2E8F0] hover:bg-slate-100 dark:hover:bg-[#1E293B] hover:text-slate-900 dark:hover:text-[#F8FAFC]'
 const COMPACT_TOOL_BUTTON_PRESSED =
-  'border-slate-900 bg-slate-900 text-white shadow-sm'
+  'border-slate-900 bg-slate-900 text-white shadow-sm dark:border-[#2563EB] dark:bg-[#2563EB]'
 /** Ativo do Tema escuro: fundo #2563EB (blue-600) com ícone branco. */
 const COMPACT_TOOL_BUTTON_THEME_PRESSED =
   'border-blue-600 bg-blue-600 text-white shadow-sm'
 const COMPACT_TOOL_BUTTON_DISABLED =
-  'cursor-not-allowed border-slate-200 bg-slate-50 text-slate-300'
+  'cursor-not-allowed border-slate-200 dark:border-[#334155] bg-slate-50 dark:bg-[#1E293B] text-slate-300'
 
 export interface CompactToolboxToolbarProps {
   activeTabLabel: string

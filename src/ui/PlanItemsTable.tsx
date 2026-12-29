@@ -65,7 +65,7 @@ const PLAN_COMPARATORS: Comparators<PlanTableRow, PlanSortKey> = {
 
 /** Native checkbox used for row selection and the page-level header toggle. */
 const SELECTION_CHECKBOX_CLASS =
-  'h-4 w-4 block mx-auto cursor-pointer rounded border-slate-300 accent-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1'
+  'h-4 w-4 block mx-auto cursor-pointer rounded border-slate-300 dark:border-[#94A3B8] accent-slate-900 dark:accent-[#2563EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1'
 
 export function PlanItemsTable({
   rows,
@@ -131,7 +131,11 @@ export function PlanItemsTable({
   }
 
   if (rows.length === 0) {
-    return <p className="px-5 py-8 text-sm text-slate-500">{emptyMessage}</p>
+    return (
+      <p className="px-5 py-8 text-sm text-slate-500 dark:text-[#94A3B8]">
+        {emptyMessage}
+      </p>
+    )
   }
 
   return (
@@ -224,7 +228,7 @@ export function PlanItemsTable({
               />
               <th
                 scope="col"
-                className={`${TABLE_ACTIONS_HEAD_CLASS} border-l border-slate-200 bg-slate-50 sm:sticky sm:right-0 sm:z-20`}
+                className={`${TABLE_ACTIONS_HEAD_CLASS} border-l border-slate-200 dark:border-[#334155] bg-slate-50 dark:bg-[#1E293B] sm:sticky sm:right-0 sm:z-20`}
               >
                 Ações
               </th>
@@ -246,27 +250,27 @@ export function PlanItemsTable({
                     />
                   </td>
                   <td className={`min-w-[12rem] px-4 ${cellPadding}`}>
-                    <span className="font-medium text-slate-900">
+                    <span className="font-medium text-slate-900 dark:text-[#F8FAFC]">
                       {item.name}
                     </span>
                   </td>
                   <td
-                    className={`whitespace-nowrap px-4 ${cellPadding} text-right tabular-nums text-slate-600`}
+                    className={`whitespace-nowrap px-4 ${cellPadding} text-right tabular-nums text-slate-600 dark:text-[#E2E8F0]`}
                   >
                     {formatBRL(item.plannedAmount)}
                   </td>
                   <td
-                    className={`whitespace-nowrap px-4 ${cellPadding} text-right tabular-nums text-slate-600`}
+                    className={`whitespace-nowrap px-4 ${cellPadding} text-right tabular-nums text-slate-600 dark:text-[#E2E8F0]`}
                   >
                     {formatPercent(row.share)}
                   </td>
                   <td
-                    className={`whitespace-nowrap px-4 ${cellPadding} text-right tabular-nums text-slate-600`}
+                    className={`whitespace-nowrap px-4 ${cellPadding} text-right tabular-nums text-slate-600 dark:text-[#E2E8F0]`}
                   >
                     {formatBRL(row.realized)}
                   </td>
                   <td
-                    className={`whitespace-nowrap px-4 ${cellPadding} text-right tabular-nums text-slate-600`}
+                    className={`whitespace-nowrap px-4 ${cellPadding} text-right tabular-nums text-slate-600 dark:text-[#E2E8F0]`}
                   >
                     {row.occasions}
                   </td>
@@ -277,7 +281,7 @@ export function PlanItemsTable({
                       row.consumedShare === null ||
                       row.consumedShare === undefined ? (
                         row.realized === 0 ? (
-                          <span className="text-xs text-slate-500">
+                          <span className="text-xs text-slate-500 dark:text-[#94A3B8]">
                             Sem teto
                           </span>
                         ) : (
@@ -299,7 +303,9 @@ export function PlanItemsTable({
                     ) : row.realizedShare === null ||
                       row.realizedShare === undefined ? (
                       row.realized === 0 ? (
-                        <span className="text-slate-500">—</span>
+                        <span className="text-slate-500 dark:text-[#94A3B8]">
+                          —
+                        </span>
                       ) : (
                         <ProgressBar
                           planned={item.plannedAmount}
@@ -318,13 +324,13 @@ export function PlanItemsTable({
                     )}
                   </td>
                   <td
-                    className={`w-px min-w-max shrink-0 whitespace-nowrap border-l border-slate-200 bg-white px-2 ${cellPadding} sm:sticky sm:right-0 sm:z-10`}
+                    className={`w-px min-w-max shrink-0 whitespace-nowrap border-l border-slate-200 dark:border-[#334155] bg-white dark:bg-[#111827] px-2 ${cellPadding} sm:sticky sm:right-0 sm:z-10`}
                   >
                     <div className="flex items-center justify-center gap-2">
                       <button
                         type="button"
                         onClick={() => onEdit?.(item)}
-                        className="whitespace-nowrap rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+                        className="whitespace-nowrap rounded-lg border border-slate-300 dark:border-[#334155] px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-[#E2E8F0] transition hover:bg-slate-100 dark:hover:bg-[#1E293B]"
                       >
                         Editar
                       </button>

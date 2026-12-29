@@ -62,7 +62,7 @@ interface PaginationProps {
 }
 
 const arrowClass =
-  'rounded-lg border border-slate-300 px-2 py-1 font-medium transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-40'
+  'rounded-lg border border-slate-300 dark:border-[#334155] px-2 py-1 font-medium transition hover:bg-slate-100 dark:hover:bg-[#1E293B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-40'
 
 /**
  * Numbered page buttons with stable keys: the ellipsis is identified by the
@@ -83,7 +83,7 @@ function pageButtons(
         <span
           key={`ellipsis-${previous + 1}`}
           aria-hidden="true"
-          className="px-1 text-slate-400"
+          className="px-1 text-slate-400 dark:text-[#94A3B8]"
         >
           …
         </span>,
@@ -99,7 +99,7 @@ function pageButtons(
           className={`min-w-[1.75rem] rounded-lg border px-2 py-1 font-medium tabular-nums transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 ${
             item === page
               ? 'border-slate-900 bg-slate-900 text-white'
-              : 'border-slate-300 hover:bg-slate-100'
+              : 'border-slate-300 dark:border-[#334155] hover:bg-slate-100 dark:hover:bg-[#1E293B]'
           }`}
         >
           {item}
@@ -138,7 +138,7 @@ export function Pagination({
 
   return (
     <div
-      className={`flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 ${compact ? 'px-0' : 'px-5'} ${isShort ? 'py-2' : 'py-3'} text-xs text-slate-600`}
+      className={`flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 dark:border-[#334155] ${compact ? 'px-0' : 'px-5'} ${isShort ? 'py-2' : 'py-3'} text-xs text-slate-600 dark:text-[#E2E8F0]`}
     >
       <div className="flex flex-wrap items-center gap-2">
         {leading}

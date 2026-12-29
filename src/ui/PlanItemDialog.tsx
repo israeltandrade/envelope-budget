@@ -116,7 +116,7 @@ export function PlanItemDialog({
         <div>
           <label
             htmlFor={`plan-item-${kind}-name`}
-            className="mb-1 block text-sm font-medium text-slate-700 text-left"
+            className="mb-1 block text-sm font-medium text-slate-700 dark:text-[#E2E8F0] text-left"
           >
             Nome
           </label>
@@ -130,7 +130,7 @@ export function PlanItemDialog({
                 ? 'Ex.: Salário, Freelance'
                 : 'Ex.: Mercado, Transporte'
             }
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+            className="w-full rounded-lg border border-slate-300 dark:border-[#334155] px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
           />
         </div>
 
@@ -165,7 +165,7 @@ export function PlanItemDialog({
             type="button"
             onClick={onCancel}
             disabled={isSubmitting}
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-lg border border-slate-300 dark:border-[#334155] px-4 py-2 text-sm font-medium text-slate-700 dark:text-[#E2E8F0] transition hover:bg-slate-100 dark:hover:bg-[#1E293B] disabled:cursor-not-allowed disabled:opacity-60"
           >
             Cancelar
           </button>

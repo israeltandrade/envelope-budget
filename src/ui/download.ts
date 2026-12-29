@@ -7,6 +7,24 @@ export interface DownloadOptions {
 /** How the browser delivered the file: confirmed picker vs unconfirmable anchor fallback. */
 export type DownloadMethod = 'picker' | 'anchor'
 
+/**
+ * Injected download edge. `downloadTextFile` resolves to the delivery method;
+ * tests may mock it as a plain async function that resolves without a value,
+ * which is treated as `'picker'` by {@link downloadMethodOf}.
+ */
+export type DownloadFn = (
+  options: DownloadOptions,
+) =>
+  | DownloadMethod
+  | undefined
+  | Promise<DownloadMethod | undefined>
+  | Promise<void>
+
+/** Normalizes an injected download result; only an explicit `'anchor'` falls back. */
+export function downloadMethodOf(result: unknown): DownloadMethod {
+  return result === 'anchor' ? 'anchor' : 'picker'
+}
+
 export class DownloadCancelledError extends Error {
   constructor() {
     super('Download cancelado pelo usuário.')

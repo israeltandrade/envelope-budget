@@ -8,10 +8,11 @@ import type { BackupData } from '../application/ports'
 import type { EntityKind } from '../application/ports'
 import { isoDate } from '../domain/period'
 import {
+  downloadMethodOf,
   downloadTextFile,
   DownloadCancelledError,
+  type DownloadFn,
   type DownloadMethod,
-  type DownloadOptions,
 } from './download'
 import { errorMessage } from './errors'
 import { formatDateTimeLocal } from './format'
@@ -48,9 +49,7 @@ const CSV_ENTITIES: readonly { kind: EntityKind; label: string }[] = [
 interface BackupPageProps {
   service: BackupService
   /** Injected for tests; the real browser download is the default. */
-  download?: (
-    options: DownloadOptions,
-  ) => Promise<DownloadMethod | undefined> | DownloadMethod | undefined
+  download?: DownloadFn
 }
 
 export function BackupPage({
@@ -104,12 +103,13 @@ export function BackupPage({
     setError(null)
     try {
       const json = await service.exportJson()
-      const method =
-        (await download({
+      const method = downloadMethodOf(
+        await download({
           filename: `envelope-budget-backup-${isoDate()}.json`,
           content: json,
           mimeType: 'application/json',
-        })) ?? 'picker'
+        }),
+      )
       reportJsonDownload(method)
     } catch (err) {
       handleDownloadFailure(err)
@@ -180,13 +180,14 @@ export function BackupPage({
     setError(null)
     try {
       const csv = await service.exportCsv(kind)
-      const method =
-        (await download({
+      const method = downloadMethodOf(
+        await download({
           filename: `envelope-budget-${kind}-${isoDate()}.csv`,
           // BOM so planilhas (Excel) read the UTF-8 text correctly.
           content: `\uFEFF${csv}`,
           mimeType: 'text/csv;charset=utf-8',
-        })) ?? 'picker'
+        }),
+      )
       // CSV never updates the complete-backup timestamp.
       setNotice(
         method === 'picker'

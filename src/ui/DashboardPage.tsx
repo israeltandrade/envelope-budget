@@ -587,7 +587,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
                     type="checkbox"
                     checked={hideZeroRealized}
                     onChange={(e) => setHideZeroRealized(e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 dark:border-[#334155] text-emerald-600 focus:ring-emerald-500 dark:focus:ring-[#34D399]"
+                    className="h-4 w-4 rounded border-slate-300 dark:border-[#334155] text-emerald-600 dark:text-[#34D399] focus:ring-emerald-500 dark:focus:ring-[#34D399]"
                     aria-label="Ocultar sem realização"
                   />
                   <span>Ocultar sem realização</span>
@@ -801,7 +801,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
                               </th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-100">
+                          <tbody className="divide-y divide-slate-100 dark:divide-[#334155]">
                             {overagePaged.pageRows.map((alert) => (
                               <tr key={alert.envelopeId}>
                                 <td className="px-4 py-2.5 font-medium text-slate-900 dark:text-[#F8FAFC] break-words">
@@ -879,7 +879,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
                               </th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-100">
+                          <tbody className="divide-y divide-slate-100 dark:divide-[#334155]">
                             {deficitPaged.pageRows.map((alert) => (
                               <tr key={alert.sourceId}>
                                 <td className="px-4 py-2.5 font-medium text-slate-900 dark:text-[#F8FAFC] break-words">

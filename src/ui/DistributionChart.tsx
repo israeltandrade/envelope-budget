@@ -13,9 +13,18 @@ const MARKERS: Record<
   DistributionMarker,
   { label: string; className: string }
 > = {
-  negative: { label: 'Saldo negativo', className: 'text-rose-600' },
-  'below-minimum': { label: 'Abaixo do mínimo', className: 'text-rose-600' },
-  overflow: { label: 'Estourou', className: 'text-rose-600' },
+  negative: {
+    label: 'Saldo negativo',
+    className: 'text-rose-600 dark:text-[#FB7185]',
+  },
+  'below-minimum': {
+    label: 'Abaixo do mínimo',
+    className: 'text-rose-600 dark:text-[#FB7185]',
+  },
+  overflow: {
+    label: 'Estourou',
+    className: 'text-rose-600 dark:text-[#FB7185]',
+  },
 }
 
 export interface DistributionItem {

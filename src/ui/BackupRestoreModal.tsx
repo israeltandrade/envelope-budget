@@ -58,7 +58,7 @@ interface BackupRestoreModalProps {
   /** Injected for tests; the real browser download is the default. */
   download?: (
     options: DownloadOptions,
-  ) => Promise<DownloadMethod | void> | DownloadMethod | void
+  ) => Promise<DownloadMethod | undefined> | DownloadMethod | undefined
   isOpen: boolean
   /** True while a database read/write is running; blocks every action. */
   isBusy: boolean

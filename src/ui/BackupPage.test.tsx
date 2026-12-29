@@ -259,13 +259,9 @@ describe('BackupPage (UI smoke)', () => {
       await user.click(screen.getByRole('button', { name: 'Fontes de saldo' }))
 
       expect(
-        await screen.findByText(
-          'Download do CSV de Fontes de saldo iniciado.',
-        ),
+        await screen.findByText('Download do CSV de Fontes de saldo iniciado.'),
       ).toBeInTheDocument()
-      expect(
-        screen.queryByText(/CSV de Fontes de saldo exportado/),
-      ).toBeNull()
+      expect(screen.queryByText(/CSV de Fontes de saldo exportado/)).toBeNull()
       expect(localStorage.getItem('envelope-budget.lastExport')).toBeNull()
     })
 

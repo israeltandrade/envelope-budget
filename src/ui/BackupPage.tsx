@@ -50,7 +50,7 @@ interface BackupPageProps {
   /** Injected for tests; the real browser download is the default. */
   download?: (
     options: DownloadOptions,
-  ) => Promise<DownloadMethod | void> | DownloadMethod | void
+  ) => Promise<DownloadMethod | undefined> | DownloadMethod | undefined
 }
 
 export function BackupPage({

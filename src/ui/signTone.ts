@@ -4,15 +4,17 @@ import type { Cents } from '../domain/money'
  * 3-state sign tone: positive is green, negative is red, zero is neutral.
  * Used for: totalCurrentBalance, totalFolga, plannedBalance, balance,
  * remaining, distance — any signed integer whose sign is the signal.
+ *
+ * Dark theme keeps the signal with luminous tokens (#34D399 / #FB7185).
  */
 export function signToneClass(value: Cents): string {
   if (value < 0) {
-    return 'text-rose-600'
+    return 'text-rose-600 dark:text-[#FB7185]'
   }
   if (value > 0) {
-    return 'text-emerald-600'
+    return 'text-emerald-600 dark:text-[#34D399]'
   }
-  return 'text-slate-600'
+  return 'text-slate-600 dark:text-[#E2E8F0]'
 }
 
 /**
@@ -21,7 +23,9 @@ export function signToneClass(value: Cents): string {
  * zero means "no deficit" and should read green.
  */
 export function deficitToneClass(value: Cents): string {
-  return value < 0 ? 'text-rose-600' : 'text-emerald-600'
+  return value < 0
+    ? 'text-rose-600 dark:text-[#FB7185]'
+    : 'text-emerald-600 dark:text-[#34D399]'
 }
 
 /**
@@ -31,5 +35,7 @@ export function deficitToneClass(value: Cents): string {
  * and any comparison where crossing the threshold is the signal.
  */
 export function overThresholdClass(realized: Cents, planned: Cents): string {
-  return realized > planned ? 'text-rose-600 font-bold' : 'text-slate-600'
+  return realized > planned
+    ? 'text-rose-600 dark:text-[#FB7185] font-bold'
+    : 'text-slate-600 dark:text-[#E2E8F0]'
 }

@@ -20,17 +20,20 @@ export const REFERENCE_KIND_INFO: Record<ReferenceKind, ReferenceKindInfo> = {
   FNT: {
     term: 'Fonte de Saldo',
     help: 'onde o dinheiro está custodiado — banco, carteira ou reserva.',
-    pillClassName: 'bg-sky-100 text-sky-800 ring-sky-200',
+    pillClassName:
+      'bg-sky-100 text-sky-800 ring-sky-200 dark:bg-[#38BDF8]/10 dark:text-[#38BDF8] dark:ring-[#38BDF8]/40',
   },
   REC: {
     term: 'Receita',
     help: 'origem prevista de entrada de recursos, como salário ou vendas.',
-    pillClassName: 'bg-emerald-100 text-emerald-800 ring-emerald-200',
+    pillClassName:
+      'bg-emerald-100 text-emerald-800 ring-emerald-200 dark:bg-[#34D399]/10 dark:text-[#34D399] dark:ring-[#34D399]/40',
   },
   ENV: {
     term: 'Envelope',
     help: 'teto de gasto planejado por categoria.',
-    pillClassName: 'bg-rose-100 text-rose-800 ring-rose-200',
+    pillClassName:
+      'bg-rose-100 text-rose-800 ring-rose-200 dark:bg-[#FB7185]/10 dark:text-[#FB7185] dark:ring-[#FB7185]/40',
   },
 }
 

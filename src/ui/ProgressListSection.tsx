@@ -124,7 +124,9 @@ export function ProgressListSection({
                 ? item.realized > item.planned
                 : item.planned > 0 && item.realized >= item.planned
             const overClass =
-              kind === 'consumption' ? 'text-rose-600' : 'text-emerald-700'
+              kind === 'consumption'
+                ? 'text-rose-600 dark:text-[#FB7185]'
+                : 'text-emerald-700 dark:text-[#34D399]'
             const markerLabel =
               kind === 'consumption' ? 'Estourou' : 'Excedente'
 

@@ -262,7 +262,7 @@ export function BalanceSourcesTable({
                       <button
                         type="button"
                         onClick={() => onArchive?.(source)}
-                        className="whitespace-nowrap rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
+                        className="whitespace-nowrap rounded-lg border border-rose-200 dark:border-[#FB7185]/40 px-3 py-1.5 text-xs font-medium text-rose-700 dark:text-[#FB7185] transition hover:bg-rose-50 dark:hover:bg-[#FB7185]/10"
                       >
                         Arquivar
                       </button>

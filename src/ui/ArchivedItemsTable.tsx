@@ -170,7 +170,7 @@ export function ArchivedItemsTable({
               type="button"
               disabled={onDeleteSelected === undefined}
               onClick={() => onDeleteSelected?.(selectedPageTargets)}
-              className="rounded-lg border border-rose-200 bg-white dark:bg-[#111827] px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-lg border border-rose-200 dark:border-[#FB7185]/40 bg-white dark:bg-[#111827] px-3 py-1.5 text-xs font-medium text-rose-700 dark:text-[#FB7185] transition hover:bg-rose-50 dark:hover:bg-[#FB7185]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60"
             >
               Excluir selecionados
             </button>
@@ -283,7 +283,7 @@ export function ArchivedItemsTable({
                       type="button"
                       onClick={row.onDelete}
                       aria-label={`Excluir ${row.name}`}
-                      className="whitespace-nowrap rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
+                      className="whitespace-nowrap rounded-lg border border-rose-200 dark:border-[#FB7185]/40 px-3 py-1.5 text-xs font-medium text-rose-700 dark:text-[#FB7185] transition hover:bg-rose-50 dark:hover:bg-[#FB7185]/10"
                     >
                       Excluir
                     </button>

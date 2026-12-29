@@ -276,7 +276,7 @@ function AlertGroup({
           aria-expanded={open}
           aria-controls={controlsId}
           onClick={() => setOpen((value) => !value)}
-          className="inline-flex items-center gap-1.5 rounded text-left transition hover:text-rose-800 dark:hover:text-rose-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 focus-visible:ring-offset-1"
+          className="inline-flex items-center gap-1.5 rounded text-left transition hover:text-rose-800 dark:hover:text-rose-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 focus-visible:ring-offset-1 dark:focus-visible:ring-[#FB7185] dark:focus-visible:ring-offset-[#0B1120]"
         >
           {title}
           <svg
@@ -419,7 +419,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
     return (
       <p
         role="alert"
-        className="rounded-2xl border border-slate-200 dark:border-[#334155] bg-white dark:bg-[#111827] px-5 py-8 text-sm text-rose-700"
+        className="rounded-2xl border border-slate-200 dark:border-[#334155] bg-white dark:bg-[#111827] px-5 py-8 text-sm text-rose-700 dark:text-[#FB7185]"
       >
         {loadError}
       </p>
@@ -587,7 +587,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
                     type="checkbox"
                     checked={hideZeroRealized}
                     onChange={(e) => setHideZeroRealized(e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 dark:border-[#334155] text-emerald-600 focus:ring-emerald-500"
+                    className="h-4 w-4 rounded border-slate-300 dark:border-[#334155] text-emerald-600 focus:ring-emerald-500 dark:focus:ring-[#34D399]"
                     aria-label="Ocultar sem realização"
                   />
                   <span>Ocultar sem realização</span>
@@ -685,7 +685,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
                             type="button"
                             aria-pressed={isActive}
                             onClick={() => setDistributionCut(cut)}
-                            className={`rounded-md px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 sm:px-3.5 ${
+                            className={`rounded-md px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 dark:focus-visible:ring-[#38BDF8] dark:focus-visible:ring-offset-[#0B1120] sm:px-3.5 ${
                               isActive
                                 ? 'bg-white dark:bg-[#111827] text-slate-900 dark:text-[#F8FAFC] shadow-sm'
                                 : 'text-slate-600 dark:text-[#E2E8F0] hover:text-slate-900 dark:hover:text-[#F8FAFC]'

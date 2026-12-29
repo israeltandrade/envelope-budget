@@ -115,14 +115,14 @@ export function ConfirmBatchDeleteDialog({
   return (
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 dark:bg-[#0B1120]/80 p-4"
     >
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="batch-delete-dialog-title"
-        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white dark:bg-[#111827] p-6 shadow-xl"
+        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white dark:bg-[#111827] p-6 shadow-xl dark:border dark:border-[#334155]"
       >
         <h2
           id="batch-delete-dialog-title"
@@ -162,13 +162,13 @@ export function ConfirmBatchDeleteDialog({
           </ul>
         </section>
 
-        <section className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-4">
-          <h3 className="text-sm font-semibold text-rose-800">
+        <section className="mt-4 rounded-xl border border-rose-200 dark:border-[#FB7185]/40 bg-rose-50 dark:bg-[#FB7185]/10 p-4">
+          <h3 className="text-sm font-semibold text-rose-800 dark:text-[#FB7185]">
             Registros que serão excluídos ({preview.transactions.length})
           </h3>
 
           {preview.transactions.length === 0 ? (
-            <p className="mt-2 text-sm text-rose-700">
+            <p className="mt-2 text-sm text-rose-700 dark:text-[#FB7185]">
               Nenhuma Movimentação vinculada será excluída.
             </p>
           ) : (
@@ -177,7 +177,7 @@ export function ConfirmBatchDeleteDialog({
                 {visible.map((transaction) => (
                   <li
                     key={transaction.id}
-                    className="flex flex-wrap items-baseline justify-between gap-2 text-sm text-rose-800"
+                    className="flex flex-wrap items-baseline justify-between gap-2 text-sm text-rose-800 dark:text-[#FB7185]"
                   >
                     <span>
                       {formatDateLabel(transaction.date)} ·{' '}
@@ -192,13 +192,13 @@ export function ConfirmBatchDeleteDialog({
               </ul>
 
               {hidden > 0 && (
-                <p className="mt-2 text-sm font-medium text-rose-800">
+                <p className="mt-2 text-sm font-medium text-rose-800 dark:text-[#FB7185]">
                   e mais {hidden}{' '}
                   {hidden === 1 ? 'Movimentação' : 'Movimentações'}…
                 </p>
               )}
 
-              <p className="mt-3 border-t border-rose-200 pt-2 text-sm font-semibold text-rose-800">
+              <p className="mt-3 border-t border-rose-200 dark:border-[#FB7185]/40 pt-2 text-sm font-semibold text-rose-800 dark:text-[#FB7185]">
                 Total das Movimentações afetadas:{' '}
                 <span className="font-mono tabular-nums">
                   {formatBRL(preview.totalAmount)}
@@ -211,7 +211,7 @@ export function ConfirmBatchDeleteDialog({
         {error !== null && (
           <p
             role="alert"
-            className="mt-4 rounded-lg bg-rose-100 px-3 py-2 text-sm text-rose-800"
+            className="mt-4 rounded-lg bg-rose-100 dark:bg-[#FB7185]/15 px-3 py-2 text-sm text-rose-800 dark:text-[#FB7185]"
           >
             {error}
           </p>
@@ -231,7 +231,7 @@ export function ConfirmBatchDeleteDialog({
             type="button"
             onClick={onConfirm}
             disabled={isDeleting}
-            className="rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-lg bg-rose-600 dark:bg-[#FB7185] px-4 py-2 text-sm font-semibold text-white dark:text-[#0B1120] transition hover:bg-rose-500 dark:hover:bg-[#FDA4AF] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isDeleting ? 'Excluindo…' : 'Excluir permanentemente'}
           </button>

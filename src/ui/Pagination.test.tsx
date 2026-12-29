@@ -60,6 +60,31 @@ describe('Pagination', () => {
     const page3Button = screen.getByRole('button', { name: 'Página 3' })
     expect(page3Button).not.toHaveAttribute('aria-current')
   })
+
+  it('destaque da página atual e anéis de foco usam tokens escuros', () => {
+    render(
+      <Pagination
+        label="Test"
+        page={2}
+        totalPages={3}
+        totalRows={25}
+        pageStart={10}
+        pageSize={10}
+        onChange={() => {}}
+      />,
+    )
+
+    const current = screen.getByRole('button', { name: 'Página 2' })
+    expect(current).toHaveClass('bg-slate-900', 'text-white')
+    expect(current).toHaveClass('dark:border-[#2563EB]', 'dark:bg-[#2563EB]')
+
+    const arrow = screen.getByRole('button', { name: 'Próxima página' })
+    expect(arrow).toHaveClass(
+      'focus-visible:ring-slate-600',
+      'dark:focus-visible:ring-[#38BDF8]',
+      'dark:focus-visible:ring-offset-[#0B1120]',
+    )
+  })
 })
 
 describe('pageItems', () => {

@@ -1664,3 +1664,133 @@ describe('Superfícies e navegação no tema escuro (#177) — contrato de class
     expect(label.className).toContain('dark:text-[#94A3B8]')
   })
 })
+
+describe('Controles, formulários, alertas e modais no tema escuro (#179) — contrato de classes', () => {
+  let service: BalanceSourcesService
+  let movementsService: MovementsService
+  let planService: PlanService
+  let dashboardService: DashboardService
+  let deletionService: DeletionService
+  let backupService: BackupService
+  let toolboxNotesService: ToolboxNotesService
+
+  afterEach(restoreSectionPageMocks)
+
+  beforeEach(() => {
+    installScrollMocks()
+    ;({
+      service,
+      movementsService,
+      planService,
+      dashboardService,
+      deletionService,
+      backupService,
+      toolboxNotesService,
+    } = createAppServices())
+  })
+
+  function renderApp() {
+    return renderAppWithServices({
+      service,
+      movementsService,
+      planService,
+      dashboardService,
+      deletionService,
+      backupService,
+      toolboxNotesService,
+    })
+  }
+
+  it('botão primário: fundo #2563EB com hover #1D4ED8 no escuro', async () => {
+    renderApp()
+    const button = await screen.findByRole('button', { name: 'Nova fonte' })
+
+    expect(button).toHaveClass('bg-slate-900', 'hover:bg-slate-700')
+    expect(button).toHaveClass('dark:bg-[#2563EB]', 'dark:hover:bg-[#1D4ED8]')
+  })
+
+  it('modal: overlay escuro, painel #111827 com borda #334155 e inputs #1E293B com foco legível', async () => {
+    const user = userEvent.setup()
+    renderApp()
+    await user.click(await screen.findByRole('button', { name: 'Nova fonte' }))
+
+    const dialog = screen.getByRole('dialog')
+    expect(dialog).toHaveClass(
+      'dark:bg-[#111827]',
+      'dark:border',
+      'dark:border-[#334155]',
+    )
+    expect(dialog.parentElement).toHaveClass(
+      'bg-slate-900/50',
+      'dark:bg-[#0B1120]/80',
+    )
+
+    const nameInput = within(dialog).getByLabelText('Nome')
+    expect(nameInput).toHaveClass('dark:bg-[#1E293B]', 'dark:border-[#334155]')
+    expect(nameInput.className).toContain('dark:focus:border-[#38BDF8]')
+    expect(nameInput.className).toContain('dark:focus:ring-[#38BDF8]/30')
+
+    const amountInput = within(dialog).getByLabelText('Saldo Inicial')
+    expect(amountInput).toHaveClass('dark:bg-[#1E293B]')
+  })
+
+  it('alertas: aviso âmbar e erro rose em tintes translúcidos escuros', async () => {
+    const user = userEvent.setup()
+    renderApp()
+    await user.click(await screen.findByRole('button', { name: 'Nova fonte' }))
+    const dialog = screen.getByRole('dialog')
+    const amount = within(dialog).getByLabelText('Saldo Inicial')
+
+    await user.clear(amount)
+    await user.type(amount, '1,234')
+    await user.tab()
+    const warning = await within(dialog).findByRole('status')
+    expect(warning).toHaveClass(
+      'bg-amber-50',
+      'dark:bg-amber-400/10',
+      'dark:text-amber-300',
+    )
+
+    await user.clear(amount)
+    await user.type(amount, 'abc')
+    await user.tab()
+    const error = await within(dialog).findByRole('alert')
+    expect(error).toHaveClass(
+      'bg-rose-50',
+      'dark:bg-[#FB7185]/10',
+      'dark:text-[#FB7185]',
+    )
+  })
+
+  it('formulário de movimentação: data e select com #1E293B/#334155 e foco escuro', async () => {
+    const user = userEvent.setup()
+    renderApp()
+    await user.click(screen.getByRole('button', { name: 'Movimentações' }))
+    const intake = await screen.findByRole('region', {
+      name: 'Nova movimentação',
+    })
+
+    const date = within(intake).getByLabelText('Data')
+    expect(date).toHaveClass('dark:bg-[#1E293B]', 'dark:border-[#334155]')
+    expect(date.className).toContain('dark:focus:ring-[#38BDF8]')
+
+    const kind = within(intake).getByLabelText('Tipo')
+    expect(kind).toHaveClass('dark:bg-[#1E293B]', 'dark:border-[#334155]')
+    expect(kind.className).toContain('dark:focus:border-[#38BDF8]')
+    expect(kind.className).toContain('dark:focus:ring-[#38BDF8]/30')
+  })
+
+  it('anéis de foco (focus-visible) legíveis sobre fundo escuro, com offset escuro', async () => {
+    renderApp()
+    const nav = screen.getByRole('navigation', {
+      name: 'Seções de Fontes e planejamento',
+    })
+    const link = await within(nav).findByRole('link', { name: 'Receitas' })
+
+    expect(link).toHaveClass(
+      'focus-visible:ring-slate-600',
+      'dark:focus-visible:ring-[#38BDF8]',
+      'dark:focus-visible:ring-offset-[#0B1120]',
+    )
+  })
+})

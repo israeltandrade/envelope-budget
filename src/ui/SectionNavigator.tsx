@@ -78,7 +78,7 @@ export interface SectionNavigatorHandle {
 }
 
 const LINK_CLASS =
-  'group relative flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-2 py-1.5 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 motion-reduce:transition-none min-[1872px]:min-h-0 min-[1872px]:w-full'
+  'group relative flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-2 py-1.5 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 dark:focus-visible:ring-[#38BDF8] dark:focus-visible:ring-offset-[#0B1120] motion-reduce:transition-none min-[1872px]:min-h-0 min-[1872px]:w-full'
 
 const CIRCLE_CLASS =
   'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition motion-reduce:transition-none'

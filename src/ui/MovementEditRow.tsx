@@ -147,10 +147,10 @@ export function MovementEditRow({
             .map((source) => ({ value: source.id, label: source.name }))
 
   const inputClass =
-    'w-full rounded-lg border border-slate-300 dark:border-[#334155] px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200'
+    'w-full rounded-lg border border-slate-300 dark:border-[#334155] dark:bg-[#1E293B] px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 dark:focus:border-[#38BDF8] dark:focus:ring-[#38BDF8]/30'
 
   return (
-    <tr className="bg-amber-50/50">
+    <tr className="bg-amber-50/50 dark:bg-amber-400/10">
       <td colSpan={columnCount} className="px-5 py-4">
         <form onSubmit={handleSubmit}>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
@@ -245,7 +245,7 @@ export function MovementEditRow({
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-lg bg-slate-900 dark:bg-[#2563EB] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 dark:hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isSubmitting ? 'Salvando…' : 'Salvar'}
               </button>
@@ -262,7 +262,7 @@ export function MovementEditRow({
           {warning !== null && (
             <p
               role="status"
-              className="mt-3 rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-800"
+              className="mt-3 rounded-lg bg-amber-100 dark:bg-amber-400/15 px-3 py-2 text-sm text-amber-800 dark:text-amber-300"
             >
               {warning}
             </p>
@@ -271,7 +271,7 @@ export function MovementEditRow({
           {error !== null && (
             <p
               role="alert"
-              className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700"
+              className="mt-3 rounded-lg bg-rose-50 dark:bg-[#FB7185]/10 px-3 py-2 text-sm text-rose-700 dark:text-[#FB7185]"
             >
               {error}
             </p>

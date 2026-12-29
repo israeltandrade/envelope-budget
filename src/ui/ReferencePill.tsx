@@ -31,7 +31,7 @@ export function ReferencePill({
   return (
     <InfoPopover
       label={`O que significa ${kind}`}
-      triggerClassName={`${pillClassName} transition hover:brightness-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400`}
+      triggerClassName={`${pillClassName} transition hover:brightness-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 dark:focus-visible:ring-[#38BDF8]`}
       trigger={kind}
     >
       <p>

@@ -62,7 +62,7 @@ interface PaginationProps {
 }
 
 const arrowClass =
-  'rounded-lg border border-slate-300 dark:border-[#334155] px-2 py-1 font-medium transition hover:bg-slate-100 dark:hover:bg-[#1E293B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-40'
+  'rounded-lg border border-slate-300 dark:border-[#334155] px-2 py-1 font-medium transition hover:bg-slate-100 dark:hover:bg-[#1E293B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 dark:focus-visible:ring-[#38BDF8] dark:focus-visible:ring-offset-[#0B1120] disabled:cursor-not-allowed disabled:opacity-40'
 
 /**
  * Numbered page buttons with stable keys: the ellipsis is identified by the
@@ -96,9 +96,9 @@ function pageButtons(
           aria-label={`Página ${item}`}
           aria-current={item === page ? 'page' : undefined}
           onClick={() => onChange(item)}
-          className={`min-w-[1.75rem] rounded-lg border px-2 py-1 font-medium tabular-nums transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 ${
+          className={`min-w-[1.75rem] rounded-lg border px-2 py-1 font-medium tabular-nums transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 dark:focus-visible:ring-[#38BDF8] dark:focus-visible:ring-offset-[#0B1120] ${
             item === page
-              ? 'border-slate-900 bg-slate-900 text-white'
+              ? 'border-slate-900 bg-slate-900 text-white dark:border-[#2563EB] dark:bg-[#2563EB]'
               : 'border-slate-300 dark:border-[#334155] hover:bg-slate-100 dark:hover:bg-[#1E293B]'
           }`}
         >

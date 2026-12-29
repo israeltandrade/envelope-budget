@@ -65,7 +65,7 @@ const PLAN_COMPARATORS: Comparators<PlanTableRow, PlanSortKey> = {
 
 /** Native checkbox used for row selection and the page-level header toggle. */
 const SELECTION_CHECKBOX_CLASS =
-  'h-4 w-4 block mx-auto cursor-pointer rounded border-slate-300 dark:border-[#94A3B8] accent-slate-900 dark:accent-[#2563EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1'
+  'h-4 w-4 block mx-auto cursor-pointer rounded border-slate-300 dark:border-[#94A3B8] accent-slate-900 dark:accent-[#2563EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 dark:focus-visible:ring-[#38BDF8] dark:focus-visible:ring-offset-[#0B1120]'
 
 export function PlanItemsTable({
   rows,

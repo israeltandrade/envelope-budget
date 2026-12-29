@@ -192,7 +192,7 @@ export function BackupRestoreModal({
                 {
                   label: 'Arquivados:',
                   value: (
-                    <span className="font-medium text-amber-700">
+                    <span className="font-medium text-amber-700 dark:text-amber-300">
                       {archivedTotal}
                     </span>
                   ),
@@ -210,7 +210,7 @@ export function BackupRestoreModal({
   return (
     <div
       data-testid="modal-backdrop"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 dark:bg-[#0B1120]/80 p-4"
     >
       <button
         type="button"
@@ -223,7 +223,7 @@ export function BackupRestoreModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="backup-restore-modal-title"
-        className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white dark:bg-[#111827] p-8 shadow-xl"
+        className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white dark:bg-[#111827] p-8 shadow-xl dark:border dark:border-[#334155]"
         onKeyDown={handleKeyDown}
       >
         <h2
@@ -266,7 +266,7 @@ export function BackupRestoreModal({
             </section>
             {/* Full width of the modal's inner container: a direct child of
                 the padded dialog, not inset inside the slate summary box. */}
-            <div className="mt-3 rounded-lg bg-rose-50 px-4 py-3 text-center text-sm text-rose-700">
+            <div className="mt-3 rounded-lg bg-rose-50 dark:bg-[#FB7185]/10 px-4 py-3 text-center text-sm text-rose-700 dark:text-[#FB7185]">
               {summary.warning}
             </div>
           </>
@@ -275,7 +275,7 @@ export function BackupRestoreModal({
         {error !== null && (
           <p
             role="alert"
-            className="mt-4 rounded-lg bg-rose-100 px-3 py-2 text-sm text-rose-800"
+            className="mt-4 rounded-lg bg-rose-100 dark:bg-[#FB7185]/15 px-3 py-2 text-sm text-rose-800 dark:text-[#FB7185]"
           >
             {error}
           </p>
@@ -303,7 +303,7 @@ export function BackupRestoreModal({
             type="button"
             onClick={onConfirm}
             disabled={isBusy}
-            className="whitespace-nowrap rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-60"
+            className="whitespace-nowrap rounded-lg bg-rose-600 dark:bg-[#FB7185] px-4 py-2 text-sm font-semibold text-white dark:text-[#0B1120] transition hover:bg-rose-500 dark:hover:bg-[#FDA4AF] disabled:cursor-not-allowed disabled:opacity-60"
           >
             Restaurar e substituir
           </button>

@@ -146,7 +146,7 @@ export function MovementHistory({
       {loadError !== null && (
         <p
           role="alert"
-          className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700"
+          className="rounded-xl bg-rose-50 dark:bg-[#FB7185]/10 px-4 py-3 text-sm text-rose-700 dark:text-[#FB7185]"
         >
           {loadError}
         </p>
@@ -155,7 +155,7 @@ export function MovementHistory({
       {actionError !== null && (
         <p
           role="alert"
-          className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700"
+          className="rounded-xl bg-rose-50 dark:bg-[#FB7185]/10 px-4 py-3 text-sm text-rose-700 dark:text-[#FB7185]"
         >
           {actionError}
         </p>

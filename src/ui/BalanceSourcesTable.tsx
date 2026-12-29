@@ -29,7 +29,7 @@ type SourceSortKey =
   'name' | 'initial' | 'minimum' | 'current' | 'movements' | 'distance'
 
 const SELECTION_CHECKBOX_CLASS =
-  'h-4 w-4 block mx-auto cursor-pointer rounded border-slate-300 dark:border-[#94A3B8] accent-slate-900 dark:accent-[#2563EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1'
+  'h-4 w-4 block mx-auto cursor-pointer rounded border-slate-300 dark:border-[#94A3B8] accent-slate-900 dark:accent-[#2563EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 dark:focus-visible:ring-[#38BDF8] dark:focus-visible:ring-offset-[#0B1120]'
 const SELECTION_CELL_CLASS = 'w-10 px-3 py-3 align-middle'
 
 const SOURCE_COMPARATORS: Comparators<BalanceSourceSummary, SourceSortKey> = {

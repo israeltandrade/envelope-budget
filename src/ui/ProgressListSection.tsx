@@ -85,7 +85,7 @@ export function ProgressListSection({
             aria-expanded={open}
             aria-controls={listId}
             onClick={() => setOpen((value) => !value)}
-            className="inline-flex items-center gap-1.5 rounded text-left transition hover:text-slate-700 dark:hover:text-[#E2E8F0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
+            className="inline-flex items-center gap-1.5 rounded text-left transition hover:text-slate-700 dark:hover:text-[#E2E8F0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 dark:focus-visible:ring-[#38BDF8] dark:focus-visible:ring-offset-[#0B1120]"
           >
             {title}
             <svg

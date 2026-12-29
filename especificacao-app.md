@@ -311,6 +311,7 @@ A aba **Backup** centraliza a exportação e importação do estado completo do 
 * **Integridade referencial**: o JSON só é válido se todo `sourceId`, `destinationSourceId`, `incomeCategoryId` e `envelopeId` referenciar um `id` existente dentro do próprio arquivo. IDs duplicados dentro de uma mesma lista são rejeitados.
 * **Arquivados incluídos**: itens com `isArchived: true` são exportados normalmente; isso garante que a restauração recupere o histórico completo (ADR-0001).
 * **Valores monetários**: serializados como inteiros em centavos (ADR-0003), nunca como ponto flutuante ou string formatada.
+* **Download e cancelamento**: o download usa a File System Access API (`window.showSaveFilePicker`) quando disponível; se o usuário cancelar o diálogo de salvar do sistema, o cancelamento é detectado (`AbortError` → `DownloadCancelledError`) e tratado **silenciosamente**: nada é gravado, nenhum aviso de sucesso ou erro é exibido, o timestamp "Última exportação" do cabeçalho não é atualizado e os dados atuais permanecem intactos. O aviso "Backup JSON exportado." e a atualização do timestamp "Última exportação" (`localStorage`, `envelope-budget.lastExport`) ocorrem somente após o download ser concluído de fato. Em navegadores sem suporte à API, o fallback é o download clássico via âncora (`Blob` + `a.download`), no qual o cancelamento do diálogo do sistema é indetectável — nesse caso o timestamp e o aviso refletem o disparo do download. O mesmo comportamento vale para a exportação CSV (seção 4.3.3) e para o botão "Baixar backup atual" do modal de restauração (sem gravação de timestamp, pois não é exportação do usuário).
 
 #### 4.3.2. Importação JSON (restauração com validação e prévia)
 
@@ -351,6 +352,7 @@ O fluxo de importação é em três etapas, desenhado para evitar perda acidenta
 * **BOM UTF-8** (`\uFEFF`) prefixado no arquivo para leitura correta no Excel/Planilhas.
 * **Escopo**: inclui itens arquivados (`isArchived: true`).
 * **Unidirecional**: CSV **não** restaura dados — serve apenas para análise externa, auditoria ou migração manual. A restauração completa usa exclusivamente o backup JSON.
+* **Download e cancelamento**: o download usa a File System Access API (`window.showSaveFilePicker`) quando disponível; se o usuário cancelar o diálogo de salvar do sistema, o cancelamento é detectado (`AbortError` → `DownloadCancelledError`) e tratado **silenciosamente**: nada é gravado e nenhum aviso de sucesso ou erro é exibido. O aviso "CSV de X exportado." aparece somente após o download ser concluído de fato (o CSV não grava timestamp de "Última exportação" — apenas o backup JSON grava, ver 4.3.1). Em navegadores sem suporte à API, o fallback é o download clássico via âncora (`Blob` + `a.download`), no qual o cancelamento do diálogo do sistema é indetectável — nesse caso o aviso reflete o disparo do download. O mesmo comportamento vale para o botão "Baixar backup atual" do modal de restauração (sem gravação de timestamp, pois não é exportação do usuário).
 
 #### 4.3.4. Políticas de versionamento do JSON, campos e integridade referencial
 

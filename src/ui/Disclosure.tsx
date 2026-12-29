@@ -110,7 +110,7 @@ export function Disclosure({
               )}
             </div>
           </div>
-          <div className="flex items-center gap-1.5 rounded-lg bg-slate-100 dark:bg-[#1E293B] px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-[#E2E8F0] transition group-hover:bg-slate-200 group-focus-within:ring-2 group-focus-within:ring-slate-600 shrink-0 min-w-[100px]">
+          <div className="flex items-center gap-1.5 rounded-lg bg-slate-100 dark:bg-[#1E293B] px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-[#E2E8F0] transition group-hover:bg-slate-200 dark:group-hover:bg-[#334155] group-focus-within:ring-2 group-focus-within:ring-slate-600 shrink-0 min-w-[100px]">
             <span className="group-open:hidden">Mostrar</span>
             <span className="hidden group-open:inline">Ocultar</span>
             <svg

@@ -7,7 +7,7 @@ import { BACKUP_SCHEMA_VERSION } from '../application/backup-schema'
 import type { BackupData } from '../application/ports'
 import { isoDate } from '../domain/period'
 import { InMemoryBackupRepository } from '../test/in-memory-repositories'
-import type { DownloadOptions } from './download'
+import { DownloadCancelledError, type DownloadOptions } from './download'
 import { BackupPage } from './BackupPage'
 
 function sampleData(): BackupData {
@@ -67,13 +67,17 @@ describe('BackupPage (UI smoke)', () => {
     repository.seed(sampleData())
     service = new BackupService(repository)
     downloads = []
+    localStorage.clear()
+    vi.clearAllMocks()
   })
 
   function renderPage() {
     return render(
       <BackupPage
         service={service}
-        download={(options) => downloads.push(options)}
+        download={async (options) => {
+          downloads.push(options)
+        }}
       />,
     )
   }
@@ -214,6 +218,46 @@ describe('BackupPage (UI smoke)', () => {
     ).toBeInTheDocument()
   })
 
+  describe('cancelled save dialog (DownloadCancelledError)', () => {
+    function renderCancelledPage() {
+      return render(
+        <BackupPage
+          service={service}
+          download={async () => {
+            throw new DownloadCancelledError()
+          }}
+        />,
+      )
+    }
+
+    it('JSON: stays silent and does not update the last export timestamp', async () => {
+      const user = userEvent.setup()
+      renderCancelledPage()
+
+      await user.click(screen.getByRole('button', { name: 'Exportar JSON' }))
+
+      await vi.waitFor(() => {
+        expect(screen.queryByText('Backup JSON exportado.')).toBeNull()
+      })
+      expect(screen.queryByRole('alert')).toBeNull()
+      expect(localStorage.getItem('envelope-budget.lastExport')).toBeNull()
+    })
+
+    it('CSV: stays silent with no success or error message', async () => {
+      const user = userEvent.setup()
+      renderCancelledPage()
+
+      await user.click(screen.getByRole('button', { name: 'Fontes de saldo' }))
+
+      await vi.waitFor(() => {
+        expect(
+          screen.queryByText(/CSV de Fontes de saldo exportado/),
+        ).toBeNull()
+      })
+      expect(screen.queryByRole('alert')).toBeNull()
+    })
+  })
+
   describe('isBusy blocking behavior', () => {
     it('disables all action buttons while exportJson is running', async () => {
       const user = userEvent.setup()
@@ -229,7 +273,9 @@ describe('BackupPage (UI smoke)', () => {
       render(
         <BackupPage
           service={spyService}
-          download={(options) => downloads.push(options)}
+          download={async (options) => {
+            downloads.push(options)
+          }}
         />,
       )
 
@@ -279,7 +325,9 @@ describe('BackupPage (UI smoke)', () => {
       render(
         <BackupPage
           service={spyService}
-          download={(options) => downloads.push(options)}
+          download={async (options) => {
+            downloads.push(options)
+          }}
         />,
       )
 
@@ -356,7 +404,9 @@ describe('BackupPage (UI smoke)', () => {
       render(
         <BackupPage
           service={spyService}
-          download={(options) => downloads.push(options)}
+          download={async (options) => {
+            downloads.push(options)
+          }}
         />,
       )
 
@@ -431,7 +481,9 @@ describe('BackupPage (UI smoke)', () => {
       render(
         <BackupPage
           service={spyService}
-          download={(options) => downloads.push(options)}
+          download={async (options) => {
+            downloads.push(options)
+          }}
         />,
       )
 
@@ -465,7 +517,9 @@ describe('BackupPage (UI smoke)', () => {
       render(
         <BackupPage
           service={spyService}
-          download={(options) => downloads.push(options)}
+          download={async (options) => {
+            downloads.push(options)
+          }}
         />,
       )
 
@@ -526,7 +580,9 @@ describe('BackupPage (UI smoke)', () => {
       render(
         <BackupPage
           service={spyService}
-          download={(options) => downloads.push(options)}
+          download={async (options) => {
+            downloads.push(options)
+          }}
         />,
       )
 

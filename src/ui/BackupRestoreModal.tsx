@@ -6,7 +6,11 @@ import type {
 } from '../application/backup-service'
 import type { BackupMetadata } from '../application/backup-file'
 import { formatDateLabel, isoDate } from '../domain/period'
-import { downloadTextFile, type DownloadOptions } from './download'
+import {
+  downloadTextFile,
+  DownloadCancelledError,
+  type DownloadOptions,
+} from './download'
 import { errorMessage } from './errors'
 import { formatDateTimeLocal } from './format'
 
@@ -51,7 +55,7 @@ function contentBreakdown(metadata: BackupMetadata): ReactNode {
 interface BackupRestoreModalProps {
   service: BackupService
   /** Injected for tests; the real browser download is the default. */
-  download?: (options: DownloadOptions) => void
+  download?: (options: DownloadOptions) => Promise<void> | void
   isOpen: boolean
   /** True while a database read/write is running; blocks every action. */
   isBusy: boolean
@@ -147,13 +151,15 @@ export function BackupRestoreModal({
     setError(null)
     try {
       const json = await service.exportJson()
-      download({
+      await download({
         filename: `envelope-budget-backup-${isoDate()}.json`,
         content: json,
         mimeType: 'application/json',
       })
     } catch (err) {
-      setError(errorMessage(err))
+      if (!(err instanceof DownloadCancelledError)) {
+        setError(errorMessage(err))
+      }
     } finally {
       setIsDownloading(false)
     }

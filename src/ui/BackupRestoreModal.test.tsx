@@ -10,7 +10,7 @@ import { BACKUP_SCHEMA_VERSION } from '../application/backup-schema'
 import type { BackupData } from '../application/ports'
 import { isoDate } from '../domain/period'
 import { InMemoryBackupRepository } from '../test/in-memory-repositories'
-import type { DownloadOptions } from './download'
+import { DownloadCancelledError, type DownloadOptions } from './download'
 import { BackupRestoreModal } from './BackupRestoreModal'
 
 const EXPORTED_AT = '2026-12-10T18:00:00.000Z'
@@ -120,7 +120,9 @@ describe('BackupRestoreModal', () => {
     return render(
       <BackupRestoreModal
         service={service}
-        download={(options) => downloads.push(options)}
+        download={async (options) => {
+          downloads.push(options)
+        }}
         isOpen={props.isOpen ?? true}
         isBusy={props.isBusy ?? false}
         summary={props.summary}
@@ -277,7 +279,9 @@ describe('BackupRestoreModal', () => {
     render(
       <BackupRestoreModal
         service={spyService}
-        download={(options) => downloads.push(options)}
+        download={async (options) => {
+          downloads.push(options)
+        }}
         isOpen={true}
         isBusy={false}
         onCancel={vi.fn<() => void>()}
@@ -335,7 +339,9 @@ describe('BackupRestoreModal', () => {
     render(
       <BackupRestoreModal
         service={errorService}
-        download={(options) => downloads.push(options)}
+        download={async (options) => {
+          downloads.push(options)
+        }}
         isOpen={true}
         isBusy={false}
         onCancel={vi.fn<() => void>()}
@@ -350,6 +356,33 @@ describe('BackupRestoreModal', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       /Falha ao exportar/,
     )
+    expect(downloads).toHaveLength(0)
+  })
+
+  it('remains silent when exportJson download is cancelled', async () => {
+    const user = userEvent.setup()
+    const service = {
+      exportJson: vi.fn().mockResolvedValue('{}'),
+    } as unknown as BackupService
+
+    render(
+      <BackupRestoreModal
+        service={service}
+        download={async () => {
+          throw new DownloadCancelledError()
+        }}
+        isOpen={true}
+        isBusy={false}
+        onCancel={vi.fn<() => void>()}
+        onConfirm={vi.fn<() => void>()}
+      />,
+    )
+
+    await user.click(
+      screen.getByRole('button', { name: 'Baixar backup atual' }),
+    )
+
+    expect(screen.queryByRole('alert')).toBeNull()
     expect(downloads).toHaveLength(0)
   })
 

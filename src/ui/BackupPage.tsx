@@ -7,7 +7,11 @@ import type {
 import type { BackupData } from '../application/ports'
 import type { EntityKind } from '../application/ports'
 import { isoDate } from '../domain/period'
-import { downloadTextFile, type DownloadOptions } from './download'
+import {
+  downloadTextFile,
+  DownloadCancelledError,
+  type DownloadOptions,
+} from './download'
 import { errorMessage } from './errors'
 import { formatDateTimeLocal } from './format'
 import { BackupRestoreModal } from './BackupRestoreModal'
@@ -43,7 +47,7 @@ const CSV_ENTITIES: readonly { kind: EntityKind; label: string }[] = [
 interface BackupPageProps {
   service: BackupService
   /** Injected for tests; the real browser download is the default. */
-  download?: (options: DownloadOptions) => void
+  download?: (options: DownloadOptions) => Promise<void> | void
 }
 
 export function BackupPage({
@@ -65,12 +69,25 @@ export function BackupPage({
     filename: string
   } | null>(null)
 
+  /**
+   * A cancelled save dialog is not an error: it stays silent (no success
+   * notice, no timestamp) and no error alert appears. Any other failure
+   * surfaces through the error alert.
+   */
+  function handleDownloadFailure(err: unknown) {
+    if (err instanceof DownloadCancelledError) {
+      setNotice(null)
+    } else {
+      setError(errorMessage(err))
+    }
+  }
+
   async function exportJson() {
     setIsBusy(true)
     setError(null)
     try {
       const json = await service.exportJson()
-      download({
+      await download({
         filename: `envelope-budget-backup-${isoDate()}.json`,
         content: json,
         mimeType: 'application/json',
@@ -78,7 +95,7 @@ export function BackupPage({
       writeLastExport()
       setNotice('Backup JSON exportado.')
     } catch (err) {
-      setError(errorMessage(err))
+      handleDownloadFailure(err)
     } finally {
       setIsBusy(false)
     }
@@ -146,7 +163,7 @@ export function BackupPage({
     setError(null)
     try {
       const csv = await service.exportCsv(kind)
-      download({
+      await download({
         filename: `envelope-budget-${kind}-${isoDate()}.csv`,
         // BOM so planilhas (Excel) read the UTF-8 text correctly.
         content: `\uFEFF${csv}`,
@@ -154,7 +171,7 @@ export function BackupPage({
       })
       setNotice(`CSV de ${label} exportado.`)
     } catch (err) {
-      setError(errorMessage(err))
+      handleDownloadFailure(err)
     } finally {
       setIsBusy(false)
     }

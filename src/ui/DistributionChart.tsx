@@ -13,9 +13,18 @@ const MARKERS: Record<
   DistributionMarker,
   { label: string; className: string }
 > = {
-  negative: { label: 'Saldo negativo', className: 'text-rose-600' },
-  'below-minimum': { label: 'Abaixo do mínimo', className: 'text-rose-600' },
-  overflow: { label: 'Estourou', className: 'text-rose-600' },
+  negative: {
+    label: 'Saldo negativo',
+    className: 'text-rose-600 dark:text-[#FB7185]',
+  },
+  'below-minimum': {
+    label: 'Abaixo do mínimo',
+    className: 'text-rose-600 dark:text-[#FB7185]',
+  },
+  overflow: {
+    label: 'Estourou',
+    className: 'text-rose-600 dark:text-[#FB7185]',
+  },
 }
 
 export interface DistributionItem {
@@ -126,17 +135,17 @@ export function DistributionChart({
             className="relative h-56 w-56 shrink-0 rounded-full"
             style={{ background: gradient }}
           >
-            <div className="absolute inset-8 flex flex-col items-center justify-center rounded-full bg-white text-center">
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+            <div className="absolute inset-8 flex flex-col items-center justify-center rounded-full bg-white dark:bg-[#1E293B] text-center">
+              <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-[#94A3B8]">
                 Total
               </span>
-              <span className="text-lg font-bold tabular-nums text-slate-900">
+              <span className="text-lg font-bold tabular-nums text-slate-900 dark:text-[#F8FAFC]">
                 {formatBRL(positiveTotal)}
               </span>
             </div>
           </div>
         ) : (
-          <p className="mt-4 text-sm text-slate-500 whitespace-pre-line">
+          <p className="mt-4 text-sm text-slate-500 dark:text-[#94A3B8] whitespace-pre-line">
             {emptyMessage}
           </p>
         )}
@@ -145,7 +154,7 @@ export function DistributionChart({
       {displayedItems.length > 0 && (
         <div className="min-w-0 sm:col-start-2 sm:row-start-1 sm:pt-1.5">
           <div
-            className={`${DISTRIBUTION_GRID_CLASS} border-b border-slate-200 pb-1.5 ${TABLE_HEADER_LABEL_CLASS}`}
+            className={`${DISTRIBUTION_GRID_CLASS} border-b border-slate-200 dark:border-[#334155] pb-1.5 ${TABLE_HEADER_LABEL_CLASS}`}
           >
             <span aria-hidden="true" className="col-start-1 row-start-1" />
             <span className="col-span-2 col-start-2 row-start-1 whitespace-nowrap sm:col-span-1">
@@ -176,7 +185,7 @@ export function DistributionChart({
                   />
                   <span className="col-span-2 col-start-2 row-start-1 flex min-w-0 items-center gap-2 sm:col-span-1">
                     <span
-                      className="truncate font-medium text-slate-900"
+                      className="truncate font-medium text-slate-900 dark:text-[#F8FAFC]"
                       title={item.name}
                     >
                       {item.name}
@@ -189,10 +198,10 @@ export function DistributionChart({
                       </span>
                     )}
                   </span>
-                  <span className="col-start-2 row-start-2 whitespace-nowrap text-right tabular-nums text-slate-600 sm:col-start-3 sm:row-start-1">
+                  <span className="col-start-2 row-start-2 whitespace-nowrap text-right tabular-nums text-slate-600 dark:text-[#E2E8F0] sm:col-start-3 sm:row-start-1">
                     {formatBRL(item.value)}
                   </span>
-                  <span className="col-start-3 row-start-2 whitespace-nowrap text-right tabular-nums text-slate-600 sm:col-start-4 sm:row-start-1">
+                  <span className="col-start-3 row-start-2 whitespace-nowrap text-right tabular-nums text-slate-600 dark:text-[#E2E8F0] sm:col-start-4 sm:row-start-1">
                     {participation}
                   </span>
                 </li>
@@ -200,7 +209,7 @@ export function DistributionChart({
             })}
           </ul>
           {negativeTotal > 0 && (
-            <p className="text-sm text-slate-500 mt-2">
+            <p className="text-sm text-slate-500 dark:text-[#94A3B8] mt-2">
               Fora do gráfico: {formatBRL(negativeTotal)} em saldo negativo.
             </p>
           )}

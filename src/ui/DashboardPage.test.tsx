@@ -3202,3 +3202,223 @@ describe('DashboardPage (UI smoke)', () => {
     })
   })
 })
+
+describe('Dashboard no tema escuro (#180) — contrato de classes', () => {
+  let service: DashboardService
+  let sourceRepository: InMemoryBalanceSourceRepository
+  let incomeRepository: InMemoryPlannedItemRepository<IncomeCategory>
+  let envelopeRepository: InMemoryPlannedItemRepository<ExpenseEnvelope>
+  let transactionRepository: InMemoryTransactionRepository
+
+  beforeEach(() => {
+    let nextId = 0
+    sourceRepository = new InMemoryBalanceSourceRepository()
+    transactionRepository = new InMemoryTransactionRepository()
+    incomeRepository = new InMemoryPlannedItemRepository()
+    envelopeRepository = new InMemoryPlannedItemRepository()
+    const generateId = () => {
+      nextId += 1
+      return `id-${nextId}`
+    }
+    service = new DashboardService(
+      new BalanceSourcesService(sourceRepository, transactionRepository, {
+        generateId,
+      }),
+      new PlanService(
+        incomeRepository,
+        envelopeRepository,
+        transactionRepository,
+        { generateId, now: () => new Date(2026, 11, 9) },
+      ),
+    )
+  })
+
+  function seedDarkScenario() {
+    sourceRepository.seed([
+      makeSource({
+        id: 'carteira',
+        name: 'Carteira',
+        initialBalance: 100_000,
+        minimumBalance: 200_000,
+      }),
+      makeSource({
+        id: 'neg',
+        name: 'Negativa',
+        initialBalance: -10_000,
+        minimumBalance: 0,
+      }),
+    ])
+    incomeRepository.seed([
+      makeIncomeCategory({
+        id: 'salary',
+        name: 'Salário',
+        plannedAmount: 100_000,
+      }),
+    ])
+    envelopeRepository.seed([
+      makeEnvelope({ id: 'market', name: 'Mercado', plannedAmount: 50_000 }),
+    ])
+    transactionRepository.seed([
+      makeTransaction({
+        id: 'income',
+        type: 'INCOME',
+        sourceId: 'carteira',
+        incomeCategoryId: 'salary',
+        amount: 40_000,
+        date: '2026-12-05',
+      }),
+      makeTransaction({
+        id: 'expense',
+        type: 'EXPENSE',
+        sourceId: 'carteira',
+        envelopeId: 'market',
+        amount: 60_000,
+        date: '2026-12-06',
+      }),
+    ])
+  }
+
+  it('centro do donut em superfície escura com rótulo e total legíveis', async () => {
+    seedDarkScenario()
+    render(<DashboardPage service={service} />)
+    await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+    const distSection = within(
+      screen.getByRole('region', { name: 'Distribuição' }),
+    )
+    const donut = distSection.getByRole('img', {
+      name: /Distribuição do Saldo Atual por Fonte de Saldo/,
+    })
+    const totalLabel = within(donut).getByText('Total')
+    const center = totalLabel.parentElement!
+    expect(center).toHaveClass('bg-white', 'dark:bg-[#1E293B]')
+    expect(totalLabel).toHaveClass('text-slate-500', 'dark:text-[#94A3B8]')
+    expect(within(donut).getByText(brl(80_000))).toHaveClass(
+      'text-slate-900',
+      'dark:text-[#F8FAFC]',
+    )
+  })
+
+  it('preserva a paleta fixa dos dados no gráfico (sem override no escuro)', async () => {
+    seedDarkScenario()
+    render(<DashboardPage service={service} />)
+    await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+    const distSection = within(
+      screen.getByRole('region', { name: 'Distribuição' }),
+    )
+    const items = distSection.getAllByRole('listitem')
+    const swatch = items[0]!.querySelector(
+      '[aria-hidden="true"]',
+    ) as HTMLElement
+    expect(swatch.style.backgroundColor).toBe('rgb(16, 185, 129)') // emerald-500
+    expect(swatch.className).not.toMatch(/dark:/)
+    const donut = distSection.getByRole('img', {
+      name: /Distribuição do Saldo Atual por Fonte de Saldo/,
+    })
+    expect(donut.style.background).not.toContain('rgb(244, 63, 94)')
+    expect(donut.style.background).not.toContain('rgb(251, 113, 133)')
+  })
+
+  it('marcadores de estado (Saldo negativo / Abaixo do mínimo) em rose legível no escuro', async () => {
+    seedDarkScenario()
+    render(<DashboardPage service={service} />)
+    await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+    const distSection = within(
+      screen.getByRole('region', { name: 'Distribuição' }),
+    )
+    const negativa = distSection.getByText('Negativa').closest('li')!
+    const negativo = within(negativa).getByText('Saldo negativo')
+    expect(negativo).toHaveClass('text-rose-600', 'dark:text-[#FB7185]')
+
+    const carteira = distSection.getByText('Carteira').closest('li')!
+    const abaixo = within(carteira).getByText('Abaixo do mínimo')
+    expect(abaixo).toHaveClass('text-rose-600', 'dark:text-[#FB7185]')
+  })
+
+  it('mini-tabelas de alertas: divisores #334155, cabeçalho slate suave e sinal rose #FB7185', async () => {
+    seedDarkScenario()
+    render(<DashboardPage service={service} />)
+    await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+    const alerts = within(
+      screen
+        .getByRole('heading', { name: 'Alertas prioritários' })
+        .closest('section')!,
+    )
+    const tables = alerts.getAllByRole('table')
+    expect(tables).toHaveLength(2)
+
+    for (const table of tables) {
+      const body = table.querySelector('tbody')!
+      expect(body).toHaveClass('divide-slate-100', 'dark:divide-[#334155]')
+      const header = table.querySelector('th')!
+      expect(header).toHaveClass('text-slate-500', 'dark:text-[#94A3B8]')
+      const alertCell = table.querySelector('td.text-rose-700')!
+      expect(alertCell).toHaveClass(
+        'text-rose-700',
+        'dark:text-[#FB7185]',
+        'tabular-nums',
+      )
+    }
+  })
+
+  it('cartões de resumo, barra de progresso e filtro do Previsto × Realizado coerentes no escuro', async () => {
+    seedDarkScenario()
+    render(<DashboardPage service={service} />)
+    await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+    const card = screen.getByTestId('card-Saldo atual total')
+    expect(card).toHaveClass('dark:bg-[#1E293B]')
+
+    const section = within(
+      screen.getByRole('region', { name: /Previsto × Realizado/ }),
+    )
+    const checkbox = section.getByRole('checkbox', {
+      name: 'Ocultar sem realização',
+    })
+    expect(checkbox).toHaveClass(
+      'dark:border-[#334155]',
+      'dark:text-[#34D399]',
+      'dark:focus:ring-[#34D399]',
+    )
+
+    const progressBars = section.getAllByRole('progressbar')
+    expect(progressBars.length).toBeGreaterThan(0)
+    for (const progress of progressBars) {
+      expect(progress).toHaveClass('bg-slate-200', 'dark:bg-[#334155]')
+    }
+    expect(section.getByText('120,0%')).toHaveClass(
+      'text-rose-600',
+      'dark:text-[#FB7185]',
+    )
+  })
+
+  it('estados vazios do Dashboard permanecem legíveis no escuro', async () => {
+    render(<DashboardPage service={service} />)
+    await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+    const alerts = within(
+      screen
+        .getByRole('heading', { name: 'Alertas prioritários' })
+        .closest('section')!,
+    )
+    expect(
+      alerts.getByText('Nenhum alerta: tudo dentro do plano.'),
+    ).toHaveClass('text-slate-500', 'dark:text-[#94A3B8]')
+
+    const progress = within(
+      screen.getByRole('region', { name: /Previsto × Realizado/ }),
+    )
+    expect(
+      progress.getAllByText('Nenhuma Receita ativa neste período.')[0],
+    ).toHaveClass('text-slate-600', 'dark:text-[#E2E8F0]')
+
+    const dist = within(screen.getByRole('region', { name: 'Distribuição' }))
+    expect(dist.getByText('Nenhuma Fonte de Saldo ativa.')).toHaveClass(
+      'text-slate-500',
+      'dark:text-[#94A3B8]',
+    )
+  })
+})

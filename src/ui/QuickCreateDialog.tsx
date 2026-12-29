@@ -132,26 +132,28 @@ export function QuickCreateDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 dark:bg-[#0B1120]/80 p-4">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="quick-create-title"
-        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
+        className="w-full max-w-md rounded-2xl bg-white dark:bg-[#111827] p-6 shadow-xl dark:border dark:border-[#334155]"
       >
         <h2
           id="quick-create-title"
-          className="text-xl font-bold tracking-tight text-slate-900"
+          className="text-xl font-bold tracking-tight text-slate-900 dark:text-[#F8FAFC]"
         >
           {TITLES[kind]}
         </h2>
-        <p className="mt-2 text-sm text-slate-500">{DESCRIPTIONS[kind]}</p>
+        <p className="mt-2 text-sm text-slate-500 dark:text-[#94A3B8]">
+          {DESCRIPTIONS[kind]}
+        </p>
 
         <form className="mt-5 space-y-4" onSubmit={handleSubmit}>
           <div>
             <label
               htmlFor="quick-create-name"
-              className="mb-1 block text-sm font-medium text-slate-700"
+              className="mb-1 block text-sm font-medium text-slate-700 dark:text-[#E2E8F0]"
             >
               Nome
             </label>
@@ -167,7 +169,7 @@ export function QuickCreateDialog({
                     ? 'Ex.: Salário, Freelance'
                     : 'Ex.: Mercado, Transporte'
               }
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+              className="w-full rounded-lg border border-slate-300 dark:border-[#334155] dark:bg-[#1E293B] px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 dark:focus:border-[#38BDF8] dark:focus:ring-[#38BDF8]/30"
             />
           </div>
 
@@ -201,7 +203,7 @@ export function QuickCreateDialog({
           {error !== null && (
             <p
               role="alert"
-              className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700"
+              className="rounded-lg bg-rose-50 dark:bg-[#FB7185]/10 px-3 py-2 text-sm text-rose-700 dark:text-[#FB7185]"
             >
               {error}
             </p>
@@ -212,14 +214,14 @@ export function QuickCreateDialog({
               type="button"
               onClick={onCancel}
               disabled={isSubmitting}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-lg border border-slate-300 dark:border-[#334155] px-4 py-2 text-sm font-medium text-slate-700 dark:text-[#E2E8F0] transition hover:bg-slate-100 dark:hover:bg-[#1E293B] disabled:cursor-not-allowed disabled:opacity-60"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-lg bg-slate-900 dark:bg-[#2563EB] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 dark:hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSubmitting ? 'Criando…' : `Criar ${NOUNS[kind]}`}
             </button>

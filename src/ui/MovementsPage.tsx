@@ -154,7 +154,7 @@ export function MovementsPage({
         <div>
           <div className="flex items-center gap-2">
             <h2
-              className={`text-2xl font-bold tracking-tight text-slate-900${focusMode && isShort ? ' sr-only' : ''}`}
+              className={`text-2xl font-bold tracking-tight text-slate-900 dark:text-[#F8FAFC]${focusMode && isShort ? ' sr-only' : ''}`}
             >
               Movimentações
             </h2>

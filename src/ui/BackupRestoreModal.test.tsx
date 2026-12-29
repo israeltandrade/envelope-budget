@@ -560,4 +560,28 @@ describe('BackupRestoreModal', () => {
       expect(preview).not.toHaveTextContent('Arquivados:')
     })
   })
+
+  it('tema escuro: overlay, painel e botão destrutivo com tokens escuros', () => {
+    renderModal()
+
+    const dialog = screen.getByRole('dialog')
+    expect(dialog).toHaveClass(
+      'dark:bg-[#111827]',
+      'dark:border',
+      'dark:border-[#334155]',
+    )
+    expect(dialog.parentElement).toHaveClass(
+      'bg-slate-900/50',
+      'dark:bg-[#0B1120]/80',
+    )
+
+    const buttons = within(dialog).getAllByRole('button')
+    expect(buttons[2]).toHaveTextContent('Restaurar e substituir')
+    expect(buttons[2]).toHaveClass(
+      'bg-rose-600',
+      'dark:bg-[#FB7185]',
+      'dark:text-[#0B1120]',
+      'dark:hover:bg-[#FDA4AF]',
+    )
+  })
 })

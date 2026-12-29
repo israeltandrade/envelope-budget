@@ -130,7 +130,7 @@ export const NoteEditorContent = forwardRef<
       {loaded?.key !== key && (
         <div
           aria-hidden="true"
-          className="min-h-24 rounded-lg border border-dashed border-slate-200 bg-slate-50"
+          className="min-h-24 rounded-lg border border-dashed border-slate-200 dark:border-[#334155] bg-slate-50 dark:bg-[#1E293B]"
         />
       )}
     </div>

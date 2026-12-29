@@ -83,7 +83,7 @@ const SUMMARY_SPECS: readonly SummaryCardSpec[] = [
     label: 'Saldo atual total',
     value: (s: DashboardSummary) => s.totalCurrentBalance,
     toneClass: (s: DashboardSummary) => signToneClass(s.totalCurrentBalance),
-    bgClass: 'bg-slate-50',
+    bgClass: 'bg-slate-50 dark:bg-[#1E293B]',
     description: () => 'Soma das Fontes de Saldo ativas',
   },
   {
@@ -91,7 +91,7 @@ const SUMMARY_SPECS: readonly SummaryCardSpec[] = [
     label: 'Folga vs. saldo mínimo',
     value: (s: DashboardSummary) => s.totalFolga,
     toneClass: (s: DashboardSummary) => deficitToneClass(s.totalFolga),
-    bgClass: 'bg-slate-50',
+    bgClass: 'bg-slate-50 dark:bg-[#1E293B]',
     description: () => 'Margem acima da reserva mínima',
   },
   {
@@ -100,23 +100,23 @@ const SUMMARY_SPECS: readonly SummaryCardSpec[] = [
     value: (s: DashboardSummary) => s.totalAvailableEnvelopes,
     toneClass: (s: DashboardSummary) =>
       deficitToneClass(s.totalAvailableEnvelopes),
-    bgClass: 'bg-slate-50',
+    bgClass: 'bg-slate-50 dark:bg-[#1E293B]',
     description: () => 'Restante livre para alocar nos envelopes',
   },
   {
     key: 'totalPlannedIncome',
     label: 'Receitas previstas',
     value: (s: DashboardSummary) => s.totalPlannedIncome,
-    toneClass: () => 'text-slate-900',
-    bgClass: 'bg-slate-50',
+    toneClass: () => 'text-slate-900 dark:text-[#F8FAFC]',
+    bgClass: 'bg-slate-50 dark:bg-[#1E293B]',
     description: () => 'Entradas planejadas para o período',
   },
   {
     key: 'totalPlannedEnvelopes',
     label: 'Envelopes previstos',
     value: (s: DashboardSummary) => s.totalPlannedEnvelopes,
-    toneClass: () => 'text-slate-900',
-    bgClass: 'bg-slate-50',
+    toneClass: () => 'text-slate-900 dark:text-[#F8FAFC]',
+    bgClass: 'bg-slate-50 dark:bg-[#1E293B]',
     description: () => 'Meta de alocação nos envelopes no período',
   },
   {
@@ -124,23 +124,23 @@ const SUMMARY_SPECS: readonly SummaryCardSpec[] = [
     label: 'Balanço planejado',
     value: (s: DashboardSummary) => s.plannedBalance,
     toneClass: (s: DashboardSummary) => signToneClass(s.plannedBalance),
-    bgClass: 'bg-slate-50',
+    bgClass: 'bg-slate-50 dark:bg-[#1E293B]',
     description: () => 'Capacidade planejada de poupança',
   },
   {
     key: 'totalRealizedIncome',
     label: 'Receitas realizadas',
     value: (s: DashboardSummary) => s.totalRealizedIncome,
-    toneClass: () => 'text-emerald-700',
-    bgClass: 'bg-emerald-50',
+    toneClass: () => 'text-emerald-700 dark:text-[#34D399]',
+    bgClass: 'bg-emerald-50 dark:bg-[#34D399]/10',
     description: () => 'Entradas confirmadas no período',
   },
   {
     key: 'totalSpentEnvelopes',
     label: 'Gastos realizados',
     value: (s: DashboardSummary) => s.totalSpentEnvelopes,
-    toneClass: () => 'text-rose-700',
-    bgClass: 'bg-rose-50',
+    toneClass: () => 'text-rose-700 dark:text-[#FB7185]',
+    bgClass: 'bg-rose-50 dark:bg-[#FB7185]/10',
     description: () => 'Saídas efetivadas nos envelopes no período',
   },
   {
@@ -148,7 +148,7 @@ const SUMMARY_SPECS: readonly SummaryCardSpec[] = [
     label: 'Balanço realizado',
     value: (s: DashboardSummary) => s.realizedBalance,
     toneClass: (s: DashboardSummary) => signToneClass(s.realizedBalance),
-    bgClass: 'bg-slate-50',
+    bgClass: 'bg-slate-50 dark:bg-[#1E293B]',
     description: () => 'Sobra real no período',
   },
 ] as const
@@ -263,14 +263,20 @@ function AlertGroup({
   const [open, setOpen] = useState(true)
 
   return (
-    <div className={bordered ? 'border-t border-slate-200 pt-4' : undefined}>
-      <h4 className="text-sm font-semibold tracking-wide text-rose-700 tabular-nums">
+    <div
+      className={
+        bordered
+          ? 'border-t border-slate-200 dark:border-[#334155] pt-4'
+          : undefined
+      }
+    >
+      <h4 className="text-sm font-semibold tracking-wide text-rose-700 dark:text-[#FB7185] tabular-nums">
         <button
           type="button"
           aria-expanded={open}
           aria-controls={controlsId}
           onClick={() => setOpen((value) => !value)}
-          className="inline-flex items-center gap-1.5 rounded text-left transition hover:text-rose-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 focus-visible:ring-offset-1"
+          className="inline-flex items-center gap-1.5 rounded text-left transition hover:text-rose-800 dark:hover:text-rose-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 focus-visible:ring-offset-1 dark:focus-visible:ring-[#FB7185] dark:focus-visible:ring-offset-[#0B1120]"
         >
           {title}
           <svg
@@ -403,7 +409,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
 
   if (isLoading && summary === null) {
     return (
-      <p className="rounded-2xl border border-slate-200 bg-white px-5 py-8 text-sm text-slate-500">
+      <p className="rounded-2xl border border-slate-200 dark:border-[#334155] bg-white dark:bg-[#111827] px-5 py-8 text-sm text-slate-500 dark:text-[#94A3B8]">
         Carregando…
       </p>
     )
@@ -413,7 +419,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
     return (
       <p
         role="alert"
-        className="rounded-2xl border border-slate-200 bg-white px-5 py-8 text-sm text-rose-700"
+        className="rounded-2xl border border-slate-200 dark:border-[#334155] bg-white dark:bg-[#111827] px-5 py-8 text-sm text-rose-700 dark:text-[#FB7185]"
       >
         {loadError}
       </p>
@@ -493,7 +499,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
         <div>
           <div className="flex items-center gap-2">
             <h2
-              className={`text-2xl font-bold tracking-tight text-slate-900${focusMode && isShort ? ' sr-only' : ''}`}
+              className={`text-2xl font-bold tracking-tight text-slate-900 dark:text-[#F8FAFC]${focusMode && isShort ? ' sr-only' : ''}`}
             >
               Dashboard
             </h2>
@@ -576,12 +582,12 @@ export function DashboardPage({ service }: DashboardPageProps) {
                 ...sectionFadeStyle('previsto-realizado'),
               }}
               action={
-                <label className="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                <label className="inline-flex items-center gap-2 text-sm text-slate-700 dark:text-[#E2E8F0] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={hideZeroRealized}
                     onChange={(e) => setHideZeroRealized(e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                    className="h-4 w-4 rounded border-slate-300 dark:border-[#334155] text-emerald-600 dark:text-[#34D399] focus:ring-emerald-500 dark:focus:ring-[#34D399]"
                     aria-label="Ocultar sem realização"
                   />
                   <span>Ocultar sem realização</span>
@@ -609,7 +615,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
                         : 'Todas as receitas têm realizado zerado no período.'
                     }
                   />
-                  <div className="lg:border-l lg:border-slate-200 lg:pl-6">
+                  <div className="lg:border-l lg:border-slate-200 dark:lg:border-[#334155] lg:pl-6">
                     <ProgressListSection
                       key={hideZeroRealized ? 'filter-on' : 'filter-off'}
                       title="Envelopes"
@@ -669,7 +675,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
                   controls={
                     <fieldset
                       aria-label="Recorte da distribuição"
-                      className="inline-flex max-w-full flex-wrap gap-1 rounded-lg bg-slate-100 p-1 border-0"
+                      className="inline-flex max-w-full flex-wrap gap-1 rounded-lg bg-slate-100 dark:bg-[#1E293B] p-1 border-0"
                     >
                       {DISTRIBUTION_CUT_ORDER.map((cut) => {
                         const isActive = distributionCut === cut
@@ -679,10 +685,10 @@ export function DashboardPage({ service }: DashboardPageProps) {
                             type="button"
                             aria-pressed={isActive}
                             onClick={() => setDistributionCut(cut)}
-                            className={`rounded-md px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 sm:px-3.5 ${
+                            className={`rounded-md px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 dark:focus-visible:ring-[#38BDF8] dark:focus-visible:ring-offset-[#0B1120] sm:px-3.5 ${
                               isActive
-                                ? 'bg-white text-slate-900 shadow-sm'
-                                : 'text-slate-600 hover:text-slate-900'
+                                ? 'bg-white dark:bg-[#111827] text-slate-900 dark:text-[#F8FAFC] shadow-sm'
+                                : 'text-slate-600 dark:text-[#E2E8F0] hover:text-slate-900 dark:hover:text-[#F8FAFC]'
                             }`}
                           >
                             {DISTRIBUTION_CUTS[cut].label}
@@ -721,8 +727,8 @@ export function DashboardPage({ service }: DashboardPageProps) {
                 <span
                   className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${
                     hasAlerts
-                      ? 'bg-rose-50 text-rose-800'
-                      : 'bg-slate-100 text-slate-600'
+                      ? 'bg-rose-50 text-rose-800 dark:bg-[#FB7185]/10 dark:text-[#FB7185]'
+                      : 'bg-slate-100 dark:bg-[#1E293B] text-slate-600 dark:text-[#E2E8F0]'
                   }`}
                 >
                   {formatAlertCount(
@@ -735,7 +741,7 @@ export function DashboardPage({ service }: DashboardPageProps) {
             >
               <div className="p-5">
                 {!hasAlerts ? (
-                  <p className="mt-3 text-sm text-slate-500">
+                  <p className="mt-3 text-sm text-slate-500 dark:text-[#94A3B8]">
                     Nenhum alerta: tudo dentro do plano.
                   </p>
                 ) : (
@@ -795,19 +801,19 @@ export function DashboardPage({ service }: DashboardPageProps) {
                               </th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-100">
+                          <tbody className="divide-y divide-slate-100 dark:divide-[#334155]">
                             {overagePaged.pageRows.map((alert) => (
                               <tr key={alert.envelopeId}>
-                                <td className="px-4 py-2.5 font-medium text-slate-900 break-words">
+                                <td className="px-4 py-2.5 font-medium text-slate-900 dark:text-[#F8FAFC] break-words">
                                   {alert.name}
                                 </td>
-                                <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums text-slate-600">
+                                <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums text-slate-600 dark:text-[#E2E8F0]">
                                   {formatBRL(alert.spent)}
                                 </td>
-                                <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums text-slate-600">
+                                <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums text-slate-600 dark:text-[#E2E8F0]">
                                   {formatBRL(alert.plannedAmount)}
                                 </td>
-                                <td className="px-4 py-2.5 text-right whitespace-nowrap font-semibold tabular-nums text-rose-700">
+                                <td className="px-4 py-2.5 text-right whitespace-nowrap font-semibold tabular-nums text-rose-700 dark:text-[#FB7185]">
                                   {formatBRL(alert.overBudget)}
                                 </td>
                               </tr>
@@ -873,19 +879,19 @@ export function DashboardPage({ service }: DashboardPageProps) {
                               </th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-100">
+                          <tbody className="divide-y divide-slate-100 dark:divide-[#334155]">
                             {deficitPaged.pageRows.map((alert) => (
                               <tr key={alert.sourceId}>
-                                <td className="px-4 py-2.5 font-medium text-slate-900 break-words">
+                                <td className="px-4 py-2.5 font-medium text-slate-900 dark:text-[#F8FAFC] break-words">
                                   {alert.name}
                                 </td>
-                                <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums text-slate-600">
+                                <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums text-slate-600 dark:text-[#E2E8F0]">
                                   {formatBRL(alert.currentBalance)}
                                 </td>
-                                <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums text-slate-600">
+                                <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums text-slate-600 dark:text-[#E2E8F0]">
                                   {formatBRL(alert.minimumBalance)}
                                 </td>
-                                <td className="px-4 py-2.5 text-right whitespace-nowrap font-semibold tabular-nums text-rose-700">
+                                <td className="px-4 py-2.5 text-right whitespace-nowrap font-semibold tabular-nums text-rose-700 dark:text-[#FB7185]">
                                   {formatBRL(alert.deficit)}
                                 </td>
                               </tr>

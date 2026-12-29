@@ -65,7 +65,7 @@ const PLAN_COMPARATORS: Comparators<PlanTableRow, PlanSortKey> = {
 
 /** Native checkbox used for row selection and the page-level header toggle. */
 const SELECTION_CHECKBOX_CLASS =
-  'h-4 w-4 block mx-auto cursor-pointer rounded border-slate-300 accent-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1'
+  'h-4 w-4 block mx-auto cursor-pointer rounded border-slate-300 dark:border-[#94A3B8] accent-slate-900 dark:accent-[#2563EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 dark:focus-visible:ring-[#38BDF8] dark:focus-visible:ring-offset-[#0B1120]'
 
 export function PlanItemsTable({
   rows,
@@ -131,7 +131,11 @@ export function PlanItemsTable({
   }
 
   if (rows.length === 0) {
-    return <p className="px-5 py-8 text-sm text-slate-500">{emptyMessage}</p>
+    return (
+      <p className="px-5 py-8 text-sm text-slate-500 dark:text-[#94A3B8]">
+        {emptyMessage}
+      </p>
+    )
   }
 
   return (
@@ -142,7 +146,7 @@ export function PlanItemsTable({
         onReset={handleResetSort}
       />
       <div className={LIST_NATURAL_CLASS}>
-        <table className="min-w-full divide-y divide-slate-200 text-sm sm:w-full">
+        <table className="min-w-full divide-y divide-slate-200 dark:divide-[#334155] text-sm sm:w-full">
           <colgroup>
             <col className="w-10" />
             <col className="sm:w-[21%]" />
@@ -224,13 +228,13 @@ export function PlanItemsTable({
               />
               <th
                 scope="col"
-                className={`${TABLE_ACTIONS_HEAD_CLASS} border-l border-slate-200 bg-slate-50 sm:sticky sm:right-0 sm:z-20`}
+                className={`${TABLE_ACTIONS_HEAD_CLASS} border-l border-slate-200 dark:border-[#334155] bg-slate-50 dark:bg-[#1E293B] sm:sticky sm:right-0 sm:z-20`}
               >
                 Ações
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-slate-100 dark:divide-[#334155]">
             {pageRows.map((row) => {
               const { item } = row
 
@@ -246,27 +250,27 @@ export function PlanItemsTable({
                     />
                   </td>
                   <td className={`min-w-[12rem] px-4 ${cellPadding}`}>
-                    <span className="font-medium text-slate-900">
+                    <span className="font-medium text-slate-900 dark:text-[#F8FAFC]">
                       {item.name}
                     </span>
                   </td>
                   <td
-                    className={`whitespace-nowrap px-4 ${cellPadding} text-right tabular-nums text-slate-600`}
+                    className={`whitespace-nowrap px-4 ${cellPadding} text-right tabular-nums text-slate-600 dark:text-[#E2E8F0]`}
                   >
                     {formatBRL(item.plannedAmount)}
                   </td>
                   <td
-                    className={`whitespace-nowrap px-4 ${cellPadding} text-right tabular-nums text-slate-600`}
+                    className={`whitespace-nowrap px-4 ${cellPadding} text-right tabular-nums text-slate-600 dark:text-[#E2E8F0]`}
                   >
                     {formatPercent(row.share)}
                   </td>
                   <td
-                    className={`whitespace-nowrap px-4 ${cellPadding} text-right tabular-nums text-slate-600`}
+                    className={`whitespace-nowrap px-4 ${cellPadding} text-right tabular-nums text-slate-600 dark:text-[#E2E8F0]`}
                   >
                     {formatBRL(row.realized)}
                   </td>
                   <td
-                    className={`whitespace-nowrap px-4 ${cellPadding} text-right tabular-nums text-slate-600`}
+                    className={`whitespace-nowrap px-4 ${cellPadding} text-right tabular-nums text-slate-600 dark:text-[#E2E8F0]`}
                   >
                     {row.occasions}
                   </td>
@@ -277,7 +281,7 @@ export function PlanItemsTable({
                       row.consumedShare === null ||
                       row.consumedShare === undefined ? (
                         row.realized === 0 ? (
-                          <span className="text-xs text-slate-500">
+                          <span className="text-xs text-slate-500 dark:text-[#94A3B8]">
                             Sem teto
                           </span>
                         ) : (
@@ -299,7 +303,9 @@ export function PlanItemsTable({
                     ) : row.realizedShare === null ||
                       row.realizedShare === undefined ? (
                       row.realized === 0 ? (
-                        <span className="text-slate-500">—</span>
+                        <span className="text-slate-500 dark:text-[#94A3B8]">
+                          —
+                        </span>
                       ) : (
                         <ProgressBar
                           planned={item.plannedAmount}
@@ -318,20 +324,20 @@ export function PlanItemsTable({
                     )}
                   </td>
                   <td
-                    className={`w-px min-w-max shrink-0 whitespace-nowrap border-l border-slate-200 bg-white px-2 ${cellPadding} sm:sticky sm:right-0 sm:z-10`}
+                    className={`w-px min-w-max shrink-0 whitespace-nowrap border-l border-slate-200 dark:border-[#334155] bg-white dark:bg-[#111827] px-2 ${cellPadding} sm:sticky sm:right-0 sm:z-10`}
                   >
                     <div className="flex items-center justify-center gap-2">
                       <button
                         type="button"
                         onClick={() => onEdit?.(item)}
-                        className="whitespace-nowrap rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+                        className="whitespace-nowrap rounded-lg border border-slate-300 dark:border-[#334155] px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-[#E2E8F0] transition hover:bg-slate-100 dark:hover:bg-[#1E293B]"
                       >
                         Editar
                       </button>
                       <button
                         type="button"
                         onClick={() => onArchive?.(item)}
-                        className="whitespace-nowrap rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
+                        className="whitespace-nowrap rounded-lg border border-rose-200 dark:border-[#FB7185]/40 px-3 py-1.5 text-xs font-medium text-rose-700 dark:text-[#FB7185] transition hover:bg-rose-50 dark:hover:bg-[#FB7185]/10"
                       >
                         Arquivar
                       </button>

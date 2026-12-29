@@ -128,7 +128,7 @@ export function Dialog({
       aria-hidden={!open || undefined}
       className={
         open
-          ? 'fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4'
+          ? 'fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 dark:bg-[#0B1120]/80 p-4'
           : 'hidden'
       }
       onClick={handleBackdropClick}
@@ -146,12 +146,12 @@ export function Dialog({
         aria-hidden={!open || undefined}
         aria-labelledby={`${id}-title`}
         tabIndex={-1}
-        className={`w-full max-w-md rounded-2xl bg-white p-6 shadow-xl ${className ?? ''}`}
+        className={`w-full max-w-md rounded-2xl bg-white dark:bg-[#111827] p-6 shadow-xl dark:border dark:border-[#334155] ${className ?? ''}`}
       >
         <h2
           id={`${id}-title`}
           aria-label={titleAriaLabel}
-          className="text-xl font-bold tracking-tight text-slate-900 text-left"
+          className="text-xl font-bold tracking-tight text-slate-900 dark:text-[#F8FAFC] text-left"
         >
           <span
             className="block"
@@ -161,7 +161,7 @@ export function Dialog({
           </span>
           {subtitle !== undefined && (
             <span
-              className="mt-1.5 block whitespace-nowrap text-xs font-medium text-slate-500"
+              className="mt-1.5 block whitespace-nowrap text-xs font-medium text-slate-500 dark:text-[#94A3B8]"
               aria-hidden={titleAriaLabel !== undefined ? 'true' : undefined}
             >
               {subtitle}
@@ -169,7 +169,9 @@ export function Dialog({
           )}
         </h2>
         {description && (
-          <p className="mt-2 text-sm text-slate-500 text-left">{description}</p>
+          <p className="mt-2 text-sm text-slate-500 dark:text-[#94A3B8] text-left">
+            {description}
+          </p>
         )}
         {children}
       </div>

@@ -192,7 +192,7 @@ export function BackupRestoreModal({
                 {
                   label: 'Arquivados:',
                   value: (
-                    <span className="font-medium text-amber-700">
+                    <span className="font-medium text-amber-700 dark:text-amber-300">
                       {archivedTotal}
                     </span>
                   ),
@@ -210,7 +210,7 @@ export function BackupRestoreModal({
   return (
     <div
       data-testid="modal-backdrop"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 dark:bg-[#0B1120]/80 p-4"
     >
       <button
         type="button"
@@ -223,21 +223,21 @@ export function BackupRestoreModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="backup-restore-modal-title"
-        className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-8 shadow-xl"
+        className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white dark:bg-[#111827] p-8 shadow-xl dark:border dark:border-[#334155]"
         onKeyDown={handleKeyDown}
       >
         <h2
           id="backup-restore-modal-title"
-          className="text-xl font-bold tracking-tight text-slate-900"
+          className="text-xl font-bold tracking-tight text-slate-900 dark:text-[#F8FAFC]"
         >
           Restaurar backup?
         </h2>
 
-        <p className="mt-3 text-left text-pretty text-sm text-slate-600">
+        <p className="mt-3 text-left text-pretty text-sm text-slate-600 dark:text-[#E2E8F0]">
           Esta operação substituirá todos os dados atuais do dispositivo pelos
           dados contidos no arquivo.
         </p>
-        <p className="mt-2 text-left text-pretty text-sm text-slate-600">
+        <p className="mt-2 text-left text-pretty text-sm text-slate-600 dark:text-[#E2E8F0]">
           A ação não poderá ser desfeita.
         </p>
 
@@ -245,9 +245,9 @@ export function BackupRestoreModal({
           <>
             <section
               aria-label="Resumo do backup importado"
-              className="mt-4 rounded-xl bg-slate-50 p-4 text-left text-sm text-slate-700"
+              className="mt-4 rounded-xl bg-slate-50 dark:bg-[#1E293B] p-4 text-left text-sm text-slate-700 dark:text-[#E2E8F0]"
             >
-              <p className="text-xs font-semibold tracking-wide text-slate-500">
+              <p className="text-xs font-semibold tracking-wide text-slate-500 dark:text-[#94A3B8]">
                 Resumo do backup importado
               </p>
               <dl className="mt-2 space-y-1">
@@ -256,7 +256,9 @@ export function BackupRestoreModal({
                     key={label}
                     className="flex items-baseline gap-x-3 text-left"
                   >
-                    <dt className="w-28 shrink-0 text-slate-500">{label}</dt>
+                    <dt className="w-28 shrink-0 text-slate-500 dark:text-[#94A3B8]">
+                      {label}
+                    </dt>
                     <dd className="min-w-0 text-left">{value}</dd>
                   </div>
                 ))}
@@ -264,7 +266,7 @@ export function BackupRestoreModal({
             </section>
             {/* Full width of the modal's inner container: a direct child of
                 the padded dialog, not inset inside the slate summary box. */}
-            <div className="mt-3 rounded-lg bg-rose-50 px-4 py-3 text-center text-sm text-rose-700">
+            <div className="mt-3 rounded-lg bg-rose-50 dark:bg-[#FB7185]/10 px-4 py-3 text-center text-sm text-rose-700 dark:text-[#FB7185]">
               {summary.warning}
             </div>
           </>
@@ -273,7 +275,7 @@ export function BackupRestoreModal({
         {error !== null && (
           <p
             role="alert"
-            className="mt-4 rounded-lg bg-rose-100 px-3 py-2 text-sm text-rose-800"
+            className="mt-4 rounded-lg bg-rose-100 dark:bg-[#FB7185]/15 px-3 py-2 text-sm text-rose-800 dark:text-[#FB7185]"
           >
             {error}
           </p>
@@ -285,7 +287,7 @@ export function BackupRestoreModal({
             type="button"
             onClick={onCancel}
             disabled={isBusy}
-            className="whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
+            className="whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium text-slate-600 dark:text-[#E2E8F0] transition hover:bg-slate-100 dark:hover:bg-[#1E293B] disabled:cursor-not-allowed disabled:opacity-60"
           >
             Cancelar
           </button>
@@ -293,7 +295,7 @@ export function BackupRestoreModal({
             type="button"
             onClick={() => void downloadCurrentBackup()}
             disabled={isBusy || isDownloading}
-            className="whitespace-nowrap rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
+            className="whitespace-nowrap rounded-lg border border-slate-300 dark:border-[#334155] px-4 py-2 text-sm font-medium text-slate-700 dark:text-[#E2E8F0] transition hover:bg-slate-100 dark:hover:bg-[#1E293B] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isDownloading ? 'Baixando…' : 'Baixar backup atual'}
           </button>
@@ -301,7 +303,7 @@ export function BackupRestoreModal({
             type="button"
             onClick={onConfirm}
             disabled={isBusy}
-            className="whitespace-nowrap rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-60"
+            className="whitespace-nowrap rounded-lg bg-rose-600 dark:bg-[#FB7185] px-4 py-2 text-sm font-semibold text-white dark:text-[#0B1120] transition hover:bg-rose-500 dark:hover:bg-[#FDA4AF] disabled:cursor-not-allowed disabled:opacity-60"
           >
             Restaurar e substituir
           </button>

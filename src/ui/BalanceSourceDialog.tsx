@@ -94,7 +94,7 @@ export function BalanceSourceDialog({
         <div>
           <label
             htmlFor="balance-source-name"
-            className="mb-1 block text-sm font-medium text-slate-700 text-left"
+            className="mb-1 block text-sm font-medium text-slate-700 dark:text-[#E2E8F0] text-left"
           >
             Nome
           </label>
@@ -104,7 +104,7 @@ export function BalanceSourceDialog({
             value={name}
             onChange={(event) => setName(event.target.value)}
             placeholder="Ex.: Banco, Carteira, Ticket"
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+            className="w-full rounded-lg border border-slate-300 dark:border-[#334155] dark:bg-[#1E293B] px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 dark:focus:border-[#38BDF8] dark:focus:ring-[#38BDF8]/30"
           />
         </div>
 
@@ -127,7 +127,7 @@ export function BalanceSourceDialog({
         {warning !== null && (
           <p
             role="status"
-            className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800"
+            className="rounded-lg bg-amber-50 dark:bg-amber-400/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-300"
           >
             {warning}
           </p>
@@ -136,7 +136,7 @@ export function BalanceSourceDialog({
         {error !== null && (
           <p
             role="alert"
-            className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700"
+            className="rounded-lg bg-rose-50 dark:bg-[#FB7185]/10 px-3 py-2 text-sm text-rose-700 dark:text-[#FB7185]"
           >
             {error}
           </p>
@@ -147,14 +147,14 @@ export function BalanceSourceDialog({
             type="button"
             onClick={onCancel}
             disabled={isSubmitting}
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-lg border border-slate-300 dark:border-[#334155] px-4 py-2 text-sm font-medium text-slate-700 dark:text-[#E2E8F0] transition hover:bg-slate-100 dark:hover:bg-[#1E293B] disabled:cursor-not-allowed disabled:opacity-60"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={isSubmitting}
-            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-lg bg-slate-900 dark:bg-[#2563EB] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 dark:hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSubmitting
               ? 'Salvando…'

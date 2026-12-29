@@ -59,7 +59,7 @@ export const ProgressBar = forwardRef<HTMLDivElement, ProgressBarProps>(
       isOver,
     )
     const textClass = noData
-      ? 'text-slate-500'
+      ? 'text-slate-500 dark:text-[#94A3B8]'
       : noPlanned
         ? `${tone.text} font-bold`
         : tone.text
@@ -76,7 +76,7 @@ export const ProgressBar = forwardRef<HTMLDivElement, ProgressBarProps>(
           aria-valuemax={100}
           aria-valuenow={Math.round(clamped)}
           aria-valuetext={displayPct}
-          className="h-1.5 overflow-hidden rounded-full bg-slate-200"
+          className="h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-[#334155]"
         >
           <span
             aria-hidden="true"

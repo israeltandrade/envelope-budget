@@ -78,7 +78,7 @@ export interface SectionNavigatorHandle {
 }
 
 const LINK_CLASS =
-  'group flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-2 py-1.5 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 motion-reduce:transition-none min-[1872px]:min-h-0 min-[1872px]:w-full'
+  'group relative flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-2 py-1.5 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 dark:focus-visible:ring-[#38BDF8] dark:focus-visible:ring-offset-[#0B1120] motion-reduce:transition-none min-[1872px]:min-h-0 min-[1872px]:w-full'
 
 const CIRCLE_CLASS =
   'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition motion-reduce:transition-none'
@@ -380,7 +380,7 @@ const SectionNavigator = forwardRef<
         <nav
           ref={navRef}
           aria-label={ariaLabel}
-          className={`${COMPACT_FOOTER_BAR_CLASS} xl:inset-x-auto xl:right-[max(1rem,calc(25vw_-_452px))] xl:top-1/2 xl:bottom-auto xl:w-60 xl:-translate-y-1/2 xl:rounded-2xl xl:border xl:bg-white/95 xl:p-2 xl:shadow-lg`}
+          className={`${COMPACT_FOOTER_BAR_CLASS} xl:inset-x-auto xl:right-[max(1rem,calc(25vw_-_452px))] xl:top-1/2 xl:bottom-auto xl:w-60 xl:-translate-y-1/2 xl:rounded-2xl xl:border xl:bg-white/95 xl:p-2 xl:shadow-lg dark:xl:border-[#334155] dark:xl:bg-[#111827]`}
         >
           <ul className="flex gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden xl:flex-col xl:overflow-visible">
             {sections.map((section) => {
@@ -394,15 +394,15 @@ const SectionNavigator = forwardRef<
                     onClick={(event) => handleClick(event, section.id)}
                     className={`${LINK_CLASS} ${
                       isActive
-                        ? 'bg-slate-100 text-slate-900'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                        ? "bg-slate-100 dark:bg-[#2563EB]/25 text-slate-900 dark:text-white dark:before:absolute dark:before:inset-y-1.5 dark:before:left-0 dark:before:w-1 dark:before:rounded-full dark:before:bg-[#2563EB] dark:before:content-['']"
+                        : 'text-slate-600 dark:text-[#94A3B8] hover:bg-slate-100 dark:hover:bg-[#1E293B] hover:text-slate-900 dark:hover:text-[#E2E8F0]'
                     }`}
                   >
                     <span
                       className={`${CIRCLE_CLASS} ${
                         isActive
-                          ? 'border-slate-900 bg-slate-900 text-white'
-                          : 'border-slate-200 bg-white text-slate-600 group-hover:border-slate-300 group-hover:text-slate-900'
+                          ? 'border-slate-900 dark:border-[#2563EB] bg-slate-900 dark:bg-[#2563EB] text-white'
+                          : 'border-slate-200 dark:border-[#334155] bg-white dark:bg-[#1E293B] text-slate-600 dark:text-[#94A3B8] group-hover:border-slate-300 group-hover:text-slate-900 dark:group-hover:border-[#94A3B8] dark:group-hover:text-[#E2E8F0]'
                       }`}
                     >
                       <Icon className="h-4 w-4" />
@@ -442,15 +442,15 @@ const SectionNavigator = forwardRef<
                     onClick={(event) => handleClick(event, section.id)}
                     className={`${LINK_CLASS} ${
                       isActive
-                        ? 'bg-slate-100 text-slate-900'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                        ? "bg-slate-100 dark:bg-[#2563EB]/25 text-slate-900 dark:text-white dark:before:absolute dark:before:inset-y-1.5 dark:before:left-0 dark:before:w-1 dark:before:rounded-full dark:before:bg-[#2563EB] dark:before:content-['']"
+                        : 'text-slate-600 dark:text-[#94A3B8] hover:bg-slate-100 dark:hover:bg-[#1E293B] hover:text-slate-900 dark:hover:text-[#E2E8F0]'
                     }`}
                   >
                     <span
                       className={`${CIRCLE_CLASS} ${
                         isActive
-                          ? 'border-slate-900 bg-slate-900 text-white'
-                          : 'border-slate-200 bg-white text-slate-600 group-hover:border-slate-300 group-hover:text-slate-900'
+                          ? 'border-slate-900 dark:border-[#2563EB] bg-slate-900 dark:bg-[#2563EB] text-white'
+                          : 'border-slate-200 dark:border-[#334155] bg-white dark:bg-[#1E293B] text-slate-600 dark:text-[#94A3B8] group-hover:border-slate-300 group-hover:text-slate-900 dark:group-hover:border-[#94A3B8] dark:group-hover:text-[#E2E8F0]'
                       }`}
                     >
                       <Icon className="h-4 w-4" />

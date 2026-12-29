@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { Eye, EyeOff } from './SectionIcons'
 import { useFocusMode } from './focusMode'
+import { useTheme } from './theme'
 import {
   DARK_TOOL_ICON,
   NOTE_TOOL_ICONS,
@@ -33,15 +34,21 @@ interface ToolboxProps {
 type ToolboxNote = ToolboxNoteKind
 
 const TOOL_BUTTON_CLASS =
-  'relative flex h-10 w-full items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 motion-reduce:transition-none'
+  'relative flex h-10 w-full items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 dark:focus-visible:ring-[#38BDF8] dark:focus-visible:ring-offset-[#0B1120] motion-reduce:transition-none'
 
 const TOOL_BUTTON_IDLE =
-  'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+  'border-slate-200 dark:border-[#334155] bg-white dark:bg-[#111827] text-slate-700 dark:text-[#E2E8F0] hover:bg-slate-100 dark:hover:bg-[#1E293B] hover:text-slate-900 dark:hover:text-[#F8FAFC]'
 
-const TOOL_BUTTON_PRESSED = 'border-slate-900 bg-slate-900 text-white shadow-sm'
+const TOOL_BUTTON_PRESSED =
+  'border-slate-900 bg-slate-900 text-white shadow-sm dark:border-[#2563EB] dark:bg-[#2563EB]'
+
+/** Ativo do Tema escuro: fundo #2563EB (blue-600) com ícone branco —
+ *  distinto da inversão slate-900 das demais ferramentas. */
+const TOOL_BUTTON_THEME_PRESSED =
+  'border-blue-600 bg-blue-600 text-white shadow-sm'
 
 const TOOL_BUTTON_DISABLED =
-  'cursor-not-allowed border-slate-200 bg-slate-50 text-slate-300'
+  'cursor-not-allowed border-slate-200 dark:border-[#334155] bg-slate-50 dark:bg-[#1E293B] text-slate-300 dark:text-[#64748B]'
 
 /** Ícones mais presentes na Toolbox lateral (a compacta usa 16px). */
 const TOOL_ICON_CLASS = 'h-[18px] w-[18px]'
@@ -132,9 +139,10 @@ export function Toolbox({
   hasSections = true,
 }: ToolboxProps) {
   const { focusMode, setFocusMode } = useFocusMode()
-  const [darkMode, setDarkMode] = useState(false)
+  const { theme, toggleTheme } = useTheme()
   const [openNote, setOpenNote] = useState<ToolboxNote | null>(null)
   const editorRef = useRef<NoteEditorContentHandle>(null)
+  const isDarkTheme = theme === 'dark'
 
   // Flush (await) antes de fechar a superfície — garantia de persistência
   // (ADR-0013); o unmount cancela o debounce restante.
@@ -186,7 +194,7 @@ export function Toolbox({
     >
       <fieldset
         aria-label="Ferramentas"
-        className="grid w-full min-w-0 grid-cols-5 gap-1 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm"
+        className="grid w-full min-w-0 grid-cols-5 gap-1 rounded-2xl border border-slate-200 dark:border-[#334155] bg-white dark:bg-[#111827] p-2 shadow-sm"
       >
         <button
           type="button"
@@ -220,16 +228,16 @@ export function Toolbox({
         })}
         <button
           type="button"
-          className={toolButtonClass(darkMode, TOOL_BUTTON_PRESSED)}
+          className={toolButtonClass(isDarkTheme, TOOL_BUTTON_THEME_PRESSED)}
           aria-label="Tema escuro"
           title="Tema escuro"
-          aria-pressed={darkMode}
-          onClick={() => setDarkMode((pressed) => !pressed)}
+          aria-pressed={isDarkTheme}
+          onClick={toggleTheme}
         >
           <ToolboxToolIcon className={TOOL_ICON_CLASS}>
             {DARK_TOOL_ICON}
           </ToolboxToolIcon>
-          {darkMode && <PressedIndicator />}
+          {isDarkTheme && <PressedIndicator />}
         </button>
       </fieldset>
 
@@ -238,20 +246,20 @@ export function Toolbox({
           id={DRAWER_ID}
           aria-labelledby={DRAWER_TITLE_ID}
           hidden={noteUnavailable}
-          className="w-full rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+          className="w-full rounded-2xl border border-slate-200 dark:border-[#334155] bg-white dark:bg-[#111827] p-4 shadow-sm"
         >
           <div className="relative">
             <h2
               id={DRAWER_TITLE_ID}
               aria-label={drawerTitle}
-              className="min-w-0 text-sm font-semibold tracking-tight text-slate-900"
+              className="min-w-0 text-sm font-semibold tracking-tight text-slate-900 dark:text-[#F8FAFC]"
             >
               <span className="block pr-16" aria-hidden="true">
                 {TOOLBOX_NOTE_LABELS[openNote]}
               </span>
               {drawerSubtitle !== null && (
                 <span
-                  className="mt-1.5 block whitespace-nowrap text-xs font-medium text-slate-500"
+                  className="mt-1.5 block whitespace-nowrap text-xs font-medium text-slate-500 dark:text-[#94A3B8]"
                   aria-hidden="true"
                 >
                   {drawerSubtitle}
@@ -263,7 +271,7 @@ export function Toolbox({
               onClick={() => {
                 void closeNote()
               }}
-              className="absolute right-0 top-0 shrink-0 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 motion-reduce:transition-none"
+              className="absolute right-0 top-0 shrink-0 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 dark:text-[#E2E8F0] transition-colors hover:bg-slate-100 dark:hover:bg-[#1E293B] hover:text-slate-900 dark:hover:text-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 dark:focus-visible:ring-[#38BDF8] dark:focus-visible:ring-offset-[#0B1120] motion-reduce:transition-none"
             >
               Fechar
             </button>

@@ -49,6 +49,28 @@ describe('InfoHint', () => {
     expect(screen.queryByRole('note')).not.toBeInTheDocument()
   })
 
+  it('callout usa fundo azul translúcido escuro com texto off-white', () => {
+    renderHint()
+    fireEvent.click(screen.getByRole('button', { name: 'Sobre Teste' }))
+
+    const note = screen.getByRole('note')
+    expect(note).toHaveClass('border-sky-200', 'bg-sky-50', 'text-sky-900')
+    expect(note).toHaveClass(
+      'dark:border-[#38BDF8]/40',
+      'dark:bg-[#38BDF8]/10',
+      'dark:text-[#E2E8F0]',
+    )
+  })
+
+  it('gatilho do hint usa anel de foco sky no escuro', () => {
+    renderHint()
+    const trigger = screen.getByRole('button', { name: 'Sobre Teste' })
+    expect(trigger).toHaveClass(
+      'focus-visible:ring-slate-300',
+      'dark:focus-visible:ring-[#38BDF8]',
+    )
+  })
+
   it('closes on Escape', () => {
     renderHint()
     fireEvent.click(screen.getByRole('button', { name: 'Sobre Teste' }))

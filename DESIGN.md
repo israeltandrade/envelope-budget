@@ -140,9 +140,25 @@ Paleta fria de base slate com quatro famílias semânticas estritas; a cor nunca
 - **Hairline Slate** (`oklch(92.9% 0.013 255.508)` / `border-subtle`): borda de cartões, divisores e contorno de tabelas; `border-strong` (`oklch(86.9% 0.022 252.894)`) delineia inputs e botões secundários.
 - **Secondary Inks**: `ink-700` (`oklch(37.2% 0.044 257.287)`) para rótulos e botões secundários; `ink-600` (`oklch(44.6% 0.043 257.281)`) para texto de apoio e números em tabela; `ink-500` (`oklch(55.4% 0.046 257.417)`) para descrições e cabeçalhos de tabela; `ink-400` (`oklch(70.4% 0.04 256.788)`) para placeholders e ícones inativos (não usados como texto informativo). Cartões de resumo, listas e alertas usam apenas a escala slate; não há tokens `gray-*`.
 
+### Tema escuro (Dark Mode)
+Paleta de alto contraste ativada pela classe `.dark` no `<html>` (variant `dark:` em `src/index.css`, `color-scheme: dark` e `scrollbar-color: #334155 #0b1120`; preferência persistida em `localStorage` na chave `envelope-budget-theme`, ADR 0014 / Decisão #38). Toda regra escura nasce como contraparte `dark:` de uma classe clara existente — o tema claro permanece inalterado.
+- **Base** (`#0B1120`): fundo do `body`, overlay dos modais (`dark:bg-[#0B1120]/80`), cabeçalho fixo e barras fixas (`dark:bg-[#0B1120]/95`).
+- **Superfícies** (`#111827` / `#1E293B`): cartões Disclosure/formulários, modais, centro do donut e células fixas em `#111827`/`#1E293B`; inputs, selects, textareas, cabeçalhos de tabela, chips, segmentos, trilhos e blocos internos em `#1E293B`.
+- **Bordas e divisores** (`#334155`): contorno de cartões e modais (`dark:border dark:border-[#334155]`), inputs, colunas fixas e divisórias de tabela (`dark:divide-[#334155]`).
+- **Ativo** (`#2563EB`, texto branco; hover `#1D4ED8`): botões primários, aba/seção/página ativas e toggle de tema pressionado.
+- **Inativos e apoio** (`#94A3B8`): placeholders, ícones, cabeçalhos de tabela e textos discretos; estado desabilitado da Toolbox em `#64748B`.
+- **Texto** (`#E2E8F0` / `#F8FAFC`): corpo, rótulos e descrições em `#E2E8F0`; títulos, ênfase e nomes em `#F8FAFC`.
+- **Entrada / positivo** (`#34D399`): textos de sinal (`dark:text-[#34D399]`), fundos translúcidos (`/10`–`/15`), pílula REC e linhas de Entrada do Extrato.
+- **Saída / negativo / destrutivo** (`#FB7185`): textos de alerta e marcadores (`dark:text-[#FB7185]`), fundos translúcidos (`/10`–`/15`), bordas `/40`, botão destrutivo preenchido `dark:bg-[#FB7185] dark:text-[#0B1120] dark:hover:bg-[#FDA4AF]`, pílula ENV e linhas de Saída.
+- **Info / FNT** (`#38BDF8`): callout de ajuda e pílula FNT em `dark:bg-[#38BDF8]/10` com borda `/40`; foco visível `dark:focus-visible:ring-[#38BDF8]` com `dark:focus-visible:ring-offset-[#0B1120]`; foco de campo `dark:focus:border-[#38BDF8] dark:focus:ring-[#38BDF8]/30`; linhas de Transferência do Extrato.
+- **Aviso âmbar:** fundos translúcidos `dark:bg-amber-400/10` (ou `/15` em edição inline) com texto `dark:text-amber-300`; faixa de alerta de progresso em `amber-400`.
+- **Pílulas REC/ENV/FNT e badges:** fundo translúcido escuro (`/10`), borda fina (`/40`) e texto luminoso; badge de alerta em `dark:bg-[#FB7185]/10 dark:text-[#FB7185]`.
+- **Paleta do gráfico de distribuição:** preservada integralmente (`#10b981`, `#0ea5e9`, `#f59e0b`, `#8b5cf6`, `#06b6d4`, `#f97316`, `#84cc16`, `#6366f1`, `#14b8a6`, `#eab308`; excedente `#64748b`) — os swatches não recebem override `dark:` nem vermelho/rosa.
+
 ### Named Rules
 **The Rose Signal Rule.** Rose nunca é cor de marca nem decoração: aparece apenas como sinal de alerta, valor negativo, Estouro, saldo abaixo do mínimo ou ação destrutiva — em fundos 50/100, bordas 200 ou texto/preenchimento 600/700.
 **The Palette Discipline Rule.** Fora de slate, só existem emerald (positivo/meta atingida), rose (negativo/alerta/Estouro), amber (aviso/faixa de alerta) e sky (info); a paleta do gráfico de distribuição nunca usa vermelho ou rosa.
+**The Dark Contrast Rule.** No tema escuro (`.dark`), base/superfícies/bordas seguem `#0B1120`/`#111827`/`#1E293B`/`#334155`; sinais usam `#34D399`, `#FB7185`, `#38BDF8` e âmbar translúcido. Toda classe nova entra primeiro no tema claro e recebe sua contraparte `dark:` na mesma linha/constante — nunca se altera a classe clara nem se adiciona cor que não exista no tema claro.
 
 ## Typography
 **Display / Body / Label Fonts:** Inter com fallback `ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif`, declarada em `src/index.css`. Uma única família sem serifa para toda a interface; títulos em negrito com tracking apertado, rótulos em **sentence case** e números sempre tabulares.

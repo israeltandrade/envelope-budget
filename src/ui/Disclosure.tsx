@@ -86,31 +86,31 @@ export function Disclosure({
     <section
       data-section-id={id}
       style={sectionStyle}
-      className={`overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-opacity duration-150 ease-out motion-reduce:transition-none ${visuallyHidden ? 'hidden' : ''} ${className ?? ''}`}
+      className={`overflow-hidden rounded-2xl border border-slate-200 dark:border-[#334155] bg-white dark:bg-[#111827] shadow-sm transition-opacity duration-150 ease-out motion-reduce:transition-none ${visuallyHidden ? 'hidden' : ''} ${className ?? ''}`}
     >
       <details {...detailsProps}>
         <summary
           id={summaryId}
           aria-controls={contentId}
-          className={`cursor-pointer list-none px-5 ${isShort ? 'py-3' : 'py-4'} transition hover:bg-slate-50 flex flex-wrap items-center justify-between gap-2`}
+          className={`cursor-pointer list-none px-5 ${isShort ? 'py-3' : 'py-4'} transition hover:bg-slate-50 dark:hover:bg-[#1E293B] flex flex-wrap items-center justify-between gap-2`}
         >
           <div className="flex flex-1 items-center gap-3 min-w-0">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h3 className="text-lg font-semibold text-slate-900 truncate tabular-nums">
+                <h3 className="text-lg font-semibold text-slate-900 dark:text-[#F8FAFC] truncate tabular-nums">
                   {title}
                   {count !== undefined ? ` (${count})` : ''}
                 </h3>
                 {titleAdornment}
               </div>
               {hint && (
-                <p className="mt-1.5 text-sm text-slate-500 whitespace-pre-line tabular-nums">
+                <p className="mt-1.5 text-sm text-slate-500 dark:text-[#94A3B8] whitespace-pre-line tabular-nums">
                   {hint}
                 </p>
               )}
             </div>
           </div>
-          <div className="flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 transition group-hover:bg-slate-200 group-focus-within:ring-2 group-focus-within:ring-slate-600 shrink-0 min-w-[100px]">
+          <div className="flex items-center gap-1.5 rounded-lg bg-slate-100 dark:bg-[#1E293B] px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-[#E2E8F0] transition group-hover:bg-slate-200 group-focus-within:ring-2 group-focus-within:ring-slate-600 shrink-0 min-w-[100px]">
             <span className="group-open:hidden">Mostrar</span>
             <span className="hidden group-open:inline">Ocultar</span>
             <svg
@@ -132,10 +132,10 @@ export function Disclosure({
           id={contentId}
           aria-labelledby={ariaLabel ? undefined : summaryId}
           aria-label={ariaLabel}
-          className="border-t border-slate-200"
+          className="border-t border-slate-200 dark:border-[#334155]"
         >
           {action !== undefined && (
-            <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-5 py-4">
+            <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-[#334155] px-5 py-4">
               {action}
             </div>
           )}

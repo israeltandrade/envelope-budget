@@ -1,5 +1,10 @@
 @import 'tailwindcss';
 
+/* Dark mode: variant class-based (`.dark` no <html>), registrada via CSS
+   (Tailwind v4, sem tailwind.config.js). O script anti-FOUC de index.html
+   aplica a classe antes do bundle. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   color-scheme: light;
   font-family:
@@ -16,10 +21,28 @@ body {
   scrollbar-gutter: stable;
 }
 
+/* Tema escuro: `color-scheme` coerente no <html> (controles nativos) e
+   contraparte de `body` (fundo base #0B1120, texto off-white). A
+   estilização completa das superfícies segue nos tickets de superfície. */
+.dark {
+  color-scheme: dark;
+  scrollbar-color: #334155 #0b1120;
+}
+
+.dark body {
+  background-color: #0b1120;
+  color: #f8fafc;
+}
+
 /* Dropdown options keep the normal text color even while the closed select
    shows its muted placeholder (the select itself carries the muted color). */
 select option {
   color: var(--color-slate-900);
+}
+
+/* Contraparte em tema escuro: lista nativa das opções segue off-white. */
+.dark select option {
+  color: var(--color-slate-50);
 }
 
 /* Placeholder and empty-state guidance options keep the muted tone and leave

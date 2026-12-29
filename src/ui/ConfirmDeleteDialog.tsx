@@ -119,18 +119,18 @@ export function ConfirmDeleteDialog({
   return (
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 dark:bg-[#0B1120]/80 p-4"
     >
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="delete-dialog-title"
-        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
+        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white dark:bg-[#111827] p-6 shadow-xl dark:border dark:border-[#334155]"
       >
         <h2
           id="delete-dialog-title"
-          className="text-xl font-bold tracking-tight text-slate-900"
+          className="text-xl font-bold tracking-tight text-slate-900 dark:text-[#F8FAFC]"
         >
           {isBatch
             ? affectedCount === 1
@@ -139,11 +139,11 @@ export function ConfirmDeleteDialog({
             : `Excluir permanentemente ${targetLabel.toLowerCase()}?`}
         </h2>
 
-        <p className="mt-3 text-sm text-slate-600">
+        <p className="mt-3 text-sm text-slate-600 dark:text-[#E2E8F0]">
           {isBatch ? (
             <>
               Você está prestes a excluir{' '}
-              <strong className="text-slate-900">
+              <strong className="text-slate-900 dark:text-[#F8FAFC]">
                 {affectedCount}{' '}
                 {affectedCount === 1
                   ? 'Movimentação selecionada'
@@ -154,19 +154,21 @@ export function ConfirmDeleteDialog({
           ) : (
             <>
               Você está prestes a excluir{' '}
-              <strong className="text-slate-900">{impact.name}</strong>. Esta
-              ação não pode ser desfeita.
+              <strong className="text-slate-900 dark:text-[#F8FAFC]">
+                {impact.name}
+              </strong>
+              . Esta ação não pode ser desfeita.
             </>
           )}
         </p>
 
-        <section className="mt-5 rounded-xl border border-rose-200 bg-rose-50 p-4">
-          <h3 className="text-sm font-semibold text-rose-800">
+        <section className="mt-5 rounded-xl border border-rose-200 dark:border-[#FB7185]/40 bg-rose-50 dark:bg-[#FB7185]/10 p-4">
+          <h3 className="text-sm font-semibold text-rose-800 dark:text-[#FB7185]">
             Registros que serão excluídos ({affectedCount})
           </h3>
 
           {impact.transactions.length === 0 ? (
-            <p className="mt-2 text-sm text-rose-700">
+            <p className="mt-2 text-sm text-rose-700 dark:text-[#FB7185]">
               Nenhuma Movimentação vinculada será excluída.
             </p>
           ) : (
@@ -175,7 +177,7 @@ export function ConfirmDeleteDialog({
                 {visible.map((transaction) => (
                   <li
                     key={transaction.id}
-                    className="flex flex-wrap items-baseline justify-between gap-2 text-sm text-rose-800"
+                    className="flex flex-wrap items-baseline justify-between gap-2 text-sm text-rose-800 dark:text-[#FB7185]"
                   >
                     <span>
                       {formatDateLabel(transaction.date)} ·{' '}
@@ -190,7 +192,7 @@ export function ConfirmDeleteDialog({
               </ul>
 
               {hidden > 0 && (
-                <p className="mt-2 text-sm font-medium text-rose-800">
+                <p className="mt-2 text-sm font-medium text-rose-800 dark:text-[#FB7185]">
                   e mais {hidden}{' '}
                   {hidden === 1 ? 'Movimentação' : 'Movimentações'}…
                 </p>
@@ -201,13 +203,13 @@ export function ConfirmDeleteDialog({
                 impact.transactions.some(
                   (transaction) => transaction.type === 'TRANSFER',
                 ) && (
-                  <p className="mt-2 text-sm text-rose-800">
+                  <p className="mt-2 text-sm text-rose-800 dark:text-[#FB7185]">
                     As Transferências para outras Fontes também serão excluídas,
                     alterando o saldo delas.
                   </p>
                 )}
 
-              <p className="mt-3 border-t border-rose-200 pt-2 text-sm font-semibold text-rose-800">
+              <p className="mt-3 border-t border-rose-200 dark:border-[#FB7185]/40 pt-2 text-sm font-semibold text-rose-800 dark:text-[#FB7185]">
                 Total das Movimentações afetadas:{' '}
                 <span className="font-mono tabular-nums">
                   {formatBRL(impact.totalAmount)}
@@ -220,7 +222,7 @@ export function ConfirmDeleteDialog({
         {error !== null && (
           <p
             role="alert"
-            className="mt-4 rounded-lg bg-rose-100 px-3 py-2 text-sm text-rose-800"
+            className="mt-4 rounded-lg bg-rose-100 dark:bg-[#FB7185]/15 px-3 py-2 text-sm text-rose-800 dark:text-[#FB7185]"
           >
             {error}
           </p>
@@ -232,7 +234,7 @@ export function ConfirmDeleteDialog({
             type="button"
             onClick={onCancel}
             disabled={isDeleting}
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-lg border border-slate-300 dark:border-[#334155] px-4 py-2 text-sm font-medium text-slate-700 dark:text-[#E2E8F0] transition hover:bg-slate-100 dark:hover:bg-[#1E293B] disabled:cursor-not-allowed disabled:opacity-60"
           >
             Cancelar
           </button>
@@ -240,7 +242,7 @@ export function ConfirmDeleteDialog({
             type="button"
             onClick={onConfirm}
             disabled={isDeleting}
-            className="rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-lg bg-rose-600 dark:bg-[#FB7185] px-4 py-2 text-sm font-semibold text-white dark:text-[#0B1120] transition hover:bg-rose-500 dark:hover:bg-[#FDA4AF] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isDeleting ? 'Excluindo…' : 'Excluir permanentemente'}
           </button>

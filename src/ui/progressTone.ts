@@ -6,10 +6,22 @@ export interface ProgressTone {
 }
 
 const TONES: Record<'slate' | 'amber' | 'emerald700' | 'rose', ProgressTone> = {
-  slate: { bar: 'bg-slate-400', text: 'text-slate-600' },
-  amber: { bar: 'bg-amber-500', text: 'text-amber-500' },
-  emerald700: { bar: 'bg-emerald-700', text: 'text-emerald-700' },
-  rose: { bar: 'bg-rose-600', text: 'text-rose-600' },
+  slate: {
+    bar: 'bg-slate-400 dark:bg-[#94A3B8]',
+    text: 'text-slate-600 dark:text-[#E2E8F0]',
+  },
+  amber: {
+    bar: 'bg-amber-500 dark:bg-amber-400',
+    text: 'text-amber-500 dark:text-amber-300',
+  },
+  emerald700: {
+    bar: 'bg-emerald-700 dark:bg-[#34D399]',
+    text: 'text-emerald-700 dark:text-[#34D399]',
+  },
+  rose: {
+    bar: 'bg-rose-600 dark:bg-[#FB7185]',
+    text: 'text-rose-600 dark:text-[#FB7185]',
+  },
 }
 
 /**

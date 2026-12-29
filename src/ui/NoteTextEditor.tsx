@@ -13,7 +13,7 @@ import { TOOLBOX_NOTE_MAX_LENGTH } from '../domain/toolbox-note'
 const AUTOSAVE_DELAY_MS = 500
 
 const NOTE_TEXTAREA_CLASS =
-  'h-40 w-full resize-none overflow-y-auto overscroll-contain rounded-lg border border-slate-300 bg-white p-3 text-sm text-slate-900 outline-none transition-colors focus:border-slate-500 focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1'
+  'h-40 w-full resize-none overflow-y-auto overscroll-contain rounded-lg border border-slate-300 dark:border-[#334155] bg-white dark:bg-[#111827] p-3 text-sm text-slate-900 dark:text-[#F8FAFC] outline-none transition-colors focus:border-slate-500 dark:focus:border-[#38BDF8] focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 dark:focus-visible:ring-[#38BDF8] dark:focus-visible:ring-offset-[#0B1120]'
 
 export interface NoteTextEditorHandle {
   /**

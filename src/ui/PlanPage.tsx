@@ -576,7 +576,7 @@ export function PlanPage({
         <div>
           <div className={`flex items-center gap-2 ${isShort ? 'pt-2' : ''}`}>
             <h2
-              className={`text-2xl font-bold tracking-tight text-slate-900${focusMode && isShort ? ' sr-only' : ''}`}
+              className={`text-2xl font-bold tracking-tight text-slate-900 dark:text-[#F8FAFC]${focusMode && isShort ? ' sr-only' : ''}`}
             >
               Fontes e planejamento
             </h2>
@@ -614,7 +614,7 @@ export function PlanPage({
         {actionError !== null && (
           <p
             role="alert"
-            className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700"
+            className="rounded-xl bg-rose-50 dark:bg-[#FB7185]/10 px-4 py-3 text-sm text-rose-700 dark:text-[#FB7185]"
           >
             {actionError}
           </p>
@@ -623,20 +623,20 @@ export function PlanPage({
         {sources.actionError !== null && (
           <p
             role="alert"
-            className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700"
+            className="rounded-xl bg-rose-50 dark:bg-[#FB7185]/10 px-4 py-3 text-sm text-rose-700 dark:text-[#FB7185]"
           >
             {sources.actionError}
           </p>
         )}
 
         {isLoading && summary === null ? (
-          <p className="rounded-2xl border border-slate-200 bg-white px-5 py-8 text-sm text-slate-500">
+          <p className="rounded-2xl border border-slate-200 dark:border-[#334155] bg-white dark:bg-[#111827] px-5 py-8 text-sm text-slate-500 dark:text-[#94A3B8]">
             Carregando…
           </p>
         ) : loadError !== null ? (
           <p
             role="alert"
-            className="rounded-2xl border border-slate-200 bg-white px-5 py-8 text-sm text-rose-700"
+            className="rounded-2xl border border-slate-200 dark:border-[#334155] bg-white dark:bg-[#111827] px-5 py-8 text-sm text-rose-700 dark:text-[#FB7185]"
           >
             {loadError}
           </p>
@@ -671,20 +671,25 @@ export function PlanPage({
                 <button
                   type="button"
                   onClick={sources.openCreate}
-                  className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 shrink-0 min-w-[140px]"
+                  className="rounded-lg bg-slate-900 dark:bg-[#2563EB] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 dark:hover:bg-[#1D4ED8] shrink-0 min-w-[140px]"
                 >
                   Nova fonte
                 </button>
               }
             >
               {sources.isLoading ? (
-                <p className="px-5 py-8 text-sm text-slate-500">Carregando…</p>
+                <p className="px-5 py-8 text-sm text-slate-500 dark:text-[#94A3B8]">
+                  Carregando…
+                </p>
               ) : sources.loadError !== null ? (
-                <p role="alert" className="px-5 py-8 text-sm text-rose-700">
+                <p
+                  role="alert"
+                  className="px-5 py-8 text-sm text-rose-700 dark:text-[#FB7185]"
+                >
                   {sources.loadError}
                 </p>
               ) : sources.activeSources.length === 0 ? (
-                <p className="px-5 py-8 text-sm text-slate-500">
+                <p className="px-5 py-8 text-sm text-slate-500 dark:text-[#94A3B8]">
                   Nenhuma Fonte de Saldo ativa. Use <strong>Nova fonte</strong>{' '}
                   para adicionar a primeira.
                 </p>
@@ -737,7 +742,7 @@ export function PlanPage({
                 <button
                   type="button"
                   onClick={() => setDialog({ kind: 'income', mode: 'create' })}
-                  className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 shrink-0 min-w-[140px]"
+                  className="rounded-lg bg-slate-900 dark:bg-[#2563EB] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 dark:hover:bg-[#1D4ED8] shrink-0 min-w-[140px]"
                 >
                   Nova receita
                 </button>
@@ -795,7 +800,7 @@ export function PlanPage({
                   onClick={() =>
                     setDialog({ kind: 'envelope', mode: 'create' })
                   }
-                  className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 shrink-0 min-w-[140px]"
+                  className="rounded-lg bg-slate-900 dark:bg-[#2563EB] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 dark:hover:bg-[#1D4ED8] shrink-0 min-w-[140px]"
                 >
                   Novo envelope
                 </button>

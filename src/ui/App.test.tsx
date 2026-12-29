@@ -1162,7 +1162,7 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
     expect(grid).toHaveClass('grid', 'grid-cols-5')
   })
 
-  it('alterna Modo foco e Tema escuro de forma independente sem alterar o app', async () => {
+  it('alterna Modo foco e Tema escuro de forma independente; o tema se aplica ao <html> e persiste', async () => {
     const user = userEvent.setup()
     renderApp()
     const header = screen.getByRole('banner')
@@ -1179,42 +1179,61 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
     expect(focusButton).toHaveAttribute('aria-pressed', 'false')
     expect(darkButton).toHaveAttribute('aria-pressed', 'false')
 
+    // Conteúdo do app e cabeçalho: não mudam quando o TEMA alterna (o Modo
+    // foco muda o layout de seção — ticket de superfícies estila o resto no
+    // tema escuro). O snapshot de conteúdo é tomado com o foco já ligado.
+    const mainEl = screen.getByRole('main')
+    const content = mainEl.lastElementChild as HTMLElement
     const headerSnapshot = header.outerHTML
-    const mainSnapshot = screen.getByRole('main').outerHTML
-    const sectionsSnapshot = screen.getByRole('navigation', {
-      name: 'Seções de Fontes e planejamento',
-    }).outerHTML
-    const htmlClass = document.documentElement.getAttribute('class')
-    const bodyClass = document.body.getAttribute('class')
-    const rootStyle = document.documentElement.getAttribute('style')
-    const colorScheme = document.documentElement.style.colorScheme
+    const focusIcon = () =>
+      focusButton.querySelector('svg[aria-hidden="true"]')!.innerHTML
+    const focusOffIcon = focusIcon()
 
+    // Modo foco não toca no tema (independência).
     await user.click(focusButton)
     expect(focusButton).toHaveAttribute('aria-pressed', 'true')
-    expect(darkButton).toHaveAttribute('aria-pressed', 'false')
     expect(focusButton.querySelector('span[aria-hidden="true"]')).not.toBeNull()
+    expect(darkButton).toHaveAttribute('aria-pressed', 'false')
+    expect(document.documentElement).not.toHaveClass('dark')
+    const contentSnapshot = content.outerHTML
+    const focusOnIcon = focusIcon()
 
+    // Tema escuro: .dark + color-scheme no <html>, gravação em localStorage,
+    // paridade com o rodapé compacto e independência do Modo foco.
     await user.click(darkButton)
-    expect(focusButton).toHaveAttribute('aria-pressed', 'true')
     expect(darkButton).toHaveAttribute('aria-pressed', 'true')
-
-    await user.click(focusButton)
-    expect(focusButton).toHaveAttribute('aria-pressed', 'false')
-    expect(darkButton).toHaveAttribute('aria-pressed', 'true')
-    expect(focusButton.querySelector('span[aria-hidden="true"]')).toBeNull()
     expect(darkButton.querySelector('span[aria-hidden="true"]')).not.toBeNull()
-
-    expect(header.outerHTML).toBe(headerSnapshot)
-    expect(screen.getByRole('main').outerHTML).toBe(mainSnapshot)
-    expect(
+    // O tema não interferiu no estado do Modo foco: o ícone segue o do foco.
+    expect(focusButton).toHaveAttribute('aria-pressed', 'true')
+    expect(focusIcon()).toBe(focusOnIcon)
+    expect(document.documentElement).toHaveClass('dark')
+    expect(document.documentElement.style.colorScheme).toBe('dark')
+    expect(localStorage.getItem('envelope-budget-theme')).toBe('dark')
+    const compactDarkButton = within(
       screen.getByRole('navigation', {
         name: 'Seções de Fontes e planejamento',
-      }).outerHTML,
-    ).toBe(sectionsSnapshot)
-    expect(document.documentElement.getAttribute('class')).toBe(htmlClass)
-    expect(document.body.getAttribute('class')).toBe(bodyClass)
-    expect(document.documentElement.getAttribute('style')).toBe(rootStyle)
-    expect(document.documentElement.style.colorScheme).toBe(colorScheme)
+      }),
+    ).getByRole('button', { name: 'Tema escuro' })
+    expect(compactDarkButton).toHaveAttribute('aria-pressed', 'true')
+    // O tema não alterou o conteúdo do app nem o cabeçalho.
+    expect(content.outerHTML).toBe(contentSnapshot)
+    expect(header.outerHTML).toBe(headerSnapshot)
+
+    // Modo foco desliga sem tocar no tema.
+    await user.click(focusButton)
+    expect(focusButton).toHaveAttribute('aria-pressed', 'false')
+    expect(focusButton.querySelector('span[aria-hidden="true"]')).toBeNull()
+    expect(focusIcon()).toBe(focusOffIcon)
+    expect(darkButton).toHaveAttribute('aria-pressed', 'true')
+    expect(document.documentElement).toHaveClass('dark')
+
+    // Tema claro: remove .dark do <html> e persiste a escolha.
+    await user.click(darkButton)
+    expect(darkButton).toHaveAttribute('aria-pressed', 'false')
+    expect(compactDarkButton).toHaveAttribute('aria-pressed', 'false')
+    expect(document.documentElement).not.toHaveClass('dark')
+    expect(document.documentElement.style.colorScheme).toBe('light')
+    expect(localStorage.getItem('envelope-budget-theme')).toBe('light')
   })
 
   it('abre e fecha o drawer não-modal pelos ícones, por Fechar e por Esc, trocando o contexto', async () => {
@@ -1405,11 +1424,9 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
     const notesGet = vi.spyOn(toolboxNotesService, 'get')
     const notesSet = vi.spyOn(toolboxNotesService, 'set')
 
-    const storageWriteSpies = [
-      vi.spyOn(Storage.prototype, 'setItem'),
-      vi.spyOn(Storage.prototype, 'removeItem'),
-      vi.spyOn(Storage.prototype, 'clear'),
-    ]
+    const setItemSpy = vi.spyOn(Storage.prototype, 'setItem')
+    const storageRemoveSpy = vi.spyOn(Storage.prototype, 'removeItem')
+    const storageClearSpy = vi.spyOn(Storage.prototype, 'clear')
     const indexedDbOpen =
       typeof indexedDB !== 'undefined' && typeof indexedDB.open === 'function'
         ? vi.spyOn(indexedDB, 'open')
@@ -1427,11 +1444,20 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
     const button = (name: string) =>
       within(toolbox).getByRole('button', { name })
 
-    // Modo foco e Tema escuro continuam sem gravar nada (ADR-0013).
+    // Modo foco não grava nada; o Tema escuro escreve apenas a chave
+    // `envelope-budget-theme` (reversão deliberada do guardrail ADR-0013,
+    // registrada no ADR-0014). O valor exato depende do estado inicial, então
+    // assertamos que a escolha foi escrita (mudou o valor salvo) e que não há
+    // outra escrita.
+    const themeBefore = localStorage.getItem('envelope-budget-theme')
     await user.click(button('Modo foco'))
     await user.click(button('Tema escuro'))
     expect(notesGet).not.toHaveBeenCalled()
     expect(notesSet).not.toHaveBeenCalled()
+    expect(localStorage.getItem('envelope-budget-theme')).not.toBe(themeBefore)
+    expect(localStorage.getItem('envelope-budget-theme')).toMatch(
+      /^light|dark$/,
+    )
 
     // Abrir a Nota geral já dispara `get`; digitar e fechar faz flush-on-close.
     await user.click(button('Nota geral'))
@@ -1455,13 +1481,396 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
     for (const spy of serviceSpies) {
       expect(spy).not.toHaveBeenCalled()
     }
-    for (const spy of storageWriteSpies) {
-      expect(spy).not.toHaveBeenCalled()
-    }
+    // removeItem/clear nunca são usados; setItem é chamado apenas para a
+    // chave do tema (a única gravação em localStorage da interação acima).
+    const setItemCalls = setItemSpy.mock.calls.map((call) => call[0])
+    expect(
+      setItemCalls.filter((key) => key !== 'envelope-budget-theme'),
+    ).toEqual([])
+    expect(storageRemoveSpy).not.toHaveBeenCalled()
+    expect(storageClearSpy).not.toHaveBeenCalled()
     if (indexedDbOpen !== null) {
       expect(indexedDbOpen).not.toHaveBeenCalled()
     }
-    expect(snapshot(window.localStorage)).toEqual(localBefore)
-    expect(snapshot(window.sessionStorage)).toEqual(sessionBefore)
+    // Ignora a chave do tema ao comparar os demais conteúdos de storage
+    // (a única escrita em localStorage da interação foi a escolha do tema).
+    const withoutTheme = (entries: Array<Array<string | null>>) =>
+      entries.filter((entry) => entry[0] !== 'envelope-budget-theme')
+    expect(withoutTheme(snapshot(window.localStorage))).toEqual(
+      withoutTheme(localBefore),
+    )
+    expect(withoutTheme(snapshot(window.sessionStorage))).toEqual(
+      withoutTheme(sessionBefore),
+    )
+  })
+})
+
+describe('Superfícies e navegação no tema escuro (#177) — contrato de classes', () => {
+  let service: BalanceSourcesService
+  let movementsService: MovementsService
+  let planService: PlanService
+  let dashboardService: DashboardService
+  let deletionService: DeletionService
+  let backupService: BackupService
+  let toolboxNotesService: ToolboxNotesService
+
+  afterEach(restoreSectionPageMocks)
+
+  beforeEach(() => {
+    installScrollMocks()
+    ;({
+      service,
+      movementsService,
+      planService,
+      dashboardService,
+      deletionService,
+      backupService,
+      toolboxNotesService,
+    } = createAppServices())
+  })
+
+  function renderApp() {
+    return renderAppWithServices({
+      service,
+      movementsService,
+      planService,
+      dashboardService,
+      deletionService,
+      backupService,
+      toolboxNotesService,
+    })
+  }
+
+  it('header: faixa escura translúcida com borda #334155, marca e título off-white', () => {
+    renderApp()
+
+    const header = screen.getByRole('banner')
+    // Classes claras permanecem (zero regressão no tema claro).
+    expect(header).toHaveClass('bg-white/95', 'border-slate-200')
+    expect(header).toHaveClass('dark:bg-[#0B1120]/95', 'dark:border-[#334155]')
+
+    expect(within(header).getByText('Envelope Budget')).toHaveClass(
+      'text-slate-400',
+      'dark:text-[#94A3B8]',
+    )
+    expect(
+      within(header).getByRole('heading', {
+        level: 1,
+        name: 'Finanças por envelopes',
+      }),
+    ).toHaveClass('text-slate-900', 'dark:text-[#F8FAFC]')
+  })
+
+  it('abas: ativa em pílula #2563EB com texto branco; inativas #94A3B8 com hover #1E293B', () => {
+    renderApp()
+    const header = screen.getByRole('banner')
+
+    const active = within(header).getByRole('button', {
+      name: 'Fontes e planejamento',
+    })
+    expect(active).toHaveAttribute('aria-current', 'page')
+    expect(active).toHaveClass('bg-slate-900', 'text-white')
+    expect(active).toHaveClass('dark:bg-[#2563EB]', 'dark:text-white')
+
+    for (const label of ['Movimentações', 'Dashboard', 'Backup']) {
+      const inactive = within(header).getByRole('button', { name: label })
+      expect(inactive).toHaveClass(
+        'text-slate-600',
+        'hover:bg-slate-100',
+        'dark:text-[#94A3B8]',
+        'dark:hover:bg-[#1E293B]',
+      )
+    }
+  })
+
+  it('faixa compacta da navegação (rodapé fixo): superfície escura translúcida', () => {
+    renderApp()
+
+    const nav = screen.getByRole('navigation', {
+      name: 'Seções de Fontes e planejamento',
+    })
+    expect(nav).toHaveClass('dark:bg-[#0B1120]/95', 'dark:border-[#334155]')
+    expect(nav).toHaveClass('bg-white/95')
+  })
+
+  it('sidebar: item ativo com fundo azul translúcido, indicador lateral e texto branco; inativos slate suave', async () => {
+    renderApp()
+    const nav = screen.getByRole('navigation', {
+      name: 'Seções de Fontes e planejamento',
+    })
+
+    const active = await within(nav).findByRole('link', {
+      name: 'Fontes de saldo',
+    })
+    expect(active).toHaveAttribute('aria-current', 'location')
+    expect(active).toHaveClass(
+      'bg-slate-100',
+      'text-slate-900',
+      'dark:bg-[#2563EB]/25',
+      'dark:text-white',
+      'dark:before:absolute',
+      'dark:before:bg-[#2563EB]',
+      "dark:before:content-['']",
+    )
+
+    const inactive = within(nav).getByRole('link', { name: 'Receitas' })
+    expect(inactive).toHaveClass(
+      'text-slate-600',
+      'dark:text-[#94A3B8]',
+      'dark:hover:bg-[#1E293B]',
+    )
+  })
+
+  it('cartões (Disclosure): superfície #111827 com borda #334155', () => {
+    renderApp()
+
+    const card = document.querySelector<HTMLElement>('[data-section-id]')
+    expect(card).not.toBeNull()
+    expect(card).toHaveClass('bg-white', 'border-slate-200')
+    expect(card).toHaveClass('dark:bg-[#111827]', 'dark:border-[#334155]')
+  })
+
+  it('checkboxes de seleção: contorno #94A3B8 visível no fundo escuro', async () => {
+    await planService.createEnvelope({
+      name: 'Mercado',
+      plannedAmount: 100_000,
+    })
+    renderApp()
+
+    const checkbox = await screen.findByRole('checkbox', {
+      name: /Selecionar todos os Envelopes/,
+    })
+    const classes = checkbox.className
+    expect(classes).toContain('dark:border-[#94A3B8]')
+    expect(classes).toContain('dark:accent-[#2563EB]')
+  })
+
+  it('cabeçalhos sticky de tabela: linha #1E293B, rótulos #94A3B8', async () => {
+    await service.create({
+      name: 'Carteira',
+      initialBalance: 100_000,
+      minimumBalance: 0,
+    })
+    renderApp()
+    await screen.findByText('Carteira')
+
+    const thead = document.querySelector<HTMLElement>('thead')
+    expect(thead).not.toBeNull()
+    expect(thead!.className).toContain('bg-slate-50')
+    expect(thead!.className).toContain('dark:bg-[#1E293B]')
+    expect(thead!.className).toContain('sticky')
+
+    const label = screen.getByRole('columnheader', { name: /Fonte de saldo/ })
+    expect(label.className).toContain('dark:text-[#94A3B8]')
+  })
+})
+
+describe('Controles, formulários, alertas e modais no tema escuro (#179) — contrato de classes', () => {
+  let service: BalanceSourcesService
+  let movementsService: MovementsService
+  let planService: PlanService
+  let dashboardService: DashboardService
+  let deletionService: DeletionService
+  let backupService: BackupService
+  let toolboxNotesService: ToolboxNotesService
+
+  afterEach(restoreSectionPageMocks)
+
+  beforeEach(() => {
+    installScrollMocks()
+    ;({
+      service,
+      movementsService,
+      planService,
+      dashboardService,
+      deletionService,
+      backupService,
+      toolboxNotesService,
+    } = createAppServices())
+  })
+
+  function renderApp() {
+    return renderAppWithServices({
+      service,
+      movementsService,
+      planService,
+      dashboardService,
+      deletionService,
+      backupService,
+      toolboxNotesService,
+    })
+  }
+
+  it('botão primário: fundo #2563EB com hover #1D4ED8 no escuro', async () => {
+    renderApp()
+    const button = await screen.findByRole('button', { name: 'Nova fonte' })
+
+    expect(button).toHaveClass('bg-slate-900', 'hover:bg-slate-700')
+    expect(button).toHaveClass('dark:bg-[#2563EB]', 'dark:hover:bg-[#1D4ED8]')
+  })
+
+  it('modal: overlay escuro, painel #111827 com borda #334155 e inputs #1E293B com foco legível', async () => {
+    const user = userEvent.setup()
+    renderApp()
+    await user.click(await screen.findByRole('button', { name: 'Nova fonte' }))
+
+    const dialog = screen.getByRole('dialog')
+    expect(dialog).toHaveClass(
+      'dark:bg-[#111827]',
+      'dark:border',
+      'dark:border-[#334155]',
+    )
+    expect(dialog.parentElement).toHaveClass(
+      'bg-slate-900/50',
+      'dark:bg-[#0B1120]/80',
+    )
+
+    const nameInput = within(dialog).getByLabelText('Nome')
+    expect(nameInput).toHaveClass('dark:bg-[#1E293B]', 'dark:border-[#334155]')
+    expect(nameInput.className).toContain('dark:focus:border-[#38BDF8]')
+    expect(nameInput.className).toContain('dark:focus:ring-[#38BDF8]/30')
+
+    const amountInput = within(dialog).getByLabelText('Saldo Inicial')
+    expect(amountInput).toHaveClass('dark:bg-[#1E293B]')
+  })
+
+  it('alertas: aviso âmbar e erro rose em tintes translúcidos escuros', async () => {
+    const user = userEvent.setup()
+    renderApp()
+    await user.click(await screen.findByRole('button', { name: 'Nova fonte' }))
+    const dialog = screen.getByRole('dialog')
+    const amount = within(dialog).getByLabelText('Saldo Inicial')
+
+    await user.clear(amount)
+    await user.type(amount, '1,234')
+    await user.tab()
+    const warning = await within(dialog).findByRole('status')
+    expect(warning).toHaveClass(
+      'bg-amber-50',
+      'dark:bg-amber-400/10',
+      'dark:text-amber-300',
+    )
+
+    await user.clear(amount)
+    await user.type(amount, 'abc')
+    await user.tab()
+    const error = await within(dialog).findByRole('alert')
+    expect(error).toHaveClass(
+      'bg-rose-50',
+      'dark:bg-[#FB7185]/10',
+      'dark:text-[#FB7185]',
+    )
+  })
+
+  it('formulário de movimentação: data e select com #1E293B/#334155 e foco escuro', async () => {
+    const user = userEvent.setup()
+    renderApp()
+    await user.click(screen.getByRole('button', { name: 'Movimentações' }))
+    const intake = await screen.findByRole('region', {
+      name: 'Nova movimentação',
+    })
+
+    const date = within(intake).getByLabelText('Data')
+    expect(date).toHaveClass('dark:bg-[#1E293B]', 'dark:border-[#334155]')
+    expect(date.className).toContain('dark:focus:ring-[#38BDF8]')
+
+    const kind = within(intake).getByLabelText('Tipo')
+    expect(kind).toHaveClass('dark:bg-[#1E293B]', 'dark:border-[#334155]')
+    expect(kind.className).toContain('dark:focus:border-[#38BDF8]')
+    expect(kind.className).toContain('dark:focus:ring-[#38BDF8]/30')
+  })
+
+  it('anéis de foco (focus-visible) legíveis sobre fundo escuro, com offset escuro', async () => {
+    renderApp()
+    const nav = screen.getByRole('navigation', {
+      name: 'Seções de Fontes e planejamento',
+    })
+    const link = await within(nav).findByRole('link', { name: 'Receitas' })
+
+    expect(link).toHaveClass(
+      'focus-visible:ring-slate-600',
+      'dark:focus-visible:ring-[#38BDF8]',
+      'dark:focus-visible:ring-offset-[#0B1120]',
+    )
+  })
+})
+
+describe('Varredura final do tema escuro (#181) — contrato de classes', () => {
+  let service: BalanceSourcesService
+  let movementsService: MovementsService
+  let planService: PlanService
+  let dashboardService: DashboardService
+  let deletionService: DeletionService
+  let backupService: BackupService
+  let toolboxNotesService: ToolboxNotesService
+
+  afterEach(restoreSectionPageMocks)
+
+  beforeEach(() => {
+    installScrollMocks()
+    ;({
+      service,
+      movementsService,
+      planService,
+      dashboardService,
+      deletionService,
+      backupService,
+      toolboxNotesService,
+    } = createAppServices())
+  })
+
+  function renderApp() {
+    return renderAppWithServices({
+      service,
+      movementsService,
+      planService,
+      dashboardService,
+      deletionService,
+      backupService,
+      toolboxNotesService,
+    })
+  }
+
+  it('tabelas: divisor do cabeçalho e das linhas em #334155 no escuro', async () => {
+    await service.create({
+      name: 'Carteira',
+      initialBalance: 100_000,
+      minimumBalance: 20_000,
+    })
+    renderApp()
+    await screen.findByRole('button', { name: 'Nova fonte' })
+
+    const table = screen.getAllByRole('table')[0]!
+    expect(table).toHaveClass(
+      'divide-y',
+      'divide-slate-200',
+      'dark:divide-[#334155]',
+    )
+    const body = table.querySelector('tbody')!
+    expect(body).toHaveClass(
+      'divide-y',
+      'divide-slate-100',
+      'dark:divide-[#334155]',
+    )
+  })
+
+  it('Toolbox (lateral e rodapé compacto): controle desabilitado com texto discreto no escuro', async () => {
+    const user = userEvent.setup()
+    renderApp()
+    await user.click(await screen.findByRole('button', { name: 'Backup' }))
+
+    const lateral = screen.getByRole('complementary', { name: 'Toolbox' })
+    const lateralDisabled = within(lateral).getByRole('button', {
+      name: 'Nota da seção',
+    })
+    expect(lateralDisabled).toBeDisabled()
+    expect(lateralDisabled).toHaveClass('text-slate-300', 'dark:text-[#64748B]')
+
+    const footer = screen.getByRole('contentinfo')
+    const footerDisabled = within(footer).getByRole('button', {
+      name: 'Nota da seção',
+    })
+    expect(footerDisabled).toBeDisabled()
+    expect(footerDisabled).toHaveClass('text-slate-300', 'dark:text-[#64748B]')
   })
 })

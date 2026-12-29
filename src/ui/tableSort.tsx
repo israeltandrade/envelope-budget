@@ -85,7 +85,9 @@ function SortIcon({ direction }: { direction: SortDirection | null }) {
       viewBox="0 0 10 14"
       aria-hidden="true"
       className={`h-2.5 w-2.5 shrink-0 ${
-        direction === null ? 'text-slate-500' : 'text-slate-700'
+        direction === null
+          ? 'text-slate-500 dark:text-[#94A3B8]'
+          : 'text-slate-700 dark:text-[#E2E8F0]'
       }`}
     >
       <path
@@ -135,8 +137,10 @@ export function SortableHeader<K extends string>({
         onClick={() => onToggle(sortKey)}
         title={`Ordenar por ${labelText}`}
         aria-label={accessibleLabel}
-        className={`inline-flex items-center gap-1 whitespace-nowrap rounded transition hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 ${
-          direction === null ? 'text-slate-500' : 'text-slate-900'
+        className={`inline-flex items-center gap-1 whitespace-nowrap rounded transition hover:text-slate-900 dark:hover:text-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 dark:focus-visible:ring-[#38BDF8] dark:focus-visible:ring-offset-[#0B1120] ${
+          direction === null
+            ? 'text-slate-500 dark:text-[#94A3B8]'
+            : 'text-slate-900 dark:text-[#F8FAFC]'
         } ${align === 'right' ? 'flex-row-reverse' : ''}`}
       >
         {label}
@@ -159,16 +163,18 @@ export function SortResetBar({ label, direction, onReset }: SortResetBarProps) {
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/70 px-5 py-2 text-xs text-slate-600">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-[#334155] bg-slate-50 dark:bg-[#1E293B]/70 px-5 py-2 text-xs text-slate-600 dark:text-[#E2E8F0]">
       <span>
         Ordenado por{' '}
-        <strong className="font-semibold text-slate-800">{label}</strong> (
-        {direction === 'asc' ? 'crescente' : 'decrescente'})
+        <strong className="font-semibold text-slate-800 dark:text-[#E2E8F0]">
+          {label}
+        </strong>{' '}
+        ({direction === 'asc' ? 'crescente' : 'decrescente'})
       </span>
       <button
         type="button"
         onClick={onReset}
-        className="font-medium text-slate-700 underline underline-offset-2 transition hover:text-slate-900"
+        className="font-medium text-slate-700 dark:text-[#E2E8F0] underline underline-offset-2 transition hover:text-slate-900 dark:hover:text-[#F8FAFC]"
       >
         Voltar à ordem padrão
       </button>

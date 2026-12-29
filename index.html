@@ -4,6 +4,34 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Envelope Budget</title>
+    <script>
+      // Anti-FOUC (ADR-0014): aplica `.dark` no <html> antes do bundle.
+      // Resolver espelha `resolveInitialTheme`: chave `envelope-budget-theme`
+      // válida ('light' | 'dark') vence; senão `prefers-color-scheme`;
+      // default claro. A `color-scheme` vem do CSS (`:root`/`.dark`).
+      ;(function () {
+        var stored = null
+        try {
+          stored = localStorage.getItem('envelope-budget-theme')
+        } catch (error) {
+          stored = null
+        }
+        var theme
+        if (stored === 'light' || stored === 'dark') {
+          theme = stored
+        } else {
+          theme =
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light'
+        }
+        document.documentElement.classList.toggle(
+          'dark',
+          theme === 'dark',
+        )
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

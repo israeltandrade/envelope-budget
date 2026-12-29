@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { Eye, EyeOff } from './SectionIcons'
 import { useFocusMode } from './focusMode'
+import { useTheme } from './theme'
 import {
   DARK_TOOL_ICON,
   NOTE_TOOL_ICONS,
@@ -39,6 +40,11 @@ const TOOL_BUTTON_IDLE =
   'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900'
 
 const TOOL_BUTTON_PRESSED = 'border-slate-900 bg-slate-900 text-white shadow-sm'
+
+/** Ativo do Tema escuro: fundo #2563EB (blue-600) com ícone branco —
+ *  distinto da inversão slate-900 das demais ferramentas. */
+const TOOL_BUTTON_THEME_PRESSED =
+  'border-blue-600 bg-blue-600 text-white shadow-sm'
 
 const TOOL_BUTTON_DISABLED =
   'cursor-not-allowed border-slate-200 bg-slate-50 text-slate-300'
@@ -132,9 +138,10 @@ export function Toolbox({
   hasSections = true,
 }: ToolboxProps) {
   const { focusMode, setFocusMode } = useFocusMode()
-  const [darkMode, setDarkMode] = useState(false)
+  const { theme, toggleTheme } = useTheme()
   const [openNote, setOpenNote] = useState<ToolboxNote | null>(null)
   const editorRef = useRef<NoteEditorContentHandle>(null)
+  const isDarkTheme = theme === 'dark'
 
   // Flush (await) antes de fechar a superfície — garantia de persistência
   // (ADR-0013); o unmount cancela o debounce restante.
@@ -220,16 +227,16 @@ export function Toolbox({
         })}
         <button
           type="button"
-          className={toolButtonClass(darkMode, TOOL_BUTTON_PRESSED)}
+          className={toolButtonClass(isDarkTheme, TOOL_BUTTON_THEME_PRESSED)}
           aria-label="Tema escuro"
           title="Tema escuro"
-          aria-pressed={darkMode}
-          onClick={() => setDarkMode((pressed) => !pressed)}
+          aria-pressed={isDarkTheme}
+          onClick={toggleTheme}
         >
           <ToolboxToolIcon className={TOOL_ICON_CLASS}>
             {DARK_TOOL_ICON}
           </ToolboxToolIcon>
-          {darkMode && <PressedIndicator />}
+          {isDarkTheme && <PressedIndicator />}
         </button>
       </fieldset>
 

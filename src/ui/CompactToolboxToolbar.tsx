@@ -4,6 +4,7 @@ import type { ToolboxNoteKind } from '../domain/toolbox-note'
 import { useCompactToolboxContext } from './compactToolboxContext'
 import { CompactNoteDialog } from './CompactNoteDialog'
 import { useFocusMode } from './focusMode'
+import { useTheme } from './theme'
 import type { NoteEditorContentHandle } from './NoteEditorContent'
 import { Eye, EyeOff } from './SectionIcons'
 import {
@@ -22,6 +23,9 @@ const COMPACT_TOOL_BUTTON_IDLE =
   'border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900'
 const COMPACT_TOOL_BUTTON_PRESSED =
   'border-slate-900 bg-slate-900 text-white shadow-sm'
+/** Ativo do Tema escuro: fundo #2563EB (blue-600) com ícone branco. */
+const COMPACT_TOOL_BUTTON_THEME_PRESSED =
+  'border-blue-600 bg-blue-600 text-white shadow-sm'
 const COMPACT_TOOL_BUTTON_DISABLED =
   'cursor-not-allowed border-slate-200 bg-slate-50 text-slate-300'
 
@@ -36,8 +40,6 @@ export interface CompactToolboxToolbarProps {
 
 interface CompactToolbarButtonsProps extends CompactToolboxToolbarProps {
   openNote: ToolboxNoteKind | null
-  darkMode: boolean
-  setDarkMode: (updater: (pressed: boolean) => boolean) => void
   toggleNote: (note: ToolboxNoteKind) => void
 }
 
@@ -45,11 +47,11 @@ function CompactToolbarButtons({
   activeSectionId,
   hasSections,
   openNote,
-  darkMode,
-  setDarkMode,
   toggleNote,
 }: CompactToolbarButtonsProps) {
   const { focusMode, setFocusMode } = useFocusMode()
+  const { theme, toggleTheme } = useTheme()
+  const isDarkTheme = theme === 'dark'
   const sectionAvailable = hasSections && activeSectionId !== null
 
   return (
@@ -96,12 +98,14 @@ function CompactToolbarButtons({
       <button
         type="button"
         className={`${COMPACT_TOOL_BUTTON_CLASS} ${
-          darkMode ? COMPACT_TOOL_BUTTON_PRESSED : COMPACT_TOOL_BUTTON_IDLE
+          isDarkTheme
+            ? COMPACT_TOOL_BUTTON_THEME_PRESSED
+            : COMPACT_TOOL_BUTTON_IDLE
         }`}
         aria-label="Tema escuro"
         title="Tema escuro"
-        aria-pressed={darkMode}
-        onClick={() => setDarkMode((pressed) => !pressed)}
+        aria-pressed={isDarkTheme}
+        onClick={toggleTheme}
       >
         <ToolboxToolIcon>{DARK_TOOL_ICON}</ToolboxToolIcon>
       </button>
@@ -111,7 +115,6 @@ function CompactToolbarButtons({
 
 function StandaloneCompactToolbar(props: CompactToolboxToolbarProps) {
   const [openNote, setOpenNote] = useState<ToolboxNoteKind | null>(null)
-  const [darkMode, setDarkMode] = useState(false)
   const editorRef = useRef<NoteEditorContentHandle>(null)
 
   const closeNote = useCallback(() => {
@@ -144,8 +147,6 @@ function StandaloneCompactToolbar(props: CompactToolboxToolbarProps) {
       <CompactToolbarButtons
         {...props}
         openNote={openNote}
-        darkMode={darkMode}
-        setDarkMode={setDarkMode}
         toggleNote={toggleNote}
       />
       <CompactNoteDialog
@@ -165,8 +166,8 @@ function StandaloneCompactToolbar(props: CompactToolboxToolbarProps) {
 /**
  * Barra de ferramentas da Toolbox compacta (Modo foco, Notas e Tema escuro)
  * usada no footer unificado do `SectionNavigator` e no footer persistente da
- * aba Backup. Com o provider do App, estado e modal vivem no App e persistem
- * entre abas; sem provider (testes isolados), usa estado local.
+ * aba Backup. O Tema escuro vem do `useTheme()` (fonte única); sem provider
+ * do App, o estado de Nota e o modal vivem localmente (testes isolados).
  */
 export function CompactToolboxToolbar(props: CompactToolboxToolbarProps) {
   const shared = useCompactToolboxContext()
@@ -176,8 +177,6 @@ export function CompactToolboxToolbar(props: CompactToolboxToolbarProps) {
     <CompactToolbarButtons
       {...props}
       openNote={shared.openNote}
-      darkMode={shared.darkMode}
-      setDarkMode={shared.setDarkMode}
       toggleNote={shared.toggleNote}
     />
   )

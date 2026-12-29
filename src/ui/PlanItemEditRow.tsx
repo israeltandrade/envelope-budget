@@ -66,7 +66,7 @@ export function PlanItemEditRow({
             <div className="lg:col-span-5">
               <label
                 htmlFor={`edit-plan-name-${item.id}`}
-                className="mb-1 block text-sm font-medium text-slate-700"
+                className="mb-1 block text-sm font-medium text-slate-700 dark:text-[#E2E8F0]"
               >
                 Nome
               </label>
@@ -76,7 +76,7 @@ export function PlanItemEditRow({
                 onChange={(event) => setName(event.target.value)}
                 // biome-ignore lint/a11y/noAutofocus: focusing the name when the inline editor opens is deliberate UX
                 autoFocus
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+                className="w-full rounded-lg border border-slate-300 dark:border-[#334155] px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
               />
             </div>
 
@@ -100,7 +100,7 @@ export function PlanItemEditRow({
               <button
                 type="button"
                 onClick={onCancel}
-                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
+                className="rounded-lg border border-slate-300 dark:border-[#334155] px-4 py-2 text-sm font-medium text-slate-700 dark:text-[#E2E8F0] transition hover:bg-slate-100 dark:hover:bg-[#1E293B]"
               >
                 Cancelar
               </button>

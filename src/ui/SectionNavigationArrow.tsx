@@ -36,7 +36,7 @@ export function SectionNavigationArrow({
       type="button"
       aria-label={ariaLabel}
       onClick={handleClick}
-      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-500 font-medium transition hover:bg-slate-50 hover:text-slate-900 hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 motion-reduce:transition-none shrink-0"
+      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-[#334155] bg-white dark:bg-[#111827] px-3 py-1.5 text-sm text-slate-500 dark:text-[#94A3B8] font-medium transition hover:bg-slate-50 dark:hover:bg-[#1E293B] hover:text-slate-900 dark:hover:text-[#F8FAFC] hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1 motion-reduce:transition-none shrink-0"
     >
       <span aria-hidden="true">{arrow}</span>
       {section.label}

@@ -576,7 +576,7 @@ export function PlanPage({
         <div>
           <div className={`flex items-center gap-2 ${isShort ? 'pt-2' : ''}`}>
             <h2
-              className={`text-2xl font-bold tracking-tight text-slate-900${focusMode && isShort ? ' sr-only' : ''}`}
+              className={`text-2xl font-bold tracking-tight text-slate-900 dark:text-[#F8FAFC]${focusMode && isShort ? ' sr-only' : ''}`}
             >
               Fontes e planejamento
             </h2>
@@ -630,13 +630,13 @@ export function PlanPage({
         )}
 
         {isLoading && summary === null ? (
-          <p className="rounded-2xl border border-slate-200 bg-white px-5 py-8 text-sm text-slate-500">
+          <p className="rounded-2xl border border-slate-200 dark:border-[#334155] bg-white dark:bg-[#111827] px-5 py-8 text-sm text-slate-500 dark:text-[#94A3B8]">
             Carregando…
           </p>
         ) : loadError !== null ? (
           <p
             role="alert"
-            className="rounded-2xl border border-slate-200 bg-white px-5 py-8 text-sm text-rose-700"
+            className="rounded-2xl border border-slate-200 dark:border-[#334155] bg-white dark:bg-[#111827] px-5 py-8 text-sm text-rose-700"
           >
             {loadError}
           </p>
@@ -678,13 +678,15 @@ export function PlanPage({
               }
             >
               {sources.isLoading ? (
-                <p className="px-5 py-8 text-sm text-slate-500">Carregando…</p>
+                <p className="px-5 py-8 text-sm text-slate-500 dark:text-[#94A3B8]">
+                  Carregando…
+                </p>
               ) : sources.loadError !== null ? (
                 <p role="alert" className="px-5 py-8 text-sm text-rose-700">
                   {sources.loadError}
                 </p>
               ) : sources.activeSources.length === 0 ? (
-                <p className="px-5 py-8 text-sm text-slate-500">
+                <p className="px-5 py-8 text-sm text-slate-500 dark:text-[#94A3B8]">
                   Nenhuma Fonte de Saldo ativa. Use <strong>Nova fonte</strong>{' '}
                   para adicionar a primeira.
                 </p>

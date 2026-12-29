@@ -63,7 +63,10 @@ export function ProgressListSection({
 
   if (sorted.length === 0) {
     return (
-      <div className="text-center py-8 text-slate-600" role="status">
+      <div
+        className="text-center py-8 text-slate-600 dark:text-[#E2E8F0]"
+        role="status"
+      >
         {emptyMessage}
       </div>
     )
@@ -76,13 +79,13 @@ export function ProgressListSection({
   return (
     <div>
       <div>
-        <h4 className="text-sm font-semibold tracking-wide text-slate-900">
+        <h4 className="text-sm font-semibold tracking-wide text-slate-900 dark:text-[#F8FAFC]">
           <button
             type="button"
             aria-expanded={open}
             aria-controls={listId}
             onClick={() => setOpen((value) => !value)}
-            className="inline-flex items-center gap-1.5 rounded text-left transition hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
+            className="inline-flex items-center gap-1.5 rounded text-left transition hover:text-slate-700 dark:hover:text-[#E2E8F0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
           >
             {title}
             <svg
@@ -101,8 +104,10 @@ export function ProgressListSection({
             </svg>
           </button>
         </h4>
-        <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>
-        <p className="mt-0.5 text-xs tabular-nums text-slate-500">
+        <p className="mt-0.5 text-xs text-slate-500 dark:text-[#94A3B8]">
+          {subtitle}
+        </p>
+        <p className="mt-0.5 text-xs tabular-nums text-slate-500 dark:text-[#94A3B8]">
           Previsto {formatBRL(totals.planned)} · {realizedLabel}{' '}
           {formatBRL(totals.realized)}
         </p>
@@ -130,7 +135,9 @@ export function ProgressListSection({
                     <span
                       title={item.name}
                       className={`min-w-0 truncate font-medium ${
-                        isOver ? `${overClass} font-bold` : 'text-slate-900'
+                        isOver
+                          ? `${overClass} font-bold`
+                          : 'text-slate-900 dark:text-[#F8FAFC]'
                       }`}
                     >
                       {item.name}
@@ -145,7 +152,9 @@ export function ProgressListSection({
                   </div>
                   <span
                     className={`ml-auto whitespace-nowrap tabular-nums ${
-                      isOver ? `${overClass} font-bold` : 'text-slate-500'
+                      isOver
+                        ? `${overClass} font-bold`
+                        : 'text-slate-500 dark:text-[#94A3B8]'
                     }`}
                   >
                     {formatBRL(item.realized)} de {formatBRL(item.planned)}

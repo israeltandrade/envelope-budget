@@ -147,7 +147,7 @@ export function MovementEditRow({
             .map((source) => ({ value: source.id, label: source.name }))
 
   const inputClass =
-    'w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200'
+    'w-full rounded-lg border border-slate-300 dark:border-[#334155] px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200'
 
   return (
     <tr className="bg-amber-50/50">
@@ -157,7 +157,7 @@ export function MovementEditRow({
             <div>
               <label
                 htmlFor={`movement-type-${movement.id}`}
-                className="mb-1 block text-sm font-medium text-slate-700"
+                className="mb-1 block text-sm font-medium text-slate-700 dark:text-[#E2E8F0]"
               >
                 Tipo
               </label>
@@ -180,7 +180,7 @@ export function MovementEditRow({
             <div>
               <label
                 htmlFor={`movement-date-${movement.id}`}
-                className="mb-1 block text-sm font-medium text-slate-700"
+                className="mb-1 block text-sm font-medium text-slate-700 dark:text-[#E2E8F0]"
               >
                 Data
               </label>
@@ -196,7 +196,7 @@ export function MovementEditRow({
             <div>
               <label
                 htmlFor={`movement-description-${movement.id}`}
-                className="mb-1 block text-sm font-medium text-slate-700 after:ml-1 after:font-normal after:text-slate-400 after:content-['(opcional)']"
+                className="mb-1 block text-sm font-medium text-slate-700 dark:text-[#E2E8F0] after:ml-1 after:font-normal after:text-slate-400 after:content-['(opcional)']"
               >
                 Descrição
               </label>
@@ -220,7 +220,7 @@ export function MovementEditRow({
             <div>
               <label
                 htmlFor={`movement-reference-${movement.id}`}
-                className="mb-1 block text-sm font-medium text-slate-700"
+                className="mb-1 block text-sm font-medium text-slate-700 dark:text-[#E2E8F0]"
               >
                 {REFERENCE_FIELD_LABELS[type]}
               </label>
@@ -252,7 +252,7 @@ export function MovementEditRow({
               <button
                 type="button"
                 onClick={onCancel}
-                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
+                className="rounded-lg border border-slate-300 dark:border-[#334155] px-4 py-2 text-sm font-medium text-slate-700 dark:text-[#E2E8F0] transition hover:bg-slate-100 dark:hover:bg-[#1E293B]"
               >
                 Cancelar
               </button>

@@ -33,15 +33,19 @@ function selectClass(options: {
   isPlaceholder: boolean
   invalid: boolean
 }): string {
-  const color = options.isPlaceholder ? 'text-slate-400' : 'text-slate-900'
+  const color = options.isPlaceholder
+    ? 'text-slate-400 dark:text-[#94A3B8]'
+    : 'text-slate-900 dark:text-[#F8FAFC]'
   const rightPadding = options.isPlaceholder ? 'pr-10' : 'pr-3'
-  const border = options.invalid ? 'border-rose-400' : 'border-slate-300'
+  const border = options.invalid
+    ? 'border-rose-400'
+    : 'border-slate-300 dark:border-[#334155]'
   return `${SELECT_CLASS} ${rightPadding} ${color} ${border}`
 }
 
 function labelClass(invalid: boolean): string {
   return `mb-1 block text-sm font-medium after:ml-0.5 after:text-rose-500 after:content-['*'] ${
-    invalid ? 'text-rose-600' : 'text-slate-700'
+    invalid ? 'text-rose-600' : 'text-slate-700 dark:text-[#E2E8F0]'
   }`
 }
 
@@ -328,7 +332,9 @@ export function MovementIntake({
     >
       <div className="p-5">
         {isLoading ? (
-          <p className="text-sm text-slate-500">Carregando…</p>
+          <p className="text-sm text-slate-500 dark:text-[#94A3B8]">
+            Carregando…
+          </p>
         ) : loadError !== null ? (
           <p
             role="alert"
@@ -356,9 +362,13 @@ export function MovementIntake({
                   clearInvalid('date')
                 }}
                 className={`w-full rounded-lg border px-3 py-2 text-sm ${
-                  date === '' ? 'text-slate-400' : 'text-slate-900'
+                  date === ''
+                    ? 'text-slate-400 dark:text-[#94A3B8]'
+                    : 'text-slate-900 dark:text-[#F8FAFC]'
                 } outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 ${
-                  isInvalid('date') ? 'border-rose-400' : 'border-slate-300'
+                  isInvalid('date')
+                    ? 'border-rose-400'
+                    : 'border-slate-300 dark:border-[#334155]'
                 }`}
               />
             </div>
@@ -391,7 +401,7 @@ export function MovementIntake({
                 <option value="transfer">Transferência</option>
               </select>
               {kind === '' && (
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-slate-500 dark:text-[#94A3B8]">
                   Escolha o tipo para exibir os campos restantes.
                 </p>
               )}
@@ -402,7 +412,7 @@ export function MovementIntake({
               <div className="sm:col-span-2">
                 <label
                   htmlFor="movement-description"
-                  className="mb-1 block text-sm font-medium text-slate-700 after:ml-1 after:font-normal after:text-slate-400 after:content-['(opcional)']"
+                  className="mb-1 block text-sm font-medium text-slate-700 dark:text-[#E2E8F0] after:ml-1 after:font-normal after:text-slate-400 after:content-['(opcional)']"
                 >
                   Descrição
                 </label>
@@ -411,7 +421,7 @@ export function MovementIntake({
                   value={description}
                   onChange={(event) => setDescription(event.target.value)}
                   placeholder="Ex.: compras da semana"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 placeholder:text-slate-400"
+                  className="w-full rounded-lg border border-slate-300 dark:border-[#334155] px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 placeholder:text-slate-400"
                 />
               </div>
             )}
@@ -474,7 +484,7 @@ export function MovementIntake({
                   <button
                     type="button"
                     onClick={() => setQuickCreate('source')}
-                    className="mt-1 text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900"
+                    className="mt-1 text-xs font-medium text-slate-600 dark:text-[#E2E8F0] underline underline-offset-2 transition hover:text-slate-900 dark:hover:text-[#F8FAFC]"
                   >
                     Criar fonte de saldo
                   </button>
@@ -521,7 +531,7 @@ export function MovementIntake({
                     <button
                       type="button"
                       onClick={() => setQuickCreate('envelope')}
-                      className="mt-1 text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900"
+                      className="mt-1 text-xs font-medium text-slate-600 dark:text-[#E2E8F0] underline underline-offset-2 transition hover:text-slate-900 dark:hover:text-[#F8FAFC]"
                     >
                       Criar envelope
                     </button>
@@ -569,7 +579,7 @@ export function MovementIntake({
                     <button
                       type="button"
                       onClick={() => setQuickCreate('income')}
-                      className="mt-1 text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900"
+                      className="mt-1 text-xs font-medium text-slate-600 dark:text-[#E2E8F0] underline underline-offset-2 transition hover:text-slate-900 dark:hover:text-[#F8FAFC]"
                     >
                       Criar receita
                     </button>
@@ -620,7 +630,7 @@ export function MovementIntake({
                     <button
                       type="button"
                       onClick={() => setQuickCreate('destination')}
-                      className="mt-1 text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900"
+                      className="mt-1 text-xs font-medium text-slate-600 dark:text-[#E2E8F0] underline underline-offset-2 transition hover:text-slate-900 dark:hover:text-[#F8FAFC]"
                     >
                       Criar fonte de saldo
                     </button>

@@ -59,7 +59,7 @@ export const ProgressBar = forwardRef<HTMLDivElement, ProgressBarProps>(
       isOver,
     )
     const textClass = noData
-      ? 'text-slate-500'
+      ? 'text-slate-500 dark:text-[#94A3B8]'
       : noPlanned
         ? `${tone.text} font-bold`
         : tone.text

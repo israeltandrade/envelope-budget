@@ -153,7 +153,7 @@ function ExpandableText({
           aria-controls={id}
           aria-label={`${expanded ? 'Recolher' : 'Expandir'} ${label}: ${text}`}
           onClick={() => setExpanded((value) => !value)}
-          className="rounded text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
+          className="rounded text-xs font-medium text-slate-600 dark:text-[#E2E8F0] underline underline-offset-2 transition hover:text-slate-900 dark:hover:text-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
         >
           {expanded ? 'Recolher' : 'Expandir'}
         </button>
@@ -197,7 +197,7 @@ const PAGE_SIZE_STORAGE_KEY = 'extrato.page-size'
 
 /** Native checkbox used for row selection and the page-level header toggle. */
 const SELECTION_CHECKBOX_CLASS =
-  'h-4 w-4 block mx-auto cursor-pointer rounded border-slate-300 accent-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1'
+  'h-4 w-4 block mx-auto cursor-pointer rounded border-slate-300 dark:border-[#94A3B8] accent-slate-900 dark:accent-[#2563EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1'
 
 /**
  * Discrete textual clear button, one per active filter (same pattern as
@@ -205,9 +205,9 @@ const SELECTION_CHECKBOX_CLASS =
  * that filter, drops the selection and returns to the first page.
  */
 const FILTER_CLEAR_BUTTON_CLASS =
-  'mt-2 rounded text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1'
+  'mt-2 rounded text-xs font-medium text-slate-600 dark:text-[#E2E8F0] underline underline-offset-2 transition hover:text-slate-900 dark:hover:text-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1'
 const FILTER_CLEAR_BUTTON_CLASS_SHORT =
-  'mt-1 rounded text-xs font-medium text-slate-600 underline underline-offset-2 transition hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1'
+  'mt-1 rounded text-xs font-medium text-slate-600 dark:text-[#E2E8F0] underline underline-offset-2 transition hover:text-slate-900 dark:hover:text-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1'
 
 export function readStoredPageSize(): PageSize {
   try {
@@ -273,11 +273,11 @@ export function MovementList({
   const { isShort } = useViewportProfile()
   const cellPadding = isShort ? 'py-2.5' : 'py-4'
   const filterLabelClass = isShort
-    ? 'mb-1 block text-xs font-medium text-slate-600'
-    : 'mb-2 block text-xs font-medium text-slate-600'
+    ? 'mb-1 block text-xs font-medium text-slate-600 dark:text-[#E2E8F0]'
+    : 'mb-2 block text-xs font-medium text-slate-600 dark:text-[#E2E8F0]'
   const filterLabelNoWrapClass = isShort
-    ? 'mb-1 block whitespace-nowrap text-xs font-medium text-slate-600'
-    : 'mb-2 block whitespace-nowrap text-xs font-medium text-slate-600'
+    ? 'mb-1 block whitespace-nowrap text-xs font-medium text-slate-600 dark:text-[#E2E8F0]'
+    : 'mb-2 block whitespace-nowrap text-xs font-medium text-slate-600 dark:text-[#E2E8F0]'
   const filterClearButtonClass = isShort
     ? FILTER_CLEAR_BUTTON_CLASS_SHORT
     : FILTER_CLEAR_BUTTON_CLASS
@@ -532,7 +532,7 @@ export function MovementList({
             onChange(event.target.value)
             resetView()
           }}
-          className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
+          className="w-full rounded-lg border border-slate-300 dark:border-[#334155] px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
         >
           <option value="all">Todos</option>
           {options.map((option) => (
@@ -742,7 +742,9 @@ export function MovementList({
 
   const table =
     rows.length === 0 ? (
-      <p className="px-5 py-8 text-sm text-slate-500">{resolvedEmptyMessage}</p>
+      <p className="px-5 py-8 text-sm text-slate-500 dark:text-[#94A3B8]">
+        {resolvedEmptyMessage}
+      </p>
     ) : (
       <>
         <div ref={scrollerRef} className={LIST_NATURAL_CLASS}>
@@ -815,7 +817,7 @@ export function MovementList({
                 />
                 <th
                   scope="col"
-                  className={`${TABLE_HEADER_LABEL_CLASS} w-px whitespace-nowrap px-2 py-3 text-center bg-slate-50 sm:sticky sm:right-0 sm:z-20 sm:border-l sm:border-slate-200`}
+                  className={`${TABLE_HEADER_LABEL_CLASS} w-px whitespace-nowrap px-2 py-3 text-center bg-slate-50 dark:bg-[#1E293B] sm:sticky sm:right-0 sm:z-20 sm:border-l sm:border-slate-200 dark:sm:border-[#334155]`}
                 >
                   Ações
                 </th>
@@ -837,7 +839,7 @@ export function MovementList({
                 return (
                   <tr
                     key={movement.id}
-                    className={`group hover:bg-slate-50 ${typeColors.rowBg}`}
+                    className={`group hover:bg-slate-50 dark:hover:bg-[#1E293B] ${typeColors.rowBg}`}
                   >
                     <td className={`w-10 px-3 ${cellPadding} align-middle`}>
                       <input
@@ -851,11 +853,13 @@ export function MovementList({
                       />
                     </td>
                     <td
-                      className={`px-3 ${cellPadding} tabular-nums text-slate-600`}
+                      className={`px-3 ${cellPadding} tabular-nums text-slate-600 dark:text-[#E2E8F0]`}
                     >
                       {dateLabel}
                     </td>
-                    <td className={`px-3 ${cellPadding} text-slate-800`}>
+                    <td
+                      className={`px-3 ${cellPadding} text-slate-800 dark:text-[#E2E8F0]`}
+                    >
                       <DescriptionCell
                         id={`${idPrefix}-movement-${movement.id}`}
                         text={descriptionText}
@@ -864,36 +868,40 @@ export function MovementList({
                     <td className={`px-3 ${cellPadding} ${typeColors.label}`}>
                       {movementTypeLabel(movement.type)}
                     </td>
-                    <td className={`px-3 ${cellPadding} text-slate-600`}>
+                    <td
+                      className={`px-3 ${cellPadding} text-slate-600 dark:text-[#E2E8F0]`}
+                    >
                       <SourceCell
                         id={`${idPrefix}-movement-${movement.id}`}
                         text={sourceLabelValue}
                       />
                     </td>
-                    <td className={`px-3 ${cellPadding} text-slate-600`}>
+                    <td
+                      className={`px-3 ${cellPadding} text-slate-600 dark:text-[#E2E8F0]`}
+                    >
                       {renderReferenceCell(movement.type, ref)}
                     </td>
                     <td
-                      className={`min-w-[8rem] shrink-0 whitespace-nowrap px-3 ${cellPadding} text-right tabular-nums text-slate-600`}
+                      className={`min-w-[8rem] shrink-0 whitespace-nowrap px-3 ${cellPadding} text-right tabular-nums text-slate-600 dark:text-[#E2E8F0]`}
                     >
                       {formatBRL(movement.amount)}
                     </td>
                     <td
-                      className={`pl-3 pr-2 ${cellPadding} whitespace-nowrap text-right tabular-nums text-slate-600`}
+                      className={`pl-3 pr-2 ${cellPadding} whitespace-nowrap text-right tabular-nums text-slate-600 dark:text-[#E2E8F0]`}
                     >
                       {sourceBalance !== undefined
                         ? formatBRL(sourceBalance)
                         : '—'}
                     </td>
                     <td
-                      className={`w-px min-w-max shrink-0 whitespace-nowrap px-2 ${cellPadding} ${typeColors.pinnedBg} group-hover:bg-slate-50 sm:sticky sm:right-0 sm:z-10 sm:border-l sm:border-slate-200`}
+                      className={`w-px min-w-max shrink-0 whitespace-nowrap px-2 ${cellPadding} ${typeColors.pinnedBg} group-hover:bg-slate-50 dark:group-hover:bg-[#1E293B] dark:hover:bg-[#1E293B] sm:sticky sm:right-0 sm:z-10 sm:border-l sm:border-slate-200 dark:sm:border-[#334155]`}
                     >
                       <div className="flex items-center justify-center gap-2">
                         <button
                           type="button"
                           onClick={() => onEdit?.(movement)}
                           aria-label={`Editar Movimentação: ${rowContext}`}
-                          className="whitespace-nowrap rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
+                          className="whitespace-nowrap rounded-lg border border-slate-300 dark:border-[#334155] px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-[#E2E8F0] transition hover:bg-slate-100 dark:hover:bg-[#1E293B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
                         >
                           Editar
                         </button>
@@ -924,14 +932,14 @@ export function MovementList({
           onChange={changePage}
           leading={
             focusMode ? (
-              <span className="font-medium text-slate-600">
+              <span className="font-medium text-slate-600 dark:text-[#E2E8F0]">
                 Modo foco: {effectivePageSize} por página
               </span>
             ) : (
               <>
                 <label
                   htmlFor={`${idPrefix}-page-size`}
-                  className="font-medium text-slate-600"
+                  className="font-medium text-slate-600 dark:text-[#E2E8F0]"
                 >
                   Por página
                 </label>
@@ -941,7 +949,7 @@ export function MovementList({
                   onChange={(event) =>
                     changePageSize(Number(event.target.value) as PageSize)
                   }
-                  className="rounded-lg border border-slate-300 px-2 py-1 text-xs outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
+                  className="rounded-lg border border-slate-300 dark:border-[#334155] px-2 py-1 text-xs outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
                 >
                   {PAGE_SIZES.map((size) => (
                     <option key={size} value={size}>
@@ -959,14 +967,14 @@ export function MovementList({
   return (
     <>
       <div
-        className={`border-b border-slate-200 px-5 ${
+        className={`border-b border-slate-200 dark:border-[#334155] px-5 ${
           isShort ? 'pt-3 pb-4' : 'pt-5 pb-6'
         }`}
       >
         <div className="flex items-center justify-between gap-2">
           <h4
             id={`${idPrefix}-filters-title`}
-            className="text-xs font-semibold tracking-wide text-slate-500"
+            className="text-xs font-semibold tracking-wide text-slate-500 dark:text-[#94A3B8]"
           >
             {filtersTitle}
           </h4>
@@ -976,14 +984,14 @@ export function MovementList({
               aria-expanded={filtersExpanded}
               aria-controls={`${idPrefix}-filters-panel`}
               onClick={() => setFiltersExpanded((current) => !current)}
-              className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
+              className="rounded-lg border border-slate-300 dark:border-[#334155] px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-[#E2E8F0] transition hover:bg-slate-100 dark:hover:bg-[#1E293B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
             >
               {filtersExpanded ? 'Ocultar filtros' : 'Mostrar filtros'}
             </button>
           )}
         </div>
         {focusMode && isShort && !filtersExpanded && hasAnyFilterActive && (
-          <p className="mt-2 text-xs text-slate-600">
+          <p className="mt-2 text-xs text-slate-600 dark:text-[#E2E8F0]">
             {activeFilterGroups.length} grupos de filtros ativos:{' '}
             {activeFilterGroups.join(', ')}
           </p>
@@ -993,7 +1001,7 @@ export function MovementList({
           <button
             type="button"
             onClick={clearFilters}
-            className={`${isShort ? 'mt-2' : 'mt-4'} rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1`}
+            className={`${isShort ? 'mt-2' : 'mt-4'} rounded-lg border border-slate-300 dark:border-[#334155] px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-[#E2E8F0] transition hover:bg-slate-100 dark:hover:bg-[#1E293B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1`}
           >
             Limpar filtros
           </button>
@@ -1039,11 +1047,13 @@ export function MovementList({
                         handleDateFromChange(event.target.value)
                       }
                       className={`w-full rounded-lg border px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-slate-500 ${
-                        dateFrom === '' ? 'text-slate-400' : 'text-slate-900'
+                        dateFrom === ''
+                          ? 'text-slate-400 dark:text-[#94A3B8]'
+                          : 'text-slate-900 dark:text-[#F8FAFC]'
                       } ${
                         invertedDateRange
                           ? 'border-rose-400 focus:border-rose-500'
-                          : 'border-slate-300 focus:border-slate-500'
+                          : 'border-slate-300 dark:border-[#334155] focus:border-slate-500'
                       }`}
                     />
                   </div>
@@ -1069,11 +1079,13 @@ export function MovementList({
                         handleDateToChange(event.target.value)
                       }
                       className={`w-full rounded-lg border px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-slate-500 ${
-                        dateTo === '' ? 'text-slate-400' : 'text-slate-900'
+                        dateTo === ''
+                          ? 'text-slate-400 dark:text-[#94A3B8]'
+                          : 'text-slate-900 dark:text-[#F8FAFC]'
                       } ${
                         invertedDateRange
                           ? 'border-rose-400 focus:border-rose-500'
-                          : 'border-slate-300 focus:border-slate-500'
+                          : 'border-slate-300 dark:border-[#334155] focus:border-slate-500'
                       }`}
                     />
                   </div>
@@ -1114,7 +1126,7 @@ export function MovementList({
                     resetView()
                   }}
                   placeholder="Buscar..."
-                  className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
+                  className="w-full rounded-lg border border-slate-300 dark:border-[#334155] px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
                 />
                 {descriptionFilter !== '' && (
                   <button
@@ -1207,7 +1219,7 @@ export function MovementList({
                     }
                     resetView()
                   }}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
+                  className="w-full rounded-lg border border-slate-300 dark:border-[#334155] px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
                 >
                   <option value="all">Todos</option>
                   <optgroup label="Receitas">
@@ -1266,7 +1278,7 @@ export function MovementList({
                         resetView()
                       }}
                       placeholder="Mín."
-                      className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
+                      className="w-full rounded-lg border border-slate-300 dark:border-[#334155] px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
                     />
                   </div>
                   <div>
@@ -1286,7 +1298,7 @@ export function MovementList({
                         resetView()
                       }}
                       placeholder="Máx."
-                      className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
+                      className="w-full rounded-lg border border-slate-300 dark:border-[#334155] px-3 py-1.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500"
                     />
                   </div>
                 </div>
@@ -1309,9 +1321,9 @@ export function MovementList({
         <section
           aria-label="Seleção de Movimentações"
           aria-live="polite"
-          className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-3"
+          className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-[#334155] bg-slate-50 dark:bg-[#1E293B] px-5 py-3"
         >
-          <p className="text-sm font-medium text-slate-700">
+          <p className="text-sm font-medium text-slate-700 dark:text-[#E2E8F0]">
             {selectedCount}{' '}
             {selectedCount === 1 ? 'selecionada' : 'selecionadas'}
           </p>
@@ -1319,14 +1331,14 @@ export function MovementList({
             <button
               type="button"
               onClick={handleDeleteSelected}
-              className="rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
+              className="rounded-lg border border-rose-200 bg-white dark:bg-[#111827] px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
             >
               Excluir selecionadas
             </button>
             <button
               type="button"
               onClick={clearSelection}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
+              className="rounded-lg border border-slate-300 dark:border-[#334155] bg-white dark:bg-[#111827] px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-[#E2E8F0] transition hover:bg-slate-100 dark:hover:bg-[#1E293B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-600 focus-visible:ring-offset-1"
             >
               Limpar seleção
             </button>

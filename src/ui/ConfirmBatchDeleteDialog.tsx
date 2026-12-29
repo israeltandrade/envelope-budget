@@ -122,20 +122,20 @@ export function ConfirmBatchDeleteDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="batch-delete-dialog-title"
-        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
+        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white dark:bg-[#111827] p-6 shadow-xl"
       >
         <h2
           id="batch-delete-dialog-title"
-          className="text-xl font-bold tracking-tight text-slate-900"
+          className="text-xl font-bold tracking-tight text-slate-900 dark:text-[#F8FAFC]"
         >
           {itemCount === 1
             ? 'Excluir permanentemente 1 item?'
             : `Excluir permanentemente ${itemCount} itens?`}
         </h2>
 
-        <p className="mt-3 text-sm text-slate-600">
+        <p className="mt-3 text-sm text-slate-600 dark:text-[#E2E8F0]">
           Você está prestes a excluir{' '}
-          <strong className="text-slate-900">
+          <strong className="text-slate-900 dark:text-[#F8FAFC]">
             {itemCount === 1
               ? '1 item arquivado'
               : `${itemCount} itens arquivados`}
@@ -143,18 +143,20 @@ export function ConfirmBatchDeleteDialog({
           . Esta ação não pode ser desfeita.
         </p>
 
-        <section className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
-          <h3 className="text-sm font-semibold text-slate-800">
+        <section className="mt-5 rounded-xl border border-slate-200 dark:border-[#334155] bg-slate-50 dark:bg-[#1E293B] p-4">
+          <h3 className="text-sm font-semibold text-slate-800 dark:text-[#E2E8F0]">
             Itens selecionados ({itemCount})
           </h3>
           <ul className="mt-2 space-y-1">
             {preview.items.map((item) => (
               <li
                 key={item.target.id}
-                className="flex items-center gap-2 text-sm text-slate-700"
+                className="flex items-center gap-2 text-sm text-slate-700 dark:text-[#E2E8F0]"
               >
                 {item.kind !== null && <ReferencePill kind={item.kind} />}
-                <span className="font-medium text-slate-900">{item.name}</span>
+                <span className="font-medium text-slate-900 dark:text-[#F8FAFC]">
+                  {item.name}
+                </span>
               </li>
             ))}
           </ul>
@@ -221,7 +223,7 @@ export function ConfirmBatchDeleteDialog({
             type="button"
             onClick={onCancel}
             disabled={isDeleting}
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-lg border border-slate-300 dark:border-[#334155] px-4 py-2 text-sm font-medium text-slate-700 dark:text-[#E2E8F0] transition hover:bg-slate-100 dark:hover:bg-[#1E293B] disabled:cursor-not-allowed disabled:opacity-60"
           >
             Cancelar
           </button>

@@ -76,7 +76,7 @@ export const ProgressBar = forwardRef<HTMLDivElement, ProgressBarProps>(
           aria-valuemax={100}
           aria-valuenow={Math.round(clamped)}
           aria-valuetext={displayPct}
-          className="h-1.5 overflow-hidden rounded-full bg-slate-200"
+          className="h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-[#334155]"
         >
           <span
             aria-hidden="true"

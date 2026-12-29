@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { downloadTextFile, DownloadCancelledError } from './download'
+import {
+  downloadMethodOf,
+  downloadTextFile,
+  DownloadCancelledError,
+} from './download'
 
 interface PickerCall {
   suggestedName?: string
@@ -90,12 +94,13 @@ describe('downloadTextFile', () => {
   it('uses the save picker when available and writes the file', async () => {
     const { pickerCalls, writables } = stubPicker()
 
-    await downloadTextFile({
+    const method = await downloadTextFile({
       filename: 'envelope-budget-backup-2026-12-29.json',
       content: '{"ok":true}',
       mimeType: 'application/json',
     })
 
+    expect(method).toBe('picker')
     expect(pickerCalls).toHaveLength(1)
     expect(pickerCalls[0]!.suggestedName).toBe(
       'envelope-budget-backup-2026-12-29.json',
@@ -158,14 +163,28 @@ describe('downloadTextFile', () => {
     ).showSaveFilePicker = undefined
     const clickSpy = stubAnchorClick()
 
-    await downloadTextFile({
+    const method = await downloadTextFile({
       filename: 'backup.json',
       content: '{}',
       mimeType: 'application/json',
     })
 
+    expect(method).toBe('anchor')
     expect(clickSpy).toHaveBeenCalledTimes(1)
     expect(URL.createObjectURL).toHaveBeenCalledTimes(1)
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:mock-url')
+  })
+})
+
+describe('downloadMethodOf', () => {
+  it('keeps the explicit picker and anchor methods', () => {
+    expect(downloadMethodOf('picker')).toBe('picker')
+    expect(downloadMethodOf('anchor')).toBe('anchor')
+  })
+
+  it('treats missing results from injected mocks as picker', async () => {
+    expect(downloadMethodOf(undefined)).toBe('picker')
+    const result = await (async (): Promise<void> => undefined)()
+    expect(downloadMethodOf(result)).toBe('picker')
   })
 })

@@ -10,7 +10,11 @@ import { BACKUP_SCHEMA_VERSION } from '../application/backup-schema'
 import type { BackupData } from '../application/ports'
 import { isoDate } from '../domain/period'
 import { InMemoryBackupRepository } from '../test/in-memory-repositories'
-import { DownloadCancelledError, type DownloadOptions } from './download'
+import {
+  DownloadCancelledError,
+  type DownloadMethod,
+  type DownloadOptions,
+} from './download'
 import { BackupRestoreModal } from './BackupRestoreModal'
 
 const EXPORTED_AT = '2026-12-10T18:00:00.000Z'
@@ -364,6 +368,7 @@ describe('BackupRestoreModal', () => {
     const service = {
       exportJson: vi.fn().mockResolvedValue('{}'),
     } as unknown as BackupService
+    const onDownloadSuccess = vi.fn<(method: DownloadMethod) => void>()
 
     render(
       <BackupRestoreModal
@@ -375,6 +380,7 @@ describe('BackupRestoreModal', () => {
         isBusy={false}
         onCancel={vi.fn<() => void>()}
         onConfirm={vi.fn<() => void>()}
+        onDownloadSuccess={onDownloadSuccess}
       />,
     )
 
@@ -384,6 +390,88 @@ describe('BackupRestoreModal', () => {
 
     expect(screen.queryByRole('alert')).toBeNull()
     expect(downloads).toHaveLength(0)
+    expect(onDownloadSuccess).not.toHaveBeenCalled()
+  })
+
+  it('calls onDownloadSuccess with "picker" when the download uses the picker', async () => {
+    const user = userEvent.setup()
+    const service = {
+      exportJson: vi.fn().mockResolvedValue('{}'),
+    } as unknown as BackupService
+    const onDownloadSuccess = vi.fn<(method: DownloadMethod) => void>()
+
+    render(
+      <BackupRestoreModal
+        service={service}
+        download={async (): Promise<DownloadMethod> => 'picker'}
+        isOpen={true}
+        isBusy={false}
+        onCancel={vi.fn<() => void>()}
+        onConfirm={vi.fn<() => void>()}
+        onDownloadSuccess={onDownloadSuccess}
+      />,
+    )
+
+    await user.click(
+      screen.getByRole('button', { name: 'Baixar backup atual' }),
+    )
+
+    expect(onDownloadSuccess).toHaveBeenCalledWith('picker')
+  })
+
+  it('calls onDownloadSuccess with "anchor" when the download falls back to the anchor', async () => {
+    const user = userEvent.setup()
+    const service = {
+      exportJson: vi.fn().mockResolvedValue('{}'),
+    } as unknown as BackupService
+    const onDownloadSuccess = vi.fn<(method: DownloadMethod) => void>()
+
+    render(
+      <BackupRestoreModal
+        service={service}
+        download={async (): Promise<DownloadMethod> => 'anchor'}
+        isOpen={true}
+        isBusy={false}
+        onCancel={vi.fn<() => void>()}
+        onConfirm={vi.fn<() => void>()}
+        onDownloadSuccess={onDownloadSuccess}
+      />,
+    )
+
+    await user.click(
+      screen.getByRole('button', { name: 'Baixar backup atual' }),
+    )
+
+    expect(onDownloadSuccess).toHaveBeenCalledWith('anchor')
+  })
+
+  it('does not call onDownloadSuccess when the download fails', async () => {
+    const user = userEvent.setup()
+    const service = {
+      exportJson: vi.fn().mockResolvedValue('{}'),
+    } as unknown as BackupService
+    const onDownloadSuccess = vi.fn<(method: DownloadMethod) => void>()
+
+    render(
+      <BackupRestoreModal
+        service={service}
+        download={async () => {
+          throw new Error('disco cheio')
+        }}
+        isOpen={true}
+        isBusy={false}
+        onCancel={vi.fn<() => void>()}
+        onConfirm={vi.fn<() => void>()}
+        onDownloadSuccess={onDownloadSuccess}
+      />,
+    )
+
+    await user.click(
+      screen.getByRole('button', { name: 'Baixar backup atual' }),
+    )
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/disco cheio/)
+    expect(onDownloadSuccess).not.toHaveBeenCalled()
   })
 
   it('calls onCancel when Cancelar is clicked', async () => {

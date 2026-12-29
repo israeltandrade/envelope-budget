@@ -4,6 +4,27 @@ export interface DownloadOptions {
   mimeType: string
 }
 
+/** How the browser delivered the file: confirmed picker vs unconfirmable anchor fallback. */
+export type DownloadMethod = 'picker' | 'anchor'
+
+/**
+ * Injected download edge. `downloadTextFile` resolves to the delivery method;
+ * tests may mock it as a plain async function that resolves without a value,
+ * which is treated as `'picker'` by {@link downloadMethodOf}.
+ */
+export type DownloadFn = (
+  options: DownloadOptions,
+) =>
+  | DownloadMethod
+  | undefined
+  | Promise<DownloadMethod | undefined>
+  | Promise<void>
+
+/** Normalizes an injected download result; only an explicit `'anchor'` falls back. */
+export function downloadMethodOf(result: unknown): DownloadMethod {
+  return result === 'anchor' ? 'anchor' : 'picker'
+}
+
 export class DownloadCancelledError extends Error {
   constructor() {
     super('Download cancelado pelo usuário.')
@@ -48,11 +69,11 @@ function downloadViaAnchor({
  */
 export async function downloadTextFile(
   options: DownloadOptions,
-): Promise<void> {
+): Promise<DownloadMethod> {
   const picker = (window as SaveFilePickerWindow).showSaveFilePicker
   if (typeof picker !== 'function') {
     downloadViaAnchor(options)
-    return
+    return 'anchor'
   }
 
   type SaveFileHandle = Awaited<
@@ -88,4 +109,5 @@ export async function downloadTextFile(
   const writable = await handle.createWritable()
   await writable.write(new Blob([options.content], { type: options.mimeType }))
   await writable.close()
+  return 'picker'
 }

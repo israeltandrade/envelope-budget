@@ -7,7 +7,11 @@ import { BACKUP_SCHEMA_VERSION } from '../application/backup-schema'
 import type { BackupData } from '../application/ports'
 import { isoDate } from '../domain/period'
 import { InMemoryBackupRepository } from '../test/in-memory-repositories'
-import { DownloadCancelledError, type DownloadOptions } from './download'
+import {
+  DownloadCancelledError,
+  type DownloadMethod,
+  type DownloadOptions,
+} from './download'
 import { BackupPage } from './BackupPage'
 
 function sampleData(): BackupData {
@@ -138,7 +142,7 @@ describe('BackupPage (UI smoke)', () => {
     expect(await repository.exportAll()).toEqual(empty)
   })
 
-  it('downloads the current backup from the modal gate without restoring', async () => {
+  it('downloads the current backup from the modal gate without restoring, updates last export, and shows success notice', async () => {
     const user = userEvent.setup()
     const view = renderPage()
 
@@ -160,6 +164,10 @@ describe('BackupPage (UI smoke)', () => {
     // The gate stays open and the current data is untouched.
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
     expect(await repository.exportAll()).toEqual(sampleData())
+    expect(localStorage.getItem('envelope-budget.lastExport')).not.toBeNull()
+    expect(
+      await screen.findByText('Backup JSON exportado.'),
+    ).toBeInTheDocument()
   })
 
   it('aborts the import when the modal is cancelled', async () => {
@@ -218,6 +226,99 @@ describe('BackupPage (UI smoke)', () => {
     ).toBeInTheDocument()
   })
 
+  describe('download method feedback (picker vs anchor)', () => {
+    function renderWithMethod(method: DownloadMethod) {
+      return render(
+        <BackupPage
+          service={service}
+          download={async (options) => {
+            downloads.push(options)
+            return method
+          }}
+        />,
+      )
+    }
+
+    it('JSON anchor: shows started notice and does not update last export timestamp', async () => {
+      const user = userEvent.setup()
+      renderWithMethod('anchor')
+
+      await user.click(screen.getByRole('button', { name: 'Exportar JSON' }))
+
+      expect(
+        await screen.findByText('Download do backup JSON iniciado.'),
+      ).toBeInTheDocument()
+      expect(screen.queryByText('Backup JSON exportado.')).toBeNull()
+      expect(localStorage.getItem('envelope-budget.lastExport')).toBeNull()
+    })
+
+    it('CSV anchor: shows started notice and does not update last export timestamp', async () => {
+      const user = userEvent.setup()
+      renderWithMethod('anchor')
+
+      await user.click(screen.getByRole('button', { name: 'Fontes de saldo' }))
+
+      expect(
+        await screen.findByText('Download do CSV de Fontes de saldo iniciado.'),
+      ).toBeInTheDocument()
+      expect(screen.queryByText(/CSV de Fontes de saldo exportado/)).toBeNull()
+      expect(localStorage.getItem('envelope-budget.lastExport')).toBeNull()
+    })
+
+    it('CSV picker: shows exported notice and does not update last export timestamp', async () => {
+      const user = userEvent.setup()
+      renderWithMethod('picker')
+
+      await user.click(screen.getByRole('button', { name: 'Fontes de saldo' }))
+
+      expect(
+        await screen.findByText('CSV de Fontes de saldo exportado.'),
+      ).toBeInTheDocument()
+      expect(localStorage.getItem('envelope-budget.lastExport')).toBeNull()
+    })
+
+    it('Modal "Baixar backup atual" anchor: shows started notice and does not update last export timestamp', async () => {
+      const user = userEvent.setup()
+      const view = renderWithMethod('anchor')
+
+      const file = new File([backupFile(sampleData())], 'backup.json', {
+        type: 'application/json',
+      })
+      await user.upload(fileInput(view.container), file)
+
+      const dialog = await screen.findByRole('dialog')
+      await user.click(
+        within(dialog).getByRole('button', { name: 'Baixar backup atual' }),
+      )
+
+      expect(
+        await screen.findByText('Download do backup JSON iniciado.'),
+      ).toBeInTheDocument()
+      expect(screen.queryByText('Backup JSON exportado.')).toBeNull()
+      expect(localStorage.getItem('envelope-budget.lastExport')).toBeNull()
+    })
+
+    it('Modal "Baixar backup atual" picker: shows exported notice and updates last export timestamp', async () => {
+      const user = userEvent.setup()
+      const view = renderWithMethod('picker')
+
+      const file = new File([backupFile(sampleData())], 'backup.json', {
+        type: 'application/json',
+      })
+      await user.upload(fileInput(view.container), file)
+
+      const dialog = await screen.findByRole('dialog')
+      await user.click(
+        within(dialog).getByRole('button', { name: 'Baixar backup atual' }),
+      )
+
+      expect(
+        await screen.findByText('Backup JSON exportado.'),
+      ).toBeInTheDocument()
+      expect(localStorage.getItem('envelope-budget.lastExport')).not.toBeNull()
+    })
+  })
+
   describe('cancelled save dialog (DownloadCancelledError)', () => {
     function renderCancelledPage() {
       return render(
@@ -235,6 +336,27 @@ describe('BackupPage (UI smoke)', () => {
       renderCancelledPage()
 
       await user.click(screen.getByRole('button', { name: 'Exportar JSON' }))
+
+      await vi.waitFor(() => {
+        expect(screen.queryByText('Backup JSON exportado.')).toBeNull()
+      })
+      expect(screen.queryByRole('alert')).toBeNull()
+      expect(localStorage.getItem('envelope-budget.lastExport')).toBeNull()
+    })
+
+    it('Baixar backup atual (Modal): stays silent and does not update last export timestamp when cancelled', async () => {
+      const user = userEvent.setup()
+      const view = renderCancelledPage()
+
+      const file = new File([backupFile(sampleData())], 'backup.json', {
+        type: 'application/json',
+      })
+      await user.upload(fileInput(view.container), file)
+
+      const dialog = await screen.findByRole('dialog')
+      await user.click(
+        within(dialog).getByRole('button', { name: 'Baixar backup atual' }),
+      )
 
       await vi.waitFor(() => {
         expect(screen.queryByText('Backup JSON exportado.')).toBeNull()

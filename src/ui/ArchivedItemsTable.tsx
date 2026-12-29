@@ -185,7 +185,7 @@ export function ArchivedItemsTable({
         </section>
       )}
       <div className={LIST_NATURAL_CLASS}>
-        <table className="min-w-full divide-y divide-slate-200 text-sm">
+        <table className="min-w-full divide-y divide-slate-200 dark:divide-[#334155] text-sm">
           <colgroup>
             <col className="w-10" />
             <col />
@@ -236,7 +236,7 @@ export function ArchivedItemsTable({
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-slate-100 dark:divide-[#334155]">
             {pageRows.map((row) => (
               <tr key={row.id}>
                 <td

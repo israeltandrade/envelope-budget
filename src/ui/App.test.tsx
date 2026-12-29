@@ -1794,3 +1794,83 @@ describe('Controles, formulários, alertas e modais no tema escuro (#179) — co
     )
   })
 })
+
+describe('Varredura final do tema escuro (#181) — contrato de classes', () => {
+  let service: BalanceSourcesService
+  let movementsService: MovementsService
+  let planService: PlanService
+  let dashboardService: DashboardService
+  let deletionService: DeletionService
+  let backupService: BackupService
+  let toolboxNotesService: ToolboxNotesService
+
+  afterEach(restoreSectionPageMocks)
+
+  beforeEach(() => {
+    installScrollMocks()
+    ;({
+      service,
+      movementsService,
+      planService,
+      dashboardService,
+      deletionService,
+      backupService,
+      toolboxNotesService,
+    } = createAppServices())
+  })
+
+  function renderApp() {
+    return renderAppWithServices({
+      service,
+      movementsService,
+      planService,
+      dashboardService,
+      deletionService,
+      backupService,
+      toolboxNotesService,
+    })
+  }
+
+  it('tabelas: divisor do cabeçalho e das linhas em #334155 no escuro', async () => {
+    await service.create({
+      name: 'Carteira',
+      initialBalance: 100_000,
+      minimumBalance: 20_000,
+    })
+    renderApp()
+    await screen.findByRole('button', { name: 'Nova fonte' })
+
+    const table = screen.getAllByRole('table')[0]!
+    expect(table).toHaveClass(
+      'divide-y',
+      'divide-slate-200',
+      'dark:divide-[#334155]',
+    )
+    const body = table.querySelector('tbody')!
+    expect(body).toHaveClass(
+      'divide-y',
+      'divide-slate-100',
+      'dark:divide-[#334155]',
+    )
+  })
+
+  it('Toolbox (lateral e rodapé compacto): controle desabilitado com texto discreto no escuro', async () => {
+    const user = userEvent.setup()
+    renderApp()
+    await user.click(await screen.findByRole('button', { name: 'Backup' }))
+
+    const lateral = screen.getByRole('complementary', { name: 'Toolbox' })
+    const lateralDisabled = within(lateral).getByRole('button', {
+      name: 'Nota da seção',
+    })
+    expect(lateralDisabled).toBeDisabled()
+    expect(lateralDisabled).toHaveClass('text-slate-300', 'dark:text-[#64748B]')
+
+    const footer = screen.getByRole('contentinfo')
+    const footerDisabled = within(footer).getByRole('button', {
+      name: 'Nota da seção',
+    })
+    expect(footerDisabled).toBeDisabled()
+    expect(footerDisabled).toHaveClass('text-slate-300', 'dark:text-[#64748B]')
+  })
+})

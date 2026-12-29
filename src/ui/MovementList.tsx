@@ -748,7 +748,7 @@ export function MovementList({
     ) : (
       <>
         <div ref={scrollerRef} className={LIST_NATURAL_CLASS}>
-          <table className="min-w-full divide-y divide-slate-200 text-sm">
+          <table className="min-w-full divide-y divide-slate-200 dark:divide-[#334155] text-sm">
             <thead className={TABLE_HEADER_ROW_CLASS}>
               <tr>
                 <th scope="col" className="w-10 px-3 py-3 align-middle">
@@ -823,7 +823,7 @@ export function MovementList({
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-100 dark:divide-[#334155]">
               {pageRows.map((movement) => {
                 const sourceBalance = balances[movement.sourceId]
                 const ref = reference(movement)

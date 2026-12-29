@@ -153,3 +153,14 @@ gravação e sem efeito sobre o DOM):
   ADR 0014 os **suprime de forma delimitada ao Tema escuro**.
 - `GLOSSARY.md` permanece focado no domínio financeiro, sem termos de UI.
 - A decisão está refletida na **Decisão #38** de `especificacao-app.md`.
+
+## Implementação completa (tickets #177–#181)
+
+A estilização escura cobre todas as superfícies e componentes descritos na
+spec #175, sempre como contraparte `dark:` das classes claras: navegação e
+superfícies globais (#177), pílulas semânticas e linhas do Extrato (#178),
+controles/formulários/alertas/modais (#179), Dashboard (#180) e varredura
+final com tokens documentados em `DESIGN.md` (#181). A paleta fixa do
+gráfico de distribuição permanece preservada. `src/infra`, o serviço de
+backup e `GLOSSARY.md` não foram alterados; nenhuma classe clara foi
+removida (zero regressão no tema claro).

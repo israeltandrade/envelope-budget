@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
-    "check:brl": "node scripts/check-brl-literals.mjs"
+    "check:brl": "node scripts/check-brl-literals.mjs",
+    "tauri": "tauri"
   },
   "dependencies": {
     "dexie": "^4.4.7",
@@ -21,6 +22,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
     "@tailwindcss/vite": "^4.3.5",
+    "@tauri-apps/cli": "^2.13.1",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.14",

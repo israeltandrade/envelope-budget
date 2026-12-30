@@ -9,6 +9,14 @@ import type { ToolboxNote } from '../domain/toolbox-note'
 
 export const DEFAULT_DATABASE_NAME = 'envelope-budget'
 
+/**
+ * DATABASE_SCHEMA_VERSION = 4 — nasce ao lado da declaração do banco atual
+ * (fonte única, sem drift). Espelha a última versão declarada em
+ * EnvelopeBudgetDatabase (version(4) para toolboxNotes).
+ * Usado pelo RuntimeInfoPort para expor o triplo versionamento.
+ */
+export const DATABASE_SCHEMA_VERSION = 4
+
 export class EnvelopeBudgetDatabase extends Dexie {
   balanceSources!: Table<BalanceSource, string>
   transactions!: Table<FinancialTransaction, string>

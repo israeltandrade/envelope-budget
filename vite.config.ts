@@ -4,6 +4,13 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: {
+    // Externaliza módulos Tauri para que o build web não os inclua.
+    // O import dinâmico em runtime-detection.ts carrega-os apenas no contexto Tauri.
+    rollupOptions: {
+      external: (id: string) => id.startsWith('@tauri-apps/'),
+    },
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],

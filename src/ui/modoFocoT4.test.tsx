@@ -22,6 +22,7 @@ import {
   restoreSectionPageMocks,
 } from '../test/sectionPageMocks'
 import { App } from './App'
+import type { BackupFilePort } from '../runtime/ports'
 
 /**
  * Testes do T4 (Modo foco v1 — troca de aba + guarda da aba Backup).
@@ -38,6 +39,7 @@ interface AppServices {
   deletionService: DeletionService
   backupService: BackupService
   toolboxNotesService: ToolboxNotesService
+  backupFile: BackupFilePort
 }
 
 function createAppServices(): AppServices {
@@ -88,6 +90,16 @@ function createAppServices(): AppServices {
     new InMemoryToolboxNoteRepository(),
   )
 
+  // Mock BackupFilePort for tests
+  const backupFile: BackupFilePort = {
+    async saveTextFile() {
+      return { status: 'completed' }
+    },
+    async openTextFile() {
+      return { status: 'cancelled' }
+    },
+  }
+
   return {
     service,
     movementsService,
@@ -96,6 +108,7 @@ function createAppServices(): AppServices {
     deletionService,
     backupService,
     toolboxNotesService,
+    backupFile,
   }
 }
 
@@ -109,6 +122,7 @@ function renderApp(services: AppServices) {
       deletionService={services.deletionService}
       backupService={services.backupService}
       toolboxNotesService={services.toolboxNotesService}
+      backupFile={services.backupFile}
     />,
   )
 }

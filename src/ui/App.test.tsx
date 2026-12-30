@@ -23,6 +23,7 @@ import {
 } from '../test/sectionPageMocks'
 import { App } from './App'
 import { formatBRL } from '../domain/money'
+import type { BackupFilePort } from '../runtime/ports'
 
 /**
  * formatBRL uses a non-breaking space after "R$"; getByText compares
@@ -39,6 +40,7 @@ interface AppServices {
   deletionService: DeletionService
   backupService: BackupService
   toolboxNotesService: ToolboxNotesService
+  backupFile: BackupFilePort
 }
 
 function createAppServices(): AppServices {
@@ -89,6 +91,16 @@ function createAppServices(): AppServices {
     new InMemoryToolboxNoteRepository(),
   )
 
+  // Mock BackupFilePort for tests
+  const backupFile: BackupFilePort = {
+    async saveTextFile() {
+      return { status: 'completed' }
+    },
+    async openTextFile() {
+      return { status: 'cancelled' }
+    },
+  }
+
   return {
     service,
     movementsService,
@@ -97,6 +109,7 @@ function createAppServices(): AppServices {
     deletionService,
     backupService,
     toolboxNotesService,
+    backupFile,
   }
 }
 
@@ -108,6 +121,7 @@ function renderAppWithServices({
   deletionService,
   backupService,
   toolboxNotesService,
+  backupFile,
 }: AppServices) {
   return render(
     <App
@@ -118,6 +132,7 @@ function renderAppWithServices({
       deletionService={deletionService}
       backupService={backupService}
       toolboxNotesService={toolboxNotesService}
+      backupFile={backupFile}
     />,
   )
 }
@@ -130,6 +145,7 @@ describe('App smoke (Fontes e planejamento)', () => {
   let deletionService: DeletionService
   let backupService: BackupService
   let toolboxNotesService: ToolboxNotesService
+  let backupFile: BackupFilePort
   let scrollTo: ReturnType<typeof vi.fn>
   let scrollIntoView: ReturnType<typeof vi.fn>
 
@@ -137,15 +153,15 @@ describe('App smoke (Fontes e planejamento)', () => {
 
   beforeEach(() => {
     ;({ scrollTo, scrollIntoView } = installScrollMocks())
-    ;({
-      service,
-      movementsService,
-      planService,
-      dashboardService,
-      deletionService,
-      backupService,
-      toolboxNotesService,
-    } = createAppServices())
+    const services = createAppServices()
+    service = services.service
+    movementsService = services.movementsService
+    planService = services.planService
+    dashboardService = services.dashboardService
+    deletionService = services.deletionService
+    backupService = services.backupService
+    toolboxNotesService = services.toolboxNotesService
+    backupFile = services.backupFile
   })
 
   function renderApp() {
@@ -157,6 +173,7 @@ describe('App smoke (Fontes e planejamento)', () => {
       deletionService,
       backupService,
       toolboxNotesService,
+      backupFile,
     })
   }
 
@@ -738,21 +755,22 @@ describe('wheel nas abas do header', () => {
   let deletionService: DeletionService
   let backupService: BackupService
   let toolboxNotesService: ToolboxNotesService
+  let backupFile: BackupFilePort
   let scrollIntoView: ReturnType<typeof vi.fn>
 
   afterEach(restoreSectionPageMocks)
 
   beforeEach(() => {
     ;({ scrollIntoView } = installScrollMocks())
-    ;({
-      service,
-      movementsService,
-      planService,
-      dashboardService,
-      deletionService,
-      backupService,
-      toolboxNotesService,
-    } = createAppServices())
+    const services = createAppServices()
+    service = services.service
+    movementsService = services.movementsService
+    planService = services.planService
+    dashboardService = services.dashboardService
+    deletionService = services.deletionService
+    backupService = services.backupService
+    toolboxNotesService = services.toolboxNotesService
+    backupFile = services.backupFile
   })
 
   function renderApp() {
@@ -764,6 +782,7 @@ describe('wheel nas abas do header', () => {
       deletionService,
       backupService,
       toolboxNotesService,
+      backupFile,
     })
   }
 
@@ -1086,6 +1105,7 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
   let deletionService: DeletionService
   let backupService: BackupService
   let toolboxNotesService: ToolboxNotesService
+  let backupFile: BackupFilePort
 
   afterEach(() => {
     vi.restoreAllMocks()
@@ -1094,15 +1114,15 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
 
   beforeEach(() => {
     installScrollMocks()
-    ;({
-      service,
-      movementsService,
-      planService,
-      dashboardService,
-      deletionService,
-      backupService,
-      toolboxNotesService,
-    } = createAppServices())
+    const services = createAppServices()
+    service = services.service
+    movementsService = services.movementsService
+    planService = services.planService
+    dashboardService = services.dashboardService
+    deletionService = services.deletionService
+    backupService = services.backupService
+    toolboxNotesService = services.toolboxNotesService
+    backupFile = services.backupFile
   })
 
   function renderApp() {
@@ -1114,6 +1134,7 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
       deletionService,
       backupService,
       toolboxNotesService,
+      backupFile,
     })
   }
 
@@ -1513,20 +1534,21 @@ describe('Superfícies e navegação no tema escuro (#177) — contrato de class
   let deletionService: DeletionService
   let backupService: BackupService
   let toolboxNotesService: ToolboxNotesService
+  let backupFile: BackupFilePort
 
   afterEach(restoreSectionPageMocks)
 
   beforeEach(() => {
     installScrollMocks()
-    ;({
-      service,
-      movementsService,
-      planService,
-      dashboardService,
-      deletionService,
-      backupService,
-      toolboxNotesService,
-    } = createAppServices())
+    const services = createAppServices()
+    service = services.service
+    movementsService = services.movementsService
+    planService = services.planService
+    dashboardService = services.dashboardService
+    deletionService = services.deletionService
+    backupService = services.backupService
+    toolboxNotesService = services.toolboxNotesService
+    backupFile = services.backupFile
   })
 
   function renderApp() {
@@ -1538,6 +1560,7 @@ describe('Superfícies e navegação no tema escuro (#177) — contrato de class
       deletionService,
       backupService,
       toolboxNotesService,
+      backupFile,
     })
   }
 
@@ -1673,20 +1696,21 @@ describe('Controles, formulários, alertas e modais no tema escuro (#179) — co
   let deletionService: DeletionService
   let backupService: BackupService
   let toolboxNotesService: ToolboxNotesService
+  let backupFile: BackupFilePort
 
   afterEach(restoreSectionPageMocks)
 
   beforeEach(() => {
     installScrollMocks()
-    ;({
-      service,
-      movementsService,
-      planService,
-      dashboardService,
-      deletionService,
-      backupService,
-      toolboxNotesService,
-    } = createAppServices())
+    const services = createAppServices()
+    service = services.service
+    movementsService = services.movementsService
+    planService = services.planService
+    dashboardService = services.dashboardService
+    deletionService = services.deletionService
+    backupService = services.backupService
+    toolboxNotesService = services.toolboxNotesService
+    backupFile = services.backupFile
   })
 
   function renderApp() {
@@ -1698,6 +1722,7 @@ describe('Controles, formulários, alertas e modais no tema escuro (#179) — co
       deletionService,
       backupService,
       toolboxNotesService,
+      backupFile,
     })
   }
 
@@ -1803,20 +1828,21 @@ describe('Varredura final do tema escuro (#181) — contrato de classes', () => 
   let deletionService: DeletionService
   let backupService: BackupService
   let toolboxNotesService: ToolboxNotesService
+  let backupFile: BackupFilePort
 
   afterEach(restoreSectionPageMocks)
 
   beforeEach(() => {
     installScrollMocks()
-    ;({
-      service,
-      movementsService,
-      planService,
-      dashboardService,
-      deletionService,
-      backupService,
-      toolboxNotesService,
-    } = createAppServices())
+    const services = createAppServices()
+    service = services.service
+    movementsService = services.movementsService
+    planService = services.planService
+    dashboardService = services.dashboardService
+    deletionService = services.deletionService
+    backupService = services.backupService
+    toolboxNotesService = services.toolboxNotesService
+    backupFile = services.backupFile
   })
 
   function renderApp() {
@@ -1828,6 +1854,7 @@ describe('Varredura final do tema escuro (#181) — contrato de classes', () => 
       deletionService,
       backupService,
       toolboxNotesService,
+      backupFile,
     })
   }
 

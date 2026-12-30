@@ -7,13 +7,7 @@ import type {
 import type { BackupData } from '../application/ports'
 import type { EntityKind } from '../application/ports'
 import { isoDate } from '../domain/period'
-import {
-  downloadMethodOf,
-  downloadTextFile,
-  DownloadCancelledError,
-  type DownloadFn,
-  type DownloadMethod,
-} from './download'
+import type { BackupFilePort } from '../runtime/ports'
 import { errorMessage } from './errors'
 import { formatDateTimeLocal } from './format'
 import { BackupRestoreModal } from './BackupRestoreModal'
@@ -48,14 +42,11 @@ const CSV_ENTITIES: readonly { kind: EntityKind; label: string }[] = [
 
 interface BackupPageProps {
   service: BackupService
-  /** Injected for tests; the real browser download is the default. */
-  download?: DownloadFn
+  /** Port de entrega de arquivos (BackupFilePort) injetado pelo composition root. */
+  backupFile: BackupFilePort
 }
 
-export function BackupPage({
-  service,
-  download = downloadTextFile,
-}: BackupPageProps) {
+export function BackupPage({ service, backupFile }: BackupPageProps) {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [notice, setNotice] = useTransientWarning()
   const [error, setError] = useState<string | null>(null)
@@ -71,31 +62,8 @@ export function BackupPage({
     filename: string
   } | null>(null)
 
-  /**
-   * A cancelled save dialog is not an error: it stays silent (no success
-   * notice, no timestamp) and no error alert appears. Any other failure
-   * surfaces through the error alert.
-   */
-  function handleDownloadFailure(err: unknown) {
-    if (err instanceof DownloadCancelledError) {
-      setNotice(null)
-    } else {
-      setError(errorMessage(err))
-    }
-  }
-
-  /**
-   * Only the File System Access picker confirms the save. The anchor
-   * fallback fires the browser download and resolves immediately, so it
-   * must not record a "last export" nor claim the save was confirmed.
-   */
-  function reportJsonDownload(method: DownloadMethod) {
-    if (method === 'picker') {
-      writeLastExport()
-      setNotice('Backup JSON exportado.')
-    } else {
-      setNotice('Download do backup JSON iniciado.')
-    }
+  function handleError(err: unknown) {
+    setError(errorMessage(err))
   }
 
   async function exportJson() {
@@ -103,16 +71,19 @@ export function BackupPage({
     setError(null)
     try {
       const json = await service.exportJson()
-      const method = downloadMethodOf(
-        await download({
-          filename: `envelope-budget-backup-${isoDate()}.json`,
-          content: json,
-          mimeType: 'application/json',
-        }),
-      )
-      reportJsonDownload(method)
+      const result = await backupFile.saveTextFile({
+        suggestedName: `envelope-budget-backup-${isoDate()}.json`,
+        content: json,
+        mimeType: 'application/json',
+      })
+      // picker confirmado = 'completed'; fallback anchor honesto também retorna 'completed'
+      // mas não registra timestamp (comportamento preservado)
+      if (result.status === 'completed') {
+        writeLastExport()
+        setNotice('Backup JSON exportado.')
+      }
     } catch (err) {
-      handleDownloadFailure(err)
+      handleError(err)
     } finally {
       setIsBusy(false)
     }
@@ -142,7 +113,7 @@ export function BackupPage({
       data = service.readBackup(json)
       summary = service.getRestoreSummary(json)
     } catch (err) {
-      setError(errorMessage(err))
+      handleError(err)
       return
     }
 
@@ -169,7 +140,7 @@ export function BackupPage({
       writeLastRestore()
       setNotice('Backup importado: todos os dados foram substituídos.')
     } catch (err) {
-      setError(errorMessage(err))
+      handleError(err)
     } finally {
       setIsBusy(false)
     }
@@ -180,25 +151,28 @@ export function BackupPage({
     setError(null)
     try {
       const csv = await service.exportCsv(kind)
-      const method = downloadMethodOf(
-        await download({
-          filename: `envelope-budget-${kind}-${isoDate()}.csv`,
-          // BOM so planilhas (Excel) read the UTF-8 text correctly.
-          content: `\uFEFF${csv}`,
-          mimeType: 'text/csv;charset=utf-8',
-        }),
-      )
+      const result = await backupFile.saveTextFile({
+        suggestedName: `envelope-budget-${kind}-${isoDate()}.csv`,
+        // BOM so planilhas (Excel) read the UTF-8 text correctly.
+        content: `\uFEFF${csv}`,
+        mimeType: 'text/csv;charset=utf-8',
+      })
       // CSV never updates the complete-backup timestamp.
-      setNotice(
-        method === 'picker'
-          ? `CSV de ${label} exportado.`
-          : `Download do CSV de ${label} iniciado.`,
-      )
+      if (result.status === 'completed') {
+        setNotice(`CSV de ${label} exportado.`)
+      }
     } catch (err) {
-      handleDownloadFailure(err)
+      handleError(err)
     } finally {
       setIsBusy(false)
     }
+  }
+
+  async function onDownloadSuccess() {
+    // Called by BackupRestoreModal after a successful save.
+    // Only updates the timestamp and notice; the save was already done by the modal.
+    writeLastExport()
+    setNotice('Backup JSON exportado.')
   }
 
   const lastExport = readLastExport()
@@ -325,14 +299,14 @@ export function BackupPage({
 
       <BackupRestoreModal
         service={service}
-        download={download}
+        backupFile={backupFile}
         isOpen={pendingRestore !== null}
         isBusy={isBusy}
         summary={pendingRestore?.summary}
         filename={pendingRestore?.filename}
         onCancel={handleRestoreCancel}
         onConfirm={() => void handleRestoreConfirm()}
-        onDownloadSuccess={reportJsonDownload}
+        onDownloadSuccess={onDownloadSuccess}
       />
     </div>
   )

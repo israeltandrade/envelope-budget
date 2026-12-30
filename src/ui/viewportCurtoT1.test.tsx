@@ -41,6 +41,7 @@ import { DashboardPage } from './DashboardPage'
 import { MovementsPage } from './MovementsPage'
 import { PlanPage } from './PlanPage'
 import { resolveViewportProfile } from './useViewportProfile'
+import type { BackupFilePort } from '../runtime/ports'
 
 interface PlanPageServices {
   service: PlanService
@@ -280,6 +281,7 @@ interface AppServices {
   deletionService: DeletionService
   backupService: BackupService
   toolboxNotesService: ToolboxNotesService
+  backupFile: BackupFilePort
 }
 
 function createAppServices(): AppServices {
@@ -326,6 +328,16 @@ function createAppServices(): AppServices {
     ),
   )
 
+  // Mock BackupFilePort for tests
+  const backupFile: BackupFilePort = {
+    async saveTextFile() {
+      return { status: 'completed' }
+    },
+    async openTextFile() {
+      return { status: 'cancelled' }
+    },
+  }
+
   return {
     service,
     movementsService,
@@ -336,6 +348,7 @@ function createAppServices(): AppServices {
     toolboxNotesService: new ToolboxNotesService(
       new InMemoryToolboxNoteRepository(),
     ),
+    backupFile,
   }
 }
 
@@ -652,6 +665,7 @@ describe('Perfil curto de viewport (#151)', () => {
         deletionService={services.deletionService}
         backupService={services.backupService}
         toolboxNotesService={services.toolboxNotesService}
+        backupFile={services.backupFile}
       />,
     )
 

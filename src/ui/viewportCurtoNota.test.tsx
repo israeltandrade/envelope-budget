@@ -24,6 +24,7 @@ import {
   setWindowWidth,
 } from '../test/sectionPageMocks'
 import { App } from './App'
+import type { BackupFilePort } from '../runtime/ports'
 
 function createAppServices() {
   let nextId = 0
@@ -73,6 +74,16 @@ function createAppServices() {
     new InMemoryToolboxNoteRepository(),
   )
 
+  // Mock BackupFilePort for tests
+  const backupFile: BackupFilePort = {
+    async saveTextFile() {
+      return { status: 'completed' }
+    },
+    async openTextFile() {
+      return { status: 'cancelled' }
+    },
+  }
+
   return {
     service,
     movementsService,
@@ -81,6 +92,7 @@ function createAppServices() {
     deletionService,
     backupService,
     toolboxNotesService,
+    backupFile,
   }
 }
 
@@ -108,7 +120,7 @@ describe.each([
       'general',
       Array.from({ length: 60 }, (_, index) => `linha ${index + 1}`).join('\n'),
     )
-    render(<App {...services} />)
+    render(<App {...services} backupFile={services.backupFile} />)
 
     const before = document.body.scrollHeight
     const bodyOverflowBefore = document.body.style.overflow

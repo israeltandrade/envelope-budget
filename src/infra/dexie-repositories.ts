@@ -193,27 +193,41 @@ export class DexieBackupRepository implements BackupRepository {
   constructor(private readonly db: EnvelopeBudgetDatabase) {}
 
   async exportAll(): Promise<BackupData> {
-    const [
-      balanceSources,
-      incomeCategories,
-      expenseEnvelopes,
-      transactions,
-      toolboxNotes,
-    ] = await Promise.all([
-      this.db.balanceSources.toArray(),
-      this.db.incomeCategories.toArray(),
-      this.db.expenseEnvelopes.toArray(),
-      this.db.transactions.toArray(),
-      this.db.toolboxNotes.toArray(),
-    ])
+    // Transação de leitura ('r') para snapshot consistente —
+    // escrita concorrente não rasga o backup (Fase 2, #199).
+    return this.db.transaction(
+      'r',
+      [
+        this.db.balanceSources,
+        this.db.incomeCategories,
+        this.db.expenseEnvelopes,
+        this.db.transactions,
+        this.db.toolboxNotes,
+      ],
+      async () => {
+        const [
+          balanceSources,
+          incomeCategories,
+          expenseEnvelopes,
+          transactions,
+          toolboxNotes,
+        ] = await Promise.all([
+          this.db.balanceSources.toArray(),
+          this.db.incomeCategories.toArray(),
+          this.db.expenseEnvelopes.toArray(),
+          this.db.transactions.toArray(),
+          this.db.toolboxNotes.toArray(),
+        ])
 
-    return {
-      balanceSources,
-      incomeCategories,
-      expenseEnvelopes,
-      transactions,
-      toolboxNotes,
-    }
+        return {
+          balanceSources,
+          incomeCategories,
+          expenseEnvelopes,
+          transactions,
+          toolboxNotes,
+        }
+      },
+    )
   }
 
   async importAll(data: BackupData): Promise<void> {

@@ -6,6 +6,7 @@ import type { DashboardService } from '../application/dashboard-service'
 import type { DeletionService } from '../application/deletion-service'
 import type { MovementsService } from '../application/movements-service'
 import type { PlanService } from '../application/plan-service'
+import type { BackupFilePort } from '../runtime/ports'
 import {
   AppHeaderContext,
   useAppHeaderOffset,
@@ -60,6 +61,8 @@ interface AppProps {
   deletionService: DeletionService
   backupService: BackupService
   toolboxNotesService: ToolboxNotesService
+  /** Port de entrega de arquivos para a página de backup. */
+  backupFile: BackupFilePort
 }
 
 /**
@@ -96,6 +99,7 @@ export function App({
   deletionService,
   backupService,
   toolboxNotesService,
+  backupFile,
 }: AppProps) {
   const { isShort, isCompactToolbox } = useViewportProfile()
   const [activeTab, setActiveTab] = useState<TabId>('plan')
@@ -383,7 +387,10 @@ export function App({
                     <DashboardPage service={dashboardService} />
                   )}
                   {activeTab === 'backup' && (
-                    <BackupPage service={backupService} />
+                    <BackupPage
+                      service={backupService}
+                      backupFile={backupFile}
+                    />
                   )}
                 </main>
                 <Toolbox

@@ -10,15 +10,10 @@ import type { RuntimeInfoPort, RuntimeInfo } from '../ports'
 /**
  * Fonte única da versão do app — a mesma constante alimenta o build web
  * e é conferida com o manifesto nativo (sanity check).
- * No Tauri, em produção, virá do tauri.conf.json / Cargo.toml via plugin tauri.
+ * O Vite injeta `import.meta.env.PACKAGE_VERSION` do package.json (vite.config.ts).
+ * No Tauri real (#201), o valor vem do manifesto nativo via plugin tauri.
  */
-const APP_VERSION = (() => {
-  // Placeholder: no build Tauri real, isso virá do manifesto nativo
-  if (import.meta.env?.PACKAGE_VERSION) {
-    return import.meta.env.PACKAGE_VERSION
-  }
-  return '0.0.0-dev'
-})()
+const APP_VERSION: string = import.meta.env.PACKAGE_VERSION
 
 export class TauriRuntimeInfoAdapter implements RuntimeInfoPort {
   getInfo(): RuntimeInfo {

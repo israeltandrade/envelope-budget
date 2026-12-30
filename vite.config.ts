@@ -1,7 +1,15 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vitest/config'
 import { resolve } from 'node:path'
+
+// Fonte única da versão do app (#199): o package.json alimenta o build web
+// (import.meta.env.PACKAGE_VERSION) e é conferido com o manifesto nativo
+// (src-tauri/tauri.conf.json) pelo sanity check nos testes do RuntimeInfoPort.
+const packageVersion = JSON.parse(
+  readFileSync(resolve(__dirname, 'package.json'), 'utf-8'),
+).version as string
 
 // Dois modos de build:
 // - web (padrão, `npm run build`): externaliza @tauri-apps/* (não vai pro bundle)
@@ -30,6 +38,7 @@ export default defineConfig({
   // Define a flag TAURI_BUILD para uso em import.meta.env
   define: {
     'import.meta.env.TAURI_BUILD': JSON.stringify(isTauriBuild),
+    'import.meta.env.PACKAGE_VERSION': JSON.stringify(packageVersion),
   },
   // No build web, redireciona imports dos adaptadores Tauri para stub vazio
   resolve: isTauriBuild

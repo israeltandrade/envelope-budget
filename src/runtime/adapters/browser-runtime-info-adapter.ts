@@ -14,16 +14,9 @@ import type { RuntimeInfoPort, RuntimeInfo } from '../ports'
 /**
  * Fonte única da versão do app — a mesma constante alimenta o build web
  * e é conferida com o manifesto nativo (sanity check no ticket de validação).
- * Em produção, o Vite injeta `import.meta.env.PACKAGE_VERSION` do package.json.
+ * O Vite injeta `import.meta.env.PACKAGE_VERSION` do package.json (vite.config.ts).
  */
-const APP_VERSION = (() => {
-  // Em build: import.meta.env.PACKAGE_VERSION vem do package.json via Vite
-  // Em dev: fallback para versão do package.json ou '0.0.0-dev'
-  if (import.meta.env?.PACKAGE_VERSION) {
-    return import.meta.env.PACKAGE_VERSION
-  }
-  return '0.0.0-dev'
-})()
+const APP_VERSION: string = import.meta.env.PACKAGE_VERSION
 
 export class BrowserRuntimeInfoAdapter implements RuntimeInfoPort {
   getInfo(): RuntimeInfo {

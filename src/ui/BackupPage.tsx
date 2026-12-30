@@ -76,10 +76,11 @@ export function BackupPage({ service, backupFile }: BackupPageProps) {
         content: json,
         mimeType: 'application/json',
       })
-      // picker confirmado = 'completed'; fallback anchor honesto também retorna 'completed'
-      // mas não registra timestamp (comportamento preservado)
+      // delivery: 'confirmed' = picker/diálogo nativo; 'unconfirmed' = fallback anchor
       if (result.status === 'completed') {
-        writeLastExport()
+        if (result.delivery === 'confirmed') {
+          writeLastExport()
+        }
         setNotice('Backup JSON exportado.')
       }
     } catch (err) {
@@ -157,7 +158,6 @@ export function BackupPage({ service, backupFile }: BackupPageProps) {
         content: `\uFEFF${csv}`,
         mimeType: 'text/csv;charset=utf-8',
       })
-      // CSV never updates the complete-backup timestamp.
       if (result.status === 'completed') {
         setNotice(`CSV de ${label} exportado.`)
       }

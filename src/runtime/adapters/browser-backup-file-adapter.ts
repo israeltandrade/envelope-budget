@@ -76,7 +76,7 @@ export class BrowserBackupFileAdapter implements BackupFilePort {
         options.content,
         options.mimeType,
       )
-      return { status: 'completed' }
+      return { status: 'completed', delivery: 'unconfirmed' }
     }
 
     const baseMime = baseMimeType(options.mimeType)
@@ -110,7 +110,7 @@ export class BrowserBackupFileAdapter implements BackupFilePort {
       new Blob([options.content], { type: options.mimeType }),
     )
     await writable.close()
-    return { status: 'completed' }
+    return { status: 'completed', delivery: 'confirmed' }
   }
 
   async openTextFile(options: {
@@ -129,7 +129,7 @@ export class BrowserBackupFileAdapter implements BackupFilePort {
         }
         const file = await handles[0]!.getFile()
         const content = await file.text()
-        return { status: 'completed', content }
+        return { status: 'completed', delivery: 'confirmed', content }
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') {
           return { status: 'cancelled' }
@@ -156,7 +156,7 @@ export class BrowserBackupFileAdapter implements BackupFilePort {
         }
         try {
           const content = await file.text()
-          resolve({ status: 'completed', content })
+          resolve({ status: 'completed', delivery: 'confirmed', content })
         } catch (err) {
           reject(err)
         }

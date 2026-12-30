@@ -2,7 +2,10 @@
  * Guarda estática de fronteira — Tauri apenas no composition root (Fase 2, spec #185 / #197).
  *
  * Função pura: recebe (caminho, conteúdo) e devolve violações.
- * - Imports `@tauri-apps/*` são permitidos **apenas** em `src/runtime/**` (composition root).
+ * - Imports `@tauri-apps/*` são permitidos **apenas** no composition root
+ *   (`src/runtime/runtime-detection.ts`) e nos adaptadores Tauri
+ *   (`src/runtime/adapters/tauri-*`). Declarações de tipo (`tauri-types.d.ts`)
+ *   são isentas explicitamente (não geram código em runtime).
  * - Referências ao global `__TAURI__` (inclui `window.__TAURI__`) são **proibidas em todo o código** —
  *   a detecção de runtime usa a API oficial `isTauri()` de `@tauri-apps/api/core`.
  */
@@ -31,12 +34,20 @@ const TAURI_IMPORT = /@tauri-apps\//
 const TAURI_GLOBAL = /__TAURI__/
 
 /**
- * Caminhos permitidos para imports `@tauri-apps/*`: apenas o composition root.
- * Inclui `src/runtime/runtime-detection.ts` e `src/runtime/adapters/**`.
+ * Caminhos permitidos para imports `@tauri-apps/*`:
+ * - Composition root: `src/runtime/runtime-detection.ts`
+ * - Adaptadores Tauri: `src/runtime/adapters/tauri-*`
+ * - Declarações de tipo (sem código em runtime): `src/runtime/tauri-types.d.ts`
  */
-const TAURI_ALLOWED_PREFIXES = ['src/runtime/']
+const TAURI_ALLOWED_FILES = new Set(['src/runtime/runtime-detection.ts'])
+const TAURI_ALLOWED_PREFIXES = ['src/runtime/adapters/tauri-']
+const TAURI_ALLOWED_TYPE_DECLARATIONS = new Set([
+  'src/runtime/tauri-types.d.ts',
+])
 
 function isTauriImportAllowed(filePath: string): boolean {
+  if (TAURI_ALLOWED_FILES.has(filePath)) return true
+  if (TAURI_ALLOWED_TYPE_DECLARATIONS.has(filePath)) return true
   return TAURI_ALLOWED_PREFIXES.some((prefix) => filePath.startsWith(prefix))
 }
 
@@ -50,7 +61,7 @@ export function scanTauriBoundary(
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i]
       if (line === undefined) continue
-      // Import Tauri: permitido apenas no composition root
+      // Import Tauri: permitido apenas no composition root e adaptadores Tauri
       if (TAURI_IMPORT.test(line)) {
         if (!importAllowed) {
           violations.push({

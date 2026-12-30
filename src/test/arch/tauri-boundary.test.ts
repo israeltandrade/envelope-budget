@@ -90,6 +90,43 @@ describe('tauri boundary scanner (Fase 2: Tauri apenas no composition root)', ()
     expect(violations).toEqual([])
   })
 
+  it('allows @tauri-apps/* in tauri-types.d.ts (declaração de tipo, sem código em runtime)', () => {
+    const violations = scanTauriBoundary([
+      {
+        path: 'src/runtime/tauri-types.d.ts',
+        content: [
+          "declare module '@tauri-apps/api/core' {",
+          '  export function isTauri(): Promise<boolean>',
+          '}',
+        ].join('\n'),
+      },
+    ])
+
+    expect(violations).toEqual([])
+  })
+
+  it('flags @tauri-apps/* import in src/runtime outside composition root and adapters', () => {
+    const violations = scanTauriBoundary([
+      {
+        path: 'src/runtime/other.ts',
+        content: [
+          "import { invoke } from '@tauri-apps/api/core'",
+          '',
+          'export async function ping() {',
+          '  return invoke("ping")',
+          '}',
+        ].join('\n'),
+      },
+    ])
+
+    expect(violations).toHaveLength(1)
+    expect(violations[0]).toMatchObject({
+      path: 'src/runtime/other.ts',
+      line: 1,
+      kind: 'tauri-import',
+    })
+  })
+
   it('flags nothing for legitimate frontend code (no false positive)', () => {
     const violations = scanTauriBoundary([
       {

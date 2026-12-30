@@ -83,13 +83,13 @@ describe('BackupPage (UI smoke)', () => {
     return {
       async saveTextFile(options) {
         savedFiles.push(options)
-        return { status: 'completed' }
+        return { status: 'completed', delivery: 'confirmed' }
       },
       async openTextFile() {
         if (openedFileContent !== null) {
           const content = openedFileContent
           openedFileContent = null
-          return { status: 'completed', content }
+          return { status: 'completed', delivery: 'confirmed', content }
         }
         return { status: 'cancelled' }
       },
@@ -262,9 +262,9 @@ describe('BackupPage (UI smoke)', () => {
       )
     }
 
-    it('JSON completed: shows exported notice and updates last export timestamp', async () => {
+    it('JSON completed (confirmed): shows exported notice and updates last export timestamp', async () => {
       const user = userEvent.setup()
-      renderWithSaveResult({ status: 'completed' })
+      renderWithSaveResult({ status: 'completed', delivery: 'confirmed' })
 
       await user.click(screen.getByRole('button', { name: 'Exportar JSON' }))
 
@@ -272,6 +272,18 @@ describe('BackupPage (UI smoke)', () => {
         await screen.findByText('Backup JSON exportado.'),
       ).toBeInTheDocument()
       expect(localStorage.getItem('envelope-budget.lastExport')).not.toBeNull()
+    })
+
+    it('JSON completed (unconfirmed anchor): shows notice but does not update last export timestamp', async () => {
+      const user = userEvent.setup()
+      renderWithSaveResult({ status: 'completed', delivery: 'unconfirmed' })
+
+      await user.click(screen.getByRole('button', { name: 'Exportar JSON' }))
+
+      expect(
+        await screen.findByText('Backup JSON exportado.'),
+      ).toBeInTheDocument()
+      expect(localStorage.getItem('envelope-budget.lastExport')).toBeNull()
     })
 
     it('JSON cancelled: stays silent and does not update the last export timestamp', async () => {
@@ -287,9 +299,9 @@ describe('BackupPage (UI smoke)', () => {
       expect(localStorage.getItem('envelope-budget.lastExport')).toBeNull()
     })
 
-    it('CSV completed: shows exported notice', async () => {
+    it('CSV completed (confirmed): shows exported notice', async () => {
       const user = userEvent.setup()
-      renderWithSaveResult({ status: 'completed' })
+      renderWithSaveResult({ status: 'completed', delivery: 'confirmed' })
 
       await user.click(screen.getByRole('button', { name: 'Fontes de saldo' }))
 
@@ -313,9 +325,12 @@ describe('BackupPage (UI smoke)', () => {
       expect(screen.queryByRole('alert')).toBeNull()
     })
 
-    it('Modal "Baixar backup atual" completed: shows exported notice and updates last export timestamp', async () => {
+    it('Modal "Baixar backup atual" completed (confirmed): shows exported notice and updates last export timestamp', async () => {
       const user = userEvent.setup()
-      const view = renderWithSaveResult({ status: 'completed' })
+      const view = renderWithSaveResult({
+        status: 'completed',
+        delivery: 'confirmed',
+      })
 
       const file = new File([backupFile(sampleData())], 'backup.json', {
         type: 'application/json',
@@ -331,6 +346,30 @@ describe('BackupPage (UI smoke)', () => {
         await screen.findByText('Backup JSON exportado.'),
       ).toBeInTheDocument()
       expect(localStorage.getItem('envelope-budget.lastExport')).not.toBeNull()
+    })
+
+    it('Modal "Baixar backup atual" completed (unconfirmed): stays silent without updating last export timestamp', async () => {
+      const user = userEvent.setup()
+      const view = renderWithSaveResult({
+        status: 'completed',
+        delivery: 'unconfirmed',
+      })
+
+      const file = new File([backupFile(sampleData())], 'backup.json', {
+        type: 'application/json',
+      })
+      await user.upload(fileInput(view.container), file)
+
+      const dialog = await screen.findByRole('dialog')
+      await user.click(
+        within(dialog).getByRole('button', { name: 'Baixar backup atual' }),
+      )
+
+      await vi.waitFor(() => {
+        expect(screen.queryByText('Backup JSON exportado.')).toBeNull()
+      })
+      expect(screen.queryByRole('alert')).toBeNull()
+      expect(localStorage.getItem('envelope-budget.lastExport')).toBeNull()
     })
 
     it('Modal "Baixar backup atual" cancelled: stays silent and does not update last export timestamp', async () => {

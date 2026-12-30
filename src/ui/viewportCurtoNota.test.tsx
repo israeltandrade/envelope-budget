@@ -77,7 +77,7 @@ function createAppServices() {
   // Mock BackupFilePort for tests
   const backupFile: BackupFilePort = {
     async saveTextFile() {
-      return { status: 'completed' }
+      return { status: 'completed', delivery: 'confirmed' }
     },
     async openTextFile() {
       return { status: 'cancelled' }

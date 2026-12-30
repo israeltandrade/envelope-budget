@@ -8,9 +8,14 @@
  * - `completed`: operação concluiu com sucesso (arquivo salvo/aberto)
  * - `cancelled`: usuário cancelou o diálogo (sem erro, sem sucesso falso)
  * Falhas operacionais (I/O, permissão, tamanho) são **erros lançados**, nunca `cancelled`.
+ *
+ * `delivery` (apenas quando `completed`):
+ * - `confirmed`: entrega confirmada pelo adaptador (picker nativo, diálogo Tauri)
+ * - `unconfirmed`: fallback honesto (anchor download) — não detecta conclusão/cancelamento
  */
 export type FileOperationResult =
-  { status: 'completed' } | { status: 'cancelled' }
+  | { status: 'completed'; delivery: 'confirmed' | 'unconfirmed' }
+  | { status: 'cancelled' }
 
 /**
  * Port de entrega de arquivos de backup (exportar/restaurar).

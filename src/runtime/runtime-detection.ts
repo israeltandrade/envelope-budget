@@ -6,14 +6,23 @@
 
 import type { RuntimeModule } from './ports'
 
+// Flag de build-time: true no build Tauri (via define no vite.config.ts), false no build web
+// Isso elimina o import dinâmico de @tauri-apps/api/core do build web
+const __TAURI_BUILD__ = import.meta.env?.TAURI_BUILD === true
+
 /**
  * Verifica se estamos rodando dentro do Tauri 2 usando a API oficial.
  * Em Tauri 2, `@tauri-apps/api/core` exporta `isTauri()` que valida
  * corretamente o contexto (não apenas a presença do global reservado).
+ * No build web, retorna false imediatamente (sem import dinâmico).
  */
 export async function detectTauriRuntime(): Promise<boolean> {
+  if (!__TAURI_BUILD__) {
+    // Build web: sabemos que não estamos no Tauri, sem import dinâmico
+    return false
+  }
   try {
-    // Import dinâmico: só roda no caminho Tauri; build web não inclui @tauri-apps/*
+    // Import dinâmico: só roda no build Tauri; build web não inclui @tauri-apps/*
     const { isTauri } = await import('@tauri-apps/api/core')
     return await isTauri()
   } catch {

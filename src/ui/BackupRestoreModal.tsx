@@ -155,7 +155,7 @@ export function BackupRestoreModal({
         content: json,
         mimeType: 'application/json',
       })
-      if (result.status === 'completed') {
+      if (result.status === 'completed' && result.delivery === 'confirmed') {
         await onDownloadSuccess()
       }
     } catch (err) {

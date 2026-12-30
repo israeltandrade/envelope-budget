@@ -1,15 +1,53 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
+import { resolve } from 'node:path'
+
+// Dois modos de build:
+// - web (padrão, `npm run build`): externaliza @tauri-apps/* (não vai pro bundle)
+// - tauri (`npm run build:tauri`): NÃO externaliza, bundla @tauri-apps/* para o app desktop
+const isTauriBuild = process.env.TAURI_BUILD === 'true'
+
+// Stub vazio para adaptadores Tauri no build web
+const tauriAdaptersStub = resolve(
+  __dirname,
+  'src/runtime/adapters/tauri-adapters-stub.ts',
+)
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // Exclui @tauri-apps/* do pré-bundling de dependências (dev server)
+  optimizeDeps: {
+    exclude: isTauriBuild
+      ? []
+      : [
+          '@tauri-apps/api',
+          '@tauri-apps/api/core',
+          '@tauri-apps/plugin-dialog',
+          '@tauri-apps/plugin-fs',
+        ],
+  },
+  // Define a flag TAURI_BUILD para uso em import.meta.env
+  define: {
+    'import.meta.env.TAURI_BUILD': JSON.stringify(isTauriBuild),
+  },
+  // No build web, redireciona imports dos adaptadores Tauri para stub vazio
+  resolve: isTauriBuild
+    ? {}
+    : {
+        alias: {
+          './adapters/tauri-backup-file-adapter': tauriAdaptersStub,
+          './adapters/tauri-runtime-info-adapter': tauriAdaptersStub,
+        },
+      },
   build: {
-    // Externaliza módulos Tauri para que o build web não os inclua.
-    // O import dinâmico em runtime-detection.ts carrega-os apenas no contexto Tauri.
-    rollupOptions: {
-      external: (id: string) => id.startsWith('@tauri-apps/'),
-    },
+    // No build web, externaliza @tauri-apps/* para não incluí-los no bundle.
+    // No build Tauri, NÃO externaliza — os módulos vão no bundle final.
+    rollupOptions: isTauriBuild
+      ? {}
+      : {
+          external: (id: string) => id.startsWith('@tauri-apps/'),
+        },
   },
   test: {
     environment: 'jsdom',

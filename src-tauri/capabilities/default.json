@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Capabilities mínimas do core (ADR 0020): apenas permissões default do core; SEM plugin de filesystem e SEM plugin de diálogo — o acesso a arquivos do desktop é exercido somente pelo comando Rust próprio (Fase 2, ADR 0018).",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

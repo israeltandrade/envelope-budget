@@ -121,7 +121,7 @@ describe('BackupRestoreModal', () => {
     return {
       async saveTextFile(options) {
         savedFiles.push(options)
-        return { status: 'completed' }
+        return { status: 'completed', delivery: 'confirmed' }
       },
       async openTextFile() {
         return { status: 'cancelled' }
@@ -401,7 +401,7 @@ describe('BackupRestoreModal', () => {
       await user.click(downloadBtn)
 
       // Resolve the save
-      resolveSave!({ status: 'completed' })
+      resolveSave!({ status: 'completed', delivery: 'confirmed' })
       await waitFor(() => expect(savedFiles).toHaveLength(1))
 
       // Button re-enabled with original label

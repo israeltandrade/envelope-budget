@@ -66,6 +66,7 @@ describe('BackupPage (UI smoke)', () => {
     mimeType: string
   }> = []
   let openedFileContent: string | null = null
+  let openedFileName: string | null = null
 
   beforeEach(() => {
     repository = new InMemoryBackupRepository()
@@ -73,6 +74,7 @@ describe('BackupPage (UI smoke)', () => {
     service = new BackupService(repository)
     savedFiles = []
     openedFileContent = null
+    openedFileName = null
     localStorage.clear()
     vi.clearAllMocks()
   })
@@ -88,13 +90,31 @@ describe('BackupPage (UI smoke)', () => {
       async openTextFile() {
         if (openedFileContent !== null) {
           const content = openedFileContent
+          const filename = openedFileName ?? 'backup.json'
           openedFileContent = null
-          return { status: 'completed', delivery: 'confirmed', content }
+          openedFileName = null
+          return {
+            status: 'completed',
+            delivery: 'confirmed',
+            content,
+            filename,
+          }
         }
         return { status: 'cancelled' }
       },
       ...overrides,
     }
+  }
+
+  /** Queues the file the mocked port will "open" and clicks Importar JSON. */
+  async function importBackupFile(
+    user: ReturnType<typeof userEvent.setup>,
+    json: string,
+    filename = 'backup.json',
+  ): Promise<void> {
+    openedFileContent = json
+    openedFileName = filename
+    await user.click(screen.getByRole('button', { name: 'Importar JSON' }))
   }
 
   function renderPage(backupFilePort?: BackupFilePort) {
@@ -104,10 +124,6 @@ describe('BackupPage (UI smoke)', () => {
         backupFile={backupFilePort ?? createBackupFilePort()}
       />,
     )
-  }
-
-  function fileInput(container: HTMLElement): HTMLInputElement {
-    return container.querySelector('input[type="file"]') as HTMLInputElement
   }
 
   it('downloads a versioned JSON backup', async () => {
@@ -135,7 +151,7 @@ describe('BackupPage (UI smoke)', () => {
   it('imports a valid backup through the restore modal and replaces all data', async () => {
     const user = userEvent.setup()
     const confirmSpy = vi.spyOn(window, 'confirm')
-    const view = renderPage()
+    renderPage()
 
     const empty: BackupData = {
       balanceSources: [],
@@ -144,10 +160,7 @@ describe('BackupPage (UI smoke)', () => {
       transactions: [],
       toolboxNotes: [],
     }
-    const file = new File([backupFile(empty)], 'backup.json', {
-      type: 'application/json',
-    })
-    await user.upload(fileInput(view.container), file)
+    await importBackupFile(user, backupFile(empty))
 
     // The gate opens with a dry-run preview; no native confirm() anymore.
     const dialog = await screen.findByRole('dialog')
@@ -166,12 +179,9 @@ describe('BackupPage (UI smoke)', () => {
 
   it('downloads the current backup from the modal gate without restoring, updates last export, and shows success notice', async () => {
     const user = userEvent.setup()
-    const view = renderPage()
+    renderPage()
 
-    const file = new File([backupFile(sampleData())], 'backup.json', {
-      type: 'application/json',
-    })
-    await user.upload(fileInput(view.container), file)
+    await importBackupFile(user, backupFile(sampleData()))
 
     const dialog = await screen.findByRole('dialog')
     await user.click(
@@ -194,12 +204,9 @@ describe('BackupPage (UI smoke)', () => {
 
   it('aborts the import when the modal is cancelled', async () => {
     const user = userEvent.setup()
-    const view = renderPage()
+    renderPage()
 
-    const file = new File([backupFile(sampleData())], 'backup.json', {
-      type: 'application/json',
-    })
-    await user.upload(fileInput(view.container), file)
+    await importBackupFile(user, backupFile(sampleData()))
 
     const dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
@@ -212,12 +219,9 @@ describe('BackupPage (UI smoke)', () => {
   it('rejects an invalid backup without opening the modal', async () => {
     const user = userEvent.setup()
     const confirmSpy = vi.spyOn(window, 'confirm')
-    const view = renderPage()
+    renderPage()
 
-    const bad = new File(['{"schemaVersion": 99}'], 'bad.json', {
-      type: 'application/json',
-    })
-    await user.upload(fileInput(view.container), bad)
+    await importBackupFile(user, '{"schemaVersion": 99}', 'bad.json')
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       /Backup inválido/,
@@ -327,15 +331,9 @@ describe('BackupPage (UI smoke)', () => {
 
     it('Modal "Baixar backup atual" completed (confirmed): shows exported notice and updates last export timestamp', async () => {
       const user = userEvent.setup()
-      const view = renderWithSaveResult({
-        status: 'completed',
-        delivery: 'confirmed',
-      })
+      renderWithSaveResult({ status: 'completed', delivery: 'confirmed' })
 
-      const file = new File([backupFile(sampleData())], 'backup.json', {
-        type: 'application/json',
-      })
-      await user.upload(fileInput(view.container), file)
+      await importBackupFile(user, backupFile(sampleData()))
 
       const dialog = await screen.findByRole('dialog')
       await user.click(
@@ -350,15 +348,9 @@ describe('BackupPage (UI smoke)', () => {
 
     it('Modal "Baixar backup atual" completed (unconfirmed): stays silent without updating last export timestamp', async () => {
       const user = userEvent.setup()
-      const view = renderWithSaveResult({
-        status: 'completed',
-        delivery: 'unconfirmed',
-      })
+      renderWithSaveResult({ status: 'completed', delivery: 'unconfirmed' })
 
-      const file = new File([backupFile(sampleData())], 'backup.json', {
-        type: 'application/json',
-      })
-      await user.upload(fileInput(view.container), file)
+      await importBackupFile(user, backupFile(sampleData()))
 
       const dialog = await screen.findByRole('dialog')
       await user.click(
@@ -374,12 +366,9 @@ describe('BackupPage (UI smoke)', () => {
 
     it('Modal "Baixar backup atual" cancelled: stays silent and does not update last export timestamp', async () => {
       const user = userEvent.setup()
-      const view = renderWithSaveResult({ status: 'cancelled' })
+      renderWithSaveResult({ status: 'cancelled' })
 
-      const file = new File([backupFile(sampleData())], 'backup.json', {
-        type: 'application/json',
-      })
-      await user.upload(fileInput(view.container), file)
+      await importBackupFile(user, backupFile(sampleData()))
 
       const dialog = await screen.findByRole('dialog')
       await user.click(
@@ -394,24 +383,95 @@ describe('BackupPage (UI smoke)', () => {
     })
   })
 
-  describe('openTextFile for import (file input fallback)', () => {
-    it('opens file via input and triggers import flow', async () => {
+  describe('openTextFile for import (import edge plugged into the port)', () => {
+    async function importViaPort(
+      user: ReturnType<typeof userEvent.setup>,
+      result: FileOperationResult & { content?: string; filename?: string },
+    ): Promise<void> {
+      const openTextFile = vi.fn(async () => result)
+      renderPage(createBackupFilePort({ openTextFile }))
+      await user.click(screen.getByRole('button', { name: 'Importar JSON' }))
+      return
+    }
+
+    it('completed: opens the modal gate with the port content and filename', async () => {
       const user = userEvent.setup()
-      const backupFilePort = createBackupFilePort()
-      const view = renderPage(backupFilePort)
-
-      const file = new File([backupFile(sampleData())], 'backup.json', {
-        type: 'application/json',
+      await importViaPort(user, {
+        status: 'completed',
+        delivery: 'confirmed',
+        content: backupFile(sampleData()),
+        filename: 'backup.json',
       })
-      await user.upload(fileInput(view.container), file)
 
-      // The file input triggers importFile which uses file.text() directly
-      // (not the port's openTextFile - that's for the "open file" dialog)
-      // So this test validates the existing file input path still works
       const dialog = await screen.findByRole('dialog')
       expect(
         within(dialog).getByText('Resumo do backup importado'),
       ).toBeInTheDocument()
+      expect(within(dialog).getByText('backup.json')).toBeInTheDocument()
+    })
+
+    it('completed: restores after confirmation (data replaced)', async () => {
+      const user = userEvent.setup()
+      const empty: BackupData = {
+        balanceSources: [],
+        incomeCategories: [],
+        expenseEnvelopes: [],
+        transactions: [],
+        toolboxNotes: [],
+      }
+      await importViaPort(user, {
+        status: 'completed',
+        delivery: 'confirmed',
+        content: backupFile(empty),
+        filename: 'backup.json',
+      })
+
+      const dialog = await screen.findByRole('dialog')
+      await user.click(
+        within(dialog).getByRole('button', { name: 'Restaurar e substituir' }),
+      )
+
+      expect(await screen.findByText(/Backup importado/)).toBeInTheDocument()
+      expect(await repository.exportAll()).toEqual(empty)
+    })
+
+    it('invalid content: error alert without opening the modal', async () => {
+      const user = userEvent.setup()
+      await importViaPort(user, {
+        status: 'completed',
+        delivery: 'confirmed',
+        content: '{"schemaVersion": 99}',
+        filename: 'bad.json',
+      })
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        /Backup inválido/,
+      )
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('cancelled: stays silent — no dialog, no alert, no status', async () => {
+      const user = userEvent.setup()
+      await importViaPort(user, { status: 'cancelled' })
+
+      await vi.waitFor(() => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      })
+      expect(screen.queryByRole('alert')).toBeNull()
+      expect(screen.queryByRole('status')).toBeNull()
+      expect(await repository.exportAll()).toEqual(sampleData())
+    })
+
+    it('passes the JSON accept filter to the port', async () => {
+      const user = userEvent.setup()
+      const openTextFile = vi.fn(async () => ({ status: 'cancelled' }) as const)
+      renderPage(createBackupFilePort({ openTextFile }))
+
+      await user.click(screen.getByRole('button', { name: 'Importar JSON' }))
+
+      expect(openTextFile).toHaveBeenCalledWith({
+        accept: [{ accept: { 'application/json': ['.json'] } }],
+      })
     })
   })
 
@@ -562,21 +622,16 @@ describe('BackupPage (UI smoke)', () => {
         name: /Fontes de saldo|Receitas|Envelopes|Movimentações/,
       })
 
-      // Upload a valid backup file to open the modal
-      const file = new File(
-        [
-          JSON.stringify({
-            schemaVersion: 1,
-            balanceSources: [],
-            incomeCategories: [],
-            expenseEnvelopes: [],
-            transactions: [],
-          }),
-        ],
-        'backup.json',
-        { type: 'application/json' },
+      await importBackupFile(
+        user,
+        JSON.stringify({
+          schemaVersion: 1,
+          balanceSources: [],
+          incomeCategories: [],
+          expenseEnvelopes: [],
+          transactions: [],
+        }),
       )
-      await user.upload(screen.getByLabelText('Arquivo de backup JSON'), file)
 
       // Modal should be open
       const dialog = await screen.findByRole('dialog')
@@ -718,21 +773,16 @@ describe('BackupPage (UI smoke)', () => {
         <BackupPage service={spyService} backupFile={createBackupFilePort()} />,
       )
 
-      // Upload a valid backup file to open the modal
-      const file = new File(
-        [
-          JSON.stringify({
-            schemaVersion: 1,
-            balanceSources: [],
-            incomeCategories: [],
-            expenseEnvelopes: [],
-            transactions: [],
-          }),
-        ],
-        'backup.json',
-        { type: 'application/json' },
+      await importBackupFile(
+        user,
+        JSON.stringify({
+          schemaVersion: 1,
+          balanceSources: [],
+          incomeCategories: [],
+          expenseEnvelopes: [],
+          transactions: [],
+        }),
       )
-      await user.upload(screen.getByLabelText('Arquivo de backup JSON'), file)
 
       // Modal should be open
       const dialog = await screen.findByRole('dialog')

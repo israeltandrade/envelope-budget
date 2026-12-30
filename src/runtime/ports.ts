@@ -27,6 +27,12 @@ export interface BackupFilePort {
    * Salva conteúdo de texto (JSON ou CSV) via diálogo nativo de salvar.
    * Retorna `completed` se o usuário confirmou, `cancelled` se cancelou.
    * Lança erro operacional se a escrita falhar (ex.: permissão, disco cheio).
+   *
+   * Semântica honesta do adaptador browser: com picker nativo disponível a
+   * entrega é `confirmed`; no fallback anchor (Blob URL + `<a download>`) a
+   * conclusão e o cancelamento **não são detectáveis** — o resultado é
+   * `completed` com `delivery: 'unconfirmed'`, nunca um sucesso falso
+   * confirmado.
    */
   saveTextFile(options: {
     suggestedName: string
@@ -36,13 +42,25 @@ export interface BackupFilePort {
 
   /**
    * Abre um arquivo de texto (JSON de backup) via diálogo nativo de abrir.
-   * Retorna `{ status: 'completed', content: string }` se o usuário escolheu um arquivo.
-   * Retorna `{ status: 'cancelled' }` se cancelou (inclui seleção vazia no fallback input).
-   * Lança erro operacional se a leitura falhar (ex.: arquivo muito grande, permissão).
+   * Retorna `{ status: 'completed', content, filename }` se o usuário escolheu
+   * um arquivo.
+   * Retorna `{ status: 'cancelled' }` se cancelou — sem erro, sem sucesso
+   * falso. Semântica honesta do adaptador browser: `AbortError` do picker de
+   * abrir mapeado para `cancelled` e, no fallback `<input type="file">`,
+   * **seleção vazia = `cancelled`** (o input não detecta cancelamento de
+   * outra forma).
+   * Lança erro operacional se a leitura falhar (ex.: arquivo muito grande,
+   * permissão) — nunca `cancelled`.
    */
   openTextFile(options: {
     accept: { description?: string; accept: Record<string, string[]> }[]
-  }): Promise<FileOperationResult & { content?: string }>
+  }): Promise<
+    FileOperationResult & {
+      content?: string
+      /** Nome do arquivo escolhido (presente quando `completed`). */
+      filename?: string
+    }
+  >
 }
 
 /**

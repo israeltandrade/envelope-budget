@@ -115,7 +115,12 @@ export class BrowserBackupFileAdapter implements BackupFilePort {
 
   async openTextFile(options: {
     accept: { description?: string; accept: Record<string, string[]> }[]
-  }): Promise<FileOperationResult & { content?: string }> {
+  }): Promise<
+    FileOperationResult & {
+      content?: string
+      filename?: string
+    }
+  > {
     const picker = (window as OpenFilePickerWindow).showOpenFilePicker
     if (typeof picker === 'function') {
       try {
@@ -129,9 +134,15 @@ export class BrowserBackupFileAdapter implements BackupFilePort {
         }
         const file = await handles[0]!.getFile()
         const content = await file.text()
-        return { status: 'completed', delivery: 'confirmed', content }
+        return {
+          status: 'completed',
+          delivery: 'confirmed',
+          content,
+          filename: file.name,
+        }
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') {
+          // Cancelamento do picker de abrir mapeado dentro do adaptador.
           return { status: 'cancelled' }
         }
         throw err
@@ -139,7 +150,8 @@ export class BrowserBackupFileAdapter implements BackupFilePort {
     }
 
     // Fallback: input type=file
-    // Seleção vazia = cancelled (semântica documentada no contrato)
+    // Seleção vazia = cancelled (semântica documentada no contrato:
+    // o input não detecta cancelamento de outra forma).
     return new Promise((resolve, reject) => {
       const input = document.createElement('input')
       input.type = 'file'
@@ -156,8 +168,14 @@ export class BrowserBackupFileAdapter implements BackupFilePort {
         }
         try {
           const content = await file.text()
-          resolve({ status: 'completed', delivery: 'confirmed', content })
+          resolve({
+            status: 'completed',
+            delivery: 'confirmed',
+            content,
+            filename: file.name,
+          })
         } catch (err) {
+          // Falha de leitura é erro operacional — nunca cancelled.
           reject(err)
         }
       })

@@ -1,4 +1,4 @@
-import { type ChangeEvent, useRef, useState } from 'react'
+import { useState } from 'react'
 
 import type {
   BackupService,
@@ -47,7 +47,6 @@ interface BackupPageProps {
 }
 
 export function BackupPage({ service, backupFile }: BackupPageProps) {
-  const fileInputRef = useRef<HTMLInputElement>(null)
   const [notice, setNotice] = useTransientWarning()
   const [error, setError] = useState<string | null>(null)
   const [isBusy, setIsBusy] = useState(false)
@@ -90,27 +89,29 @@ export function BackupPage({ service, backupFile }: BackupPageProps) {
     }
   }
 
-  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]
-    // Reset so the same file can be selected again, even after the modal
-    // gate is cancelled.
-    event.target.value = ''
-    if (file === undefined) {
-      return
+  async function importJson() {
+    setError(null)
+    try {
+      const result = await backupFile.openTextFile({
+        accept: [{ accept: { 'application/json': ['.json'] } }],
+      })
+      // Cancelamento fica silencioso: nem erro, nem sucesso (Q10/spec #197).
+      if (result.status === 'completed') {
+        await importFile(result.content ?? '', result.filename)
+      }
+    } catch (err) {
+      // Falha de leitura/escrita é erro operacional — nunca cancelamento.
+      handleError(err)
     }
-    void importFile(file)
   }
 
-  async function importFile(file: File) {
-    setError(null)
-
+  async function importFile(json: string, filename: string | undefined) {
     // 1) Validate the file and build the dry-run preview before opening
     // the gate (Q10). Invalid files stop here with an alert; the modal
     // is never shown for them.
     let data: BackupData
     let summary: RestoreSummary
     try {
-      const json = await file.text()
       data = service.readBackup(json)
       summary = service.getRestoreSummary(json)
     } catch (err) {
@@ -119,7 +120,7 @@ export function BackupPage({ service, backupFile }: BackupPageProps) {
     }
 
     // 2) Open the gate; cancel/close keeps the current data intact.
-    setPendingRestore({ data, summary, filename: file.name })
+    setPendingRestore({ data, summary, filename: filename ?? 'backup.json' })
   }
 
   function handleRestoreCancel() {
@@ -247,21 +248,13 @@ export function BackupPage({ service, backupFile }: BackupPageProps) {
             </button>
             <button
               type="button"
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() => void importJson()}
               disabled={isBusy}
               title="Atenção: importar substitui todos os dados atuais"
               className="rounded-lg border border-slate-300 dark:border-[#334155] bg-white dark:bg-[#111827] px-3 py-2 text-sm font-semibold text-slate-700 dark:text-[#E2E8F0] transition hover:bg-slate-100 dark:hover:bg-[#1E293B] disabled:opacity-50"
             >
               Importar JSON
             </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".json,application/json"
-              className="hidden"
-              aria-label="Arquivo de backup JSON"
-              onChange={handleFileChange}
-            />
           </div>
         </section>
 

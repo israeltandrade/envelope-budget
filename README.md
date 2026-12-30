@@ -52,6 +52,38 @@ npm run check:brl # bane literais "R$ ..." em expectativas de teste
 
 Os dados ficam no IndexedDB do navegador (Dexie) e sobrevivem a reload.
 
+## Build desktop (.deb)
+
+O shell Tauri 2 em `src-tauri/` empacota o build web estático (Vite) num
+binário Rust + `.deb` com metadados mínimos (ADR [0015](docs/adr/0015-shell-desktop-tauri-2.md));
+sem assinatura e sem updater no MVP (ADR [0021](docs/adr/0021-release-e-assinatura-sem-updater-no-mvp.md)).
+
+Pré-requisitos de build (Debian/MX Linux e derivados):
+
+- Toolchain Rust via [rustup](https://rustup.rs) (`source "$HOME/.cargo/env"`);
+- Pacotes de desenvolvimento do WebKitGTK:
+
+  ```bash
+  sudo apt install build-essential pkg-config libssl-dev libxdo-dev \
+    libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev
+  ```
+
+- `npm install` (inclui `@tauri-apps/cli`, devDependency).
+
+Comando de build (só o bundle `.deb`; o build web é executado automaticamente
+pelo `beforeBuildCommand` da configuração do Tauri):
+
+```bash
+npm run tauri build -- --bundles deb
+# alternativa sem instalar o CLI: npx @tauri-apps/cli build --bundles deb
+```
+
+Artefato gerado: `src-tauri/target/release/bundle/deb/envelope-budget-*.deb`
+(identificador placeholder `com.israeltandrade.envelope-budget`, ícones em
+`src-tauri/icons/`). O pacote empacota apenas o binário Rust + assets web
+estáticos — não depende de Node/npm em execução; o runtime do sistema só
+precisa do WebKitGTK/GTK instalados.
+
 ## Arquitetura
 
 ```

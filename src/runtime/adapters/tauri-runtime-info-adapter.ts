@@ -1,6 +1,11 @@
 /**
- * Adaptador Tauri do RuntimeInfoPort — STUB para Fase 2 (ticket #198).
- * Implementação completa (sanity check com manifesto nativo) será feita no ticket #201.
+ * Adaptador Tauri do RuntimeInfoPort.
+ * Expõe o triplo versionamento com fonte única:
+ * - APP_VERSION: constante injetada pelo Vite a partir do package.json
+ *   (conferida com o manifesto nativo pelo sanity check nos testes)
+ * - DATABASE_SCHEMA_VERSION: espelha a declaração do banco (fonte única)
+ * - BACKUP_SCHEMA_VERSION: intocado = 2
+ * environment: 'tauri'
  */
 
 import { BACKUP_SCHEMA_VERSION } from '../../application/backup-constants'
@@ -8,10 +13,9 @@ import { DATABASE_SCHEMA_VERSION } from '../../infra/database'
 import type { RuntimeInfoPort, RuntimeInfo } from '../ports'
 
 /**
- * Fonte única da versão do app — a mesma constante alimenta o build web
- * e é conferida com o manifesto nativo (sanity check).
- * O Vite injeta `import.meta.env.PACKAGE_VERSION` do package.json (vite.config.ts).
- * No Tauri real (#201), o valor vem do manifesto nativo via plugin tauri.
+ * Fonte única da versão do app — injetada pelo Vite a partir do package.json
+ * (vite.config.ts) e conferida com o manifesto nativo (src-tauri/tauri.conf.json)
+ * pelo sanity check nos testes.
  */
 const APP_VERSION: string = import.meta.env.PACKAGE_VERSION
 

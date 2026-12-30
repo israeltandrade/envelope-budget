@@ -16,7 +16,7 @@ const packageVersion = JSON.parse(
 // - tauri (`npm run build:tauri`): NÃO externaliza, bundla @tauri-apps/* para o app desktop
 const isTauriBuild = process.env.TAURI_BUILD === 'true'
 
-// Stub vazio para adaptadores Tauri no build web
+// Stub sem imports Tauri para o build web redirecionar os adaptadores Tauri
 const tauriAdaptersStub = resolve(
   __dirname,
   'src/runtime/adapters/tauri-adapters-stub.ts',
@@ -39,7 +39,7 @@ export default defineConfig({
     'import.meta.env.TAURI_BUILD': JSON.stringify(isTauriBuild),
     'import.meta.env.PACKAGE_VERSION': JSON.stringify(packageVersion),
   },
-  // No build web, redireciona imports dos adaptadores Tauri para stub vazio
+  // No build web, redireciona os imports dos adaptadores Tauri para o stub sem Tauri
   resolve: isTauriBuild
     ? {}
     : {

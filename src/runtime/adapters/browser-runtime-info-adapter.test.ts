@@ -3,6 +3,8 @@ import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
+import { BACKUP_SCHEMA_VERSION } from '../../application/backup-constants'
+import { DATABASE_SCHEMA_VERSION } from '../../infra/database'
 import { BrowserRuntimeInfoAdapter } from './browser-runtime-info-adapter'
 
 const repoRoot = resolve(__dirname, '../../..')
@@ -24,8 +26,8 @@ describe('BrowserRuntimeInfoAdapter (RuntimeInfoPort — web)', () => {
 
     expect(info).toEqual({
       appVersion: packageJsonVersion(),
-      databaseSchemaVersion: 4,
-      backupSchemaVersion: 2,
+      databaseSchemaVersion: DATABASE_SCHEMA_VERSION,
+      backupSchemaVersion: BACKUP_SCHEMA_VERSION,
       environment: 'web',
     })
   })

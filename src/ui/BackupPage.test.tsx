@@ -6,6 +6,7 @@ import { BackupService } from '../application/backup-service'
 import { BACKUP_SCHEMA_VERSION } from '../application/backup-schema'
 import type { BackupData } from '../application/ports'
 import { isoDate } from '../domain/period'
+import { createBackupFilePort as createBackupFilePortBase } from '../test/backup-file-port-mock'
 import { InMemoryBackupRepository } from '../test/in-memory-repositories'
 import { BackupPage } from './BackupPage'
 import type { BackupFilePort, FileOperationResult } from '../runtime/ports'
@@ -82,7 +83,7 @@ describe('BackupPage (UI smoke)', () => {
   function createBackupFilePort(
     overrides: Partial<BackupFilePort> = {},
   ): BackupFilePort {
-    return {
+    return createBackupFilePortBase({
       async saveTextFile(options) {
         savedFiles.push(options)
         return { status: 'completed', delivery: 'confirmed' }
@@ -103,7 +104,7 @@ describe('BackupPage (UI smoke)', () => {
         return { status: 'cancelled' }
       },
       ...overrides,
-    }
+    })
   }
 
   /** Queues the file the mocked port will "open" and clicks Importar JSON. */
@@ -278,15 +279,16 @@ describe('BackupPage (UI smoke)', () => {
       expect(localStorage.getItem('envelope-budget.lastExport')).not.toBeNull()
     })
 
-    it('JSON completed (unconfirmed anchor): shows notice but does not update last export timestamp', async () => {
+    it('JSON completed (unconfirmed anchor): mostra aviso honesto de download iniciado sem atualizar o timestamp', async () => {
       const user = userEvent.setup()
       renderWithSaveResult({ status: 'completed', delivery: 'unconfirmed' })
 
       await user.click(screen.getByRole('button', { name: 'Exportar JSON' }))
 
       expect(
-        await screen.findByText('Backup JSON exportado.'),
+        await screen.findByText('Download do backup JSON iniciado.'),
       ).toBeInTheDocument()
+      expect(screen.queryByText('Backup JSON exportado.')).toBeNull()
       expect(localStorage.getItem('envelope-budget.lastExport')).toBeNull()
     })
 
@@ -313,6 +315,18 @@ describe('BackupPage (UI smoke)', () => {
         await screen.findByText('CSV de Fontes de saldo exportado.'),
       ).toBeInTheDocument()
       expect(localStorage.getItem('envelope-budget.lastExport')).toBeNull()
+    })
+
+    it('CSV completed (unconfirmed anchor): mostra aviso honesto de download iniciado', async () => {
+      const user = userEvent.setup()
+      renderWithSaveResult({ status: 'completed', delivery: 'unconfirmed' })
+
+      await user.click(screen.getByRole('button', { name: 'Fontes de saldo' }))
+
+      expect(
+        await screen.findByText('Download do CSV de Fontes de saldo iniciado.'),
+      ).toBeInTheDocument()
+      expect(screen.queryByText('CSV de Fontes de saldo exportado.')).toBeNull()
     })
 
     it('CSV cancelled: stays silent with no success or error message', async () => {
@@ -346,7 +360,7 @@ describe('BackupPage (UI smoke)', () => {
       expect(localStorage.getItem('envelope-budget.lastExport')).not.toBeNull()
     })
 
-    it('Modal "Baixar backup atual" completed (unconfirmed): stays silent without updating last export timestamp', async () => {
+    it('Modal "Baixar backup atual" completed (unconfirmed anchor): mostra aviso honesto de download iniciado sem atualizar o timestamp', async () => {
       const user = userEvent.setup()
       renderWithSaveResult({ status: 'completed', delivery: 'unconfirmed' })
 
@@ -357,9 +371,10 @@ describe('BackupPage (UI smoke)', () => {
         within(dialog).getByRole('button', { name: 'Baixar backup atual' }),
       )
 
-      await vi.waitFor(() => {
-        expect(screen.queryByText('Backup JSON exportado.')).toBeNull()
-      })
+      expect(
+        await screen.findByText('Download do backup JSON iniciado.'),
+      ).toBeInTheDocument()
+      expect(screen.queryByText('Backup JSON exportado.')).toBeNull()
       expect(screen.queryByRole('alert')).toBeNull()
       expect(localStorage.getItem('envelope-budget.lastExport')).toBeNull()
     })

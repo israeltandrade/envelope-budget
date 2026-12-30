@@ -9,9 +9,14 @@ import {
 import { BACKUP_SCHEMA_VERSION } from '../application/backup-schema'
 import type { BackupData } from '../application/ports'
 import { isoDate } from '../domain/period'
+import { createBackupFilePort as createBackupFilePortBase } from '../test/backup-file-port-mock'
 import { InMemoryBackupRepository } from '../test/in-memory-repositories'
 import { BackupRestoreModal } from './BackupRestoreModal'
-import type { BackupFilePort, FileOperationResult } from '../runtime/ports'
+import type {
+  BackupFilePort,
+  CompletedFileOperation,
+  FileOperationResult,
+} from '../runtime/ports'
 
 const EXPORTED_AT = '2026-12-10T18:00:00.000Z'
 
@@ -103,7 +108,7 @@ describe('BackupRestoreModal', () => {
   }> = []
   let onCancel: Mock<() => void>
   let onConfirm: Mock<() => void>
-  let onDownloadSuccess: Mock<() => Promise<void>>
+  let onDownloadSuccess: Mock<(result: CompletedFileOperation) => Promise<void>>
 
   beforeEach(() => {
     repository = new InMemoryBackupRepository()
@@ -112,22 +117,20 @@ describe('BackupRestoreModal', () => {
     savedFiles = []
     onCancel = vi.fn<() => void>()
     onConfirm = vi.fn<() => void>()
-    onDownloadSuccess = vi.fn<() => Promise<void>>()
+    onDownloadSuccess =
+      vi.fn<(result: CompletedFileOperation) => Promise<void>>()
   })
 
   function createBackupFilePort(
     overrides: Partial<BackupFilePort> = {},
   ): BackupFilePort {
-    return {
+    return createBackupFilePortBase({
       async saveTextFile(options) {
         savedFiles.push(options)
         return { status: 'completed', delivery: 'confirmed' }
       },
-      async openTextFile() {
-        return { status: 'cancelled' }
-      },
       ...overrides,
-    }
+    })
   }
 
   function createBackupFilePortWithTracking(
@@ -137,15 +140,12 @@ describe('BackupRestoreModal', () => {
       mimeType: string
     }) => Promise<FileOperationResult>,
   ): BackupFilePort {
-    return {
+    return createBackupFilePortBase({
       async saveTextFile(options) {
         savedFiles.push(options)
         return saveImpl(options)
       },
-      async openTextFile() {
-        return { status: 'cancelled' }
-      },
-    }
+    })
   }
 
   function renderModal(
@@ -431,7 +431,7 @@ describe('BackupRestoreModal', () => {
       expect(onDownloadSuccess).not.toHaveBeenCalled()
     })
 
-    it('calls onDownloadSuccess with completed when the download succeeds', async () => {
+    it('calls onDownloadSuccess with the confirmed result when the download succeeds', async () => {
       const summary = service.getRestoreSummary(summaryFrom(sampleData()))
       renderModal({ summary })
 
@@ -441,6 +441,31 @@ describe('BackupRestoreModal', () => {
 
       await waitFor(() => expect(savedFiles).toHaveLength(1))
       await waitFor(() => expect(onDownloadSuccess).toHaveBeenCalledTimes(1))
+      expect(onDownloadSuccess).toHaveBeenCalledWith({
+        status: 'completed',
+        delivery: 'confirmed',
+      })
+    })
+
+    it('calls onDownloadSuccess with the unconfirmed result on anchor fallback', async () => {
+      renderModal({
+        summary: service.getRestoreSummary(summaryFrom(sampleData())),
+        backupFile: createBackupFilePortWithTracking(async () => ({
+          status: 'completed',
+          delivery: 'unconfirmed',
+        })),
+      })
+
+      await userEvent
+        .setup()
+        .click(screen.getByRole('button', { name: 'Baixar backup atual' }))
+
+      await waitFor(() => expect(savedFiles).toHaveLength(1))
+      await waitFor(() => expect(onDownloadSuccess).toHaveBeenCalledTimes(1))
+      expect(onDownloadSuccess).toHaveBeenCalledWith({
+        status: 'completed',
+        delivery: 'unconfirmed',
+      })
     })
 
     it('does not call onDownloadSuccess when the download fails', async () => {

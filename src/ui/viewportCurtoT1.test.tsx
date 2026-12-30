@@ -38,6 +38,7 @@ import {
 } from '../test/sectionPageMocks'
 import { App } from './App'
 import { DashboardPage } from './DashboardPage'
+import { createBackupFilePort } from '../test/backup-file-port-mock'
 import { MovementsPage } from './MovementsPage'
 import { PlanPage } from './PlanPage'
 import { resolveViewportProfile } from './useViewportProfile'
@@ -328,15 +329,8 @@ function createAppServices(): AppServices {
     ),
   )
 
-  // Mock BackupFilePort for tests
-  const backupFile: BackupFilePort = {
-    async saveTextFile() {
-      return { status: 'completed', delivery: 'confirmed' }
-    },
-    async openTextFile() {
-      return { status: 'cancelled' }
-    },
-  }
+  // Mock de BackupFilePort para testes
+  const backupFile = createBackupFilePort()
 
   return {
     service,

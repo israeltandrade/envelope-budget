@@ -17,6 +17,38 @@ export type FileOperationResult =
   | { status: 'completed'; delivery: 'confirmed' | 'unconfirmed' }
   | { status: 'cancelled' }
 
+/** Resultado de uma operação de arquivo concluída com sucesso. */
+export type CompletedFileOperation = Extract<
+  FileOperationResult,
+  { status: 'completed' }
+>
+
+/**
+ * Opções de `saveTextFile`: nome sugerido, conteúdo textual e MIME type.
+ */
+export interface SaveTextFileOptions {
+  suggestedName: string
+  content: string
+  mimeType: string
+}
+
+/**
+ * Opções de `openTextFile`: lista de filtros de aceitação (describe + MIME → extensões).
+ */
+export interface OpenTextFileOptions {
+  accept: { description?: string; accept: Record<string, string[]> }[]
+}
+
+/**
+ * Resultado de `openTextFile`: além do status, carrega o conteúdo lido e o
+ * nome do arquivo escolhido (presentes quando `completed`).
+ */
+export type OpenTextFileResult = FileOperationResult & {
+  content?: string
+  /** Nome do arquivo escolhido (presente quando `completed`). */
+  filename?: string
+}
+
 /**
  * Port de entrega de arquivos de backup (exportar/restaurar).
  * Dois adaptadores por runtime: browser (picker/fallback honesto) e Tauri (diálogo nativo + comando Rust).
@@ -34,11 +66,7 @@ export interface BackupFilePort {
    * `completed` com `delivery: 'unconfirmed'`, nunca um sucesso falso
    * confirmado.
    */
-  saveTextFile(options: {
-    suggestedName: string
-    content: string
-    mimeType: string
-  }): Promise<FileOperationResult>
+  saveTextFile(options: SaveTextFileOptions): Promise<FileOperationResult>
 
   /**
    * Abre um arquivo de texto (JSON de backup) via diálogo nativo de abrir.
@@ -52,15 +80,7 @@ export interface BackupFilePort {
    * Lança erro operacional se a leitura falhar (ex.: arquivo muito grande,
    * permissão) — nunca `cancelled`.
    */
-  openTextFile(options: {
-    accept: { description?: string; accept: Record<string, string[]> }[]
-  }): Promise<
-    FileOperationResult & {
-      content?: string
-      /** Nome do arquivo escolhido (presente quando `completed`). */
-      filename?: string
-    }
-  >
+  openTextFile(options: OpenTextFileOptions): Promise<OpenTextFileResult>
 }
 
 /**

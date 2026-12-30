@@ -7,7 +7,8 @@ import type {
 import type { BackupData } from '../application/ports'
 import type { EntityKind } from '../application/ports'
 import { isoDate } from '../domain/period'
-import type { BackupFilePort } from '../runtime/ports'
+import type { BackupFilePort, CompletedFileOperation } from '../runtime/ports'
+import { exportBackupJson } from './backupExport'
 import { errorMessage } from './errors'
 import { formatDateTimeLocal } from './format'
 import { BackupRestoreModal } from './BackupRestoreModal'
@@ -69,18 +70,16 @@ export function BackupPage({ service, backupFile }: BackupPageProps) {
     setIsBusy(true)
     setError(null)
     try {
-      const json = await service.exportJson()
-      const result = await backupFile.saveTextFile({
-        suggestedName: `envelope-budget-backup-${isoDate()}.json`,
-        content: json,
-        mimeType: 'application/json',
-      })
+      const result = await exportBackupJson(service, backupFile)
       // delivery: 'confirmed' = picker/diálogo nativo; 'unconfirmed' = fallback anchor
       if (result.status === 'completed') {
         if (result.delivery === 'confirmed') {
           writeLastExport()
+          setNotice('Backup JSON exportado.')
+        } else {
+          // delivery === 'unconfirmed': fallback anchor — não detecta conclusão real
+          setNotice('Download do backup JSON iniciado.')
         }
-        setNotice('Backup JSON exportado.')
       }
     } catch (err) {
       handleError(err)
@@ -160,7 +159,12 @@ export function BackupPage({ service, backupFile }: BackupPageProps) {
         mimeType: 'text/csv;charset=utf-8',
       })
       if (result.status === 'completed') {
-        setNotice(`CSV de ${label} exportado.`)
+        if (result.delivery === 'confirmed') {
+          setNotice(`CSV de ${label} exportado.`)
+        } else {
+          // delivery === 'unconfirmed': fallback anchor
+          setNotice(`Download do CSV de ${label} iniciado.`)
+        }
       }
     } catch (err) {
       handleError(err)
@@ -169,11 +173,16 @@ export function BackupPage({ service, backupFile }: BackupPageProps) {
     }
   }
 
-  async function onDownloadSuccess() {
-    // Called by BackupRestoreModal after a successful save.
-    // Only updates the timestamp and notice; the save was already done by the modal.
-    writeLastExport()
-    setNotice('Backup JSON exportado.')
+  async function onDownloadSuccess(result: CompletedFileOperation) {
+    // Chamado pelo BackupRestoreModal após o save concluir.
+    // Só atualiza timestamp/aviso; o arquivo já foi entregue pelo modal.
+    if (result.delivery === 'confirmed') {
+      writeLastExport()
+      setNotice('Backup JSON exportado.')
+    } else {
+      // delivery === 'unconfirmed': fallback anchor — não detecta conclusão real
+      setNotice('Download do backup JSON iniciado.')
+    }
   }
 
   const lastExport = readLastExport()

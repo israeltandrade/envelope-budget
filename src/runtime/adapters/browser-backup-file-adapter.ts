@@ -7,7 +7,13 @@
  * Serviços e consumidores não veem a exceção.
  */
 
-import type { BackupFilePort, FileOperationResult } from '../ports'
+import type {
+  BackupFilePort,
+  FileOperationResult,
+  OpenTextFileOptions,
+  OpenTextFileResult,
+  SaveTextFileOptions,
+} from '../ports'
 
 interface SaveFilePickerWindow {
   showSaveFilePicker?: (options?: {
@@ -63,11 +69,9 @@ function extensionFromFilename(filename: string): string | undefined {
 }
 
 export class BrowserBackupFileAdapter implements BackupFilePort {
-  async saveTextFile(options: {
-    suggestedName: string
-    content: string
-    mimeType: string
-  }): Promise<FileOperationResult> {
+  async saveTextFile(
+    options: SaveTextFileOptions,
+  ): Promise<FileOperationResult> {
     const picker = (window as SaveFilePickerWindow).showSaveFilePicker
     if (typeof picker !== 'function') {
       // Fallback honesto: não detecta cancelamento nem conclusão
@@ -113,14 +117,9 @@ export class BrowserBackupFileAdapter implements BackupFilePort {
     return { status: 'completed', delivery: 'confirmed' }
   }
 
-  async openTextFile(options: {
-    accept: { description?: string; accept: Record<string, string[]> }[]
-  }): Promise<
-    FileOperationResult & {
-      content?: string
-      filename?: string
-    }
-  > {
+  async openTextFile(
+    options: OpenTextFileOptions,
+  ): Promise<OpenTextFileResult> {
     const picker = (window as OpenFilePickerWindow).showOpenFilePicker
     if (typeof picker === 'function') {
       try {

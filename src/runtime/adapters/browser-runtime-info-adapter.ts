@@ -12,9 +12,9 @@ import { DATABASE_SCHEMA_VERSION } from '../../infra/database'
 import type { RuntimeInfoPort, RuntimeInfo } from '../ports'
 
 /**
- * Fonte única da versão do app — a mesma constante alimenta o build web
- * e é conferida com o manifesto nativo (sanity check no ticket de validação).
- * O Vite injeta `import.meta.env.PACKAGE_VERSION` do package.json (vite.config.ts).
+ * Fonte única da versão do app — o Vite injeta `import.meta.env.PACKAGE_VERSION`
+ * a partir do package.json (vite.config.ts) e o sanity check nos testes a
+ * confere com o manifesto nativo (src-tauri/tauri.conf.json).
  */
 const APP_VERSION: string = import.meta.env.PACKAGE_VERSION
 

@@ -21,7 +21,13 @@
 import { invoke } from '@tauri-apps/api/core'
 import { open, save } from '@tauri-apps/plugin-dialog'
 
-import type { BackupFilePort, FileOperationResult } from '../ports'
+import type {
+  BackupFilePort,
+  FileOperationResult,
+  OpenTextFileOptions,
+  OpenTextFileResult,
+  SaveTextFileOptions,
+} from '../ports'
 
 /**
  * Teto de tamanho para leitura (importação) no comando Rust.
@@ -82,11 +88,9 @@ function extensionOf(suggestedName: string): string | undefined {
 }
 
 export class TauriBackupFileAdapter implements BackupFilePort {
-  async saveTextFile(options: {
-    suggestedName: string
-    content: string
-    mimeType: string
-  }): Promise<FileOperationResult> {
+  async saveTextFile(
+    options: SaveTextFileOptions,
+  ): Promise<FileOperationResult> {
     // Diálogo nativo de salvar: null = usuário cancelou → cancelled (sem erro).
     let path: string | null
     try {
@@ -121,14 +125,9 @@ export class TauriBackupFileAdapter implements BackupFilePort {
     return { status: 'completed', delivery: 'confirmed' }
   }
 
-  async openTextFile(options: {
-    accept: { description?: string; accept: Record<string, string[]> }[]
-  }): Promise<
-    FileOperationResult & {
-      content?: string
-      filename?: string
-    }
-  > {
+  async openTextFile(
+    options: OpenTextFileOptions,
+  ): Promise<OpenTextFileResult> {
     // Diálogo nativo de abrir: null = usuário cancelou → cancelled (sem erro).
     let path: string | null
     try {

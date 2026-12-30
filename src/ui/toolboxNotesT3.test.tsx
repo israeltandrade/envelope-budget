@@ -23,6 +23,7 @@ import {
   setWindowHeight,
   setWindowWidth,
 } from '../test/sectionPageMocks'
+import { createBackupFilePort } from '../test/backup-file-port-mock'
 import { App } from './App'
 import type { BackupFilePort } from '../runtime/ports'
 
@@ -85,15 +86,8 @@ function createAppServices(): AppServices {
     new InMemoryToolboxNoteRepository(),
   )
 
-  // Mock BackupFilePort for tests
-  const backupFile: BackupFilePort = {
-    async saveTextFile() {
-      return { status: 'completed', delivery: 'confirmed' }
-    },
-    async openTextFile() {
-      return { status: 'cancelled' }
-    },
-  }
+  // Mock de BackupFilePort para testes
+  const backupFile = createBackupFilePort()
 
   return {
     service,

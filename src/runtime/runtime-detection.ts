@@ -32,11 +32,10 @@ export async function detectTauriRuntime(): Promise<boolean> {
 }
 
 /**
- * Cria o módulo de runtime para Web (browser).
- * Zero dependências Tauri; usa adaptadores browser nativos.
+ * Fiação compartilhada dos serviços de aplicação e repositórios Dexie.
+ * Web e Tauri usam exatamente os mesmos serviços — só os ports diferem.
  */
-export async function createWebRuntime(): Promise<RuntimeModule> {
-  // Imports estáticos apenas de código próprio — nenhum pacote Tauri
+async function buildServices(): Promise<RuntimeModule['services']> {
   const { EnvelopeBudgetDatabase } = await import('../infra/database')
   const {
     DexieBalanceSourceRepository,
@@ -57,12 +56,6 @@ export async function createWebRuntime(): Promise<RuntimeModule> {
   const { BackupService } = await import('../application/backup-service')
   const { ToolboxNotesService } = await import(
     '../application/toolbox-notes-service'
-  )
-  const { BrowserBackupFileAdapter } = await import(
-    './adapters/browser-backup-file-adapter'
-  )
-  const { BrowserRuntimeInfoAdapter } = await import(
-    './adapters/browser-runtime-info-adapter'
   )
 
   const database = new EnvelopeBudgetDatabase()
@@ -110,15 +103,30 @@ export async function createWebRuntime(): Promise<RuntimeModule> {
   )
 
   return {
-    services: {
-      backupService,
-      planService,
-      dashboardService,
-      movementsService,
-      deletionService,
-      balanceSourcesService,
-      toolboxNotesService,
-    },
+    backupService,
+    planService,
+    dashboardService,
+    movementsService,
+    deletionService,
+    balanceSourcesService,
+    toolboxNotesService,
+  }
+}
+
+/**
+ * Cria o módulo de runtime para Web (browser).
+ * Zero dependências Tauri; usa adaptadores browser nativos.
+ */
+export async function createWebRuntime(): Promise<RuntimeModule> {
+  const { BrowserBackupFileAdapter } = await import(
+    './adapters/browser-backup-file-adapter'
+  )
+  const { BrowserRuntimeInfoAdapter } = await import(
+    './adapters/browser-runtime-info-adapter'
+  )
+
+  return {
+    services: await buildServices(),
     ports: {
       backupFile: new BrowserBackupFileAdapter(),
       runtimeInfo: new BrowserRuntimeInfoAdapter(),
@@ -128,33 +136,10 @@ export async function createWebRuntime(): Promise<RuntimeModule> {
 
 /**
  * Cria o módulo de runtime para Tauri (desktop).
- * Import dinâmico de @tauri-apps/* APENAS aqui — build web não carrega este módulo.
+ * Import dinâmico de @tauri-apps/* APENAS nos adaptadores Tauri — build web não carrega este caminho.
  */
 export async function createTauriRuntime(): Promise<RuntimeModule> {
-  // Imports estáticos apenas de código próprio
-  const { EnvelopeBudgetDatabase } = await import('../infra/database')
-  const {
-    DexieBalanceSourceRepository,
-    DexieBackupRepository,
-    DexieExpenseEnvelopeRepository,
-    DexieIncomeCategoryRepository,
-    DexiePurgeRepository,
-    DexieTransactionRepository,
-    DexieToolboxNoteRepository,
-  } = await import('../infra/dexie-repositories')
-  const { BalanceSourcesService } = await import(
-    '../application/balance-sources-service'
-  )
-  const { PlanService } = await import('../application/plan-service')
-  const { DashboardService } = await import('../application/dashboard-service')
-  const { MovementsService } = await import('../application/movements-service')
-  const { DeletionService } = await import('../application/deletion-service')
-  const { BackupService } = await import('../application/backup-service')
-  const { ToolboxNotesService } = await import(
-    '../application/toolbox-notes-service'
-  )
-
-  // Imports dinâmicos dos adaptadores Tauri (só existem neste módulo)
+  // Imports dinâmicos dos adaptadores Tauri (só existem neste caminho)
   const { TauriBackupFileAdapter } = await import(
     './adapters/tauri-backup-file-adapter'
   )
@@ -162,60 +147,8 @@ export async function createTauriRuntime(): Promise<RuntimeModule> {
     './adapters/tauri-runtime-info-adapter'
   )
 
-  const database = new EnvelopeBudgetDatabase()
-
-  const sourceRepository = new DexieBalanceSourceRepository(database)
-  const incomeCategoryRepository = new DexieIncomeCategoryRepository(database)
-  const expenseEnvelopeRepository = new DexieExpenseEnvelopeRepository(database)
-  const transactionRepository = new DexieTransactionRepository(database)
-
-  const balanceSourcesService = new BalanceSourcesService(
-    sourceRepository,
-    transactionRepository,
-  )
-
-  const planService = new PlanService(
-    incomeCategoryRepository,
-    expenseEnvelopeRepository,
-    transactionRepository,
-  )
-
-  const dashboardService = new DashboardService(
-    balanceSourcesService,
-    planService,
-  )
-
-  const backupService = new BackupService(new DexieBackupRepository(database))
-
-  const movementsService = new MovementsService(
-    transactionRepository,
-    sourceRepository,
-    incomeCategoryRepository,
-    expenseEnvelopeRepository,
-  )
-
-  const deletionService = new DeletionService(
-    sourceRepository,
-    incomeCategoryRepository,
-    expenseEnvelopeRepository,
-    transactionRepository,
-    new DexiePurgeRepository(database),
-  )
-
-  const toolboxNotesService = new ToolboxNotesService(
-    new DexieToolboxNoteRepository(database),
-  )
-
   return {
-    services: {
-      backupService,
-      planService,
-      dashboardService,
-      movementsService,
-      deletionService,
-      balanceSourcesService,
-      toolboxNotesService,
-    },
+    services: await buildServices(),
     ports: {
       backupFile: new TauriBackupFileAdapter(),
       runtimeInfo: new TauriRuntimeInfoAdapter(),

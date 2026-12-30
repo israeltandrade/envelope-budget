@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * Verification script: web production build must NOT contain @tauri-apps references.
- * Run after `npm run build` in CI/local. Exits 1 if any @tauri-apps/* import is found.
+ * Script de verificação: o build web de produção NÃO pode conter referências
+ * a @tauri-apps. Execute após `npm run build` (CI/local); sai com código 1 se
+ * encontrar qualquer import @tauri-apps/*.
  */
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'

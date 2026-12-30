@@ -46,9 +46,11 @@ export function scanTauriBoundary(
   for (const file of files) {
     const lines = file.content.split('\n')
     for (let i = 0; i < lines.length; i++) {
-      const kind = TAURI_IMPORT.test(lines[i])
+      const line = lines[i]
+      if (line === undefined) continue
+      const kind = TAURI_IMPORT.test(line)
         ? 'tauri-import'
-        : TAURI_GLOBAL.test(lines[i])
+        : TAURI_GLOBAL.test(line)
           ? 'tauri-global'
           : undefined
       if (!kind) continue
@@ -56,7 +58,7 @@ export function scanTauriBoundary(
         path: file.path,
         line: i + 1,
         kind,
-        snippet: lines[i].trim(),
+        snippet: line.trim(),
       })
     }
   }

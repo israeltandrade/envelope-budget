@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Capabilities mínimas do core (ADR 0020): apenas permissões default do core; SEM plugin de filesystem e SEM plugin de diálogo — o acesso a arquivos do desktop é exercido somente pelo comando Rust próprio (Fase 2, ADR 0018).",
+  "description": "Capabilities mínimas do core + diálogo nativo (revisão ADR-0020 do ticket #201): adicionadas APENAS as permissões de diálogo abrir/salvar (dialog:allow-open, dialog:allow-save) — caso de uso concreto da Fase 2 (diálogos nativos de exportar/importar backup, ADR-0018). SEM capability de filesystem (o I/O é exercido somente pelos comandos Rust próprios save_backup_file/read_backup_file, ADR-0016/0020); message/ask/confirm do plugin de diálogo NÃO concedidas.",
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "permissions": ["core:default", "dialog:allow-open", "dialog:allow-save"]
 }

@@ -1,30 +1,10 @@
-// Type declarations for Tauri modules (only available in Tauri build context)
-// These are used via dynamic import() in runtime-detection.ts
-
-declare module '@tauri-apps/api/core' {
-  export function isTauri(): Promise<boolean>
-  export function invoke<T>(
-    cmd: string,
-    args?: Record<string, unknown>,
-  ): Promise<T>
-}
-
-declare module '@tauri-apps/plugin-dialog' {
-  export function open(options?: {
-    title?: string
-    filters?: Array<{ name: string; extensions: string[] }>
-    multiple?: boolean
-    directory?: boolean
-  }): Promise<string | null>
-
-  export function save(options?: {
-    title?: string
-    filters?: Array<{ name: string; extensions: string[] }>
-    defaultPath?: string
-  }): Promise<string | null>
-}
-
-declare module '@tauri-apps/plugin-fs' {
-  export function readTextFile(path: string): Promise<string>
-  export function writeTextFile(path: string, contents: string): Promise<void>
-}
+// Tipos de módulos Tauri usados no frontend.
+//
+// Desde o ticket #201, `@tauri-apps/api` e `@tauri-apps/plugin-dialog` são
+// dependências reais (node_modules) e seus tipos vêm dos próprios pacotes —
+// sem declarações ambient aqui (que sombreariam os tipos oficiais).
+//
+// `@tauri-apps/plugin-fs` foi REMOVIDO (nunca instalado, nunca usado): o I/O
+// de backup é exercido somente pelos comandos Rust próprios
+// (`save_backup_file`/`read_backup_file` via `invoke`) — o WebView permanece
+// sem capability de filesystem (ADR-0020, ticket #201).

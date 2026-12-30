@@ -32,7 +32,6 @@ export default defineConfig({
           '@tauri-apps/api',
           '@tauri-apps/api/core',
           '@tauri-apps/plugin-dialog',
-          '@tauri-apps/plugin-fs',
         ],
   },
   // Define a flag TAURI_BUILD para uso em import.meta.env

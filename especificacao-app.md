@@ -346,7 +346,8 @@ O fluxo de importação é em três etapas, desenhado para evitar perda acidenta
   - Delimitador: vírgula.
   - Quebra de linha: CRLF (`\r\n`).
   - Campos de texto: sempre entre aspas duplas (`"`); aspas internas dobradas (`""`).
-  - Números e booleanos: sem aspas.
+  - Booleanos: sem aspas.
+  - **Valores monetários**: exportados em **reais** com duas casas decimais no formato pt-BR (`1.234,56`), entre aspas duplas para que a vírgula decimal não colida com o delimitador de coluna. O JSON continua serializando centavos inteiros (ADR-0003); o CSV é a representação legível para planilhas/auditoria.
   - Referências opcionais ausentes: célula vazia.
   - Cabeçalhos: iguais aos nomes dos campos canônicos (ex.: `id,name,initialBalance,minimumBalance,isArchived` para Fontes de Saldo).
 * **BOM UTF-8** (`\uFEFF`) prefixado no arquivo para leitura correta no Excel/Planilhas.
@@ -375,7 +376,7 @@ O fluxo de importação é em três etapas, desenhado para evitar perda acidenta
 |-----|-------------------------|
 | **ADR-0001** Local-first, single-user | Backup/export é funcionalidade de dia 1; JSON completo permite mover dados entre dispositivos/navegadores sem backend. |
 | **ADR-0002** Pure calculation core | Backup transporta apenas registros base (entidades brutas). Valores derivados (saldos atuais, realizados, percentuais, alertas) são **recalculados** pelo núcleo puro após a restauração — nunca serializados. |
-| **ADR-0003** Money as integer cents | JSON serializa todos os valores monetários (`initialBalance`, `minimumBalance`, `plannedAmount`, `amount`) como inteiros em centavos. Parser rejeita não-inteiros ou negativos. CSV espelha os mesmos inteiros (sem formatação BRL). |
+| **ADR-0003** Money as integer cents | JSON serializa todos os valores monetários (`initialBalance`, `minimumBalance`, `plannedAmount`, `amount`) como inteiros em centavos. Parser rejeita não-inteiros ou negativos. O CSV converte esses inteiros para reais com duas casas decimais no formato pt-BR (`1.234,56`), para leitura em planilhas sem alterar o domínio em centavos. |
 
 ---
 

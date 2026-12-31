@@ -33,7 +33,7 @@ describe('backup CSV (Seam A)', () => {
     expect(toEntityCsv('balanceSources', data())).not.toContain('carteira')
   })
 
-  it('quotes text fields and leaves numbers and booleans bare (RFC 4180)', () => {
+  it('quotes text fields, formats monetary values in reais and leaves booleans bare (RFC 4180)', () => {
     const csv = toEntityCsv(
       'transactions',
       data({
@@ -53,7 +53,7 @@ describe('backup CSV (Seam A)', () => {
     )
 
     expect(csv.split('\r\n')[1]).toBe(
-      '"tx-1","2026-12-05","Salário","INCOME",500000,"src-1",,"cat-1",,false',
+      '"tx-1","2026-12-05","Salário","INCOME","5.000,00","src-1",,"cat-1",,false',
     )
   })
 
@@ -74,7 +74,7 @@ describe('backup CSV (Seam A)', () => {
     )
 
     expect(csv.split('\r\n')[1]).toBe(
-      '"src-1","Pote ""caseiro"", sobra",0,0,true',
+      '"src-1","Pote ""caseiro"", sobra","0,00","0,00",true',
     )
   })
 
@@ -113,7 +113,7 @@ describe('backup CSV (Seam A)', () => {
     )
 
     expect(csv.split('\r\n')[1]).toBe(
-      '"tx-2","2026-12-06","Compra","EXPENSE",10000,"src-1",,,"env-1",false',
+      '"tx-2","2026-12-06","Compra","EXPENSE","100,00","src-1",,,"env-1",false',
     )
   })
 })

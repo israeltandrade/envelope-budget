@@ -280,7 +280,7 @@ export function BackupPage({ service, backupFile }: BackupPageProps) {
           <p className="mt-1.5 text-sm text-slate-500 dark:text-[#94A3B8]">
             Um arquivo por grupo, com todos os registros, inclusive arquivados.
             <br />
-            Compatível com planilhas, valores em centavos.
+            Compatível com planilhas, valores em reais (ex.: 1.234,56).
             <br />O CSV não restaura dados.
           </p>
           <div className="mt-4 flex flex-wrap gap-3">

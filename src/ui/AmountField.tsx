@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { formatCentsForInput, normalizeAmountInput } from '../domain/money'
 
-const EMPTY_AMOUNT = '0,00'
+const EMPTY_AMOUNT = formatCentsForInput(0)
 
 export interface AmountFeedback {
   kind: 'error' | 'warning'
@@ -20,7 +20,7 @@ interface AmountFieldProps {
   showRequired?: boolean
   className?: string
   /**
-   * When true, an empty/zero value renders as a native `0,00` placeholder
+   * When true, an empty/zero value renders as a native `R$ 0,00` placeholder
    * (dimmed, matching the text inputs' placeholders) instead of dark filled
    * text. Opted into by the Movimentação form's Valor field.
    */
@@ -46,7 +46,7 @@ export function AmountField({
   const isEmpty = value === EMPTY_AMOUNT || value === ''
   // Opt-in native placeholder: an empty/zero value shows as a real, dimmed
   // placeholder (exactly like the Descrição/Valor text placeholders), not as
-  // dark filled text. The parent still stores the normalized "0,00".
+  // dark filled text. The parent still stores the normalized "R$ 0,00".
   const useNativePlaceholder = emptyAsPlaceholder && isEmpty
   // Default (fake) placeholder: dim the stored value while empty and unfocused.
   const showAsPlaceholder =

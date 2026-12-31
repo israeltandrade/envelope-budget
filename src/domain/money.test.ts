@@ -33,10 +33,13 @@ describe('money at the UI edge', () => {
     expect(formatBRL(123_456)).toContain('1.234,56')
   })
 
-  it('formats cents for an editable input', () => {
-    expect(formatCentsForInput(123_456)).toBe('1.234,56')
-    expect(formatCentsForInput(50)).toBe('0,50')
-    expect(formatCentsForInput(0)).toBe('0,00')
+  it('formats cents for an editable input with the BRL prefix', () => {
+    expect(formatCentsForInput(123_456)).toBe(formatBRL(123_456))
+    expect(formatCentsForInput(123_456)).toContain('R$')
+    expect(formatCentsForInput(123_456)).toContain('1.234,56')
+    expect(formatCentsForInput(50)).toContain('0,50')
+    expect(formatCentsForInput(0)).toContain('0,00')
+    expect(formatCentsForInput(0)).toContain('R$')
   })
 
   it.each([

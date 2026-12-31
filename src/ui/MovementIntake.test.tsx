@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { BalanceSourcesService } from '../application/balance-sources-service'
 import { MovementsService } from '../application/movements-service'
 import { PlanService } from '../application/plan-service'
+import { formatCentsForInput } from '../domain/money'
 import { makeEnvelope, makeIncomeCategory } from '../test/factories'
 import type { ExpenseEnvelope } from '../domain/plan'
 import {
@@ -337,6 +338,21 @@ describe('MovementIntake', () => {
     expect(movement).toMatchObject({ amount: 1_000, description: '' })
   })
 
+  it('formats the Valor with R$ on blur', async () => {
+    const user = userEvent.setup()
+    renderIntake()
+
+    await screen.findByText('Nova movimentação')
+
+    await user.selectOptions(screen.getByLabelText('Tipo'), 'Saída')
+    const amount = screen.getByLabelText('Valor')
+    await user.clear(amount)
+    await user.type(amount, '299,55')
+    await user.tab()
+
+    expect(amount).toHaveValue(formatCentsForInput(29_955))
+  })
+
   it('creates a missing Envelope inline without losing the typed movement', async () => {
     envelopeRepository.clear()
     const user = userEvent.setup()
@@ -358,7 +374,9 @@ describe('MovementIntake', () => {
 
     await user.type(within(dialog).getByLabelText('Nome'), 'Feira')
     // The value typed in the movement is the starting point for the plan.
-    expect(within(dialog).getByLabelText('Valor previsto')).toHaveValue('35,00')
+    expect(within(dialog).getByLabelText('Valor previsto')).toHaveValue(
+      formatCentsForInput(3_500),
+    )
     await user.click(
       within(dialog).getByRole('button', { name: 'Criar envelope' }),
     )
@@ -376,7 +394,9 @@ describe('MovementIntake', () => {
       expect(screen.getByLabelText('Envelope')).toHaveValue(envelope!.item.id),
     )
     expect(screen.getByLabelText('Descrição')).toHaveValue('Feira')
-    expect(screen.getByLabelText('Valor')).toHaveValue('35,00')
+    expect(screen.getByLabelText('Valor')).toHaveValue(
+      formatCentsForInput(3_500),
+    )
 
     await user.click(screen.getByRole('button', { name: 'Registrar Saída' }))
     expect(await screen.findByText('Saída registrada.')).toBeInTheDocument()
@@ -422,7 +442,9 @@ describe('MovementIntake', () => {
       expect(screen.getByLabelText('Fonte de saldo')).toHaveValue(source!.id),
     )
     expect(screen.getByLabelText('Descrição')).toHaveValue('Padaria')
-    expect(screen.getByLabelText('Valor')).toHaveValue('20,00')
+    expect(screen.getByLabelText('Valor')).toHaveValue(
+      formatCentsForInput(2_000),
+    )
 
     await user.selectOptions(screen.getByLabelText('Envelope'), 'Mercado')
     await user.click(screen.getByRole('button', { name: 'Registrar Saída' }))

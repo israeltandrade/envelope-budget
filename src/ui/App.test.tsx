@@ -23,7 +23,7 @@ import {
 } from '../test/sectionPageMocks'
 import { createBackupFilePort } from '../test/backup-file-port-mock'
 import { App } from './App'
-import { formatBRL } from '../domain/money'
+import { formatBRL, formatCentsForInput } from '../domain/money'
 import type { BackupFilePort } from '../runtime/ports'
 
 /**
@@ -523,14 +523,15 @@ describe('App smoke (Fontes e planejamento)', () => {
     await user.keyboard('500')
     await user.tab()
 
-    expect(initial).toHaveValue('500,00')
+    expect(initial).toHaveValue(formatCentsForInput(50_000))
+    expect((initial as HTMLInputElement).value).toContain('R$')
 
     const minimum = within(modal).getByLabelText('Saldo Mínimo')
     await user.clear(minimum)
     await user.keyboard('0,000500')
     await user.tab()
 
-    await waitFor(() => expect(minimum).toHaveValue('0,00'))
+    await waitFor(() => expect(minimum).toHaveValue(formatCentsForInput(0)))
     expect(within(modal).getByRole('status')).toHaveTextContent(
       /ajustado para no máximo 2 casas decimais/,
     )
@@ -550,7 +551,9 @@ describe('App smoke (Fontes e planejamento)', () => {
     await user.keyboard(',1500,00')
     await user.tab()
 
-    await waitFor(() => expect(initial).toHaveValue('1.500,00'))
+    await waitFor(() =>
+      expect(initial).toHaveValue(formatCentsForInput(150_000)),
+    )
     expect(within(modal).queryByRole('status')).not.toBeInTheDocument()
     expect(within(modal).queryByRole('alert')).not.toBeInTheDocument()
   })
@@ -568,7 +571,7 @@ describe('App smoke (Fontes e planejamento)', () => {
     await user.keyboard('0,000500')
     await user.tab()
 
-    await waitFor(() => expect(minimum).toHaveValue('0,00'))
+    await waitFor(() => expect(minimum).toHaveValue(formatCentsForInput(0)))
     expect(within(modal).getByRole('status')).toBeInTheDocument()
 
     await waitFor(

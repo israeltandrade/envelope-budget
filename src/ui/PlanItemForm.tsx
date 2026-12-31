@@ -1,11 +1,11 @@
 import { type FormEvent, useState } from 'react'
 
 import type { PlannedAmountInput } from '../application/plan-service'
-import { parseAmountToCents } from '../domain/money'
+import { formatCentsForInput, parseAmountToCents } from '../domain/money'
 import { AmountField } from './AmountField'
 import { useAmountFeedback } from './useAmountFeedback'
 
-const EMPTY_AMOUNT = '0,00'
+const EMPTY_AMOUNT = formatCentsForInput(0)
 
 interface PlanItemFormProps {
   idPrefix: string

@@ -874,7 +874,7 @@ describe('BackupPage (UI smoke)', () => {
         'Um arquivo por grupo, com todos os registros, inclusive arquivados.',
       )
       expect(csvCard).toHaveTextContent(
-        'Compatível com planilhas, valores em centavos.',
+        'Compatível com planilhas, valores em reais (ex.: 1.234,56).',
       )
       expect(csvCard).toHaveTextContent('O CSV não restaura dados.')
     })

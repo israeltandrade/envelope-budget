@@ -7,7 +7,7 @@ import { AmountField } from './AmountField'
 import { useAmountFeedback } from './useAmountFeedback'
 import { Dialog } from './Dialog'
 
-const EMPTY_AMOUNT = '0,00'
+const EMPTY_AMOUNT = formatCentsForInput(0)
 
 interface BalanceSourceDialogProps {
   /** Existing source for edit mode; undefined for create mode */

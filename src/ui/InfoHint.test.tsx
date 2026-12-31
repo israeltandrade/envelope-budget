@@ -49,7 +49,7 @@ describe('InfoHint', () => {
     expect(screen.queryByRole('note')).not.toBeInTheDocument()
   })
 
-  it('callout usa fundo azul translúcido escuro com texto off-white', () => {
+  it('callout usa fundo sólido opaco (surface) com texto off-white no escuro', () => {
     renderHint()
     fireEvent.click(screen.getByRole('button', { name: 'Sobre Teste' }))
 
@@ -57,7 +57,7 @@ describe('InfoHint', () => {
     expect(note).toHaveClass('border-sky-200', 'bg-sky-50', 'text-sky-900')
     expect(note).toHaveClass(
       'dark:border-[#38BDF8]/40',
-      'dark:bg-[#38BDF8]/10',
+      'dark:bg-[#111827]',
       'dark:text-[#E2E8F0]',
     )
   })

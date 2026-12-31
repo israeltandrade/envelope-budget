@@ -162,7 +162,7 @@ export function InfoPopover({
               left: position.left,
               maxWidth: `min(${MAX_POPOVER_WIDTH_PX / 16}rem, calc(100vw - ${VIEWPORT_MARGIN * 2}px))`,
             }}
-            className="z-30 max-h-[70vh] w-max space-y-1 overflow-y-auto rounded-xl border border-sky-200 dark:border-[#38BDF8]/40 bg-sky-50 dark:bg-[#38BDF8]/10 px-3 py-2 text-sm font-normal leading-relaxed text-sky-900 dark:text-[#E2E8F0] shadow-lg"
+            className="z-30 max-h-[70vh] w-max space-y-1 overflow-y-auto rounded-xl border border-sky-200 dark:border-[#38BDF8]/40 bg-sky-50 dark:bg-[#111827] px-3 py-2 text-sm font-normal leading-relaxed text-sky-900 dark:text-[#E2E8F0] shadow-lg"
           >
             {children}
           </div>,

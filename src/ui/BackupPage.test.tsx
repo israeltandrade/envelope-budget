@@ -6,13 +6,10 @@ import { BackupService } from '../application/backup-service'
 import { BACKUP_SCHEMA_VERSION } from '../application/backup-schema'
 import type { BackupData } from '../application/ports'
 import { isoDate } from '../domain/period'
+import { createBackupFilePort as createBackupFilePortBase } from '../test/backup-file-port-mock'
 import { InMemoryBackupRepository } from '../test/in-memory-repositories'
-import {
-  DownloadCancelledError,
-  type DownloadMethod,
-  type DownloadOptions,
-} from './download'
 import { BackupPage } from './BackupPage'
+import type { BackupFilePort, FileOperationResult } from '../runtime/ports'
 
 function sampleData(): BackupData {
   return {
@@ -64,30 +61,70 @@ function backupFile(data: BackupData): string {
 describe('BackupPage (UI smoke)', () => {
   let repository: InMemoryBackupRepository
   let service: BackupService
-  let downloads: DownloadOptions[]
+  let savedFiles: Array<{
+    suggestedName: string
+    content: string
+    mimeType: string
+  }> = []
+  let openedFileContent: string | null = null
+  let openedFileName: string | null = null
 
   beforeEach(() => {
     repository = new InMemoryBackupRepository()
     repository.seed(sampleData())
     service = new BackupService(repository)
-    downloads = []
+    savedFiles = []
+    openedFileContent = null
+    openedFileName = null
     localStorage.clear()
     vi.clearAllMocks()
   })
 
-  function renderPage() {
+  function createBackupFilePort(
+    overrides: Partial<BackupFilePort> = {},
+  ): BackupFilePort {
+    return createBackupFilePortBase({
+      async saveTextFile(options) {
+        savedFiles.push(options)
+        return { status: 'completed', delivery: 'confirmed' }
+      },
+      async openTextFile() {
+        if (openedFileContent !== null) {
+          const content = openedFileContent
+          const filename = openedFileName ?? 'backup.json'
+          openedFileContent = null
+          openedFileName = null
+          return {
+            status: 'completed',
+            delivery: 'confirmed',
+            content,
+            filename,
+          }
+        }
+        return { status: 'cancelled' }
+      },
+      ...overrides,
+    })
+  }
+
+  /** Queues the file the mocked port will "open" and clicks Importar JSON. */
+  async function importBackupFile(
+    user: ReturnType<typeof userEvent.setup>,
+    json: string,
+    filename = 'backup.json',
+  ): Promise<void> {
+    openedFileContent = json
+    openedFileName = filename
+    await user.click(screen.getByRole('button', { name: 'Importar JSON' }))
+  }
+
+  function renderPage(backupFilePort?: BackupFilePort) {
     return render(
       <BackupPage
         service={service}
-        download={async (options) => {
-          downloads.push(options)
-        }}
+        backupFile={backupFilePort ?? createBackupFilePort()}
       />,
     )
-  }
-
-  function fileInput(container: HTMLElement): HTMLInputElement {
-    return container.querySelector('input[type="file"]') as HTMLInputElement
   }
 
   it('downloads a versioned JSON backup', async () => {
@@ -96,12 +133,14 @@ describe('BackupPage (UI smoke)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Exportar JSON' }))
 
-    expect(downloads).toHaveLength(1)
-    const download = downloads[0]
-    expect(download).toBeDefined()
-    expect(download!.filename).toBe(`envelope-budget-backup-${isoDate()}.json`)
-    expect(download!.mimeType).toBe('application/json')
-    const file = JSON.parse(download!.content)
+    expect(savedFiles).toHaveLength(1)
+    const saved = savedFiles[0]
+    expect(saved).toBeDefined()
+    expect(saved!.suggestedName).toBe(
+      `envelope-budget-backup-${isoDate()}.json`,
+    )
+    expect(saved!.mimeType).toBe('application/json')
+    const file = JSON.parse(saved!.content)
     expect(file.schemaVersion).toBe(BACKUP_SCHEMA_VERSION)
     expect(file.balanceSources).toHaveLength(1)
     expect(file.transactions).toHaveLength(1)
@@ -113,7 +152,7 @@ describe('BackupPage (UI smoke)', () => {
   it('imports a valid backup through the restore modal and replaces all data', async () => {
     const user = userEvent.setup()
     const confirmSpy = vi.spyOn(window, 'confirm')
-    const view = renderPage()
+    renderPage()
 
     const empty: BackupData = {
       balanceSources: [],
@@ -122,10 +161,7 @@ describe('BackupPage (UI smoke)', () => {
       transactions: [],
       toolboxNotes: [],
     }
-    const file = new File([backupFile(empty)], 'backup.json', {
-      type: 'application/json',
-    })
-    await user.upload(fileInput(view.container), file)
+    await importBackupFile(user, backupFile(empty))
 
     // The gate opens with a dry-run preview; no native confirm() anymore.
     const dialog = await screen.findByRole('dialog')
@@ -144,21 +180,18 @@ describe('BackupPage (UI smoke)', () => {
 
   it('downloads the current backup from the modal gate without restoring, updates last export, and shows success notice', async () => {
     const user = userEvent.setup()
-    const view = renderPage()
+    renderPage()
 
-    const file = new File([backupFile(sampleData())], 'backup.json', {
-      type: 'application/json',
-    })
-    await user.upload(fileInput(view.container), file)
+    await importBackupFile(user, backupFile(sampleData()))
 
     const dialog = await screen.findByRole('dialog')
     await user.click(
       within(dialog).getByRole('button', { name: 'Baixar backup atual' }),
     )
 
-    await waitFor(() => expect(downloads).toHaveLength(1))
-    expect(downloads[0]).toBeDefined()
-    expect(downloads[0]!.filename).toBe(
+    await waitFor(() => expect(savedFiles).toHaveLength(1))
+    expect(savedFiles[0]).toBeDefined()
+    expect(savedFiles[0]!.suggestedName).toBe(
       `envelope-budget-backup-${isoDate()}.json`,
     )
     // The gate stays open and the current data is untouched.
@@ -172,12 +205,9 @@ describe('BackupPage (UI smoke)', () => {
 
   it('aborts the import when the modal is cancelled', async () => {
     const user = userEvent.setup()
-    const view = renderPage()
+    renderPage()
 
-    const file = new File([backupFile(sampleData())], 'backup.json', {
-      type: 'application/json',
-    })
-    await user.upload(fileInput(view.container), file)
+    await importBackupFile(user, backupFile(sampleData()))
 
     const dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
@@ -190,12 +220,9 @@ describe('BackupPage (UI smoke)', () => {
   it('rejects an invalid backup without opening the modal', async () => {
     const user = userEvent.setup()
     const confirmSpy = vi.spyOn(window, 'confirm')
-    const view = renderPage()
+    renderPage()
 
-    const bad = new File(['{"schemaVersion": 99}'], 'bad.json', {
-      type: 'application/json',
-    })
-    await user.upload(fileInput(view.container), bad)
+    await importBackupFile(user, '{"schemaVersion": 99}', 'bad.json')
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       /Backup inválido/,
@@ -211,14 +238,14 @@ describe('BackupPage (UI smoke)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Fontes de saldo' }))
 
-    expect(downloads).toHaveLength(1)
-    const download = downloads[0]
-    expect(download).toBeDefined()
-    expect(download!.filename).toBe(
+    expect(savedFiles).toHaveLength(1)
+    const saved = savedFiles[0]
+    expect(saved).toBeDefined()
+    expect(saved!.suggestedName).toBe(
       `envelope-budget-balanceSources-${isoDate()}.csv`,
     )
-    expect(download!.mimeType).toBe('text/csv;charset=utf-8')
-    expect(download!.content).toContain(
+    expect(saved!.mimeType).toBe('text/csv;charset=utf-8')
+    expect(saved!.content).toContain(
       '\uFEFFid,name,initialBalance,minimumBalance,isArchived',
     )
     expect(
@@ -226,22 +253,35 @@ describe('BackupPage (UI smoke)', () => {
     ).toBeInTheDocument()
   })
 
-  describe('download method feedback (picker vs anchor)', () => {
-    function renderWithMethod(method: DownloadMethod) {
+  describe('save result feedback (completed vs cancelled)', () => {
+    function renderWithSaveResult(result: FileOperationResult) {
       return render(
         <BackupPage
           service={service}
-          download={async (options) => {
-            downloads.push(options)
-            return method
-          }}
+          backupFile={createBackupFilePort({
+            async saveTextFile() {
+              return result
+            },
+          })}
         />,
       )
     }
 
-    it('JSON anchor: shows started notice and does not update last export timestamp', async () => {
+    it('JSON completed (confirmed): shows exported notice and updates last export timestamp', async () => {
       const user = userEvent.setup()
-      renderWithMethod('anchor')
+      renderWithSaveResult({ status: 'completed', delivery: 'confirmed' })
+
+      await user.click(screen.getByRole('button', { name: 'Exportar JSON' }))
+
+      expect(
+        await screen.findByText('Backup JSON exportado.'),
+      ).toBeInTheDocument()
+      expect(localStorage.getItem('envelope-budget.lastExport')).not.toBeNull()
+    })
+
+    it('JSON completed (unconfirmed anchor): mostra aviso honesto de download iniciado sem atualizar o timestamp', async () => {
+      const user = userEvent.setup()
+      renderWithSaveResult({ status: 'completed', delivery: 'unconfirmed' })
 
       await user.click(screen.getByRole('button', { name: 'Exportar JSON' }))
 
@@ -252,22 +292,22 @@ describe('BackupPage (UI smoke)', () => {
       expect(localStorage.getItem('envelope-budget.lastExport')).toBeNull()
     })
 
-    it('CSV anchor: shows started notice and does not update last export timestamp', async () => {
+    it('JSON cancelled: stays silent and does not update the last export timestamp', async () => {
       const user = userEvent.setup()
-      renderWithMethod('anchor')
+      renderWithSaveResult({ status: 'cancelled' })
 
-      await user.click(screen.getByRole('button', { name: 'Fontes de saldo' }))
+      await user.click(screen.getByRole('button', { name: 'Exportar JSON' }))
 
-      expect(
-        await screen.findByText('Download do CSV de Fontes de saldo iniciado.'),
-      ).toBeInTheDocument()
-      expect(screen.queryByText(/CSV de Fontes de saldo exportado/)).toBeNull()
+      await vi.waitFor(() => {
+        expect(screen.queryByText('Backup JSON exportado.')).toBeNull()
+      })
+      expect(screen.queryByRole('alert')).toBeNull()
       expect(localStorage.getItem('envelope-budget.lastExport')).toBeNull()
     })
 
-    it('CSV picker: shows exported notice and does not update last export timestamp', async () => {
+    it('CSV completed (confirmed): shows exported notice', async () => {
       const user = userEvent.setup()
-      renderWithMethod('picker')
+      renderWithSaveResult({ status: 'completed', delivery: 'confirmed' })
 
       await user.click(screen.getByRole('button', { name: 'Fontes de saldo' }))
 
@@ -277,35 +317,37 @@ describe('BackupPage (UI smoke)', () => {
       expect(localStorage.getItem('envelope-budget.lastExport')).toBeNull()
     })
 
-    it('Modal "Baixar backup atual" anchor: shows started notice and does not update last export timestamp', async () => {
+    it('CSV completed (unconfirmed anchor): mostra aviso honesto de download iniciado', async () => {
       const user = userEvent.setup()
-      const view = renderWithMethod('anchor')
+      renderWithSaveResult({ status: 'completed', delivery: 'unconfirmed' })
 
-      const file = new File([backupFile(sampleData())], 'backup.json', {
-        type: 'application/json',
-      })
-      await user.upload(fileInput(view.container), file)
-
-      const dialog = await screen.findByRole('dialog')
-      await user.click(
-        within(dialog).getByRole('button', { name: 'Baixar backup atual' }),
-      )
+      await user.click(screen.getByRole('button', { name: 'Fontes de saldo' }))
 
       expect(
-        await screen.findByText('Download do backup JSON iniciado.'),
+        await screen.findByText('Download do CSV de Fontes de saldo iniciado.'),
       ).toBeInTheDocument()
-      expect(screen.queryByText('Backup JSON exportado.')).toBeNull()
-      expect(localStorage.getItem('envelope-budget.lastExport')).toBeNull()
+      expect(screen.queryByText('CSV de Fontes de saldo exportado.')).toBeNull()
     })
 
-    it('Modal "Baixar backup atual" picker: shows exported notice and updates last export timestamp', async () => {
+    it('CSV cancelled: stays silent with no success or error message', async () => {
       const user = userEvent.setup()
-      const view = renderWithMethod('picker')
+      renderWithSaveResult({ status: 'cancelled' })
 
-      const file = new File([backupFile(sampleData())], 'backup.json', {
-        type: 'application/json',
+      await user.click(screen.getByRole('button', { name: 'Fontes de saldo' }))
+
+      await vi.waitFor(() => {
+        expect(
+          screen.queryByText(/CSV de Fontes de saldo exportado/),
+        ).toBeNull()
       })
-      await user.upload(fileInput(view.container), file)
+      expect(screen.queryByRole('alert')).toBeNull()
+    })
+
+    it('Modal "Baixar backup atual" completed (confirmed): shows exported notice and updates last export timestamp', async () => {
+      const user = userEvent.setup()
+      renderWithSaveResult({ status: 'completed', delivery: 'confirmed' })
+
+      await importBackupFile(user, backupFile(sampleData()))
 
       const dialog = await screen.findByRole('dialog')
       await user.click(
@@ -317,41 +359,31 @@ describe('BackupPage (UI smoke)', () => {
       ).toBeInTheDocument()
       expect(localStorage.getItem('envelope-budget.lastExport')).not.toBeNull()
     })
-  })
 
-  describe('cancelled save dialog (DownloadCancelledError)', () => {
-    function renderCancelledPage() {
-      return render(
-        <BackupPage
-          service={service}
-          download={async () => {
-            throw new DownloadCancelledError()
-          }}
-        />,
-      )
-    }
-
-    it('JSON: stays silent and does not update the last export timestamp', async () => {
+    it('Modal "Baixar backup atual" completed (unconfirmed anchor): mostra aviso honesto de download iniciado sem atualizar o timestamp', async () => {
       const user = userEvent.setup()
-      renderCancelledPage()
+      renderWithSaveResult({ status: 'completed', delivery: 'unconfirmed' })
 
-      await user.click(screen.getByRole('button', { name: 'Exportar JSON' }))
+      await importBackupFile(user, backupFile(sampleData()))
 
-      await vi.waitFor(() => {
-        expect(screen.queryByText('Backup JSON exportado.')).toBeNull()
-      })
+      const dialog = await screen.findByRole('dialog')
+      await user.click(
+        within(dialog).getByRole('button', { name: 'Baixar backup atual' }),
+      )
+
+      expect(
+        await screen.findByText('Download do backup JSON iniciado.'),
+      ).toBeInTheDocument()
+      expect(screen.queryByText('Backup JSON exportado.')).toBeNull()
       expect(screen.queryByRole('alert')).toBeNull()
       expect(localStorage.getItem('envelope-budget.lastExport')).toBeNull()
     })
 
-    it('Baixar backup atual (Modal): stays silent and does not update last export timestamp when cancelled', async () => {
+    it('Modal "Baixar backup atual" cancelled: stays silent and does not update last export timestamp', async () => {
       const user = userEvent.setup()
-      const view = renderCancelledPage()
+      renderWithSaveResult({ status: 'cancelled' })
 
-      const file = new File([backupFile(sampleData())], 'backup.json', {
-        type: 'application/json',
-      })
-      await user.upload(fileInput(view.container), file)
+      await importBackupFile(user, backupFile(sampleData()))
 
       const dialog = await screen.findByRole('dialog')
       await user.click(
@@ -364,19 +396,97 @@ describe('BackupPage (UI smoke)', () => {
       expect(screen.queryByRole('alert')).toBeNull()
       expect(localStorage.getItem('envelope-budget.lastExport')).toBeNull()
     })
+  })
 
-    it('CSV: stays silent with no success or error message', async () => {
+  describe('openTextFile for import (import edge plugged into the port)', () => {
+    async function importViaPort(
+      user: ReturnType<typeof userEvent.setup>,
+      result: FileOperationResult & { content?: string; filename?: string },
+    ): Promise<void> {
+      const openTextFile = vi.fn(async () => result)
+      renderPage(createBackupFilePort({ openTextFile }))
+      await user.click(screen.getByRole('button', { name: 'Importar JSON' }))
+      return
+    }
+
+    it('completed: opens the modal gate with the port content and filename', async () => {
       const user = userEvent.setup()
-      renderCancelledPage()
+      await importViaPort(user, {
+        status: 'completed',
+        delivery: 'confirmed',
+        content: backupFile(sampleData()),
+        filename: 'backup.json',
+      })
 
-      await user.click(screen.getByRole('button', { name: 'Fontes de saldo' }))
+      const dialog = await screen.findByRole('dialog')
+      expect(
+        within(dialog).getByText('Resumo do backup importado'),
+      ).toBeInTheDocument()
+      expect(within(dialog).getByText('backup.json')).toBeInTheDocument()
+    })
+
+    it('completed: restores after confirmation (data replaced)', async () => {
+      const user = userEvent.setup()
+      const empty: BackupData = {
+        balanceSources: [],
+        incomeCategories: [],
+        expenseEnvelopes: [],
+        transactions: [],
+        toolboxNotes: [],
+      }
+      await importViaPort(user, {
+        status: 'completed',
+        delivery: 'confirmed',
+        content: backupFile(empty),
+        filename: 'backup.json',
+      })
+
+      const dialog = await screen.findByRole('dialog')
+      await user.click(
+        within(dialog).getByRole('button', { name: 'Restaurar e substituir' }),
+      )
+
+      expect(await screen.findByText(/Backup importado/)).toBeInTheDocument()
+      expect(await repository.exportAll()).toEqual(empty)
+    })
+
+    it('invalid content: error alert without opening the modal', async () => {
+      const user = userEvent.setup()
+      await importViaPort(user, {
+        status: 'completed',
+        delivery: 'confirmed',
+        content: '{"schemaVersion": 99}',
+        filename: 'bad.json',
+      })
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        /Backup inválido/,
+      )
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('cancelled: stays silent — no dialog, no alert, no status', async () => {
+      const user = userEvent.setup()
+      await importViaPort(user, { status: 'cancelled' })
 
       await vi.waitFor(() => {
-        expect(
-          screen.queryByText(/CSV de Fontes de saldo exportado/),
-        ).toBeNull()
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
       })
       expect(screen.queryByRole('alert')).toBeNull()
+      expect(screen.queryByRole('status')).toBeNull()
+      expect(await repository.exportAll()).toEqual(sampleData())
+    })
+
+    it('passes the JSON accept filter to the port', async () => {
+      const user = userEvent.setup()
+      const openTextFile = vi.fn(async () => ({ status: 'cancelled' }) as const)
+      renderPage(createBackupFilePort({ openTextFile }))
+
+      await user.click(screen.getByRole('button', { name: 'Importar JSON' }))
+
+      expect(openTextFile).toHaveBeenCalledWith({
+        accept: [{ accept: { 'application/json': ['.json'] } }],
+      })
     })
   })
 
@@ -393,12 +503,7 @@ describe('BackupPage (UI smoke)', () => {
       } as unknown as BackupService
 
       render(
-        <BackupPage
-          service={spyService}
-          download={async (options) => {
-            downloads.push(options)
-          }}
-        />,
+        <BackupPage service={spyService} backupFile={createBackupFilePort()} />,
       )
 
       const exportJsonBtn = screen.getByRole('button', {
@@ -423,7 +528,7 @@ describe('BackupPage (UI smoke)', () => {
 
       // Resolve the export
       resolveExport!('{}')
-      await waitFor(() => expect(downloads).toHaveLength(1))
+      await waitFor(() => expect(savedFiles).toHaveLength(1))
 
       // Buttons should be enabled again after completion
       expect(exportJsonBtn).not.toBeDisabled()
@@ -445,12 +550,7 @@ describe('BackupPage (UI smoke)', () => {
       } as unknown as BackupService
 
       render(
-        <BackupPage
-          service={spyService}
-          download={async (options) => {
-            downloads.push(options)
-          }}
-        />,
+        <BackupPage service={spyService} backupFile={createBackupFilePort()} />,
       )
 
       const exportJsonBtn = screen.getByRole('button', {
@@ -475,7 +575,7 @@ describe('BackupPage (UI smoke)', () => {
 
       // Resolve the export
       resolveExport!('id,name\n1,test')
-      await waitFor(() => expect(downloads).toHaveLength(1))
+      await waitFor(() => expect(savedFiles).toHaveLength(1))
 
       // Buttons should be enabled again after completion
       expect(exportJsonBtn).not.toBeDisabled()
@@ -524,12 +624,7 @@ describe('BackupPage (UI smoke)', () => {
       } as unknown as BackupService
 
       render(
-        <BackupPage
-          service={spyService}
-          download={async (options) => {
-            downloads.push(options)
-          }}
-        />,
+        <BackupPage service={spyService} backupFile={createBackupFilePort()} />,
       )
 
       const exportJsonBtn = screen.getByRole('button', {
@@ -542,21 +637,16 @@ describe('BackupPage (UI smoke)', () => {
         name: /Fontes de saldo|Receitas|Envelopes|Movimentações/,
       })
 
-      // Upload a valid backup file to open the modal
-      const file = new File(
-        [
-          JSON.stringify({
-            schemaVersion: 1,
-            balanceSources: [],
-            incomeCategories: [],
-            expenseEnvelopes: [],
-            transactions: [],
-          }),
-        ],
-        'backup.json',
-        { type: 'application/json' },
+      await importBackupFile(
+        user,
+        JSON.stringify({
+          schemaVersion: 1,
+          balanceSources: [],
+          incomeCategories: [],
+          expenseEnvelopes: [],
+          transactions: [],
+        }),
       )
-      await user.upload(screen.getByLabelText('Arquivo de backup JSON'), file)
 
       // Modal should be open
       const dialog = await screen.findByRole('dialog')
@@ -601,12 +691,7 @@ describe('BackupPage (UI smoke)', () => {
       } as unknown as BackupService
 
       render(
-        <BackupPage
-          service={spyService}
-          download={async (options) => {
-            downloads.push(options)
-          }}
-        />,
+        <BackupPage service={spyService} backupFile={createBackupFilePort()} />,
       )
 
       // Click export JSON - starts async operation
@@ -622,7 +707,7 @@ describe('BackupPage (UI smoke)', () => {
       // Notice should be visible (isBusy becomes false in finally, but notice persists via useTransientWarning)
       expect(notice).toBeInTheDocument()
 
-      await waitFor(() => expect(downloads).toHaveLength(1))
+      await waitFor(() => expect(savedFiles).toHaveLength(1))
     })
 
     it('shows error alert while isBusy is true and keeps it visible (role=alert not blocked)', async () => {
@@ -637,12 +722,7 @@ describe('BackupPage (UI smoke)', () => {
       } as unknown as BackupService
 
       render(
-        <BackupPage
-          service={spyService}
-          download={async (options) => {
-            downloads.push(options)
-          }}
-        />,
+        <BackupPage service={spyService} backupFile={createBackupFilePort()} />,
       )
 
       // Click export JSON - starts async operation
@@ -658,7 +738,7 @@ describe('BackupPage (UI smoke)', () => {
       // Error should be visible
       expect(alert).toBeInTheDocument()
 
-      await waitFor(() => expect(downloads).toHaveLength(0))
+      await waitFor(() => expect(savedFiles).toHaveLength(0))
 
       // Error should remain visible after busy completes (until dismissed by next action)
       expect(alert).toBeInTheDocument()
@@ -699,40 +779,31 @@ describe('BackupPage (UI smoke)', () => {
         restoreBackup: vi.fn().mockResolvedValue(undefined),
       } as unknown as BackupService
 
+      let resolveExport: (value: string) => void
+      const pendingExport = new Promise<string>((resolve) => {
+        resolveExport = resolve
+      })
+
       render(
-        <BackupPage
-          service={spyService}
-          download={async (options) => {
-            downloads.push(options)
-          }}
-        />,
+        <BackupPage service={spyService} backupFile={createBackupFilePort()} />,
       )
 
-      // Upload a valid backup file to open the modal
-      const file = new File(
-        [
-          JSON.stringify({
-            schemaVersion: 1,
-            balanceSources: [],
-            incomeCategories: [],
-            expenseEnvelopes: [],
-            transactions: [],
-          }),
-        ],
-        'backup.json',
-        { type: 'application/json' },
+      await importBackupFile(
+        user,
+        JSON.stringify({
+          schemaVersion: 1,
+          balanceSources: [],
+          incomeCategories: [],
+          expenseEnvelopes: [],
+          transactions: [],
+        }),
       )
-      await user.upload(screen.getByLabelText('Arquivo de backup JSON'), file)
 
       // Modal should be open
       const dialog = await screen.findByRole('dialog')
       expect(dialog).toBeInTheDocument()
 
       // Now start a separate busy operation (export JSON) while modal is open
-      let resolveExport: (value: string) => void
-      const pendingExport = new Promise<string>((resolve) => {
-        resolveExport = resolve
-      })
       spyService.exportJson = vi.fn(() => pendingExport)
 
       await user.click(screen.getByRole('button', { name: 'Exportar JSON' }))
@@ -754,7 +825,7 @@ describe('BackupPage (UI smoke)', () => {
 
       // Resolve the export
       resolveExport!('{}')
-      await waitFor(() => expect(downloads).toHaveLength(1))
+      await waitFor(() => expect(savedFiles).toHaveLength(1))
 
       // Modal should still be open after busy completes
       expect(await screen.findByRole('dialog')).toBeInTheDocument()
@@ -803,7 +874,7 @@ describe('BackupPage (UI smoke)', () => {
         'Um arquivo por grupo, com todos os registros, inclusive arquivados.',
       )
       expect(csvCard).toHaveTextContent(
-        'Compatível com planilhas, valores em centavos.',
+        'Compatível com planilhas, valores em reais (ex.: 1.234,56).',
       )
       expect(csvCard).toHaveTextContent('O CSV não restaura dados.')
     })

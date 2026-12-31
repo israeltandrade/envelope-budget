@@ -23,7 +23,9 @@ import {
   setWindowHeight,
   setWindowWidth,
 } from '../test/sectionPageMocks'
+import { createBackupFilePort } from '../test/backup-file-port-mock'
 import { App } from './App'
+import type { BackupFilePort } from '../runtime/ports'
 
 interface AppServices {
   service: BalanceSourcesService
@@ -33,6 +35,7 @@ interface AppServices {
   deletionService: DeletionService
   backupService: BackupService
   toolboxNotesService: ToolboxNotesService
+  backupFile: BackupFilePort
 }
 
 function createAppServices(): AppServices {
@@ -83,6 +86,9 @@ function createAppServices(): AppServices {
     new InMemoryToolboxNoteRepository(),
   )
 
+  // Mock de BackupFilePort para testes
+  const backupFile = createBackupFilePort()
+
   return {
     service,
     movementsService,
@@ -91,6 +97,7 @@ function createAppServices(): AppServices {
     deletionService,
     backupService,
     toolboxNotesService,
+    backupFile,
   }
 }
 

@@ -5,14 +5,9 @@ import type {
   RestoreSummary,
 } from '../application/backup-service'
 import type { BackupMetadata } from '../application/backup-file'
-import { formatDateLabel, isoDate } from '../domain/period'
-import {
-  downloadMethodOf,
-  downloadTextFile,
-  DownloadCancelledError,
-  type DownloadFn,
-  type DownloadMethod,
-} from './download'
+import { formatDateLabel } from '../domain/period'
+import type { BackupFilePort, CompletedFileOperation } from '../runtime/ports'
+import { exportBackupJson } from './backupExport'
 import { errorMessage } from './errors'
 import { formatDateTimeLocal } from './format'
 
@@ -56,8 +51,8 @@ function contentBreakdown(metadata: BackupMetadata): ReactNode {
 
 interface BackupRestoreModalProps {
   service: BackupService
-  /** Injected for tests; the real browser download is the default. */
-  download?: DownloadFn
+  /** Port de entrega de arquivos (BackupFilePort) injetado pelo composition root. */
+  backupFile: BackupFilePort
   isOpen: boolean
   /** True while a database read/write is running; blocks every action. */
   isBusy: boolean
@@ -74,8 +69,8 @@ interface BackupRestoreModalProps {
   onCancel: () => void
   /** Confirms the destructive replace of the current data. */
   onConfirm: () => void
-  /** Called when the current backup download completes successfully. */
-  onDownloadSuccess?: (method: DownloadMethod) => void
+  /** Called when the current backup download completes (confirmed ou fallback). */
+  onDownloadSuccess: (result: CompletedFileOperation) => Promise<void>
 }
 
 /**
@@ -85,7 +80,7 @@ interface BackupRestoreModalProps {
  */
 export function BackupRestoreModal({
   service,
-  download = downloadTextFile,
+  backupFile,
   isOpen,
   isBusy,
   summary,
@@ -155,19 +150,15 @@ export function BackupRestoreModal({
     setIsDownloading(true)
     setError(null)
     try {
-      const json = await service.exportJson()
-      const method = downloadMethodOf(
-        await download({
-          filename: `envelope-budget-backup-${isoDate()}.json`,
-          content: json,
-          mimeType: 'application/json',
-        }),
-      )
-      onDownloadSuccess?.(method)
-    } catch (err) {
-      if (!(err instanceof DownloadCancelledError)) {
-        setError(errorMessage(err))
+      const result = await exportBackupJson(service, backupFile)
+      // Delivery unconfirmed (fallback anchor) também avisa o pai: a página
+      // mostra o aviso honesto "Download ... iniciado." sem gravar timestamp.
+      if (result.status === 'completed') {
+        await onDownloadSuccess(result)
       }
+    } catch (err) {
+      // Cancelamento já é mapeado pelo port; aqui só erros operacionais
+      setError(errorMessage(err))
     } finally {
       setIsDownloading(false)
     }

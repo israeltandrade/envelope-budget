@@ -21,8 +21,10 @@ import {
   installScrollMocks,
   restoreSectionPageMocks,
 } from '../test/sectionPageMocks'
+import { createBackupFilePort } from '../test/backup-file-port-mock'
 import { App } from './App'
-import { formatBRL } from '../domain/money'
+import { formatBRL, formatCentsForInput } from '../domain/money'
+import type { BackupFilePort } from '../runtime/ports'
 
 /**
  * formatBRL uses a non-breaking space after "R$"; getByText compares
@@ -39,6 +41,7 @@ interface AppServices {
   deletionService: DeletionService
   backupService: BackupService
   toolboxNotesService: ToolboxNotesService
+  backupFile: BackupFilePort
 }
 
 function createAppServices(): AppServices {
@@ -89,6 +92,9 @@ function createAppServices(): AppServices {
     new InMemoryToolboxNoteRepository(),
   )
 
+  // Mock de BackupFilePort para testes
+  const backupFile = createBackupFilePort()
+
   return {
     service,
     movementsService,
@@ -97,6 +103,7 @@ function createAppServices(): AppServices {
     deletionService,
     backupService,
     toolboxNotesService,
+    backupFile,
   }
 }
 
@@ -108,6 +115,7 @@ function renderAppWithServices({
   deletionService,
   backupService,
   toolboxNotesService,
+  backupFile,
 }: AppServices) {
   return render(
     <App
@@ -118,6 +126,7 @@ function renderAppWithServices({
       deletionService={deletionService}
       backupService={backupService}
       toolboxNotesService={toolboxNotesService}
+      backupFile={backupFile}
     />,
   )
 }
@@ -130,6 +139,7 @@ describe('App smoke (Fontes e planejamento)', () => {
   let deletionService: DeletionService
   let backupService: BackupService
   let toolboxNotesService: ToolboxNotesService
+  let backupFile: BackupFilePort
   let scrollTo: ReturnType<typeof vi.fn>
   let scrollIntoView: ReturnType<typeof vi.fn>
 
@@ -137,15 +147,15 @@ describe('App smoke (Fontes e planejamento)', () => {
 
   beforeEach(() => {
     ;({ scrollTo, scrollIntoView } = installScrollMocks())
-    ;({
-      service,
-      movementsService,
-      planService,
-      dashboardService,
-      deletionService,
-      backupService,
-      toolboxNotesService,
-    } = createAppServices())
+    const services = createAppServices()
+    service = services.service
+    movementsService = services.movementsService
+    planService = services.planService
+    dashboardService = services.dashboardService
+    deletionService = services.deletionService
+    backupService = services.backupService
+    toolboxNotesService = services.toolboxNotesService
+    backupFile = services.backupFile
   })
 
   function renderApp() {
@@ -157,6 +167,7 @@ describe('App smoke (Fontes e planejamento)', () => {
       deletionService,
       backupService,
       toolboxNotesService,
+      backupFile,
     })
   }
 
@@ -512,14 +523,15 @@ describe('App smoke (Fontes e planejamento)', () => {
     await user.keyboard('500')
     await user.tab()
 
-    expect(initial).toHaveValue('500,00')
+    expect(initial).toHaveValue(formatCentsForInput(50_000))
+    expect((initial as HTMLInputElement).value).toContain('R$')
 
     const minimum = within(modal).getByLabelText('Saldo Mínimo')
     await user.clear(minimum)
     await user.keyboard('0,000500')
     await user.tab()
 
-    await waitFor(() => expect(minimum).toHaveValue('0,00'))
+    await waitFor(() => expect(minimum).toHaveValue(formatCentsForInput(0)))
     expect(within(modal).getByRole('status')).toHaveTextContent(
       /ajustado para no máximo 2 casas decimais/,
     )
@@ -539,7 +551,9 @@ describe('App smoke (Fontes e planejamento)', () => {
     await user.keyboard(',1500,00')
     await user.tab()
 
-    await waitFor(() => expect(initial).toHaveValue('1.500,00'))
+    await waitFor(() =>
+      expect(initial).toHaveValue(formatCentsForInput(150_000)),
+    )
     expect(within(modal).queryByRole('status')).not.toBeInTheDocument()
     expect(within(modal).queryByRole('alert')).not.toBeInTheDocument()
   })
@@ -557,7 +571,7 @@ describe('App smoke (Fontes e planejamento)', () => {
     await user.keyboard('0,000500')
     await user.tab()
 
-    await waitFor(() => expect(minimum).toHaveValue('0,00'))
+    await waitFor(() => expect(minimum).toHaveValue(formatCentsForInput(0)))
     expect(within(modal).getByRole('status')).toBeInTheDocument()
 
     await waitFor(
@@ -738,21 +752,22 @@ describe('wheel nas abas do header', () => {
   let deletionService: DeletionService
   let backupService: BackupService
   let toolboxNotesService: ToolboxNotesService
+  let backupFile: BackupFilePort
   let scrollIntoView: ReturnType<typeof vi.fn>
 
   afterEach(restoreSectionPageMocks)
 
   beforeEach(() => {
     ;({ scrollIntoView } = installScrollMocks())
-    ;({
-      service,
-      movementsService,
-      planService,
-      dashboardService,
-      deletionService,
-      backupService,
-      toolboxNotesService,
-    } = createAppServices())
+    const services = createAppServices()
+    service = services.service
+    movementsService = services.movementsService
+    planService = services.planService
+    dashboardService = services.dashboardService
+    deletionService = services.deletionService
+    backupService = services.backupService
+    toolboxNotesService = services.toolboxNotesService
+    backupFile = services.backupFile
   })
 
   function renderApp() {
@@ -764,6 +779,7 @@ describe('wheel nas abas do header', () => {
       deletionService,
       backupService,
       toolboxNotesService,
+      backupFile,
     })
   }
 
@@ -1086,6 +1102,7 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
   let deletionService: DeletionService
   let backupService: BackupService
   let toolboxNotesService: ToolboxNotesService
+  let backupFile: BackupFilePort
 
   afterEach(() => {
     vi.restoreAllMocks()
@@ -1094,15 +1111,15 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
 
   beforeEach(() => {
     installScrollMocks()
-    ;({
-      service,
-      movementsService,
-      planService,
-      dashboardService,
-      deletionService,
-      backupService,
-      toolboxNotesService,
-    } = createAppServices())
+    const services = createAppServices()
+    service = services.service
+    movementsService = services.movementsService
+    planService = services.planService
+    dashboardService = services.dashboardService
+    deletionService = services.deletionService
+    backupService = services.backupService
+    toolboxNotesService = services.toolboxNotesService
+    backupFile = services.backupFile
   })
 
   function renderApp() {
@@ -1114,6 +1131,7 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
       deletionService,
       backupService,
       toolboxNotesService,
+      backupFile,
     })
   }
 
@@ -1513,20 +1531,21 @@ describe('Superfícies e navegação no tema escuro (#177) — contrato de class
   let deletionService: DeletionService
   let backupService: BackupService
   let toolboxNotesService: ToolboxNotesService
+  let backupFile: BackupFilePort
 
   afterEach(restoreSectionPageMocks)
 
   beforeEach(() => {
     installScrollMocks()
-    ;({
-      service,
-      movementsService,
-      planService,
-      dashboardService,
-      deletionService,
-      backupService,
-      toolboxNotesService,
-    } = createAppServices())
+    const services = createAppServices()
+    service = services.service
+    movementsService = services.movementsService
+    planService = services.planService
+    dashboardService = services.dashboardService
+    deletionService = services.deletionService
+    backupService = services.backupService
+    toolboxNotesService = services.toolboxNotesService
+    backupFile = services.backupFile
   })
 
   function renderApp() {
@@ -1538,6 +1557,7 @@ describe('Superfícies e navegação no tema escuro (#177) — contrato de class
       deletionService,
       backupService,
       toolboxNotesService,
+      backupFile,
     })
   }
 
@@ -1673,20 +1693,21 @@ describe('Controles, formulários, alertas e modais no tema escuro (#179) — co
   let deletionService: DeletionService
   let backupService: BackupService
   let toolboxNotesService: ToolboxNotesService
+  let backupFile: BackupFilePort
 
   afterEach(restoreSectionPageMocks)
 
   beforeEach(() => {
     installScrollMocks()
-    ;({
-      service,
-      movementsService,
-      planService,
-      dashboardService,
-      deletionService,
-      backupService,
-      toolboxNotesService,
-    } = createAppServices())
+    const services = createAppServices()
+    service = services.service
+    movementsService = services.movementsService
+    planService = services.planService
+    dashboardService = services.dashboardService
+    deletionService = services.deletionService
+    backupService = services.backupService
+    toolboxNotesService = services.toolboxNotesService
+    backupFile = services.backupFile
   })
 
   function renderApp() {
@@ -1698,6 +1719,7 @@ describe('Controles, formulários, alertas e modais no tema escuro (#179) — co
       deletionService,
       backupService,
       toolboxNotesService,
+      backupFile,
     })
   }
 
@@ -1803,20 +1825,21 @@ describe('Varredura final do tema escuro (#181) — contrato de classes', () => 
   let deletionService: DeletionService
   let backupService: BackupService
   let toolboxNotesService: ToolboxNotesService
+  let backupFile: BackupFilePort
 
   afterEach(restoreSectionPageMocks)
 
   beforeEach(() => {
     installScrollMocks()
-    ;({
-      service,
-      movementsService,
-      planService,
-      dashboardService,
-      deletionService,
-      backupService,
-      toolboxNotesService,
-    } = createAppServices())
+    const services = createAppServices()
+    service = services.service
+    movementsService = services.movementsService
+    planService = services.planService
+    dashboardService = services.dashboardService
+    deletionService = services.deletionService
+    backupService = services.backupService
+    toolboxNotesService = services.toolboxNotesService
+    backupFile = services.backupFile
   })
 
   function renderApp() {
@@ -1828,6 +1851,7 @@ describe('Varredura final do tema escuro (#181) — contrato de classes', () => 
       deletionService,
       backupService,
       toolboxNotesService,
+      backupFile,
     })
   }
 

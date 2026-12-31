@@ -2,7 +2,7 @@ import { type FormEvent, useEffect, useRef, useState } from 'react'
 
 import type { PlannedAmountInput } from '../application/plan-service'
 import type { PlannedItem } from '../domain/plan'
-import { parseAmountToCents } from '../domain/money'
+import { formatCentsForInput, parseAmountToCents } from '../domain/money'
 import { AmountField } from './AmountField'
 import { useAmountFeedback } from './useAmountFeedback'
 import { Dialog } from './Dialog'
@@ -43,7 +43,7 @@ const DIAG_CONFIG: Record<
   },
 }
 
-const EMPTY_AMOUNT = '0,00'
+const EMPTY_AMOUNT = formatCentsForInput(0)
 
 /**
  * Modal dialog for creating or editing a Plan Item (Income or Envelope).
@@ -58,11 +58,7 @@ export function PlanItemDialog({
   const nameRef = useRef<HTMLInputElement>(null)
   const [name, setName] = useState(item?.name ?? '')
   const [plannedAmount, setPlannedAmount] = useState(
-    item !== undefined
-      ? String(item.plannedAmount / 100)
-          .replace('.', ',')
-          .replace(/\B(?=(\d{3})+(?!\d))/g, '.')
-      : EMPTY_AMOUNT,
+    item !== undefined ? formatCentsForInput(item.plannedAmount) : EMPTY_AMOUNT,
   )
   const { warning, error, handleAmountFeedback, setError } = useAmountFeedback()
   const [isSubmitting, setIsSubmitting] = useState(false)

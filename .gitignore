@@ -2,3 +2,6 @@ node_modules
 dist
 *.local
 .DS_Store
+# Tauri build artifacts (generated; only sources tracked)
+src-tauri/target
+src-tauri/gen

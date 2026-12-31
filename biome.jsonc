@@ -6,7 +6,15 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**/*.ts", "**/*.tsx", "**/*.mjs", "**/*.json"]
+    "includes": [
+      "**/*.ts",
+      "**/*.tsx",
+      "**/*.mjs",
+      "**/*.json",
+      "!src-tauri/target",
+      "!src-tauri/gen"
+    ],
+    "ignoreUnknown": true
   },
   "formatter": {
     "enabled": true,

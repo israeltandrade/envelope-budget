@@ -9,11 +9,6 @@ const brlFormatter = new Intl.NumberFormat('pt-BR', {
   currency: 'BRL',
 })
 
-const inputFormatter = new Intl.NumberFormat('pt-BR', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-})
-
 export function formatBRL(cents: Cents): string {
   return brlFormatter.format(cents / 100)
 }
@@ -54,8 +49,12 @@ export function parseAmountToCents(text: string): Cents | null {
   return Number.isSafeInteger(cents) ? cents : null
 }
 
+/**
+ * Formats cents for an editable money input, including the BRL prefix so
+ * every amount field shows the same masked value on blur and when prefilled.
+ */
 export function formatCentsForInput(cents: Cents): string {
-  return inputFormatter.format(cents / 100)
+  return formatBRL(cents)
 }
 
 export interface AmountTextNormalization {

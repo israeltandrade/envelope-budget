@@ -159,4 +159,61 @@ describe('DexieBackupRepository (Seam C)', () => {
     expect(await freshBackup.exportAll()).toEqual(snapshot)
     await freshDatabase.delete()
   })
+
+  /**
+   * Teste de cenário concorrente: uma escrita (nova fonte + transação referenciando-a)
+   * roda em paralelo com exportAll(). A transação 'r' garante snapshot consistente:
+   * ou o snapshot vê o estado ANTES da escrita (sem a nova fonte/transação) ou
+   * o estado DEPOIS (com ambas). Nunca vê a transação sem a fonte (snapshot rasgado).
+   *
+   * Nota: fake-indexeddb implementa semântica de transações IDB — a transação
+   * readonly ('r') sobre as 5 tabelas bloqueia a escrita concorrente até concluir.
+   * Sem a transação 'r' (5 toArray() separados), a escrita poderia intercalar
+   * entre as leituras e produzir snapshot rasgado. Este teste falharia nesse caso.
+   */
+  it('concurrent write during export does not tear the snapshot', async () => {
+    await seedState()
+
+    // Segunda conexão no mesmo banco (mesmo fake-indexeddb) para simular escrita concorrente
+    const writerDb = new EnvelopeBudgetDatabase(databaseName)
+    await writerDb.open()
+
+    // Escrita concorrente: adiciona nova fonte + transação referenciando-a
+    const writePromise = writerDb.transaction(
+      'rw',
+      [writerDb.balanceSources, writerDb.transactions],
+      async () => {
+        await writerDb.balanceSources.add(
+          makeSource({ id: 'src-new', name: 'Nova Fonte' }),
+        )
+        await writerDb.transactions.add(
+          makeTransaction({
+            id: 'tx-new',
+            type: 'EXPENSE',
+            amount: 10_000,
+            sourceId: 'src-new',
+            envelopeId: 'env-1',
+          }),
+        )
+      },
+    )
+
+    // Export concorre com a escrita
+    const snapshot = await backup.exportAll()
+
+    // Aguarda a escrita terminar
+    await writePromise
+    await writerDb.delete()
+
+    // Verificação de consistência: snapshot ou vê ambos ou vê nenhum
+    const hasNewSource = snapshot.balanceSources.some((s) => s.id === 'src-new')
+    const hasNewTransaction = snapshot.transactions.some(
+      (t) => t.sourceId === 'src-new',
+    )
+
+    expect(hasNewSource).toBe(hasNewTransaction)
+    // Se ambos true: snapshot capturou estado pós-escrita
+    // Se ambos false: snapshot capturou estado pré-escrita
+    // Caso misto (true/false) = snapshot rasgado → falha o teste
+  })
 })

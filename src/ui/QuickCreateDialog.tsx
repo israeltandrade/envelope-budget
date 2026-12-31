@@ -12,6 +12,8 @@ import { errorMessage } from './errors'
 
 export type QuickCreateKind = 'source' | 'income' | 'envelope'
 
+const EMPTY_AMOUNT = formatCentsForInput(0)
+
 export type QuickCreatePayload =
   | ({ kind: 'source' } & BalanceSourceInput)
   | ({ kind: 'income' | 'envelope' } & PlannedAmountInput)
@@ -58,12 +60,12 @@ export function QuickCreateDialog({
 }: QuickCreateDialogProps) {
   const nameRef = useRef<HTMLInputElement>(null)
   const [name, setName] = useState('')
-  const [initialBalance, setInitialBalance] = useState('0,00')
-  const [minimumBalance, setMinimumBalance] = useState('0,00')
+  const [initialBalance, setInitialBalance] = useState(EMPTY_AMOUNT)
+  const [minimumBalance, setMinimumBalance] = useState(EMPTY_AMOUNT)
   const [plannedAmount, setPlannedAmount] = useState(
     suggestedPlannedAmount !== undefined && suggestedPlannedAmount > 0
       ? formatCentsForInput(suggestedPlannedAmount)
-      : '0,00',
+      : EMPTY_AMOUNT,
   )
   const [error, setError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)

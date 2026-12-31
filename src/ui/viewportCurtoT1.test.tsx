@@ -38,9 +38,11 @@ import {
 } from '../test/sectionPageMocks'
 import { App } from './App'
 import { DashboardPage } from './DashboardPage'
+import { createBackupFilePort } from '../test/backup-file-port-mock'
 import { MovementsPage } from './MovementsPage'
 import { PlanPage } from './PlanPage'
 import { resolveViewportProfile } from './useViewportProfile'
+import type { BackupFilePort } from '../runtime/ports'
 
 interface PlanPageServices {
   service: PlanService
@@ -280,6 +282,7 @@ interface AppServices {
   deletionService: DeletionService
   backupService: BackupService
   toolboxNotesService: ToolboxNotesService
+  backupFile: BackupFilePort
 }
 
 function createAppServices(): AppServices {
@@ -326,6 +329,9 @@ function createAppServices(): AppServices {
     ),
   )
 
+  // Mock de BackupFilePort para testes
+  const backupFile = createBackupFilePort()
+
   return {
     service,
     movementsService,
@@ -336,6 +342,7 @@ function createAppServices(): AppServices {
     toolboxNotesService: new ToolboxNotesService(
       new InMemoryToolboxNoteRepository(),
     ),
+    backupFile,
   }
 }
 
@@ -652,6 +659,7 @@ describe('Perfil curto de viewport (#151)', () => {
         deletionService={services.deletionService}
         backupService={services.backupService}
         toolboxNotesService={services.toolboxNotesService}
+        backupFile={services.backupFile}
       />,
     )
 

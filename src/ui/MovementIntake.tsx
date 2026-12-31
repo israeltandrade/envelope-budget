@@ -11,7 +11,7 @@ import {
 import type { MovementsService } from '../application/movements-service'
 import type { PlanService } from '../application/plan-service'
 import type { BalanceSource } from '../domain/balance-source'
-import { parseAmountToCents } from '../domain/money'
+import { formatCentsForInput, parseAmountToCents } from '../domain/money'
 import { isoDate } from '../domain/period'
 import type { ExpenseEnvelope, IncomeCategory } from '../domain/plan'
 import { AmountField, type AmountFeedback } from './AmountField'
@@ -21,7 +21,7 @@ import { QuickCreateDialog, type QuickCreatePayload } from './QuickCreateDialog'
 import { useEntityList } from './useEntityList'
 import { useTransientWarning } from './useTransientWarning'
 
-const EMPTY_AMOUNT = '0,00'
+const EMPTY_AMOUNT = formatCentsForInput(0)
 
 /** Which missing reference the in-context creation dialog is filling. */
 type QuickCreateTarget = 'source' | 'destination' | 'envelope' | 'income'

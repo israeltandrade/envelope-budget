@@ -104,7 +104,11 @@ _Avoid_: exclusão.
 
 **Exclusão permanente**:
 Remoção física e irreversível de um item **já arquivado** e, em cascata, das **Movimentações** que dependem dele. A confirmação sempre mostra a prévia dos registros afetados. Na UI, o botão visível da linha é **Excluir**; **Exclusão permanente** permanece como termo de domínio e como aviso completo dentro do modal destrutivo.
-_Avoid_: delete, purge.
+_Avoid_: delete, purge, reset (operação distinta, de escopo massivo).
+
+**Reset**:
+Zeragem em massa e atômica dos dados de um escopo escolhido — **Geral** (todas as entidades, estado de fábrica) ou grupos de entidade — sempre precedida de prévia de impacto e confirmação em dois passos. Distingue-se da **Exclusão permanente** por atingir um escopo inteiro de uma vez, sem exigir arquivamento prévio.
+_Avoid_: purga, limpeza, wipe, formatação.
 
 ## Distribuição
 

@@ -2,7 +2,7 @@
 title: "Decisões do plano de transição desktop (Tauri 2)"
 project: "envelope-budget"
 date: "2026-12-29"
-status: "Consolidado — pronto para revisão"
+status: "Consolidado — portado para a main"
 base: "docs/arquitetura-tauri-proposta.md"
 language: "pt-BR"
 ---

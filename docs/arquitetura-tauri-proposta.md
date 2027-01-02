@@ -2,11 +2,33 @@
 title: "Envelope Budget — Arquitetura Desktop com Tauri 2"
 project: "envelope-budget"
 date: "2026-12-29"
-status: "Proposta arquitetural"
+status: "Consolidado — portado para a main"
 language: "pt-BR"
 ---
 
 # Envelope Budget — Arquitetura Desktop com Tauri 2
+
+> [!IMPORTANT]
+> **Errata (emenda de reconciliação, pós-#203).** Este documento foi escrito
+> antes da execução da Fase 2 (ticket #201, PR #203) e parte do estado do
+> branch naquele momento. Parte do que ele propõe como futuro **já foi
+> implementado de fato** e hoje existe na `main`:
+>
+> - **`BackupFilePort`** já implementado (`src/runtime/ports.ts`), com
+>   adaptadores browser e Tauri — ver ADR-0018.
+> - **Exportação/restauração transacional:** a restauração de backup executa
+>   wipe + load em transação única (`importAll` no repositório Dexie) —
+>   all-or-nothing, decisão Q13.
+> - **Triplo versionamento** (`APP_VERSION` / `DATABASE_SCHEMA_VERSION` /
+>   `BACKUP_SCHEMA_VERSION`) já definido com fonte única e sanity check.
+> - **`RuntimeInfoPort`** já existe (`src/runtime/ports.ts`), com adaptadores
+>   browser e Tauri — sem painel de UI, pendência da Fase 3.
+> - **Janela desktop abre maximizada por padrão** (`"maximized": true` em
+>   `src-tauri/tauri.conf.json`, desde a #202).
+>
+> As fases do roadmap (§15) foram reconciliadas com esse estado: o diálogo
+> nativo de salvar/abrir (antes listado na Fase 1) foi realizado na Fase 2, e
+> os builds iniciais de Windows e macOS saíram da Fase 3 para a Fase 4.
 
 > **Proposta técnica:** transformar o Envelope Budget em um aplicativo desktop multiplataforma, preservando React, TypeScript e o domínio financeiro existente. Tauri será a camada de execução nativa; os ports manterão a aplicação independente de plataforma; Dexie/IndexedDB continuará sendo a persistência inicial. SQLite fica como evolução condicionada a evidências, não como requisito para empacotar o aplicativo.
 
@@ -748,7 +770,11 @@ Entregas:
 - Manter Dexie/IndexedDB.
 - Validar persistência após fechar e abrir.
 - Testar execução offline.
-- Integrar um diálogo nativo de salvar/abrir em protótipo.
+
+> **Nota (emenda de reconciliação):** o item "integrar um diálogo nativo de
+> salvar/abrir em protótipo" foi removido desta fase — o diálogo nativo foi
+> realizado de fato na Fase 2 (ticket #201, PR #203), via `BackupFilePort`
+> (ADR-0018), e não em protótipo.
 
 Critério de saída: o build empacotado abre sem terminal, sem Node instalado na máquina-alvo e sem aba externa; dados continuam disponíveis após reinicialização.
 
@@ -779,8 +805,11 @@ Entregas:
 - Registro central de atalhos.
 - Navegação principal revisada.
 - `.deb` como primeiro pacote Linux.
-- Build inicial Windows e macOS.
 - Documentação de instalação e backup.
+
+> **Nota (emenda de reconciliação):** "Build inicial Windows e macOS" saiu
+> desta fase e passou para a Fase 4 — Windows e macOS são fora de escopo da
+> Fase 3, que entrega apenas Linux `.deb` (conforme #185).
 
 Critério de saída: fluxos diários funcionam sem terminal; pacote é instalável; backup e restauração são confiáveis; testes existentes permanecem verdes.
 
@@ -791,6 +820,8 @@ Critério de saída: fluxos diários funcionam sem terminal; pacote é instaláv
 Entregas:
 
 - Testes em Linux KDE/Wayland e XFCE.
+- Build de Windows e macOS (transferido da Fase 3; fora de escopo da Fase 3
+  conforme #185).
 - Testes em Windows e macOS.
 - Assinatura/notarização conforme canal de distribuição.
 - Pipeline de release.

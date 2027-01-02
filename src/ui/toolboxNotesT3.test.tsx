@@ -195,7 +195,7 @@ describe('Notas da Toolbox — Nota da aba (T3, chave tab/{tabId})', () => {
     )
   })
 
-  it('mantém uma nota distinta para cada uma das quatro abas', async () => {
+  it('mantém uma nota distinta para cada uma das três abas', async () => {
     const user = userEvent.setup()
     render(<App {...services} />)
 
@@ -203,7 +203,6 @@ describe('Notas da Toolbox — Nota da aba (T3, chave tab/{tabId})', () => {
       { id: 'plan', label: 'Fontes e planejamento' },
       { id: 'movements', label: 'Movimentações' },
       { id: 'dashboard', label: 'Dashboard' },
-      { id: 'backup', label: 'Backup' },
     ] as const
     const toolbox = screen.getByRole('complementary', { name: 'Toolbox' })
     const header = screen.getByRole('banner')

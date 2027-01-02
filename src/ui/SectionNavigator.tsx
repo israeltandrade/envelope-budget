@@ -473,6 +473,7 @@ const SectionNavigator = forwardRef<
             activeTabId={activeTabId}
             activeSectionId={headerSectionId}
             hasSections
+            onOpenBackup={headerContext?.openBackup}
           />
         </div>
       </nav>

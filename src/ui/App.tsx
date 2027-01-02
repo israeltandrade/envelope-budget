@@ -16,7 +16,7 @@ import {
 import { FocusModeContext, type FocusModeContextValue } from './focusMode'
 import { ThemeProvider } from './theme'
 import { WHEEL_COOLDOWN_MS, resolveWheelAction } from './sectionNavigation'
-import { BackupPage } from './BackupPage'
+import { BackupModal } from './BackupModal'
 import { PlanPage } from './PlanPage'
 import { MovementsPage } from './MovementsPage'
 import { DashboardPage } from './DashboardPage'
@@ -27,10 +27,6 @@ import { Toolbox } from './Toolbox'
 import { ToolboxCompacta } from './ToolboxCompacta'
 import { CompactNoteDialog } from './CompactNoteDialog'
 import {
-  COMPACT_FOOTER_BAR_CLASS,
-  CompactToolboxToolbar,
-} from './CompactToolboxToolbar'
-import {
   CompactToolboxContext,
   type CompactToolboxState,
 } from './compactToolboxContext'
@@ -38,12 +34,12 @@ import type { NoteEditorContentHandle } from './NoteEditorContent'
 import { useViewportProfile } from './useViewportProfile'
 import { RuntimeInfoContext } from './runtimeInfoContext'
 
-type TabId = 'plan' | 'movements' | 'dashboard' | 'backup'
+type TabId = 'plan' | 'movements' | 'dashboard'
 
 interface Tab {
   id: TabId
   label: string
-  /** A aba publica seções no `SectionNavigator` (Backup não). */
+  /** A aba publica seções no `SectionNavigator`. */
   hasSections: boolean
 }
 
@@ -51,7 +47,6 @@ const TABS: readonly Tab[] = [
   { id: 'plan', label: 'Fontes e planejamento', hasSections: true },
   { id: 'movements', label: 'Movimentações', hasSections: true },
   { id: 'dashboard', label: 'Dashboard', hasSections: true },
-  { id: 'backup', label: 'Backup', hasSections: false },
 ]
 
 interface AppProps {
@@ -62,7 +57,7 @@ interface AppProps {
   deletionService: DeletionService
   backupService: BackupService
   toolboxNotesService: ToolboxNotesService
-  /** Port de entrega de arquivos para a página de backup. */
+  /** Port de entrega de arquivos para o modal de backup. */
   backupFile: BackupFilePort
   /** Port de informações de runtime (triplo versionamento). */
   runtimeInfo: RuntimeInfoPort
@@ -107,6 +102,7 @@ export function App({
 }: AppProps) {
   const { isShort, isCompactToolbox } = useViewportProfile()
   const [activeTab, setActiveTab] = useState<TabId>('plan')
+  const [isBackupOpen, setIsBackupOpen] = useState(false)
   const [activeSection, setActiveSection] = useState<ActivePageSection | null>(
     null,
   )
@@ -270,7 +266,9 @@ export function App({
     compactOpenNote === 'section' && !compactSectionAvailable
       ? null
       : compactOpenNote
-  const showBackupFooter = activeTab === 'backup' && isCompactToolbox
+
+  const openBackup = useCallback(() => setIsBackupOpen(true), [])
+  const closeBackup = useCallback(() => setIsBackupOpen(false), [])
 
   const compactToolboxContext = useMemo<CompactToolboxState>(
     () => ({
@@ -288,8 +286,9 @@ export function App({
       setActiveSection,
       activeTabLabel,
       activeTabId: activeTab,
+      openBackup,
     }),
-    [headerOffset, activeSection, activeTabLabel, activeTab],
+    [headerOffset, activeSection, activeTabLabel, activeTab, openBackup],
   )
   const focusContext = useMemo<FocusModeContextValue>(
     () => ({ focusMode, setFocusMode }),
@@ -370,8 +369,8 @@ export function App({
 
                   <main
                     className={`mx-auto max-w-[1360px] px-4 ${
-                      isShort && activeTab !== 'backup' ? 'py-4' : 'py-8'
-                    } ${showBackupFooter ? (isShort ? 'pb-16' : 'pb-24') : ''}`}
+                      isShort ? 'py-4' : 'py-8'
+                    }`}
                   >
                     {activeTab === 'plan' && (
                       <PlanPage
@@ -391,12 +390,6 @@ export function App({
                     {activeTab === 'dashboard' && (
                       <DashboardPage service={dashboardService} />
                     )}
-                    {activeTab === 'backup' && (
-                      <BackupPage
-                        service={backupService}
-                        backupFile={backupFile}
-                      />
-                    )}
                   </main>
                   <Toolbox
                     activeTabLabel={activeTabLabel}
@@ -404,20 +397,14 @@ export function App({
                     activeTabId={activeTab}
                     activeSectionId={activeSection?.id ?? null}
                     hasSections={activeTabHasSections}
+                    onOpenBackup={openBackup}
                   />
-                  {showBackupFooter && (
-                    <footer
-                      className={`${COMPACT_FOOTER_BAR_CLASS} flex items-center justify-end`}
-                    >
-                      <CompactToolboxToolbar
-                        activeTabLabel={activeTabLabel}
-                        activeSectionLabel={null}
-                        activeTabId={activeTab}
-                        activeSectionId={null}
-                        hasSections={false}
-                      />
-                    </footer>
-                  )}
+                  <BackupModal
+                    service={backupService}
+                    backupFile={backupFile}
+                    isOpen={isBackupOpen}
+                    onClose={closeBackup}
+                  />
                   <CompactNoteDialog
                     selectedNote={compactOpenNote}
                     visibleNote={compactVisibleNote}

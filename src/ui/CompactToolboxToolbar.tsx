@@ -8,6 +8,7 @@ import { useTheme } from './theme'
 import type { NoteEditorContentHandle } from './NoteEditorContent'
 import { Eye, EyeOff } from './SectionIcons'
 import {
+  BACKUP_TOOL_ICON,
   DARK_TOOL_ICON,
   DIAGNOSTIC_TOOL_ICON,
   NOTE_TOOL_ICONS,
@@ -36,13 +37,16 @@ export interface CompactToolboxToolbarProps {
   activeSectionLabel: string | null
   activeTabId: string
   activeSectionId: string | null
-  /** A aba ativa publica seções (false no Backup). */
+  /** A aba ativa publica seções (false em utilidades). */
   hasSections: boolean
+  /** Abre o modal global de Backup (ação de utilidade na toolbar). */
+  onOpenBackup?: () => void
 }
 
 interface CompactToolbarButtonsProps extends CompactToolboxToolbarProps {
   openNote: ToolboxNoteKind | null
   toggleNote: (note: ToolboxNoteKind) => void
+  onOpenBackup?: () => void
 }
 
 function CompactToolbarButtons({
@@ -50,6 +54,7 @@ function CompactToolbarButtons({
   hasSections,
   openNote,
   toggleNote,
+  onOpenBackup,
 }: CompactToolbarButtonsProps) {
   const { focusMode, setFocusMode } = useFocusMode()
   const { theme, toggleTheme } = useTheme()
@@ -59,6 +64,17 @@ function CompactToolbarButtons({
 
   return (
     <div className="flex shrink-0 items-center gap-1">
+      {onOpenBackup && (
+        <button
+          type="button"
+          className={`${COMPACT_TOOL_BUTTON_CLASS} ${COMPACT_TOOL_BUTTON_IDLE}`}
+          aria-label="Backup"
+          title="Backup"
+          onClick={onOpenBackup}
+        >
+          <ToolboxToolIcon>{BACKUP_TOOL_ICON}</ToolboxToolIcon>
+        </button>
+      )}
       <button
         type="button"
         className={`${COMPACT_TOOL_BUTTON_CLASS} ${
@@ -185,10 +201,11 @@ function StandaloneCompactToolbar(props: CompactToolboxToolbarProps) {
 }
 
 /**
- * Barra de ferramentas da Toolbox compacta (Modo foco, Notas e Tema escuro)
- * usada no footer unificado do `SectionNavigator` e no footer persistente da
- * aba Backup. O Tema escuro vem do `useTheme()` (fonte única); sem provider
- * do App, o estado de Nota e o modal vivem localmente (testes isolados).
+ * Barra de ferramentas da Toolbox compacta (Modo foco, Notas, Backup e Tema
+ * escuro) usada no footer unificado do `SectionNavigator`. O Tema escuro vem
+ * do `useTheme()` (fonte única); sem provider do App, o estado de Nota e o
+ * modal vivem localmente (testes isolados). O Backup é uma ação de utilidade
+ * (Q7): o botão dispara `onOpenBackup` e o modal global vive no App.
  */
 export function CompactToolboxToolbar(props: CompactToolboxToolbarProps) {
   const shared = useCompactToolboxContext()

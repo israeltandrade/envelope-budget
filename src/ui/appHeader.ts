@@ -34,6 +34,11 @@ export interface AppHeaderContextValue {
    * Opcional pela mesma razão de `activeTabLabel`.
    */
   activeTabId?: string
+  /**
+   * Abre o modal global de Backup (ação de utilidade na toolbar, Q7).
+   * Opcional por compatibilidade com providers de teste.
+   */
+  openBackup?: () => void
 }
 
 export const AppHeaderContext = createContext<AppHeaderContextValue | null>(

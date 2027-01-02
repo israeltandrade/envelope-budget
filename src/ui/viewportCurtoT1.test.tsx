@@ -659,7 +659,7 @@ describe('Perfil curto de viewport (#151)', () => {
     }
   })
 
-  it('aplica py-4 ao main nas abas com seções em 720, mantém Backup com py-8 e reage a resize', async () => {
+  it('aplica py-4 ao main nas abas com seções em 720; abre modal de Backup via toolbar compacta', async () => {
     setWindowHeight(720)
     const services = createAppServices()
     render(
@@ -685,13 +685,22 @@ describe('Perfil curto de viewport (#151)', () => {
     expect(main).not.toHaveClass('py-8')
 
     const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'Backup' }))
-    await screen.findByRole('heading', { level: 2, name: 'Backup' })
-
-    expect(main).toHaveClass('py-8')
-    expect(main).not.toHaveClass('py-4')
-    expect(document.querySelector('nav.fixed')).toBeNull()
-    const backupSnapshot = main.innerHTML
+    // Backup não é mais aba — abre via botão na toolbar compacta
+    await user.click(screen.getAllByRole('button', { name: 'Backup' })[0]!)
+    await screen.findByRole('dialog', { name: 'Backup' })
+    expect(screen.getByRole('dialog', { name: 'Backup' })).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('dialog', { name: 'Backup' })).getByRole(
+        'button',
+        { name: 'Exportar JSON' },
+      ),
+    ).toBeInTheDocument()
+    await user.click(screen.getByLabelText('Fechar modal de backup'))
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Backup' }),
+      ).not.toBeInTheDocument(),
+    )
 
     act(() => {
       setWindowHeight(800)
@@ -700,7 +709,6 @@ describe('Perfil curto de viewport (#151)', () => {
     await waitFor(() => {
       expect(main).toHaveClass('py-8')
     })
-    expect(main.innerHTML).toBe(backupSnapshot)
 
     await user.click(
       screen.getByRole('button', { name: 'Fontes e planejamento' }),

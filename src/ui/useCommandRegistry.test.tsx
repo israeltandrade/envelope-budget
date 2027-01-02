@@ -1,21 +1,17 @@
-import { render, screen, act } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest'
-import { CommandRegistry, setRegistryForTesting, getCommandRegistry } from '../core/CommandRegistry'
-import { DefaultCommandIds, registerDefaultCommands } from '../core/defaultShortcuts'
+import { CommandRegistry, setRegistryForTesting } from '../core/CommandRegistry'
+import {
+  DefaultCommandIds,
+  registerDefaultCommands,
+} from '../core/defaultShortcuts'
 import { useCommandRegistry } from './useCommandRegistry'
-import { createAppServices } from './App.test'
 
 // Componente de teste que usa o hook
-function TestComponent({ onKeyDown }: { onKeyDown?: () => void }) {
+function TestComponent() {
   useCommandRegistry()
   return <div data-testid="root">Test</div>
-}
-
-function TestApp({ children }: { children: React.ReactNode }) {
-  const services = createAppServices()
-  // Não usamos providers reais; o hook só precisa do registry
-  return <>{children}</>
 }
 
 describe('useCommandRegistry', () => {
@@ -55,7 +51,7 @@ describe('useCommandRegistry', () => {
       <div>
         <TestComponent />
         <input data-testid="input" />
-      </div>
+      </div>,
     )
 
     const input = screen.getByTestId('input')
@@ -75,7 +71,7 @@ describe('useCommandRegistry', () => {
       <div>
         <TestComponent />
         <textarea data-testid="textarea" />
-      </div>
+      </div>,
     )
 
     const textarea = screen.getByTestId('textarea')
@@ -95,14 +91,19 @@ describe('useCommandRegistry', () => {
       <div>
         <TestComponent />
         <input data-testid="input" />
-      </div>
+      </div>,
     )
 
     const input = screen.getByTestId('input')
     await userEvent.click(input)
 
     // Simula evento com isComposing
-    const event = new KeyboardEvent('keydown', { key: 'b', ctrlKey: true, shiftKey: true, isComposing: true })
+    const event = new KeyboardEvent('keydown', {
+      key: 'b',
+      ctrlKey: true,
+      shiftKey: true,
+      isComposing: true,
+    })
     window.dispatchEvent(event)
 
     expect(execute).not.toHaveBeenCalled()
@@ -145,7 +146,7 @@ describe('useCommandRegistry', () => {
     setRegistryForTesting(newRegistry)
     registerDefaultCommands(
       { [DefaultCommandIds.BACKUP_OPEN]: execute2 },
-      newRegistry
+      newRegistry,
     )
 
     // O hook não reage à mudança de registry (dependência é o objeto registry)

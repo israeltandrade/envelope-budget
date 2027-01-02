@@ -46,13 +46,15 @@ export class CommandRegistry {
    */
   register(command: CommandAction): void {
     if (this.commands.has(command.id)) {
-      throw new Error(`CommandRegistry: comando duplicado — id "${command.id}" já registrado`)
+      throw new Error(
+        `CommandRegistry: comando duplicado — id "${command.id}" já registrado`,
+      )
     }
 
     if (command.shortcut.key.toLowerCase() === 'escape') {
       throw new Error(
         `CommandRegistry: atalho reservado — "Escape" não pode ser registrado como comando ` +
-          `(reservado para fechar modais); comando "${command.id}"`
+          `(reservado para fechar modais); comando "${command.id}"`,
       )
     }
 
@@ -61,7 +63,7 @@ export class CommandRegistry {
       const existingId = this.shortcutIndex.get(shortcutKey)!
       throw new Error(
         `CommandRegistry: conflito de atalho — "${command.id}" e "${existingId}" ` +
-          `tentam registrar o mesmo atalho: ${this.formatShortcut(command.shortcut)}`
+          `tentam registrar o mesmo atalho: ${this.formatShortcut(command.shortcut)}`,
       )
     }
 

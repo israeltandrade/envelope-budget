@@ -119,7 +119,7 @@ describe('ResetModal (UI)', () => {
     ).toBeInTheDocument()
 
     const scopeCards = screen.getAllByRole('button', {
-      name: /Ação irreversível/,
+      name: /Irreversível/,
     })
     expect(scopeCards).toHaveLength(5)
     expect(
@@ -131,6 +131,16 @@ describe('ResetModal (UI)', () => {
       'Planejamento por Período',
       'Movimentações',
     ])
+    for (const card of scopeCards) {
+      expect(within(card).getByText('Irreversível')).toBeInTheDocument()
+      const description = card.querySelectorAll('p')[1]?.textContent ?? ''
+      expect(description.endsWith('.')).toBe(true)
+      expect(description).not.toContain('..')
+      expect(card.textContent).not.toContain('**')
+    }
+    const dialog = screen.getByRole('dialog')
+    expect(dialog.textContent).not.toContain('..')
+    expect(dialog).not.toHaveTextContent('Ação irreversível')
     expect(
       screen.queryByRole('button', { name: /^Fontes de Saldo/ }),
     ).not.toBeInTheDocument()
@@ -156,22 +166,75 @@ describe('ResetModal (UI)', () => {
     expect(
       within(section).getByText('Em cascata (Movimentações):'),
     ).toBeInTheDocument()
-    expect(
-      within(dialog).getAllByText(/não poderá ser desfeita/).length,
-    ).toBeGreaterThan(0)
+    const warning = within(dialog).getByText('A ação não poderá ser desfeita.')
+    expect(warning.tagName).toBe('STRONG')
+    expect(within(dialog).getByText('todos os Envelopes').tagName).toBe(
+      'STRONG',
+    )
+    expect(dialog.textContent).not.toContain('**')
+    expect(dialog.textContent).not.toMatch(/\.\./)
+    expect(dialog.textContent).not.toMatch(/\s\./)
 
     // Botão destrutivo distinto no passo 2
     expect(
       within(dialog).getByRole('button', { name: 'Confirmar Reset Envelopes' }),
     ).toBeInTheDocument()
-    expect(
-      within(dialog).getByRole('button', { name: /Exportar backup antes/ }),
-    ).toBeInTheDocument()
+    const exportButton = within(dialog).getByRole('button', {
+      name: 'Exportar backup antes',
+    })
+    expect(exportButton.querySelector('svg')).not.toBeNull()
+    expect(exportButton.textContent).not.toMatch(/💾|opcional|não bloqueante/i)
 
     await user.click(within(dialog).getByRole('button', { name: 'Voltar' }))
     expect(
       within(dialog).getByRole('button', { name: /^Movimentações/ }),
     ).toBeInTheDocument()
+  })
+
+  it('mantém todas as prévias sem markdown cru, sem .. e sem =/0', async () => {
+    const user = userEvent.setup()
+    renderModal()
+
+    const scopes = [
+      'Geral',
+      'Envelopes',
+      'Categorias de Receita',
+      'Planejamento por Período',
+      'Movimentações',
+    ]
+    for (const scope of scopes) {
+      await user.click(
+        screen.getByRole('button', { name: new RegExp(`^${scope}`) }),
+      )
+      const dialog = screen.getByRole('dialog')
+      await within(dialog).findByText(`Prévia de impacto — ${scope}`)
+      const text = dialog.textContent ?? ''
+      expect(text).not.toContain('**')
+      expect(text).not.toMatch(/\.\./)
+      expect(text).not.toMatch(/\s\./)
+      expect(text).not.toContain('=/0')
+      expect(text).not.toContain('≠')
+      await user.click(within(dialog).getByRole('button', { name: 'Voltar' }))
+    }
+  })
+
+  it('mostra Planejamento por Período sem =/0 e com Valor Previsto enfatizado', async () => {
+    const user = userEvent.setup()
+    renderModal()
+
+    await user.click(
+      screen.getByRole('button', { name: /^Planejamento por Período/ }),
+    )
+    const dialog = screen.getByRole('dialog')
+    await within(dialog).findByText(
+      'Prévia de impacto — Planejamento por Período',
+    )
+
+    const text = dialog.textContent ?? ''
+    expect(text).not.toContain('=/0')
+    expect(text).not.toContain('≠')
+    expect(text).toContain('valor previsto')
+    expect(within(dialog).getByText('Valor Previsto').tagName).toBe('STRONG')
   })
 
   it('executa o Reset confirmado, chama onClose e onResetComplete e apaga os dados', async () => {

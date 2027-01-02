@@ -216,32 +216,6 @@ export function Toolbox({
         aria-label="Ferramentas"
         className="grid w-full min-w-0 grid-cols-4 gap-1 rounded-2xl border border-slate-200 dark:border-[#334155] bg-white dark:bg-[#111827] p-2 shadow-sm"
       >
-        {onOpenBackup && (
-          <button
-            type="button"
-            className={toolButtonClass(false, TOOL_BUTTON_PRESSED)}
-            aria-label="Backup"
-            title="Backup"
-            onClick={onOpenBackup}
-          >
-            <ToolboxToolIcon className={TOOL_ICON_CLASS}>
-              {BACKUP_TOOL_ICON}
-            </ToolboxToolIcon>
-          </button>
-        )}
-        {onOpenReset && (
-          <button
-            type="button"
-            className={toolButtonClass(false, TOOL_BUTTON_PRESSED)}
-            aria-label="Reset"
-            title="Reset"
-            onClick={onOpenReset}
-          >
-            <ToolboxToolIcon className={TOOL_ICON_CLASS}>
-              {RESET_TOOL_ICON}
-            </ToolboxToolIcon>
-          </button>
-        )}
         <button
           type="button"
           className={toolButtonClass(focusMode, TOOL_BUTTON_PRESSED)}
@@ -298,6 +272,32 @@ export function Toolbox({
           </ToolboxToolIcon>
           {openDiagnostic && <PressedIndicator />}
         </button>
+        {onOpenReset && (
+          <button
+            type="button"
+            className={toolButtonClass(false, TOOL_BUTTON_PRESSED)}
+            aria-label="Reset"
+            title="Reset"
+            onClick={onOpenReset}
+          >
+            <ToolboxToolIcon className={TOOL_ICON_CLASS}>
+              {RESET_TOOL_ICON}
+            </ToolboxToolIcon>
+          </button>
+        )}
+        {onOpenBackup && (
+          <button
+            type="button"
+            className={toolButtonClass(false, TOOL_BUTTON_PRESSED)}
+            aria-label="Backup"
+            title="Backup"
+            onClick={onOpenBackup}
+          >
+            <ToolboxToolIcon className={TOOL_ICON_CLASS}>
+              {BACKUP_TOOL_ICON}
+            </ToolboxToolIcon>
+          </button>
+        )}
       </fieldset>
 
       {openNote !== null && drawerTitle !== null && (

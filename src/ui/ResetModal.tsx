@@ -10,20 +10,17 @@ import type { BackupService } from '../application/backup-service'
 import { exportBackupJson } from './backupExport'
 import { errorMessage } from './errors'
 import { InfoHint } from './InfoHint'
+import { BACKUP_TOOL_ICON, ToolboxToolIcon } from './toolboxTools'
 import { useTransientWarning } from './useTransientWarning'
 
-/** Descrição curta para os cards de escopo (primeira frase do aviso). */
+/** Descrição curta (uma linha objetiva) para os cards de escopo. */
 const RESET_SCOPE_SHORT_DESCRIPTIONS: Record<ResetScope, string> = {
-  general:
-    'Esta operação apagará todos os dados do aplicativo, incluindo Fontes de Saldo, Receitas, Envelopes, Movimentações e Notas da Toolbox, devolvendo ao estado de fábrica.',
-  envelopes:
-    'Esta operação apagará todos os Envelopes e as Movimentações vinculadas a eles em cascata.',
+  general: 'Apaga todos os dados, incluindo Notas da Toolbox',
+  envelopes: 'Apaga os Envelopes e as Movimentações vinculadas',
   incomeCategories:
-    'Esta operação apagará todas as Categorias de Receita e as Movimentações vinculadas a elas em cascata.',
-  periodPlanning:
-    'Esta operação zerará o Valor Previsto de todas as Receitas e Envelopes. As próprias Receitas e Envelopes não serão apagadas. Movimentações não são afetadas.',
-  movements:
-    'Esta operação apagará todas as Movimentações. Fontes de Saldo, Receitas e Envelopes não são afetados.',
+    'Apaga as Categorias de Receita e as Movimentações vinculadas',
+  periodPlanning: 'Zera o Valor Previsto de Receitas e Envelopes',
+  movements: 'Apaga todas as Movimentações',
 }
 
 interface ResetModalProps {
@@ -243,14 +240,16 @@ export function ResetModal({
                     disabled={isBusy}
                     className="w-full text-left rounded-xl border border-slate-200 dark:border-[#334155] bg-white dark:bg-[#111827] p-4 shadow-sm hover:bg-slate-50 dark:hover:bg-[#1E293B] transition disabled:opacity-50"
                   >
-                    <p className="font-semibold text-slate-900 dark:text-[#F8FAFC]">
-                      {RESET_SCOPE_LABELS[scope]}
-                    </p>
-                    <p className="mt-1 text-sm text-slate-600 dark:text-[#94A3B8]">
-                      {RESET_SCOPE_SHORT_DESCRIPTIONS[scope]}.{' '}
-                      <span className="font-medium text-rose-700 dark:text-rose-300">
-                        Ação irreversível.
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="font-semibold text-slate-900 dark:text-[#F8FAFC]">
+                        {RESET_SCOPE_LABELS[scope]}
+                      </p>
+                      <span className="shrink-0 rounded-full bg-rose-50 dark:bg-[#FB7185]/10 px-2 py-0.5 text-xs font-semibold text-rose-700 dark:text-[#FB7185]">
+                        Irreversível
                       </span>
+                    </div>
+                    <p className="mt-1 text-sm text-slate-600 dark:text-[#94A3B8]">
+                      {RESET_SCOPE_SHORT_DESCRIPTIONS[scope]}.
                     </p>
                   </button>
                 ),
@@ -285,9 +284,20 @@ export function ResetModal({
               </dl>
             </section>
 
-            <p className="mt-2 rounded-lg bg-rose-50 dark:bg-[#FB7185]/10 px-4 py-3 text-center text-sm text-rose-700 dark:text-[#FB7185]">
-              {preview.warning}
-            </p>
+            <div className="mt-2 rounded-lg bg-rose-50 dark:bg-[#FB7185]/10 px-4 py-3 text-center text-sm text-rose-700 dark:text-[#FB7185]">
+              <p>
+                {preview.warningSegments.map((segment) => {
+                  const key = `${segment.emphasis ? 'strong' : 'plain'}-${segment.text}`
+                  return segment.emphasis ? (
+                    <strong key={key} className="font-semibold">
+                      {segment.text}
+                    </strong>
+                  ) : (
+                    <span key={key}>{segment.text}</span>
+                  )
+                })}
+              </p>
+            </div>
 
             <div className="flex flex-wrap gap-2">
               <button
@@ -320,11 +330,16 @@ export function ResetModal({
                 type="button"
                 onClick={handleExportBackup}
                 disabled={isBusy || isExportingBackup}
-                className="w-full text-center rounded-lg border border-slate-300 dark:border-[#334155] bg-white dark:bg-[#111827] px-3 py-2 text-sm font-medium text-slate-700 dark:text-[#E2E8F0] transition hover:bg-slate-100 dark:hover:bg-[#1E293B] disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-300 dark:border-[#334155] bg-white dark:bg-[#111827] px-3 py-2 text-sm font-medium text-slate-700 dark:text-[#E2E8F0] transition hover:bg-slate-100 dark:hover:bg-[#1E293B] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {isExportingBackup
-                  ? 'Exportando backup…'
-                  : '💾 Exportar backup antes (opcional, não bloqueante)'}
+                <ToolboxToolIcon className="h-4 w-4">
+                  {BACKUP_TOOL_ICON}
+                </ToolboxToolIcon>
+                <span>
+                  {isExportingBackup
+                    ? 'Exportando backup…'
+                    : 'Exportar backup antes'}
+                </span>
               </button>
             </div>
           </div>

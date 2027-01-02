@@ -143,6 +143,19 @@ describe('Reset — acesso pela toolbar e atalho (T4)', () => {
     render(<App {...createServices()} />)
 
     const toolbox = screen.getByRole('complementary', { name: 'Toolbox' })
+    const toolButtons = within(toolbox).getAllByRole('button')
+    expect(
+      toolButtons.map((button) => button.getAttribute('aria-label')),
+    ).toEqual([
+      'Modo foco',
+      'Nota geral',
+      'Nota da aba',
+      'Nota da seção',
+      'Tema escuro',
+      'Diagnóstico',
+      'Reset',
+      'Backup',
+    ])
     const resetButton = within(toolbox).getByRole('button', { name: 'Reset' })
     expect(resetButton).toHaveAttribute('title', 'Reset')
 
@@ -180,6 +193,19 @@ describe('Reset — acesso pela toolbar e atalho (T4)', () => {
     const compactNav = screen.getByRole('navigation', {
       name: 'Seções de Fontes e planejamento',
     })
+    const compactButtons = within(compactNav).getAllByRole('button')
+    expect(
+      compactButtons.map((button) => button.getAttribute('aria-label')),
+    ).toEqual([
+      'Modo foco',
+      'Nota geral',
+      'Nota da aba',
+      'Nota da seção',
+      'Tema escuro',
+      'Diagnóstico',
+      'Reset',
+      'Backup',
+    ])
     const resetButton = within(compactNav).getByRole('button', {
       name: 'Reset',
     })
@@ -189,6 +215,32 @@ describe('Reset — acesso pela toolbar e atalho (T4)', () => {
     expect(
       screen.getByRole('heading', { name: 'Reset do aplicativo' }),
     ).toBeInTheDocument()
+  })
+
+  it('não exibe markdown cru, .. ou =/0 no modal aberto pela toolbar', async () => {
+    const user = userEvent.setup()
+    render(<App {...createServices()} />)
+
+    const toolbox = screen.getByRole('complementary', { name: 'Toolbox' })
+    await user.click(within(toolbox).getByRole('button', { name: 'Reset' }))
+    const dialog = screen.getByRole('dialog')
+    expect(dialog.textContent).not.toContain('..')
+    expect(dialog.textContent).not.toContain('**')
+    expect(within(dialog).getAllByText('Irreversível')).toHaveLength(5)
+
+    await user.click(
+      within(dialog).getByRole('button', { name: /^Planejamento por Período/ }),
+    )
+    await within(dialog).findByText(
+      'Prévia de impacto — Planejamento por Período',
+    )
+    const text = dialog.textContent ?? ''
+    expect(text).not.toContain('**')
+    expect(text).not.toMatch(/\.\./)
+    expect(text).not.toMatch(/\s\./)
+    expect(text).not.toContain('=/0')
+    expect(text).not.toContain('≠')
+    expect(within(dialog).getByText('Valor Previsto').tagName).toBe('STRONG')
   })
 
   it('Confirmar Reset Geral na UI recarrega os dados e a fonte some da tela', async () => {

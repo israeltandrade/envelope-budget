@@ -1182,17 +1182,20 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
     expect(toolbox).toHaveClass('left-[max(1rem,calc(25vw_-_452px))]')
 
     const labels = [
-      'Backup',
-      'Reset',
       'Modo foco',
       'Nota geral',
       'Nota da aba',
       'Nota da seção',
       'Tema escuro',
       'Diagnóstico',
+      'Reset',
+      'Backup',
     ]
     const buttons = within(toolbox).getAllByRole('button')
     expect(buttons).toHaveLength(8)
+    expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual(
+      labels,
+    )
     for (const label of labels) {
       const button = within(toolbox).getByRole('button', { name: label })
       expect(button).toHaveAttribute('title', label)

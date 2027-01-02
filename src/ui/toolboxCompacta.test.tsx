@@ -327,14 +327,14 @@ describe('Toolbox compacta — footer unificado (#159)', () => {
     const buttons = getCompactNavButtons()
     const labels = buttons.map((b) => b.getAttribute('aria-label') ?? '')
     expect(labels).toEqual([
-      'Backup',
-      'Reset',
       'Modo foco',
       'Nota geral',
       'Nota da aba',
       'Nota da seção',
       'Tema escuro',
       'Diagnóstico',
+      'Reset',
+      'Backup',
     ])
 
     // Apenas 2 <nav> no documento: header (Áreas do aplicativo) + footer

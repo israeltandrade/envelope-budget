@@ -74,6 +74,13 @@ describe('ResetService (Seam 1)', () => {
     const preview = await resetService.preview('general')
     expect(preview.counts).toEqual({ direct: 5, cascade: 0 })
     expect(preview.warning).toContain('Notas da Toolbox')
+    expect(preview.warning).not.toContain('**')
+    expect(preview.warningSegments.some((segment) => segment.emphasis)).toBe(
+      true,
+    )
+    expect(
+      preview.warningSegments.map((segment) => segment.text).join(''),
+    ).toBe(preview.warning)
 
     await resetService.execute('general')
 
@@ -124,6 +131,9 @@ describe('ResetService (Seam 1)', () => {
 
     const preview = await resetService.preview('envelopes')
     expect(preview.counts).toEqual({ direct: 2, cascade: 2 })
+    expect(preview.warning).toContain('2 Movimentações vinculadas')
+    expect(preview.warning).not.toContain('**')
+    expect(preview.warning).not.toMatch(/\s\./)
 
     await resetService.execute('envelopes')
 
@@ -156,6 +166,11 @@ describe('ResetService (Seam 1)', () => {
 
     const preview = await resetService.preview('periodPlanning')
     expect(preview.counts).toEqual({ direct: 2, cascade: 0 })
+    expect(preview.warning).toContain('Valor Previsto')
+    expect(preview.warning).toContain('valor previsto')
+    expect(preview.warning).not.toContain('=/0')
+    expect(preview.warning).not.toContain('≠')
+    expect(preview.warning).not.toContain('**')
 
     await resetService.execute('periodPlanning')
 

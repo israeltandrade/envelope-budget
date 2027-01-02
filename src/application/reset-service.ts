@@ -7,6 +7,7 @@ import type {
   ResetImpact,
   ResetRepository,
   ResetScope,
+  ResetWarningSegment,
 } from './ports'
 
 /**
@@ -18,6 +19,18 @@ export const RESET_SCOPE_LABELS: Record<ResetScope, string> = {
   incomeCategories: 'Categorias de Receita',
   periodPlanning: 'Planejamento por Período',
   movements: 'Movimentações',
+}
+
+function plain(text: string): ResetWarningSegment {
+  return { text, emphasis: false }
+}
+
+function strong(text: string): ResetWarningSegment {
+  return { text, emphasis: true }
+}
+
+function plural(count: number, singular: string, pluralForm: string): string {
+  return `${count} ${count === 1 ? singular : pluralForm}`
 }
 
 /**
@@ -38,8 +51,9 @@ export class ResetService {
    */
   async preview(scope: ResetScope): Promise<ResetImpact> {
     const counts = await this.resetRepository.countScope(scope)
-    const warning = this.buildWarning(scope, counts)
-    return { scope, counts, warning }
+    const warningSegments = this.buildWarningSegments(scope, counts)
+    const warning = warningSegments.map((segment) => segment.text).join('')
+    return { scope, counts, warning, warningSegments }
   }
 
   /**
@@ -87,50 +101,77 @@ export class ResetService {
     }
   }
 
-  private buildWarning(scope: ResetScope, counts: ResetCounts): string {
+  private buildWarningSegments(
+    scope: ResetScope,
+    counts: ResetCounts,
+  ): ResetWarningSegment[] {
     const label = RESET_SCOPE_LABELS[scope]
-    const parts: string[] = []
+    const segments: ResetWarningSegment[] = []
 
     if (scope === 'general') {
-      parts.push('Esta operação apagará **todos os dados** do aplicativo,')
-      parts.push(
-        'incluindo Fontes de Saldo, Receitas, Envelopes, Movimentações',
+      segments.push(
+        plain('Esta operação apagará '),
+        strong('todos os dados'),
+        plain(
+          ' do aplicativo, incluindo Fontes de Saldo, Receitas, Envelopes, Movimentações e ',
+        ),
+        strong('Notas da Toolbox'),
+        plain(', devolvendo ao estado de fábrica.'),
       )
-      parts.push('e **Notas da Toolbox**, devolvendo ao estado de fábrica.')
-    } else if (scope === 'envelopes') {
-      parts.push(`Esta operação apagará **todos os ${label}**`)
+    } else if (scope === 'envelopes' || scope === 'incomeCategories') {
+      const article = scope === 'envelopes' ? 'todos os' : 'todas as'
+      segments.push(
+        plain('Esta operação apagará '),
+        strong(`${article} ${label}`),
+      )
       if (counts.cascade > 0) {
-        parts.push(
-          `e **${counts.cascade} Movimentação(ões) vinculada(s)** em cascata.`,
+        segments.push(
+          plain(' e '),
+          strong(
+            plural(
+              counts.cascade,
+              'Movimentação vinculada',
+              'Movimentações vinculadas',
+            ),
+          ),
+          plain(' em cascata.'),
         )
       } else {
-        parts.push('.')
-      }
-    } else if (scope === 'incomeCategories') {
-      parts.push(`Esta operação apagará **todas as ${label}**`)
-      if (counts.cascade > 0) {
-        parts.push(
-          `e **${counts.cascade} Movimentação(ões) vinculada(s)** em cascata.`,
-        )
-      } else {
-        parts.push('.')
+        segments.push(plain('.'))
       }
     } else if (scope === 'periodPlanning') {
-      parts.push(
-        `Esta operação zerará o **Valor Previsto** de todas as Receitas e Envelopes` +
-          ` (${counts.direct} entidade(s) com valor ≠ 0).`,
+      segments.push(
+        plain('Esta operação zerará o '),
+        strong('Valor Previsto'),
+        plain(' de todas as Receitas e Envelopes'),
       )
-      parts.push('As próprias Receitas e Envelopes **não** serão apagadas.')
-      parts.push('Movimentações **não** são afetadas.')
+      if (counts.direct > 0) {
+        segments.push(
+          plain(
+            ` (${plural(counts.direct, 'entidade com valor previsto', 'entidades com valor previsto')}).`,
+          ),
+        )
+      } else {
+        segments.push(plain('.'))
+      }
+      segments.push(
+        plain(' As próprias Receitas e Envelopes '),
+        strong('não serão apagadas'),
+        plain('. Movimentações '),
+        strong('não são afetadas'),
+        plain('.'),
+      )
     } else if (scope === 'movements') {
-      parts.push(
-        `Esta operação apagará **todas as ${label}** (${counts.direct}).`,
+      segments.push(
+        plain('Esta operação apagará '),
+        strong(`todas as ${label}`),
+        plain(` (${counts.direct}). Fontes de Saldo, Receitas e Envelopes `),
+        strong('não'),
+        plain(' são afetados.'),
       )
-      parts.push('Fontes de Saldo, Receitas e Envelopes **não** são afetados.')
     }
 
-    parts.push('')
-    parts.push('**A ação não poderá ser desfeita.**')
-    return parts.join('\n')
+    segments.push(plain(' '), strong('A ação não poderá ser desfeita.'))
+    return segments
   }
 }

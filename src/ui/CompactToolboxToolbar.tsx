@@ -69,28 +69,6 @@ function CompactToolbarButtons({
 
   return (
     <div className="flex shrink-0 items-center gap-1">
-      {onOpenBackup && (
-        <button
-          type="button"
-          className={`${COMPACT_TOOL_BUTTON_CLASS} ${COMPACT_TOOL_BUTTON_IDLE}`}
-          aria-label="Backup"
-          title="Backup"
-          onClick={onOpenBackup}
-        >
-          <ToolboxToolIcon>{BACKUP_TOOL_ICON}</ToolboxToolIcon>
-        </button>
-      )}
-      {onOpenReset && (
-        <button
-          type="button"
-          className={`${COMPACT_TOOL_BUTTON_CLASS} ${COMPACT_TOOL_BUTTON_IDLE}`}
-          aria-label="Reset"
-          title="Reset"
-          onClick={onOpenReset}
-        >
-          <ToolboxToolIcon>{RESET_TOOL_ICON}</ToolboxToolIcon>
-        </button>
-      )}
       <button
         type="button"
         className={`${COMPACT_TOOL_BUTTON_CLASS} ${
@@ -162,6 +140,28 @@ function CompactToolbarButtons({
         isOpen={openDiagnostic}
         onClose={() => setOpenDiagnostic(false)}
       />
+      {onOpenReset && (
+        <button
+          type="button"
+          className={`${COMPACT_TOOL_BUTTON_CLASS} ${COMPACT_TOOL_BUTTON_IDLE}`}
+          aria-label="Reset"
+          title="Reset"
+          onClick={onOpenReset}
+        >
+          <ToolboxToolIcon>{RESET_TOOL_ICON}</ToolboxToolIcon>
+        </button>
+      )}
+      {onOpenBackup && (
+        <button
+          type="button"
+          className={`${COMPACT_TOOL_BUTTON_CLASS} ${COMPACT_TOOL_BUTTON_IDLE}`}
+          aria-label="Backup"
+          title="Backup"
+          onClick={onOpenBackup}
+        >
+          <ToolboxToolIcon>{BACKUP_TOOL_ICON}</ToolboxToolIcon>
+        </button>
+      )}
     </div>
   )
 }

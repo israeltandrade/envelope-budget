@@ -71,3 +71,8 @@ Seams de teste:
 - **UI** (`src/ui/App.test.tsx`): smoke de fluxo com React Testing Library.
 
 Contexto de domínio e decisões: [`GLOSSARY.md`](GLOSSARY.md), [`docs/adr/`](docs/adr/) e as especificações [`especificacao-app.md`](especificacao-app.md) / [`especificacao-planilha.md`](especificacao-planilha.md).
+
+## Documentação
+
+- **[Instalação desktop (.deb)](docs/instalacao-desktop.md)** — pré-requisitos (WebKitGTK), build, instalação, desinstalação e atualização manual.
+- **[Backup, restauração e migração](docs/backup-restauracao.md)** — exportar/importar JSON, CSV, conferência de contagens, migração navegador↔desktop e recuperação pós-Reset.

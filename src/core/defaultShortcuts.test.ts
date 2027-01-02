@@ -1,9 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import {
-  CommandRegistry,
-  getCommandRegistry,
-  setRegistryForTesting,
-} from './CommandRegistry'
+import { CommandRegistry, setRegistryForTesting } from './CommandRegistry'
 import {
   DefaultCommandIds,
   DEFAULT_SHORTCUTS,
@@ -12,7 +8,6 @@ import {
   createDefaultCommand,
   registerDefaultCommands,
   assertDefaultShortcutsAvailable,
-  type DefaultCommandId,
 } from './defaultShortcuts'
 
 describe('defaultShortcuts', () => {
@@ -71,8 +66,14 @@ describe('defaultShortcuts', () => {
     })
 
     it('atalhos para Focus e Theme', () => {
-      expect(DEFAULT_SHORTCUTS[DefaultCommandIds.FOCUS_TOGGLE]).toEqual({ key: 'f', ctrl: true })
-      expect(DEFAULT_SHORTCUTS[DefaultCommandIds.THEME_TOGGLE]).toEqual({ key: 'd', ctrl: true })
+      expect(DEFAULT_SHORTCUTS[DefaultCommandIds.FOCUS_TOGGLE]).toEqual({
+        key: 'f',
+        ctrl: true,
+      })
+      expect(DEFAULT_SHORTCUTS[DefaultCommandIds.THEME_TOGGLE]).toEqual({
+        key: 'd',
+        ctrl: true,
+      })
     })
 
     it('atalhos para Notas', () => {
@@ -105,8 +106,12 @@ describe('defaultShortcuts', () => {
     it('labels em português', () => {
       expect(DEFAULT_LABELS[DefaultCommandIds.BACKUP_OPEN]).toBe('Abrir Backup')
       expect(DEFAULT_LABELS[DefaultCommandIds.RESET_OPEN]).toBe('Abrir Reset')
-      expect(DEFAULT_LABELS[DefaultCommandIds.FOCUS_TOGGLE]).toBe('Alternar Modo Foco')
-      expect(DEFAULT_LABELS[DefaultCommandIds.THEME_TOGGLE]).toBe('Alternar Tema Escuro')
+      expect(DEFAULT_LABELS[DefaultCommandIds.FOCUS_TOGGLE]).toBe(
+        'Alternar Modo Foco',
+      )
+      expect(DEFAULT_LABELS[DefaultCommandIds.THEME_TOGGLE]).toBe(
+        'Alternar Tema Escuro',
+      )
     })
   })
 
@@ -122,12 +127,17 @@ describe('defaultShortcuts', () => {
   describe('createDefaultCommand', () => {
     it('cria CommandAction completo com execute fornecido', () => {
       const execute = vi.fn()
-      const command = createDefaultCommand(DefaultCommandIds.BACKUP_OPEN, execute)
+      const command = createDefaultCommand(
+        DefaultCommandIds.BACKUP_OPEN,
+        execute,
+      )
 
       expect(command.id).toBe(DefaultCommandIds.BACKUP_OPEN)
       expect(command.label).toBe('Abrir Backup')
       expect(command.shortcut).toEqual({ key: 'b', ctrl: true, shift: true })
-      expect(command.description).toBe('Abre o modal de Backup (exportar/restaurar)')
+      expect(command.description).toBe(
+        'Abre o modal de Backup (exportar/restaurar)',
+      )
       expect(command.execute).toBe(execute)
     })
   })
@@ -150,7 +160,9 @@ describe('defaultShortcuts', () => {
 
     it('executa callbacks corretos', () => {
       const executeBackup = vi.fn()
-      registerDefaultCommands({ [DefaultCommandIds.BACKUP_OPEN]: executeBackup })
+      registerDefaultCommands({
+        [DefaultCommandIds.BACKUP_OPEN]: executeBackup,
+      })
 
       const command = registry.get(DefaultCommandIds.BACKUP_OPEN)!
       command.execute()
@@ -169,7 +181,7 @@ describe('defaultShortcuts', () => {
       expect(() =>
         registerDefaultCommands({
           [DefaultCommandIds.BACKUP_OPEN]: vi.fn(),
-        })
+        }),
       ).toThrow('CommandRegistry: conflito de atalho')
     })
 
@@ -194,7 +206,7 @@ describe('defaultShortcuts', () => {
       })
 
       expect(() => assertDefaultShortcutsAvailable(registry)).toThrow(
-        'Conflito de atalho padrão: "backup.open"'
+        'Conflito de atalho padrão: "backup.open"',
       )
     })
   })

@@ -1,4 +1,9 @@
-import { getCommandRegistry, type Shortcut, type CommandAction } from './CommandRegistry'
+import {
+  getCommandRegistry,
+  type CommandRegistry,
+  type Shortcut,
+  type CommandAction,
+} from './CommandRegistry'
 
 /**
  * IDs das ações padrão do aplicativo.
@@ -23,7 +28,8 @@ export const DefaultCommandIds = {
   // TAB_PREVIOUS: 'tab.previous',
 } as const
 
-export type DefaultCommandId = (typeof DefaultCommandIds)[keyof typeof DefaultCommandIds]
+export type DefaultCommandId =
+  (typeof DefaultCommandIds)[keyof typeof DefaultCommandIds]
 
 /**
  * Atalhos padrão para as ações principais.
@@ -61,9 +67,11 @@ export const DEFAULT_LABELS: Record<DefaultCommandId, string> = {
  * Descrições padrão para documentação.
  */
 export const DEFAULT_DESCRIPTIONS: Record<DefaultCommandId, string> = {
-  [DefaultCommandIds.BACKUP_OPEN]: 'Abre o modal de Backup (exportar/restaurar)',
+  [DefaultCommandIds.BACKUP_OPEN]:
+    'Abre o modal de Backup (exportar/restaurar)',
   [DefaultCommandIds.RESET_OPEN]: 'Abre o modal de Reset granular',
-  [DefaultCommandIds.FOCUS_TOGGLE]: 'Alterna o Modo Foco (oculta Toolbox e distrações)',
+  [DefaultCommandIds.FOCUS_TOGGLE]:
+    'Alterna o Modo Foco (oculta Toolbox e distrações)',
   [DefaultCommandIds.THEME_TOGGLE]: 'Alterna entre tema claro e escuro',
   [DefaultCommandIds.NOTE_GENERAL_OPEN]: 'Abre a nota geral da Toolbox',
   [DefaultCommandIds.NOTE_TAB_OPEN]: 'Abre a nota da aba ativa',
@@ -76,7 +84,7 @@ export const DEFAULT_DESCRIPTIONS: Record<DefaultCommandId, string> = {
  */
 export function createDefaultCommand(
   id: DefaultCommandId,
-  execute: () => void | Promise<void>
+  execute: () => void | Promise<void>,
 ): CommandAction {
   return {
     id,
@@ -94,7 +102,7 @@ export function createDefaultCommand(
  */
 export function registerDefaultCommands(
   executeMap: Partial<Record<DefaultCommandId, () => void | Promise<void>>>,
-  registry: CommandRegistry = getCommandRegistry()
+  registry: CommandRegistry = getCommandRegistry(),
 ): void {
   for (const id of Object.values(DefaultCommandIds)) {
     const execute = executeMap[id]
@@ -109,13 +117,15 @@ export function registerDefaultCommands(
  * Verifica se todos os atalhos padrão estão livres de conflito no registry.
  * Útil para testes e validação.
  */
-export function assertDefaultShortcutsAvailable(registry: CommandRegistry = getCommandRegistry()): void {
+export function assertDefaultShortcutsAvailable(
+  registry: CommandRegistry = getCommandRegistry(),
+): void {
   for (const [id, shortcut] of Object.entries(DEFAULT_SHORTCUTS)) {
     const existing = registry.findCommandByShortcut(shortcut)
     if (existing) {
       throw new Error(
         `Conflito de atalho padrão: "${id}" (${registry.formatShortcut(shortcut)}) ` +
-          `já registrado por "${existing.id}"`
+          `já registrado por "${existing.id}"`,
       )
     }
   }

@@ -5,6 +5,7 @@ import { useFocusMode } from './focusMode'
 import { useTheme } from './theme'
 import {
   DARK_TOOL_ICON,
+  DIAGNOSTIC_TOOL_ICON,
   NOTE_TOOL_ICONS,
   TOOLBOX_NOTE_LABELS,
   toolboxNoteSubtitle,
@@ -16,6 +17,7 @@ import {
   NoteEditorContent,
   type NoteEditorContentHandle,
 } from './NoteEditorContent'
+import { DiagnosticPanel } from './DiagnosticPanel'
 
 interface ToolboxProps {
   activeTabLabel: string
@@ -158,6 +160,16 @@ export function Toolbox({
   // seção ativa, a Nota reabre automaticamente.
   const noteUnavailable = openNote === 'section' && !sectionAvailable
 
+  const [openDiagnostic, setOpenDiagnostic] = useState(false)
+
+  const closeDiagnostic = useCallback(() => {
+    setOpenDiagnostic(false)
+  }, [])
+
+  const toggleDiagnostic = useCallback(() => {
+    setOpenDiagnostic((prev) => !prev)
+  }, [])
+
   useEffect(() => {
     if (openNote === null || noteUnavailable) return
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -194,7 +206,7 @@ export function Toolbox({
     >
       <fieldset
         aria-label="Ferramentas"
-        className="grid w-full min-w-0 grid-cols-5 gap-1 rounded-2xl border border-slate-200 dark:border-[#334155] bg-white dark:bg-[#111827] p-2 shadow-sm"
+        className="grid w-full min-w-0 grid-cols-6 gap-1 rounded-2xl border border-slate-200 dark:border-[#334155] bg-white dark:bg-[#111827] p-2 shadow-sm"
       >
         <button
           type="button"
@@ -238,6 +250,19 @@ export function Toolbox({
             {DARK_TOOL_ICON}
           </ToolboxToolIcon>
           {isDarkTheme && <PressedIndicator />}
+        </button>
+        <button
+          type="button"
+          className={toolButtonClass(openDiagnostic, TOOL_BUTTON_PRESSED)}
+          aria-label="Diagnóstico"
+          title="Diagnóstico"
+          aria-pressed={openDiagnostic}
+          onClick={toggleDiagnostic}
+        >
+          <ToolboxToolIcon className={TOOL_ICON_CLASS}>
+            {DIAGNOSTIC_TOOL_ICON}
+          </ToolboxToolIcon>
+          {openDiagnostic && <PressedIndicator />}
         </button>
       </fieldset>
 
@@ -286,6 +311,7 @@ export function Toolbox({
           />
         </section>
       )}
+      {openDiagnostic && <DiagnosticPanel onClose={closeDiagnostic} />}
     </aside>
   )
 }

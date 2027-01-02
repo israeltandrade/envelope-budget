@@ -6,7 +6,7 @@ import type { DashboardService } from '../application/dashboard-service'
 import type { DeletionService } from '../application/deletion-service'
 import type { MovementsService } from '../application/movements-service'
 import type { PlanService } from '../application/plan-service'
-import type { BackupFilePort } from '../runtime/ports'
+import type { BackupFilePort, RuntimeInfoPort } from '../runtime/ports'
 import {
   AppHeaderContext,
   useAppHeaderOffset,
@@ -36,6 +36,7 @@ import {
 } from './compactToolboxContext'
 import type { NoteEditorContentHandle } from './NoteEditorContent'
 import { useViewportProfile } from './useViewportProfile'
+import { RuntimeInfoContext } from './runtimeInfoContext'
 
 type TabId = 'plan' | 'movements' | 'dashboard' | 'backup'
 
@@ -63,6 +64,8 @@ interface AppProps {
   toolboxNotesService: ToolboxNotesService
   /** Port de entrega de arquivos para a página de backup. */
   backupFile: BackupFilePort
+  /** Port de informações de runtime (triplo versionamento). */
+  runtimeInfo: RuntimeInfoPort
 }
 
 /**
@@ -100,6 +103,7 @@ export function App({
   backupService,
   toolboxNotesService,
   backupFile,
+  runtimeInfo,
 }: AppProps) {
   const { isShort, isCompactToolbox } = useViewportProfile()
   const [activeTab, setActiveTab] = useState<TabId>('plan')
@@ -296,136 +300,138 @@ export function App({
     <ThemeProvider>
       <FocusModeContext.Provider value={focusContext}>
         <AppHeaderContext.Provider value={headerContext}>
-          <ToolboxNotesContext.Provider value={toolboxNotesService}>
-            <CompactToolboxContext.Provider value={compactToolboxContext}>
-              <div className="min-h-screen">
-                <header
-                  ref={headerRef}
-                  className="sticky top-0 z-30 h-16 border-b border-slate-200 dark:border-[#334155] bg-white/95 dark:bg-[#0B1120]/95 backdrop-blur"
-                >
-                  <div className="mx-auto flex h-full max-w-[1360px] items-center justify-between gap-3 px-4">
-                    <div className="min-w-0 space-y-0.5">
-                      <p className="truncate text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 dark:text-[#94A3B8]">
-                        Envelope Budget
-                      </p>
-                      <div className="flex min-w-0 items-center gap-4">
-                        <h1 className="min-w-0 truncate text-lg font-bold tracking-tight text-slate-900 dark:text-[#F8FAFC] sm:text-3xl">
-                          Finanças por envelopes
-                        </h1>
-                        {activeSection !== null && (
-                          <span className="flex shrink-0 translate-y-[2px] items-center gap-1.5 whitespace-nowrap text-sm font-medium text-slate-600 dark:text-[#94A3B8]">
-                            <span
-                              aria-hidden="true"
-                              className="text-slate-400 dark:text-[#94A3B8]"
-                            >
-                              ›
-                            </span>
-                            <span className="translate-y-[1px] leading-none">
-                              {activeSection.label}
-                            </span>
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <nav
-                      ref={tabsNavRef}
-                      aria-label="Áreas do aplicativo"
-                      className="min-w-0"
-                    >
-                      <ul className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                        {TABS.map((tab) => {
-                          const isActive = tab.id === activeTab
-                          return (
-                            <li key={tab.id} className="shrink-0">
-                              <button
-                                type="button"
-                                aria-current={isActive ? 'page' : undefined}
-                                onClick={() => selectTab(tab.id)}
-                                className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-sm ${
-                                  isActive
-                                    ? 'bg-slate-900 dark:bg-[#2563EB] font-semibold text-white dark:text-white'
-                                    : 'font-medium text-slate-600 dark:text-[#94A3B8] transition hover:bg-slate-100 dark:hover:bg-[#1E293B] dark:hover:text-[#E2E8F0]'
-                                }`}
-                              >
-                                {tab.label}
-                              </button>
-                            </li>
-                          )
-                        })}
-                      </ul>
-                    </nav>
-                  </div>
-                </header>
-
-                <ToolboxCompacta
-                  activeTabLabel={activeTabLabel}
-                  activeSectionLabel={activeSection?.label ?? null}
-                />
-
-                <main
-                  className={`mx-auto max-w-[1360px] px-4 ${
-                    isShort && activeTab !== 'backup' ? 'py-4' : 'py-8'
-                  } ${showBackupFooter ? (isShort ? 'pb-16' : 'pb-24') : ''}`}
-                >
-                  {activeTab === 'plan' && (
-                    <PlanPage
-                      service={planService}
-                      sourcesService={service}
-                      deletionService={deletionService}
-                    />
-                  )}
-                  {activeTab === 'movements' && (
-                    <MovementsPage
-                      service={movementsService}
-                      sourcesService={service}
-                      planService={planService}
-                      deletionService={deletionService}
-                    />
-                  )}
-                  {activeTab === 'dashboard' && (
-                    <DashboardPage service={dashboardService} />
-                  )}
-                  {activeTab === 'backup' && (
-                    <BackupPage
-                      service={backupService}
-                      backupFile={backupFile}
-                    />
-                  )}
-                </main>
-                <Toolbox
-                  activeTabLabel={activeTabLabel}
-                  activeSectionLabel={activeSection?.label ?? null}
-                  activeTabId={activeTab}
-                  activeSectionId={activeSection?.id ?? null}
-                  hasSections={activeTabHasSections}
-                />
-                {showBackupFooter && (
-                  <footer
-                    className={`${COMPACT_FOOTER_BAR_CLASS} flex items-center justify-end`}
+          <RuntimeInfoContext.Provider value={{ runtimeInfo }}>
+            <ToolboxNotesContext.Provider value={toolboxNotesService}>
+              <CompactToolboxContext.Provider value={compactToolboxContext}>
+                <div className="min-h-screen">
+                  <header
+                    ref={headerRef}
+                    className="sticky top-0 z-30 h-16 border-b border-slate-200 dark:border-[#334155] bg-white/95 dark:bg-[#0B1120]/95 backdrop-blur"
                   >
-                    <CompactToolboxToolbar
-                      activeTabLabel={activeTabLabel}
-                      activeSectionLabel={null}
-                      activeTabId={activeTab}
-                      activeSectionId={null}
-                      hasSections={false}
-                    />
-                  </footer>
-                )}
-                <CompactNoteDialog
-                  selectedNote={compactOpenNote}
-                  visibleNote={compactVisibleNote}
-                  activeTabLabel={activeTabLabel}
-                  activeTabId={activeTab}
-                  activeSectionLabel={activeSection?.label ?? null}
-                  activeSectionId={activeSection?.id ?? null}
-                  onClose={requestCloseCompactNote}
-                  editorRef={compactEditorRef}
-                />
-              </div>
-            </CompactToolboxContext.Provider>
-          </ToolboxNotesContext.Provider>
+                    <div className="mx-auto flex h-full max-w-[1360px] items-center justify-between gap-3 px-4">
+                      <div className="min-w-0 space-y-0.5">
+                        <p className="truncate text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 dark:text-[#94A3B8]">
+                          Envelope Budget
+                        </p>
+                        <div className="flex min-w-0 items-center gap-4">
+                          <h1 className="min-w-0 truncate text-lg font-bold tracking-tight text-slate-900 dark:text-[#F8FAFC] sm:text-3xl">
+                            Finanças por envelopes
+                          </h1>
+                          {activeSection !== null && (
+                            <span className="flex shrink-0 translate-y-[2px] items-center gap-1.5 whitespace-nowrap text-sm font-medium text-slate-600 dark:text-[#94A3B8]">
+                              <span
+                                aria-hidden="true"
+                                className="text-slate-400 dark:text-[#94A3B8]"
+                              >
+                                ›
+                              </span>
+                              <span className="translate-y-[1px] leading-none">
+                                {activeSection.label}
+                              </span>
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <nav
+                        ref={tabsNavRef}
+                        aria-label="Áreas do aplicativo"
+                        className="min-w-0"
+                      >
+                        <ul className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                          {TABS.map((tab) => {
+                            const isActive = tab.id === activeTab
+                            return (
+                              <li key={tab.id} className="shrink-0">
+                                <button
+                                  type="button"
+                                  aria-current={isActive ? 'page' : undefined}
+                                  onClick={() => selectTab(tab.id)}
+                                  className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-sm ${
+                                    isActive
+                                      ? 'bg-slate-900 dark:bg-[#2563EB] font-semibold text-white dark:text-white'
+                                      : 'font-medium text-slate-600 dark:text-[#94A3B8] transition hover:bg-slate-100 dark:hover:bg-[#1E293B] dark:hover:text-[#E2E8F0]'
+                                  }`}
+                                >
+                                  {tab.label}
+                                </button>
+                              </li>
+                            )
+                          })}
+                        </ul>
+                      </nav>
+                    </div>
+                  </header>
+
+                  <ToolboxCompacta
+                    activeTabLabel={activeTabLabel}
+                    activeSectionLabel={activeSection?.label ?? null}
+                  />
+
+                  <main
+                    className={`mx-auto max-w-[1360px] px-4 ${
+                      isShort && activeTab !== 'backup' ? 'py-4' : 'py-8'
+                    } ${showBackupFooter ? (isShort ? 'pb-16' : 'pb-24') : ''}`}
+                  >
+                    {activeTab === 'plan' && (
+                      <PlanPage
+                        service={planService}
+                        sourcesService={service}
+                        deletionService={deletionService}
+                      />
+                    )}
+                    {activeTab === 'movements' && (
+                      <MovementsPage
+                        service={movementsService}
+                        sourcesService={service}
+                        planService={planService}
+                        deletionService={deletionService}
+                      />
+                    )}
+                    {activeTab === 'dashboard' && (
+                      <DashboardPage service={dashboardService} />
+                    )}
+                    {activeTab === 'backup' && (
+                      <BackupPage
+                        service={backupService}
+                        backupFile={backupFile}
+                      />
+                    )}
+                  </main>
+                  <Toolbox
+                    activeTabLabel={activeTabLabel}
+                    activeSectionLabel={activeSection?.label ?? null}
+                    activeTabId={activeTab}
+                    activeSectionId={activeSection?.id ?? null}
+                    hasSections={activeTabHasSections}
+                  />
+                  {showBackupFooter && (
+                    <footer
+                      className={`${COMPACT_FOOTER_BAR_CLASS} flex items-center justify-end`}
+                    >
+                      <CompactToolboxToolbar
+                        activeTabLabel={activeTabLabel}
+                        activeSectionLabel={null}
+                        activeTabId={activeTab}
+                        activeSectionId={null}
+                        hasSections={false}
+                      />
+                    </footer>
+                  )}
+                  <CompactNoteDialog
+                    selectedNote={compactOpenNote}
+                    visibleNote={compactVisibleNote}
+                    activeTabLabel={activeTabLabel}
+                    activeTabId={activeTab}
+                    activeSectionLabel={activeSection?.label ?? null}
+                    activeSectionId={activeSection?.id ?? null}
+                    onClose={requestCloseCompactNote}
+                    editorRef={compactEditorRef}
+                  />
+                </div>
+              </CompactToolboxContext.Provider>
+            </ToolboxNotesContext.Provider>
+          </RuntimeInfoContext.Provider>
         </AppHeaderContext.Provider>
       </FocusModeContext.Provider>
     </ThemeProvider>

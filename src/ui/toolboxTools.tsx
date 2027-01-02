@@ -38,6 +38,10 @@ export const DARK_TOOL_ICON: ReactNode = (
   <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
 )
 
+export const DIAGNOSTIC_TOOL_ICON: ReactNode = (
+  <path d="M12 9v4m0 4h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+)
+
 export function ToolboxToolIcon({
   children,
   className = 'h-4 w-4',

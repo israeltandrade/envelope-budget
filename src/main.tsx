@@ -24,6 +24,7 @@ async function bootstrap() {
         backupService={runtime.services.backupService}
         toolboxNotesService={runtime.services.toolboxNotesService}
         backupFile={runtime.ports.backupFile}
+        runtimeInfo={runtime.ports.runtimeInfo}
       />
     </StrictMode>,
   )

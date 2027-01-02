@@ -9,10 +9,12 @@ import type { NoteEditorContentHandle } from './NoteEditorContent'
 import { Eye, EyeOff } from './SectionIcons'
 import {
   DARK_TOOL_ICON,
+  DIAGNOSTIC_TOOL_ICON,
   NOTE_TOOL_ICONS,
   TOOLBOX_NOTE_LABELS,
   ToolboxToolIcon,
 } from './toolboxTools'
+import { DiagnosticDialog } from './DiagnosticDialog'
 
 export const COMPACT_FOOTER_BAR_CLASS =
   'fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 dark:border-[#334155] bg-white/95 dark:bg-[#0B1120]/95 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(15,23,42,0.06)] backdrop-blur'
@@ -53,6 +55,7 @@ function CompactToolbarButtons({
   const { theme, toggleTheme } = useTheme()
   const isDarkTheme = theme === 'dark'
   const sectionAvailable = hasSections && activeSectionId !== null
+  const [openDiagnostic, setOpenDiagnostic] = useState(false)
 
   return (
     <div className="flex shrink-0 items-center gap-1">
@@ -109,6 +112,24 @@ function CompactToolbarButtons({
       >
         <ToolboxToolIcon>{DARK_TOOL_ICON}</ToolboxToolIcon>
       </button>
+      <button
+        type="button"
+        className={`${COMPACT_TOOL_BUTTON_CLASS} ${
+          openDiagnostic
+            ? COMPACT_TOOL_BUTTON_PRESSED
+            : COMPACT_TOOL_BUTTON_IDLE
+        }`}
+        aria-label="Diagnóstico"
+        title="Diagnóstico"
+        aria-pressed={openDiagnostic}
+        onClick={() => setOpenDiagnostic((prev) => !prev)}
+      >
+        <ToolboxToolIcon>{DIAGNOSTIC_TOOL_ICON}</ToolboxToolIcon>
+      </button>
+      <DiagnosticDialog
+        isOpen={openDiagnostic}
+        onClose={() => setOpenDiagnostic(false)}
+      />
     </div>
   )
 }

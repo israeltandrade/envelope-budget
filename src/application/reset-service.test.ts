@@ -173,4 +173,60 @@ describe('ResetService (Seam 1)', () => {
     resetRepo.failOnWipe = true
     await expect(resetService.execute('general')).rejects.toThrow(ResetError)
   })
+
+  it('after general reset, importing a backup v2 restores the complete state', async () => {
+    const snapshot = {
+      balanceSources: [
+        {
+          id: 's1',
+          name: 'Conta',
+          initialBalance: 1000,
+          minimumBalance: 0,
+          isArchived: false,
+        },
+      ],
+      incomeCategories: [
+        { id: 'c1', name: 'Salário', plannedAmount: 5000, isArchived: false },
+      ],
+      expenseEnvelopes: [
+        {
+          id: 'e1',
+          name: 'Alimentação',
+          plannedAmount: 1000,
+          isArchived: false,
+        },
+      ],
+      transactions: [
+        {
+          id: 't1',
+          date: '2027-01-01',
+          description: 'Compra',
+          type: 'EXPENSE' as const,
+          amount: 100,
+          sourceId: 's1',
+          envelopeId: 'e1',
+          isArchived: false,
+        },
+      ],
+      toolboxNotes: [{ key: 'general', text: 'Nota — Conteúdo' }],
+    }
+    backupRepo.seed(snapshot)
+    const json = await backupService.exportJson()
+    expect(JSON.parse(json).schemaVersion).toBe(2)
+
+    await resetService.execute('general')
+    expect(await sources.listAll()).toHaveLength(0)
+    expect(await toolboxNotes.listAll()).toHaveLength(0)
+
+    await backupService.importJson(json)
+
+    const restored = await backupRepo.exportAll()
+    expect(restored.balanceSources).toHaveLength(1)
+    expect(restored.incomeCategories).toHaveLength(1)
+    expect(restored.expenseEnvelopes).toHaveLength(1)
+    expect(restored.transactions).toHaveLength(1)
+    expect(restored.toolboxNotes).toEqual([
+      { key: 'general', text: 'Nota — Conteúdo' },
+    ])
+  })
 })

@@ -12,6 +12,7 @@ import {
   DARK_TOOL_ICON,
   DIAGNOSTIC_TOOL_ICON,
   NOTE_TOOL_ICONS,
+  RESET_TOOL_ICON,
   TOOLBOX_NOTE_LABELS,
   ToolboxToolIcon,
 } from './toolboxTools'
@@ -37,16 +38,19 @@ export interface CompactToolboxToolbarProps {
   activeSectionLabel: string | null
   activeTabId: string
   activeSectionId: string | null
-  /** A aba ativa publica seções (false em utilidades). */
+  /** A aba ativa publica seções. */
   hasSections: boolean
-  /** Abre o modal global de Backup (ação de utilidade na toolbar). */
+  /** Abre o modal global de Backup. */
   onOpenBackup?: () => void
+  /** Abre o modal global de Reset. */
+  onOpenReset?: () => void
 }
 
 interface CompactToolbarButtonsProps extends CompactToolboxToolbarProps {
   openNote: ToolboxNoteKind | null
   toggleNote: (note: ToolboxNoteKind) => void
   onOpenBackup?: () => void
+  onOpenReset?: () => void
 }
 
 function CompactToolbarButtons({
@@ -55,6 +59,7 @@ function CompactToolbarButtons({
   openNote,
   toggleNote,
   onOpenBackup,
+  onOpenReset,
 }: CompactToolbarButtonsProps) {
   const { focusMode, setFocusMode } = useFocusMode()
   const { theme, toggleTheme } = useTheme()
@@ -73,6 +78,17 @@ function CompactToolbarButtons({
           onClick={onOpenBackup}
         >
           <ToolboxToolIcon>{BACKUP_TOOL_ICON}</ToolboxToolIcon>
+        </button>
+      )}
+      {onOpenReset && (
+        <button
+          type="button"
+          className={`${COMPACT_TOOL_BUTTON_CLASS} ${COMPACT_TOOL_BUTTON_IDLE}`}
+          aria-label="Reset"
+          title="Reset"
+          onClick={onOpenReset}
+        >
+          <ToolboxToolIcon>{RESET_TOOL_ICON}</ToolboxToolIcon>
         </button>
       )}
       <button

@@ -50,6 +50,13 @@ export const DIAGNOSTIC_TOOL_ICON: ReactNode = (
   <path d="M12 9v4m0 4h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
 )
 
+export const RESET_TOOL_ICON: ReactNode = (
+  <>
+    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+    <path d="M3 3v5h5" />
+  </>
+)
+
 export function ToolboxToolIcon({
   children,
   className = 'h-4 w-4',

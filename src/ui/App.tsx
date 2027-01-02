@@ -6,6 +6,7 @@ import type { DashboardService } from '../application/dashboard-service'
 import type { DeletionService } from '../application/deletion-service'
 import type { MovementsService } from '../application/movements-service'
 import type { PlanService } from '../application/plan-service'
+import type { ResetService } from '../application/reset-service'
 import type { BackupFilePort, RuntimeInfoPort } from '../runtime/ports'
 import {
   AppHeaderContext,
@@ -14,9 +15,16 @@ import {
   type AppHeaderContextValue,
 } from './appHeader'
 import { FocusModeContext, type FocusModeContextValue } from './focusMode'
-import { ThemeProvider } from './theme'
+import { getCommandRegistry } from '../core/CommandRegistry'
+import { useCommandRegistry } from './useCommandRegistry'
+import {
+  registerDefaultCommands,
+  DefaultCommandIds,
+} from '../core/defaultShortcuts'
+import { ThemeProvider, useTheme } from './theme'
 import { WHEEL_COOLDOWN_MS, resolveWheelAction } from './sectionNavigation'
 import { BackupModal } from './BackupModal'
+import { ResetModal } from './ResetModal'
 import { PlanPage } from './PlanPage'
 import { MovementsPage } from './MovementsPage'
 import { DashboardPage } from './DashboardPage'
@@ -49,6 +57,55 @@ const TABS: readonly Tab[] = [
   { id: 'dashboard', label: 'Dashboard', hasSections: true },
 ]
 
+interface AppShortcutsProps {
+  openBackup: () => void
+  openReset: () => void
+  toggleFocusMode: () => void
+  toggleCompactNote: (note: ToolboxNoteKind) => void
+}
+
+/**
+ * Instala o handler global de teclado do CommandRegistry e registra os
+ * comandos padrão (Q9) com os callbacks da UI. Vive dentro do ThemeProvider
+ * para que `Ctrl+D` use o toggle de tema real (fora do provider, `useTheme`
+ * devolve o fallback no-op). O cleanup desregistra os comandos para que
+ * remounts (StrictMode, testes) não disparem conflito de duplicidade.
+ */
+function AppShortcuts({
+  openBackup,
+  openReset,
+  toggleFocusMode,
+  toggleCompactNote,
+}: AppShortcutsProps) {
+  const { toggleTheme } = useTheme()
+  useCommandRegistry()
+
+  useEffect(() => {
+    const registry = getCommandRegistry()
+    registerDefaultCommands(
+      {
+        [DefaultCommandIds.BACKUP_OPEN]: openBackup,
+        [DefaultCommandIds.RESET_OPEN]: openReset,
+        [DefaultCommandIds.FOCUS_TOGGLE]: toggleFocusMode,
+        [DefaultCommandIds.THEME_TOGGLE]: toggleTheme,
+        [DefaultCommandIds.NOTE_GENERAL_OPEN]: () =>
+          toggleCompactNote('general'),
+        [DefaultCommandIds.NOTE_TAB_OPEN]: () => toggleCompactNote('tab'),
+        [DefaultCommandIds.NOTE_SECTION_OPEN]: () =>
+          toggleCompactNote('section'),
+      },
+      registry,
+    )
+    return () => {
+      for (const id of Object.values(DefaultCommandIds)) {
+        registry.unregister(id)
+      }
+    }
+  }, [openBackup, openReset, toggleFocusMode, toggleTheme, toggleCompactNote])
+
+  return null
+}
+
 interface AppProps {
   service: BalanceSourcesService
   movementsService: MovementsService
@@ -56,6 +113,7 @@ interface AppProps {
   dashboardService: DashboardService
   deletionService: DeletionService
   backupService: BackupService
+  resetService: ResetService
   toolboxNotesService: ToolboxNotesService
   /** Port de entrega de arquivos para o modal de backup. */
   backupFile: BackupFilePort
@@ -96,6 +154,7 @@ export function App({
   dashboardService,
   deletionService,
   backupService,
+  resetService,
   toolboxNotesService,
   backupFile,
   runtimeInfo,
@@ -103,13 +162,16 @@ export function App({
   const { isShort, isCompactToolbox } = useViewportProfile()
   const [activeTab, setActiveTab] = useState<TabId>('plan')
   const [isBackupOpen, setIsBackupOpen] = useState(false)
+  const [isResetOpen, setIsResetOpen] = useState(false)
   const [activeSection, setActiveSection] = useState<ActivePageSection | null>(
     null,
   )
   const [focusMode, setFocusMode] = useState(false)
   const [compactOpenNote, setCompactOpenNote] =
     useState<ToolboxNoteKind | null>(null)
+  const [dataVersion, setDataVersion] = useState(0)
   const compactEditorRef = useRef<NoteEditorContentHandle>(null)
+
   const headerRef = useRef<HTMLElement>(null)
   const headerOffset = useAppHeaderOffset(headerRef)
   const tabsNavRef = useRef<HTMLElement | null>(null)
@@ -269,6 +331,15 @@ export function App({
 
   const openBackup = useCallback(() => setIsBackupOpen(true), [])
   const closeBackup = useCallback(() => setIsBackupOpen(false), [])
+  const openReset = useCallback(() => setIsResetOpen(true), [])
+  const closeReset = useCallback(() => setIsResetOpen(false), [])
+  const toggleFocusMode = useCallback(
+    () => setFocusMode((current) => !current),
+    [],
+  )
+  const handleResetComplete = useCallback(() => {
+    setDataVersion((version) => version + 1)
+  }, [])
 
   const compactToolboxContext = useMemo<CompactToolboxState>(
     () => ({
@@ -287,8 +358,16 @@ export function App({
       activeTabLabel,
       activeTabId: activeTab,
       openBackup,
+      openReset,
     }),
-    [headerOffset, activeSection, activeTabLabel, activeTab, openBackup],
+    [
+      headerOffset,
+      activeSection,
+      activeTabLabel,
+      activeTab,
+      openBackup,
+      openReset,
+    ],
   )
   const focusContext = useMemo<FocusModeContextValue>(
     () => ({ focusMode, setFocusMode }),
@@ -297,6 +376,12 @@ export function App({
 
   return (
     <ThemeProvider>
+      <AppShortcuts
+        openBackup={openBackup}
+        openReset={openReset}
+        toggleFocusMode={toggleFocusMode}
+        toggleCompactNote={toggleCompactNote}
+      />
       <FocusModeContext.Provider value={focusContext}>
         <AppHeaderContext.Provider value={headerContext}>
           <RuntimeInfoContext.Provider value={{ runtimeInfo }}>
@@ -374,6 +459,7 @@ export function App({
                   >
                     {activeTab === 'plan' && (
                       <PlanPage
+                        key={dataVersion}
                         service={planService}
                         sourcesService={service}
                         deletionService={deletionService}
@@ -381,6 +467,7 @@ export function App({
                     )}
                     {activeTab === 'movements' && (
                       <MovementsPage
+                        key={dataVersion}
                         service={movementsService}
                         sourcesService={service}
                         planService={planService}
@@ -388,7 +475,10 @@ export function App({
                       />
                     )}
                     {activeTab === 'dashboard' && (
-                      <DashboardPage service={dashboardService} />
+                      <DashboardPage
+                        key={dataVersion}
+                        service={dashboardService}
+                      />
                     )}
                   </main>
                   <Toolbox
@@ -398,12 +488,21 @@ export function App({
                     activeSectionId={activeSection?.id ?? null}
                     hasSections={activeTabHasSections}
                     onOpenBackup={openBackup}
+                    onOpenReset={openReset}
                   />
                   <BackupModal
                     service={backupService}
                     backupFile={backupFile}
                     isOpen={isBackupOpen}
                     onClose={closeBackup}
+                  />
+                  <ResetModal
+                    service={resetService}
+                    backupService={backupService}
+                    backupFile={backupFile}
+                    isOpen={isResetOpen}
+                    onClose={closeReset}
+                    onResetComplete={handleResetComplete}
                   />
                   <CompactNoteDialog
                     selectedNote={compactOpenNote}

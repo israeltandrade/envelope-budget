@@ -1,205 +1,294 @@
 ---
-title: "Rascunho — Fase 3: MVP desktop (spec para revisão)"
+title: "Spec — Fase 3: MVP desktop (desktop Tauri 2 — Linux `.deb`)"
 project: "envelope-budget"
 date: "2027-01-01"
-status: "Rascunho — NÃO é spec oficial. Pronto para revisão do mantenedor antes de virar issue #spec."
-base: "docs/arquitetura-tauri-proposta.md (§11, §15, §16); decisões Q1–Q15 (002-decisoes-transicao-desktop-tauri.md); #185; #197; encerramento #202/#203"
+status: "Aprovada — pronta para decomposição em tickets (@to-tickets). T1 (saneamento documental) é pré-requisito obrigatório de merge antes da execução dos demais tickets."
+base: "docs/arquitetura-tauri-proposta.md (§11, §15, §16); decisões Q1–Q15 (002-decisoes-transicao-desktop-tauri.md); #185; #197; encerramento #202/#203; GLOSSARY.md (Reset × Exclusão permanente)"
 language: "pt-BR"
 ---
 
-# Fase 3 — MVP desktop (rascunho de spec)
+# Spec — Fase 3: MVP desktop
 
-## 0. Contexto e pré-requisitos
+## Problem Statement
 
-- Fase 0/1 encerrada com veredito **"Spike APROVADO com observações"** (#185/#190).
-- Fase 2 encerrada: PR #203 mergiado, #202 fechado — `BackupFilePort`, exportação
-  transacional (`'r'`), triplo versionamento via `RuntimeInfoPort`, janela
-  maximizada por padrão. **O bloqueio "Fases 3–5 permanecem bloqueadas"
-  registrado na #197 caiu com este encerramento.**
-- Contradição pendente: ADRs 0015–0021, `docs/arquitetura-tauri-proposta.md` e
-  `docs/observacoes/002-decisoes-transicao-desktop-tauri.md` existem apenas na
-  branch `spike/tauri-fase-0-1` (local) e `origin/t4/build-deb` — a `main` cita
-  esses ADRs em comentários de código (`src-tauri/capabilities/default.json`,
-  `src-tauri/src/main.rs`) mas não os contém. O **T1 deste plano** resolve.
+O usuário que instala o app desktop ainda recebe uma **janela de teste**, não um
+produto: ícone e nome são placeholders, o **Backup** ocupa uma aba inteira de
+navegação como se fosse um destino (quando é uma ação de utilidade), não existe
+atalho de teclado com registro central, não há como saber qual versão do app/banco
+de backup está rodando, e **não existe forma de zerar o aplicativo** — quem criou
+dados de teste ou quer recomeçar precisa apagar item por item (via **Exclusão
+permanente**, que exige arquivar antes) ou manipular arquivos por fora.
 
-## 1. T1 — Checklist de saneamento da `main` (pré-requisito de toda a fase)
+No repositório, o estado pós-Fase 2 (#203) cita ADRs 0016/0018/0020 em comentários
+de código que **não existem na `main`** — os ADRs 0015–0021, a proposta
+arquitetural e o registro de decisões Q1–Q15 vivem só em branches de spike. Essa
+contradição documental é o pré-requisito de todo o resto.
 
-PR dedicado (`docs/…` apenas; **nenhum arquivo de código tocado, zero mudança de comportamento**):
+## Solution
 
-- [ ] Criar branch de docs a partir de `main` atual.
-- [ ] Cherry-pick de `8cea965` (`docs/arquitetura-tauri-proposta.md` +
-      `docs/observacoes/002-decisoes-transicao-desktop-tauri.md`) e de `2c3e4a5`
-      (ADRs 0015–0021), ambos de `origin/t4/build-deb`.
-- [ ] **Emenda (i)** — proposta §15, Fase 3: mover "Build inicial Windows e
-      macOS" para a Fase 4 (alinhamento com o fora-de-escopo da #185).
-- [ ] **Emenda (ii)** — proposta §15, Fase 1: remover "integrar um diálogo
-      nativo de salvar/abrir em protótipo" (realizado de fato na Fase 2,
-      ticket #201/PR #203); registrar a realização em nota.
-- [ ] **Emenda (iii)** — front-matter de status dos dois docs atualizado para
-      refletir o porte (ex.: "Consolidado — portado para a main").
-- [ ] **Emenda (iv)** — nota de errata no topo da proposta apontando o estado
-      real pós-Fase 2 (#203): `BackupFilePort` implementado, exportação
-      transacional, triplo versionamento, `RuntimeInfoPort`, janela maximizada.
-- [ ] Verificação: `docs/adr/` contém 0001–0021 sem colisão de numeração.
-- [ ] Verificação: as citações de ADR-0016/0018/0020 nos comentários de
-      `src-tauri/` e `src/runtime/` passam a resolver para arquivos existentes
-      na `main`.
-- [ ] CI verde (nenhum código tocado; apenas docs).
-
-## 2. Escopo da Fase 3
-
-**Objetivo:** experiência de produto (não janela de teste): identidade, toolbar,
-Configurações/atalhos, navegação revisada, Reset granular e `.deb` validado.
-
+- **Saneamento documental (T1, pré-requisito obrigatório de merge):** portar
+  ADRs 0015–0021, a proposta arquitetural e as decisões da transição para a
+  `main`, com 4 emendas de reconciliação — eliminando a contradição de
+  referências antes que qualquer ticket de execução comece.
+- **Produto desktop:** identidade visual final; **Backup vira modal/popover
+  global na toolbar** (sai da navegação); **Reset granular** na toolbar —
+  **Geral** (estado de fábrica, incluindo Notas da Toolbox) ou **grupos de
+  entidade** (Envelopes, Categorias de Receita, Planejamento por Período,
+  Movimentações), com **cascata e contagem explícita por entidade** na prévia,
+  confirmação em dois passos e atalho de backup antes (não bloqueante);
+  `CommandRegistry` mínimo com atalhos padrão; painel de diagnóstico exibindo
+  o triplo versionamento (`APP_VERSION` / `DATABASE_SCHEMA_VERSION` /
+  `BACKUP_SCHEMA_VERSION`); navegação revisada; docs de instalação/backup;
+  `.deb` validado pelo mantenedor.
 - **Plataforma: só Linux `.deb`.** Windows e macOS (builds, assinatura,
-  notarização, updater, canais) permanecem na **Fase 4** (decisão Q3; #185).
-- **Dentro:** identidade visual final; Q7 (Backup de aba → modal/toolbar);
-  Reset granular (seção 4); Q9 (`CommandRegistry` mínimo); painel de
-  dados/diagnóstico via `RuntimeInfoPort` (pendente nomeada pela #202);
-  navegação revisada; docs de instalação/backup; `.deb` + validação humana.
-- **Fora (Fase 4):** matriz WebKitGTK e correções cosméticas (anotar, não
-  corrigir — §5); assinatura/notarização/updater; CI multiplataforma.
-- **Fora (Fase 5/6):** Investimentos, Cartões, `UnitOfWork`, SQLite —
-  **permanecem bloqueados** (Q1/Q14/Q15; decisão §10.4 do registro de decisões).
+  notarização, updater, canais) permanecem na **Fase 4** (conforme #185).
 
-## 3. Tickets (sequência linear confirmada)
+## User Stories
 
-| # | Ticket | Conteúdo essencial | Dependência |
-|---|---|---|---|
-| T1 | Saneamento documental | Checklist da seção 1 | — |
-| T2 | Identidade visual | Ícones/nome/identificador finais (hoje: placeholder do spike #189) | T1 |
-| T3 | Q7 — Backup sai de aba | Remover aba Backup (`TabId`), footer condicional e `BackupPage` como rota; backup vira modal/popover global na toolbar; **reescrever `BackupPage.test.tsx` (~700 linhas) como testes de modal** (decisão §12) | T1 |
-| T4 | Reset granular | Seção 4 + ADR-0022 | T3 (toolbar/modal) |
-| T5 | Q9 — `CommandRegistry` mínimo | Ação + atalho padrão + detecção de conflito; sem remapeamento persistido, sem paleta de comandos; regras de ergonomia (foco em input/textarea, IME, `Esc` em modais, sem atalhos globais do SO) | T1 |
-| T6 | Painel de dados/diagnóstico | Expor `APP_VERSION` / `DATABASE_SCHEMA_VERSION` / `BACKUP_SCHEMA_VERSION` via `RuntimeInfoPort` já existente; sem números hardcoded | T1 |
-| T7 | Navegação revisada + docs | Navegação principal sem Backup como destino; docs de instalação e backup | T3, T5 |
-| T8 | `.deb` + validação humana | Build empacotado + checklist de aceite da fase executado pelo mantenedor | T2–T7 |
+1. Como mantenedor, quero os ADRs 0015–0021, a proposta arquitetural e as
+   decisões Q1–Q15 versionados na `main`, para que qualquer agente implemente
+   a Fase 3 sem reabrir decisões já tomadas.
+2. Como mantenedor, quero que as citações de ADR nos comentários de
+   `src-tauri/` e `src/runtime/` resolvam para arquivos existentes na `main`,
+   para que a documentação e o código contem a mesma história.
+3. Como mantenedor, quero as emendas de reconciliação (Windows/macOS → Fase 4;
+   diálogo nativo registrado como realizado na Fase 2; front-matter; errata
+   apontando #203), para que os documentos portados não re-importem
+   contradições conhecidas.
+4. Como usuário desktop, quero o app com ícone, nome e identificador finais no
+   lançador do sistema, para que eu o reconheça como aplicativo instalado e
+   não como teste.
+5. Como usuário, quero o Backup como ação de utilidade na toolbar (modal/
+   popover global), para que exportar/restaurar não exija navegar até uma aba.
+6. Como usuário, quero que a aba Backup deixe de existir na navegação
+   principal, para que o app tenha um destino de navegação por conteúdo
+   (Planejamento, Movimentações, Dashboard) e não por utilidade.
+7. Como usuário, quero exportar e restaurar meu **Backup** exatamente como
+   hoje (destino visível, cancelamento honesto, erro operacional distinto),
+   para que a mudança de aba para modal não degrade o comportamento validado
+   na Fase 2 (#202).
+8. Como usuário, quero um **Reset Geral** que devolva o app ao estado de
+   fábrica — todas as entidades, incluindo as Notas da Toolbox —, para que eu
+   recomece do zero com um único gesto, sem exceção silenciosa.
+9. Como usuário, quero que o Reset Geral seja precedido de uma **prévia de
+   impacto** com contagens por entidade, para que eu saiba exatamente o que
+   será apagado antes de confirmar.
+10. Como usuário, quero que o Reset exija **dois passos explícitos** (seleção
+    do escopo + botão destrutivo distinto), para que nenhum clique acidental
+    apague meus dados.
+11. Como usuário, quero um **atalho para exportar backup antes do Reset**
+    (sugestão, não bloqueio), para que eu tenha caminho de volta sem fricção.
+12. Como usuário, quero zerar somente os **Envelopes** (e seus vínculos), para
+    que eu refaça meu planejamento de gastos sem perder Movimentações ou
+    Fontes de Saldo.
+13. Como usuário, quero zerar somente as **Categorias de Receita** (e vínculos),
+    para que eu reestruture minhas fontes de renda mantendo o resto.
+14. Como usuário, quero zerar somente o **Planejamento por Período**, para que
+    eu reinicie os valores previstos sem perder Envelopes nem histórico.
+15. Como usuário, quero zerar somente as **Movimentações**, para que eu limpe
+    o realizado de teste e volte a trabalhar com os **Saldos Iniciais** das
+    Fontes de Saldo.
+16. Como usuário, quero que a prévia do Reset mostre a contagem de cada
+    entidade afetada **direta e em cascata** (ex.: zerar Envelopes contando as
+    Movimentações dependentes), para que o efeito em cadeia nunca me surpreenda.
+17. Como usuário, quero que o Reset **nunca** ofereça zerar **Fontes de Saldo**
+    fora do Reset Geral, para que meu dinheiro custodiado (saldo real) não seja
+    confundido com o plano.
+18. Como usuário, quero que o **Dashboard** não apareça como opção de Reset,
+    para que a interface não sugira que uma visão derivada tem dado próprio.
+19. Como usuário, quero que um Reset interrompido por falha não deixe a base
+    em estado parcial, para que eu nunca fique com metade dos dados apagados.
+20. Como usuário, quero que uma falha de Reset apareça como **erro
+    operacional** explícito, para que eu nunca confunda falha com sucesso ou
+    cancelamento (mesma honestidade do #202).
+21. Como usuário, quero que o Reset funcione **idêntico na web e no desktop**,
+    para que o comportamento não dependa do runtime.
+22. Como usuário, quero que, após qualquer Reset, importar meu Backup v2 repita
+    o estado integral anterior, para que o backup JSON continue sendo contrato
+    universal de recuperação.
+23. Como usuário, quero atalhos de teclado padrão para as ações principais,
+    para que eu opere o app sem depender do mouse.
+24. Como usuário, quero que os atalhos respeitem a ergonomia definida (foco em
+    input/textarea, IME, `Esc` em modais, sem atalhos globais do SO), para que
+    digitar não dispare ações por acidente.
+25. Como usuário, quero que conflitos de atalho sejam detectados no registro
+    central, para que duas ações nunca disputem a mesma tecla.
+26. Como usuário, quero um painel de diagnóstico/dados com as três versões
+    (`APP_VERSION`, `DATABASE_SCHEMA_VERSION`, `BACKUP_SCHEMA_VERSION`),
+    para que eu reporte problemas e valide backups com informação precisa.
+27. Como mantenedor, quero que as versões exibidas venham do `RuntimeInfoPort`
+    existente (fonte única, sanity check contra o manifesto nativo), para que
+    não surjam números hardcoded com drift.
+28. Como usuário, quero uma navegação principal revisada (sem Backup como
+    destino), para que a hierarquia da interface reflita conteúdo, não
+    ferramentas.
+29. Como usuário novo, quero documentação de instalação do `.deb` e de
+    backup/restauração, para que eu consiga instalar e migrar sem ajuda.
+30. Como mantenedor, quero um `.deb` empacotado com todos os critérios da fase,
+    para que a validação humana (checklist final) seja executada sobre o
+    produto real, não sobre o spike.
+31. Como mantenedor, quero que a validação do `.deb` inclua o re-teste nomeado
+    **"modo compacto no Tauri × navegador em 1280×720"** com **redimensionamento
+    manual** da janela (ela abre maximizada por padrão desde a #202), para que
+    eu isole divergência de WebView × bug de produto antes da Fase 4.
 
-## 4. Reset granular (seção própria da spec; ADR-0022 anexo)
+## Implementation Decisions
 
-### 4.1. Modelo de escopos
+**Pré-requisito obrigatório — T1 (saneamento documental):**
+- PR dedicado de docs apenas, cherry-pick de `8cea965` (proposta + decisões) e
+  `2c3e4a5` (ADRs 0015–0021) a partir de `origin/t4/build-deb`; **o merge do T1
+  precede a abertura/execução de T2–T8**.
+- Emendas de reconciliação: (i) proposta §15 — "Build inicial Windows e macOS"
+  sai da Fase 3 e entra na Fase 4; (ii) proposta §15 — "diálogo nativo em
+  protótipo" sai da Fase 1 (realizado de fato na Fase 2, ticket #201) com nota
+  de realização; (iii) front-matter de status atualizado; (iv) errata no topo
+  da proposta apontando o estado real pós-#203 (`BackupFilePort`, exportação
+  transacional, triplo versionamento, `RuntimeInfoPort`, janela maximizada).
+- Verificações: `docs/adr/` contém 0001–0021 sem colisão de numeração; as
+  citações de ADR-0016/0018/0020 no código resolvem na `main`; nenhum arquivo
+  de código tocado.
 
-O modal de Reset (toolbar, herdeiro do corredor da Q7) oferece dois níveis:
+**Plataforma e escopo:**
+- Fase 3 = Linux `.deb` apenas. Builds, assinatura/notarização, updater e
+  canais de Windows/macOS são Fase 4 (ADR-0021, #185).
+- Nenhuma tabela nova, nenhuma migração de schema — o Reset opera sobre as 5
+  tabelas existentes; `DATABASE_SCHEMA_VERSION = 4` intocado.
 
-- **Geral:** todas as entidades — as 5 tabelas, **incluindo `toolboxNotes`** —
-  devolvendo o app ao estado de fábrica. Sem exceção silenciosa.
-- **Grupos de entidade** (o nível "seções"): recortes por domínio, exibidos no
-  modal independente de aba:
-  - **Envelopes** (com seus vínculos de planejamento);
-  - **Categorias de Receita** (com vínculos);
-  - **Planejamento por Período**;
-  - **Movimentações** (todas as Movimentações; efeito colateral documentado:
-    cada **Fonte de Saldo** volta ao **Saldo Inicial**, pois Saldo Atual =
-    Saldo Inicial + efeito líquido das Movimentações).
+**Q7 — Backup de aba para modal/toolbar:**
+- Remover a aba Backup (`TabId`), o footer condicional e a página como rota;
+  backup vira modal/popover global na toolbar. A borda de entrega continua o
+  `BackupFilePort` (#203) — nenhum comportamento de export/import muda.
+- A suíte de testes da página (~700 linhas) é **reescrita como testes de
+  modal/popover**; o acesso só é movido após varredura confirmar que nenhuma
+  rota/teste depende da página (decisão §12 do registro de decisões).
 
-**Regras confirmadas:**
-- **Fontes de Saldo só no Reset Geral** — carregam saldo real, não são plano.
-- **Dashboard não aparece no modal** — é derivado (no-op); ausente, não
-  desabilitado, para não confundir.
-- Backup JSON v2 permanece contrato universal: após qualquer Reset, importar o
-  backup repõe o estado integral.
+**Reset granular (decisões confirmadas; ADR-0022):**
+- **Escopos:** Geral (5 tabelas, incluindo `toolboxNotes`, estado de fábrica
+  sem exceção) e grupos de entidade: Envelopes, Categorias de Receita,
+  Planejamento por Período, Movimentações.
+- **Cascata com contagem explícita por entidade (decide §4.5):** apagar um
+  grupo apaga em cascata os dados dependentes (ex.: Envelopes levam as
+  Movimentações que dependem deles); a prévia de impacto exibe a contagem de
+  cada entidade, direta e em cascata, antes do passo 2. Sem bloqueio de grupo
+  e sem pré-requisito de esvaziar outro grupo primeiro.
+- **Fronteiras duras:** Fontes de Saldo só no Reset Geral (carregam saldo real);
+  Dashboard ausente do modal (derivado/no-op); `toolboxNotes` só no Geral.
+- **Salvaguardas:** prévia de impacto → dois passos (segundo passo é botão
+  destrutivo distinto; **sem digitação de frase**); atalho de exportação de
+  backup via `BackupFilePort` sugerido, não bloqueante.
+- **Execução:** caso de uso em `application` + **wipe dedicado com transação
+  única em `infra`** (precedente: `importAll`), **não** composição de purgas
+  individuais — as validações por item da **Exclusão permanente** (ADR-0008)
+  não escalam para escopo massivo e esse ADR permanece intacto. Zero regra em
+  Rust; zero Tauri fora do composition root (guarda de fronteira vigente).
+  Operação multi-runtime: idêntica em web e Tauri, testável 100% na suíte web.
+- **Contraste canônico (GLOSSARY.md):** **Reset** (escopo massivo, sem
+  arquivamento prévio, dois passos) ≠ **Exclusão permanente** (item a item, já
+  arquivado, em cascata). Evitar "purga", "limpeza", "wipe", "formatação".
+- **ADR-0022 aprovado** (Anexo A) — registrar como `docs/adr/0022-…` durante a
+  execução do ticket do Reset (o T1 já terá portado 0015–0021, sem colisão).
 
-### 4.2. Interação e salvaguardas (confirmadas)
+**Q9 — `CommandRegistry` mínimo:**
+- Registro central com ação + atalho padrão + detecção básica de conflito.
+  Sem remapeamento persistido e sem paleta de comandos. Regras de ergonomia
+  (foco em input/textarea, IME, `Esc` em modais, sem atalhos globais do SO no
+  MVP) são requisitos desta spec.
 
-1. **Prévia de impacto:** antes de qualquer confirmação, contagens por entidade
-   do escopo escolhido (padrão já usado pela Exclusão permanente).
-2. **Confirmação em dois passos:** passo 1 = seleção do escopo + prévia;
-   passo 2 = botão destrutivo explícito e distinto. **Sem digitação de frase.**
-3. **Atalho de backup antes:** botão sugerindo exportar backup (via
-   `BackupFilePort`); **sugerido, não obrigatório**.
-4. Estados de busy e de erro operacional explícitos — falha nunca vira sucesso
-   falso (precedente #202/#203).
+**Painel de dados/diagnóstico:**
+- Expor `APP_VERSION` / `DATABASE_SCHEMA_VERSION` / `BACKUP_SCHEMA_VERSION`
+  via `RuntimeInfoPort` já existente (fonte única + sanity check contra o
+  manifesto nativo, decisão D3 da Fase 2). Pendência nomeada pelo critério de
+  aceite da #202 ("sem painel de UI (Fase 3)"). Sem números hardcoded.
 
-### 4.3. Fronteira técnica (confirmadas)
+**Navegação e docs:**
+- Navegação principal revisada sem Backup como destino; docs de instalação do
+  `.deb` (dependências do WebKitGTK como pré-requisito documentado) e de
+  backup/restauração/migração.
 
-- **Wipe dedicado com transação própria** na camada de aplicação/infra —
-  **não** é composição de `DeletionService.purge` por entidade (as validações
-  de segundo passo item a item não fazem sentido em escopo massivo).
-  Precedente transacional: `DexieBackupRepository.importAll`.
-- **ADR-0008 permanece intacto** para exclusão individual (item a item, já
-  arquivado, em cascata).
-- Zero regra financeira em Rust; zero `window.__TAURI__`/`@tauri-apps/*` fora
-  do composition root — a guarda de fronteira (#187/#196) continua valendo.
-- O Reset é operação do domínio de aplicação: funciona idêntico em web e Tauri
-  (não é feature de desktop), o que permite testá-la 100% na suíte web.
+**Validação final (`.deb`):**
+- Checklist de aceite da fase executado pelo mantenedor sobre o build
+  empacotado, **incluindo o re-teste nomeado "modo compacto no Tauri ×
+  navegador em 1280×720" com redimensionamento manual** (a janela abre
+  maximizada por padrão desde a #202 — sem desmaximizar, o critério de altura
+  mascara o da largura). Resultado: se for bug de produto (CSS nosso),
+  correção entra na Fase 3; se for divergência do WebKitGTK, anota na matriz
+  da Fase 4.
 
-### 4.4. Critérios de aceite do T4 (Reset)
+## Testing Decisions
 
-- [ ] Modal acessível pela toolbar; sem rota/aba própria.
-- [ ] Escopo Geral apaga as 5 tabelas, incluindo `toolboxNotes`.
-- [ ] Grupos de entidade conforme §4.1 (sem Fontes de Saldo; sem Dashboard).
-- [ ] Prévia de impacto com contagens antes do passo 2.
-- [ ] Dois passos explícitos; segundo passo é botão destrutivo distinto.
-- [ ] Atalho de exportação de backup antes (não bloqueante).
-- [ ] Operação atômica: falha no meio não deixa estado parcial (transação única).
-- [ ] Falha apresentada como erro operacional; sem sucesso falso.
-- [ ] Guarda de fronteira verde (zero Tauri fora do composition root).
-- [ ] Após Reset Geral, import de backup v2 repõe o estado integral.
-- [ ] Suíte web cobre o fluxo inteiro (feature multi-runtime).
+**Seams (confirmadas com o mantenedor; ideal = nenhuma seam nova):**
+1. **Caso de uso de Reset em `application`** — a seam mais alta do comportamento
+   novo: escopos, contagens diretas/cascata, atomicidade e erros operacionais
+   testados aqui, na suíte web (a feature é multi-runtime).
+2. **Modais de Backup e de Reset na UI** — reutilizam o padrão de teste de
+   modal/popover já estabelecido no repo; testam comportamento externo (o que
+   o usuário vê e clica), não estrutura interna.
+3. **Repositório/wipe transacional em `infra`** — compartilha o padrão de teste
+   de contrato dos repositórios Dexie (mesmo padrão de `importAll`).
 
-### 4.5. Ponto aberto a resolver na spec final
+Nenhuma seam nova além do caso de uso de Reset; os modais e o port de arquivos
+já têm seus corredores estabelecidos.
 
-- **Dependências entre grupos:** apagar **Envelopes** com Movimentações
-  vigentes — bloquear o grupo, apagar em cascata (com contagens na prévia) ou
-  exigir grupo Movimentações vazio primeiro? _Recomendação do rascunho:_
-  cascata com contagens explícitas na prévia, coerente com o espírito da
-  Exclusão permanente (ADR-0008/0009).
+**O que é um bom teste:** comportamento observável — contagens exibidas na
+prévia, estado da base após Reset (completo, em cascata, ou intocado em falha),
+distinção erro × cancelamento × sucesso, atalhos registrados e conflitos
+detectados, versões expostas sem drift. Não testar detalhes internos do wipe
+nem estrutura de componentes.
 
-## 5. Encaminhados (permanecem fora, prontos para spec futura)
+**Prior art:** testes do serviço de exclusão (prévias, segundo passo, itens
+desaparecidos), testes de contrato do schema de backup (`ROOT_KEYS`, campos por
+entidade), guarda de fronteira Tauri (varredura estática), testes de modal de
+backup/restauração.
 
-### Fase 4 — matriz WebKitGTK (anotada, não corrigida)
+**Guardas contínuas:** guarda de fronteira verde (zero `@tauri-apps/*` fora do
+composition root; zero `__TAURI__`), verificação de bundle web sem Tauri, CI
+verde em cada ticket.
 
-Fontes: `002-divergencias-webkitgtk-desktop.md`, #190, #202.
+## Out of Scope
 
-1. `<select>` nativo — fundo marrom no modo escuro (ignora `dark:bg-[#1E293B]`).
-2. `<select>` nativo — altura/padding maiores que na web (claro e escuro).
-3. Candidato de correção: `appearance: none` + seta em CSS.
-4. Ausência de ícone de calendário no campo de data.
-5. Checkbox azul escuro no Dashboard.
-6. Diferenças de fontes.
-7. Diferenças de scroll.
-8. **Re-teste nomeado: "modo compacto no Tauri × navegador em 1280×720"** —
-   pelo critério OR (`largura < 1872px OU altura ≤ 720px`) o modo compacto
-   deveria estar ativo em 1280 de largura. ⚠️ A janela abre **maximizada** por
-   padrão desde #202: o re-teste deve **redimensionar manualmente** para
-   1280×720 (ou desmaximizar), senão o critério de altura pode mascarar o
-   resultado esperado da largura.
+- **Windows/macOS:** builds, assinatura (Authenticode / Developer ID),
+  notarização, updater, canais de distribuição, CI multiplataforma — **Fase 4**.
+- **Matriz WebKitGTK cosmética** (os 8 itens anotados: selects, ícone de
+  calendário, checkbox do Dashboard, fontes, scroll) — **Fase 4**, "anotar,
+  não corrigir". Exceção diagnóstica: o re-teste 1280×720 sobe para o ticket
+  de validação desta fase; a correção, se for divergência de WebView, segue
+  Fase 4.
+- **Fase 5 (bloqueada):** Investimentos e Cartões — exigem ADR próprio;
+  Cartões exige `UnitOfWork` implementado antes.
+- **Fase 6 (bloqueada):** SQLite — condicionado a evidências concretas;
+  permanecer com Dexie é a decisão correta sem gatilho registrado.
+- Remapeamento persistido de atalhos e paleta de comandos (pós-`CommandRegistry`
+  mínimo).
+- AppImage, MSI/NSIS, DMG, WinGet; novas tabelas ou migrações de schema;
+  sincronização/backend (ADR-0001 local-first).
 
-Também na Fase 4 (bloqueadas até lá): testes KDE/Wayland + XFCE, Windows e
-macOS, assinatura/notarização (Authenticode / Developer ID), pipeline de
-release, updater — este último condicionado a assinatura e publicação estáveis
-(Q12, ADR-0021).
+## Further Notes
 
-### Fases 5 e 6 — bloqueadas
-
-- **Fase 5 (Investimentos → Cartões):** exige ADR próprio por subdomínio;
-  Cartões exige `UnitOfWork` implementado antes (Q14/Q15). Nenhum ticket agora.
-- **Fase 6 (SQLite):** condicionada a evidências concretas (Q1, ADR-0017);
-  sem gatilho registrado, permanecer com Dexie é a decisão correta.
-
-## 6. Critérios de aceite da Fase 3 (consolidado)
-
-Todos demonstrados em um build `.deb` empacotado (evolução da proposta §16):
-
-- [ ] Identidade visual final (ícone/nome no lançador).
-- [ ] Backup é ação de utilidade na toolbar (modal/popover), não aba.
-- [ ] `CommandRegistry` com atalhos padrão e detecção de conflito.
-- [ ] Painel de diagnóstico exibe as três versões sem drift da fonte única.
-- [ ] Reset granular atende a todos os critérios da seção 4.4.
-- [ ] Fluxos diários funcionam sem terminal; dados persistem entre sessões.
-- [ ] Backup/restauração confiáveis (comportamento #202 preservado).
-- [ ] Suíte e CI permanecem verdes; guarda de fronteira verde.
-- [ ] Checklist executado pelo mantenedor (T8) e registrado na issue da spec.
+- **Sequência de entrega T1–T8** (a formalizar em tickets pelo @to-tickets):
+  T1 saneamento → T2 identidade visual → T3 backup modal (Q7) → T4 Reset
+  granular + registro do ADR-0022 → T5 `CommandRegistry` (Q9) → T6 painel de
+  diagnóstico → T7 navegação + docs → T8 `.deb` + validação humana. Edges
+  duras: T4 bloqueado por T3 (toolbar/modal); T1 bloqueia T2–T7; T8 por
+  último, execução humana.
+- Este documento substitui o rascunho homônimo (histórico no git); o
+  saneamento do T1 é a única coisa que a `main` precisa antes da execução.
+- Critérios de aceite consolidados da fase: identidade final no lançador;
+  backup como ação de utilidade; atalhos com detecção de conflito; painel de
+  versões sem drift; Reset granular atendendo integralmente à seção de Reset;
+  fluxos diários sem terminal; backup/restauração do comportamento #202
+  preservado; suíte/CI/guarda de fronteira verdes; checklist humano registrado
+  na issue da spec.
 
 ---
 
-## Anexo A — ADR-0022 (rascunho; registrar em `docs/adr/` quando a spec abrir)
+## Anexo A — ADR-0022 (aprovado; registrar em `docs/adr/` durante o ticket do Reset)
 
 # 22. Reset granular por escopo — wipe dedicado em transação, distinto da Exclusão permanente
 
 ## Status
 
-Proposto (rascunho no documento da Fase 3; não registrado ainda)
+Aprovado — a registrar como `docs/adr/0022-reset-granular-por-escopo.md` na
+execução do T4 (o T1 já terá portado 0015–0021, sem colisão de numeração).
 
 ## Contexto
 
@@ -220,12 +309,15 @@ O **Reset** é uma operação nova e dedicada, distinta da Exclusão permanente:
   fábrica) e grupos de entidade (Envelopes, Categorias de Receita, Planejamento
   por Período, Movimentações). Fontes de Saldo só no Geral; Dashboard (derivado)
   não é escopo.
+- **Cascata com contagem explícita por entidade:** apagar um grupo leva os
+  dados dependentes; a prévia de impacto exibe contagens diretas e em cascata
+  antes do passo de confirmação. Sem bloqueio de grupo e sem pré-requisito de
+  esvaziar outro grupo primeiro.
 - **Execução:** caso de uso em `application` + wipe transacional único em
   `infra` (precedente `importAll`), funcionando idêntico em web e Tauri — não é
   feature de desktop; zero regra em Rust; zero Tauri fora do composition root.
-- **Salvaguardas de UI:** prévia de impacto com contagens por entidade antes da
-  confirmação; confirmação em dois passos; atalho (não bloqueante) para exportar
-  backup via `BackupFilePort` antes.
+- **Salvaguardas de UI:** prévia de impacto; confirmação em dois passos; atalho
+  (não bloqueante) para exportar backup via `BackupFilePort` antes.
 - **ADR-0008 permanece intacto** para exclusão individual.
 
 ## Alternativas consideradas
@@ -242,10 +334,10 @@ O **Reset** é uma operação nova e dedicada, distinta da Exclusão permanente:
 
 ## Consequências
 
-- Nova operação destrutiva de escopo massivo → o custo de "mudar de ideia" é
-  alto para o usuário final (dados apagados), o que justifica as salvaguardas
-  obrigatórias (prévia + dois passos) como parte do ADR, não detalhe de UI.
+- Operação destrutiva de escopo massivo: o custo de "mudar de ideia" é alto
+  para o usuário final, o que justifica as salvaguardas obrigatórias (prévia +
+  dois passos) como parte deste ADR, não detalhe de UI.
 - Backup JSON v2 continua o caminho de recuperação universal: após qualquer
   Reset, importar o backup repõe o estado integral.
-- O ponto de dependências entre grupos (apagar Envelopes com Movimentações
-  vigentes) fica na spec da Fase 3, com recomendação de cascata com contagens.
+- Dependências entre grupos resolvidas por cascata com contagem explícita por
+  entidade na prévia de impacto (decisão registrada na spec da Fase 3).

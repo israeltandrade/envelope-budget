@@ -132,12 +132,20 @@ export interface ResetCounts {
   cascade: number
 }
 
+/** Um trecho do aviso de Reset, com ou sem ênfase. */
+export interface ResetWarningSegment {
+  text: string
+  emphasis: boolean
+}
+
 /** Impact preview returned by ResetService.preview(). */
 export interface ResetImpact {
   scope: ResetScope
   counts: ResetCounts
-  /** Human-readable warning for the confirmation modal. */
+  /** Human-readable warning (plain text) for the confirmation modal. */
   warning: string
+  /** Structured warning segments for rich JSX rendering in the modal. */
+  warningSegments: ResetWarningSegment[]
 }
 
 /**

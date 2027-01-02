@@ -39,6 +39,11 @@ export interface AppHeaderContextValue {
    * Opcional por compatibilidade com providers de teste.
    */
   openBackup?: () => void
+  /**
+   * Abre o modal global de Reset (ação de utilidade na toolbar, ADR-0022).
+   * Opcional por compatibilidade com providers de teste.
+   */
+  openReset?: () => void
 }
 
 export const AppHeaderContext = createContext<AppHeaderContextValue | null>(

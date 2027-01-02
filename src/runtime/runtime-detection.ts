@@ -43,6 +43,7 @@ async function buildServices(): Promise<RuntimeModule['services']> {
     DexieExpenseEnvelopeRepository,
     DexieIncomeCategoryRepository,
     DexiePurgeRepository,
+    DexieResetRepository,
     DexieTransactionRepository,
     DexieToolboxNoteRepository,
   } = await import('../infra/dexie-repositories')
@@ -54,6 +55,7 @@ async function buildServices(): Promise<RuntimeModule['services']> {
   const { MovementsService } = await import('../application/movements-service')
   const { DeletionService } = await import('../application/deletion-service')
   const { BackupService } = await import('../application/backup-service')
+  const { ResetService } = await import('../application/reset-service')
   const { ToolboxNotesService } = await import(
     '../application/toolbox-notes-service'
   )
@@ -82,6 +84,10 @@ async function buildServices(): Promise<RuntimeModule['services']> {
   )
 
   const backupService = new BackupService(new DexieBackupRepository(database))
+  const resetService = new ResetService(
+    new DexieResetRepository(database),
+    backupService,
+  )
 
   const movementsService = new MovementsService(
     transactionRepository,
@@ -104,6 +110,7 @@ async function buildServices(): Promise<RuntimeModule['services']> {
 
   return {
     backupService,
+    resetService,
     planService,
     dashboardService,
     movementsService,

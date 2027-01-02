@@ -8,12 +8,14 @@ import { DashboardService } from '../application/dashboard-service'
 import { DeletionService } from '../application/deletion-service'
 import { MovementsService } from '../application/movements-service'
 import { PlanService } from '../application/plan-service'
+import { ResetService } from '../application/reset-service'
 import { ToolboxNotesService } from '../application/toolbox-notes-service'
 import {
   InMemoryBackupRepository,
   InMemoryBalanceSourceRepository,
   InMemoryPlannedItemRepository,
   InMemoryPurgeRepository,
+  InMemoryResetRepository,
   InMemoryTransactionRepository,
   InMemoryToolboxNoteRepository,
 } from '../test/in-memory-repositories'
@@ -39,6 +41,7 @@ interface AppServices {
   dashboardService: DashboardService
   deletionService: DeletionService
   backupService: BackupService
+  resetService: ResetService
   toolboxNotesService: ToolboxNotesService
   backupFile: BackupFilePort
   runtimeInfo: RuntimeInfoPort
@@ -88,6 +91,16 @@ function createAppServices(): AppServices {
     ),
   )
   const backupService = new BackupService(backupRepository)
+  const resetService = new ResetService(
+    new InMemoryResetRepository(
+      sourceRepository,
+      incomeRepository,
+      envelopeRepository,
+      transactionRepository,
+      new InMemoryToolboxNoteRepository(),
+    ),
+    backupService,
+  )
   const toolboxNotesService = new ToolboxNotesService(
     new InMemoryToolboxNoteRepository(),
   )
@@ -112,6 +125,7 @@ function createAppServices(): AppServices {
     dashboardService,
     deletionService,
     backupService,
+    resetService,
     toolboxNotesService,
     backupFile,
     runtimeInfo,
@@ -127,6 +141,7 @@ function renderApp(services: AppServices) {
       dashboardService={services.dashboardService}
       deletionService={services.deletionService}
       backupService={services.backupService}
+      resetService={services.resetService}
       toolboxNotesService={services.toolboxNotesService}
       backupFile={services.backupFile}
       runtimeInfo={services.runtimeInfo}

@@ -111,6 +111,7 @@ export interface RuntimeModule {
   /** Serviços de aplicação já instanciados com adapters corretos. */
   services: {
     backupService: import('../application/backup-service').BackupService
+    resetService: import('../application/reset-service').ResetService
     planService: import('../application/plan-service').PlanService
     dashboardService: import('../application/dashboard-service').DashboardService
     movementsService: import('../application/movements-service').MovementsService

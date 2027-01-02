@@ -8,6 +8,7 @@ import {
   DARK_TOOL_ICON,
   DIAGNOSTIC_TOOL_ICON,
   NOTE_TOOL_ICONS,
+  RESET_TOOL_ICON,
   TOOLBOX_NOTE_LABELS,
   toolboxNoteSubtitle,
   toolboxNoteTitle,
@@ -34,6 +35,8 @@ interface ToolboxProps {
   hasSections?: boolean
   /** Abre o modal global de Backup (ação de utilidade, Q7). */
   onOpenBackup?: () => void
+  /** Abre o modal global de Reset (ação de utilidade, ADR-0022). */
+  onOpenReset?: () => void
 }
 
 type ToolboxNote = ToolboxNoteKind
@@ -143,6 +146,7 @@ export function Toolbox({
   activeSectionId,
   hasSections = true,
   onOpenBackup,
+  onOpenReset,
 }: ToolboxProps) {
   const { focusMode, setFocusMode } = useFocusMode()
   const { theme, toggleTheme } = useTheme()
@@ -210,21 +214,8 @@ export function Toolbox({
     >
       <fieldset
         aria-label="Ferramentas"
-        className="grid w-full min-w-0 grid-cols-6 gap-1 rounded-2xl border border-slate-200 dark:border-[#334155] bg-white dark:bg-[#111827] p-2 shadow-sm"
+        className="grid w-full min-w-0 grid-cols-4 gap-1 rounded-2xl border border-slate-200 dark:border-[#334155] bg-white dark:bg-[#111827] p-2 shadow-sm"
       >
-        {onOpenBackup && (
-          <button
-            type="button"
-            className={toolButtonClass(false, TOOL_BUTTON_PRESSED)}
-            aria-label="Backup"
-            title="Backup"
-            onClick={onOpenBackup}
-          >
-            <ToolboxToolIcon className={TOOL_ICON_CLASS}>
-              {BACKUP_TOOL_ICON}
-            </ToolboxToolIcon>
-          </button>
-        )}
         <button
           type="button"
           className={toolButtonClass(focusMode, TOOL_BUTTON_PRESSED)}
@@ -281,6 +272,32 @@ export function Toolbox({
           </ToolboxToolIcon>
           {openDiagnostic && <PressedIndicator />}
         </button>
+        {onOpenReset && (
+          <button
+            type="button"
+            className={toolButtonClass(false, TOOL_BUTTON_PRESSED)}
+            aria-label="Reset"
+            title="Reset"
+            onClick={onOpenReset}
+          >
+            <ToolboxToolIcon className={TOOL_ICON_CLASS}>
+              {RESET_TOOL_ICON}
+            </ToolboxToolIcon>
+          </button>
+        )}
+        {onOpenBackup && (
+          <button
+            type="button"
+            className={toolButtonClass(false, TOOL_BUTTON_PRESSED)}
+            aria-label="Backup"
+            title="Backup"
+            onClick={onOpenBackup}
+          >
+            <ToolboxToolIcon className={TOOL_ICON_CLASS}>
+              {BACKUP_TOOL_ICON}
+            </ToolboxToolIcon>
+          </button>
+        )}
       </fieldset>
 
       {openNote !== null && drawerTitle !== null && (

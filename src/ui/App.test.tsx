@@ -8,6 +8,7 @@ import { DashboardService } from '../application/dashboard-service'
 import { DeletionService } from '../application/deletion-service'
 import { MovementsService } from '../application/movements-service'
 import { PlanService } from '../application/plan-service'
+import { ResetService } from '../application/reset-service'
 import { ToolboxNotesService } from '../application/toolbox-notes-service'
 import { InMemoryToolboxNoteRepository } from '../test/in-memory-repositories'
 import {
@@ -15,6 +16,7 @@ import {
   InMemoryBalanceSourceRepository,
   InMemoryPlannedItemRepository,
   InMemoryPurgeRepository,
+  InMemoryResetRepository,
   InMemoryTransactionRepository,
 } from '../test/in-memory-repositories'
 import {
@@ -44,6 +46,7 @@ interface AppServices {
   dashboardService: DashboardService
   deletionService: DeletionService
   backupService: BackupService
+  resetService: ResetService
   toolboxNotesService: ToolboxNotesService
   backupFile: BackupFilePort
   runtimeInfo: RuntimeInfoPort
@@ -93,6 +96,16 @@ function createAppServices(): AppServices {
     ),
   )
   const backupService = new BackupService(backupRepository)
+  const resetService = new ResetService(
+    new InMemoryResetRepository(
+      sourceRepository,
+      incomeRepository,
+      envelopeRepository,
+      transactionRepository,
+      new InMemoryToolboxNoteRepository(),
+    ),
+    backupService,
+  )
   const toolboxNotesService = new ToolboxNotesService(
     new InMemoryToolboxNoteRepository(),
   )
@@ -118,6 +131,7 @@ function createAppServices(): AppServices {
     dashboardService,
     deletionService,
     backupService,
+    resetService,
     toolboxNotesService,
     backupFile,
     runtimeInfo,
@@ -131,6 +145,7 @@ function renderAppWithServices({
   dashboardService,
   deletionService,
   backupService,
+  resetService,
   toolboxNotesService,
   backupFile,
   runtimeInfo,
@@ -143,6 +158,7 @@ function renderAppWithServices({
       dashboardService={dashboardService}
       deletionService={deletionService}
       backupService={backupService}
+      resetService={resetService}
       toolboxNotesService={toolboxNotesService}
       backupFile={backupFile}
       runtimeInfo={runtimeInfo}
@@ -157,6 +173,7 @@ describe('App smoke (Fontes e planejamento)', () => {
   let dashboardService: DashboardService
   let deletionService: DeletionService
   let backupService: BackupService
+  let resetService: ResetService
   let toolboxNotesService: ToolboxNotesService
   let backupFile: BackupFilePort
   let runtimeInfo: RuntimeInfoPort
@@ -174,6 +191,7 @@ describe('App smoke (Fontes e planejamento)', () => {
     dashboardService = services.dashboardService
     deletionService = services.deletionService
     backupService = services.backupService
+    resetService = services.resetService
     toolboxNotesService = services.toolboxNotesService
     backupFile = services.backupFile
     runtimeInfo = services.runtimeInfo
@@ -187,6 +205,7 @@ describe('App smoke (Fontes e planejamento)', () => {
       dashboardService,
       deletionService,
       backupService,
+      resetService,
       toolboxNotesService,
       backupFile,
       runtimeInfo,
@@ -744,6 +763,7 @@ describe('wheel nas abas do header', () => {
   let dashboardService: DashboardService
   let deletionService: DeletionService
   let backupService: BackupService
+  let resetService: ResetService
   let toolboxNotesService: ToolboxNotesService
   let backupFile: BackupFilePort
   let runtimeInfo: RuntimeInfoPort
@@ -760,6 +780,7 @@ describe('wheel nas abas do header', () => {
     dashboardService = services.dashboardService
     deletionService = services.deletionService
     backupService = services.backupService
+    resetService = services.resetService
     toolboxNotesService = services.toolboxNotesService
     backupFile = services.backupFile
     runtimeInfo = services.runtimeInfo
@@ -773,6 +794,7 @@ describe('wheel nas abas do header', () => {
       dashboardService,
       deletionService,
       backupService,
+      resetService,
       toolboxNotesService,
       backupFile,
       runtimeInfo,
@@ -1094,6 +1116,7 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
   let dashboardService: DashboardService
   let deletionService: DeletionService
   let backupService: BackupService
+  let resetService: ResetService
   let toolboxNotesService: ToolboxNotesService
   let backupFile: BackupFilePort
   let runtimeInfo: RuntimeInfoPort
@@ -1112,6 +1135,7 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
     dashboardService = services.dashboardService
     deletionService = services.deletionService
     backupService = services.backupService
+    resetService = services.resetService
     toolboxNotesService = services.toolboxNotesService
     backupFile = services.backupFile
     runtimeInfo = services.runtimeInfo
@@ -1125,6 +1149,7 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
       dashboardService,
       deletionService,
       backupService,
+      resetService,
       toolboxNotesService,
       backupFile,
       runtimeInfo,
@@ -1157,16 +1182,20 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
     expect(toolbox).toHaveClass('left-[max(1rem,calc(25vw_-_452px))]')
 
     const labels = [
-      'Backup',
       'Modo foco',
       'Nota geral',
       'Nota da aba',
       'Nota da seção',
       'Tema escuro',
       'Diagnóstico',
+      'Reset',
+      'Backup',
     ]
     const buttons = within(toolbox).getAllByRole('button')
-    expect(buttons).toHaveLength(7)
+    expect(buttons).toHaveLength(8)
+    expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual(
+      labels,
+    )
     for (const label of labels) {
       const button = within(toolbox).getByRole('button', { name: label })
       expect(button).toHaveAttribute('title', label)
@@ -1175,7 +1204,7 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
     }
 
     const grid = within(toolbox).getByRole('group', { name: 'Ferramentas' })
-    expect(grid).toHaveClass('grid', 'grid-cols-6')
+    expect(grid).toHaveClass('grid', 'grid-cols-4')
   })
 
   it('abre o painel de diagnóstico pela Toolbox exibindo o triplo versionamento do port e fecha por Fechar', async () => {
@@ -1620,6 +1649,7 @@ describe('Superfícies e navegação no tema escuro (#177) — contrato de class
   let dashboardService: DashboardService
   let deletionService: DeletionService
   let backupService: BackupService
+  let resetService: ResetService
   let toolboxNotesService: ToolboxNotesService
   let backupFile: BackupFilePort
   let runtimeInfo: RuntimeInfoPort
@@ -1635,6 +1665,7 @@ describe('Superfícies e navegação no tema escuro (#177) — contrato de class
     dashboardService = services.dashboardService
     deletionService = services.deletionService
     backupService = services.backupService
+    resetService = services.resetService
     toolboxNotesService = services.toolboxNotesService
     backupFile = services.backupFile
     runtimeInfo = services.runtimeInfo
@@ -1648,6 +1679,7 @@ describe('Superfícies e navegação no tema escuro (#177) — contrato de class
       dashboardService,
       deletionService,
       backupService,
+      resetService,
       toolboxNotesService,
       backupFile,
       runtimeInfo,
@@ -1785,6 +1817,7 @@ describe('Controles, formulários, alertas e modais no tema escuro (#179) — co
   let dashboardService: DashboardService
   let deletionService: DeletionService
   let backupService: BackupService
+  let resetService: ResetService
   let toolboxNotesService: ToolboxNotesService
   let backupFile: BackupFilePort
   let runtimeInfo: RuntimeInfoPort
@@ -1800,6 +1833,7 @@ describe('Controles, formulários, alertas e modais no tema escuro (#179) — co
     dashboardService = services.dashboardService
     deletionService = services.deletionService
     backupService = services.backupService
+    resetService = services.resetService
     toolboxNotesService = services.toolboxNotesService
     backupFile = services.backupFile
     runtimeInfo = services.runtimeInfo
@@ -1813,6 +1847,7 @@ describe('Controles, formulários, alertas e modais no tema escuro (#179) — co
       dashboardService,
       deletionService,
       backupService,
+      resetService,
       toolboxNotesService,
       backupFile,
       runtimeInfo,
@@ -1920,6 +1955,7 @@ describe('Varredura final do tema escuro (#181) — contrato de classes', () => 
   let dashboardService: DashboardService
   let deletionService: DeletionService
   let backupService: BackupService
+  let resetService: ResetService
   let toolboxNotesService: ToolboxNotesService
   let backupFile: BackupFilePort
   let runtimeInfo: RuntimeInfoPort
@@ -1935,6 +1971,7 @@ describe('Varredura final do tema escuro (#181) — contrato de classes', () => 
     dashboardService = services.dashboardService
     deletionService = services.deletionService
     backupService = services.backupService
+    resetService = services.resetService
     toolboxNotesService = services.toolboxNotesService
     backupFile = services.backupFile
     runtimeInfo = services.runtimeInfo
@@ -1948,6 +1985,7 @@ describe('Varredura final do tema escuro (#181) — contrato de classes', () => 
       dashboardService,
       deletionService,
       backupService,
+      resetService,
       toolboxNotesService,
       backupFile,
       runtimeInfo,

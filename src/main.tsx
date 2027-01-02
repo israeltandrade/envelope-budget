@@ -22,6 +22,7 @@ async function bootstrap() {
         dashboardService={runtime.services.dashboardService}
         deletionService={runtime.services.deletionService}
         backupService={runtime.services.backupService}
+        resetService={runtime.services.resetService}
         toolboxNotesService={runtime.services.toolboxNotesService}
         backupFile={runtime.ports.backupFile}
         runtimeInfo={runtime.ports.runtimeInfo}

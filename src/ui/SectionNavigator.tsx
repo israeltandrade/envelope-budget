@@ -474,6 +474,7 @@ const SectionNavigator = forwardRef<
             activeSectionId={headerSectionId}
             hasSections
             onOpenBackup={headerContext?.openBackup}
+            onOpenReset={headerContext?.openReset}
           />
         </div>
       </nav>

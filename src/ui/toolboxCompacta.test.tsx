@@ -8,12 +8,14 @@ import { DashboardService } from '../application/dashboard-service'
 import { DeletionService } from '../application/deletion-service'
 import { MovementsService } from '../application/movements-service'
 import { PlanService } from '../application/plan-service'
+import { ResetService } from '../application/reset-service'
 import { ToolboxNotesService } from '../application/toolbox-notes-service'
 import {
   InMemoryBackupRepository,
   InMemoryBalanceSourceRepository,
   InMemoryPlannedItemRepository,
   InMemoryPurgeRepository,
+  InMemoryResetRepository,
   InMemoryTransactionRepository,
   InMemoryToolboxNoteRepository,
 } from '../test/in-memory-repositories'
@@ -34,6 +36,7 @@ interface AppServices {
   dashboardService: DashboardService
   deletionService: DeletionService
   backupService: BackupService
+  resetService: ResetService
   toolboxNotesService: ToolboxNotesService
   backupFile: BackupFilePort
   runtimeInfo: RuntimeInfoPort
@@ -83,6 +86,16 @@ function createAppServices(): AppServices {
     ),
   )
   const backupService = new BackupService(backupRepository)
+  const resetService = new ResetService(
+    new InMemoryResetRepository(
+      sourceRepository,
+      incomeRepository,
+      envelopeRepository,
+      transactionRepository,
+      new InMemoryToolboxNoteRepository(),
+    ),
+    backupService,
+  )
   const toolboxNotesService = new ToolboxNotesService(
     new InMemoryToolboxNoteRepository(),
   )
@@ -107,6 +120,7 @@ function createAppServices(): AppServices {
     dashboardService,
     deletionService,
     backupService,
+    resetService,
     toolboxNotesService,
     backupFile,
     runtimeInfo,
@@ -304,7 +318,7 @@ describe('Toolbox compacta — footer unificado (#159)', () => {
     restoreSectionPageMocks()
   })
 
-  it('renderiza 6 ícones na barra inferior (sem popover Ferramentas e sem segundo <nav>)', () => {
+  it('renderiza os ícones da barra inferior, incluindo Reset (sem popover Ferramentas e sem segundo <nav>)', () => {
     renderAppWithServices(services)
 
     const nav = getCompactNav()
@@ -313,13 +327,14 @@ describe('Toolbox compacta — footer unificado (#159)', () => {
     const buttons = getCompactNavButtons()
     const labels = buttons.map((b) => b.getAttribute('aria-label') ?? '')
     expect(labels).toEqual([
-      'Backup',
       'Modo foco',
       'Nota geral',
       'Nota da aba',
       'Nota da seção',
       'Tema escuro',
       'Diagnóstico',
+      'Reset',
+      'Backup',
     ])
 
     // Apenas 2 <nav> no documento: header (Áreas do aplicativo) + footer

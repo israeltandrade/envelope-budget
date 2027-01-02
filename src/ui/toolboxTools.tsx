@@ -41,13 +41,24 @@ export const DARK_TOOL_ICON: ReactNode = (
 export const BACKUP_TOOL_ICON: ReactNode = (
   <>
     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-    <polyline points="17 8 12 3 7 8" />
+    <polyline points="7 10 12 15 17 10" />
     <line x1="12" y1="3" x2="12" y2="15" />
   </>
 )
 
 export const DIAGNOSTIC_TOOL_ICON: ReactNode = (
   <path d="M12 9v4m0 4h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+)
+
+/** Lixeira: Reset como remoção destrutiva por escopo, não recarga genérica. */
+export const RESET_TOOL_ICON: ReactNode = (
+  <>
+    <path d="M3 6h18" />
+    <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+    <path d="M10 11v6" />
+    <path d="M14 11v6" />
+  </>
 )
 
 export function ToolboxToolIcon({

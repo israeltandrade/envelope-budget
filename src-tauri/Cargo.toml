@@ -1,7 +1,11 @@
 [package]
 name = "envelope-budget"
-version = "0.0.0"
-description = "Envelope Budget — shell desktop Tauri 2 (ADR 0015)"
+version = "1.0.0"
+description = "Envelope Budget — orçamento por envelopes local-first, desktop nativo via Tauri 2"
+authors = ["Israel Teixeira de Andrade <israeltandrade@hotmail.com>"]
+repository = "https://github.com/israeltandrade/envelope-budget"
+homepage = "https://github.com/israeltandrade/envelope-budget"
+license = "MIT"
 edition = "2021"
 
 [build-dependencies]

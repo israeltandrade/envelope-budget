@@ -182,9 +182,6 @@ describe('Modo foco v1 — troca de aba e guarda da aba Backup (T4)', () => {
     await user.click(within(header).getByRole('button', { name: 'Dashboard' }))
     expect(focusButton).toHaveAttribute('aria-pressed', 'true')
 
-    await user.click(within(header).getByRole('button', { name: 'Backup' }))
-    expect(focusButton).toHaveAttribute('aria-pressed', 'true')
-
     // Volta ao plano: o toggle continua ligado e a página segue funcional.
     await user.click(
       within(header).getByRole('button', { name: 'Fontes e planejamento' }),
@@ -254,60 +251,32 @@ describe('Modo foco v1 — troca de aba e guarda da aba Backup (T4)', () => {
     }
   })
 
-  it('aba Backup com Modo foco ligado: sem isolamento de seção e Nota da seção desabilitada', async () => {
+  it('modal de Backup com Modo foco ligado: permanece funcional em qualquer aba', async () => {
     const user = userEvent.setup()
     renderApp(services)
-    const header = screen.getByRole('banner')
 
     const backupServiceSpy = vi.spyOn(services.backupService, 'exportJson')
 
     await enableFocusMode(user)
 
-    // Entra na Backup: permanece funcional, 100% visível.
-    await user.click(within(header).getByRole('button', { name: 'Backup' }))
-    const heading = await screen.findByRole('heading', {
-      level: 2,
-      name: 'Backup',
-    })
-    expect(heading).toBeInTheDocument()
-    const main = heading.closest('main') as HTMLElement
+    // O Backup é ação de utilidade (Q7): abre o modal pela toolbar, sem
+    // trocar de aba nem sair do Modo foco.
+    await user.click(screen.getAllByRole('button', { name: 'Backup' })[0]!)
+    const modal = await screen.findByRole('dialog', { name: 'Backup' })
     expect(
-      within(main).getByRole('button', { name: 'Exportar JSON' }),
+      within(modal).getByRole('button', { name: 'Exportar JSON' }),
     ).toBeInTheDocument()
     expect(
-      within(main).getByRole('button', { name: 'Importar JSON' }),
+      within(modal).getByRole('button', { name: 'Importar JSON' }),
     ).toBeInTheDocument()
     expect(
-      within(main).getByRole('button', { name: 'Fontes de saldo' }),
+      within(modal).getByRole('button', { name: 'Fontes de saldo' }),
     ).toBeInTheDocument()
-
-    // Sem SectionNavigator: não há isolamento de seção; conteúdo 100% visível.
-    expect(
-      screen.queryByRole('navigation', { name: /^Seções/ }),
-    ).not.toBeInTheDocument()
 
     // Funcional: exportação dispara o serviço mesmo com Modo foco ligado.
     await user.click(
-      within(main).getByRole('button', { name: 'Exportar JSON' }),
+      within(modal).getByRole('button', { name: 'Exportar JSON' }),
     )
     expect(backupServiceSpy).toHaveBeenCalled()
-
-    // Backup não publica activeSection: o botão da Nota da seção fica
-    // desabilitado e não abre drawer/editor.
-    const toolbox = screen.getByRole('complementary', { name: 'Toolbox' })
-    const sectionButton = within(toolbox).getByRole('button', {
-      name: 'Nota da seção',
-    })
-    await waitFor(() => {
-      expect(sectionButton).toBeDisabled()
-    })
-    await user.click(sectionButton)
-    expect(document.getElementById('toolbox-drawer')).toBeNull()
-    expect(
-      within(toolbox).queryByRole('region', { name: /Nota da seção/ }),
-    ).not.toBeInTheDocument()
-    expect(
-      screen.queryByText('Abra uma seção para anotar'),
-    ).not.toBeInTheDocument()
   })
 })

@@ -207,13 +207,14 @@ describe('Notas da Toolbox — Nota da seção (T4, chave section/{tabId}/{secti
     ).toBe('nota movimentação')
   })
 
-  it('desabilita o botão da Nota da seção em aba sem seção ativa e não abre janela', async () => {
+  it('desabilita o botão da Nota da seção enquanto não há seção publicada e reabilita ao publicar', async () => {
     const user = userEvent.setup()
     render(<App {...services} />)
 
     const header = screen.getByRole('banner')
-    await user.click(within(header).getByRole('button', { name: 'Backup' }))
-    await screen.findByRole('heading', { level: 2, name: 'Backup' })
+    // Ao entrar no Dashboard, o scrollspy publica a 1ª seção
+    // ("Resumo financeiro") e o botão fica habilitado para ela.
+    await user.click(within(header).getByRole('button', { name: 'Dashboard' }))
 
     const notesGet = vi.spyOn(services.toolboxNotesService, 'get')
     const notesSet = vi.spyOn(services.toolboxNotesService, 'set')
@@ -222,26 +223,26 @@ describe('Notas da Toolbox — Nota da seção (T4, chave section/{tabId}/{secti
     const sectionButton = within(toolbox).getByRole('button', {
       name: 'Nota da seção',
     })
+
+    // A 1ª seção é publicada automaticamente ao entrar na aba.
     await waitFor(() => {
-      expect(sectionButton).toBeDisabled()
+      expect(within(header).getByText('Resumo financeiro')).toBeInTheDocument()
     })
-    expect(sectionButton).toHaveClass('cursor-not-allowed')
-    expect(sectionButton).toHaveAttribute('aria-expanded', 'false')
+    await waitFor(() => {
+      expect(sectionButton).not.toBeDisabled()
+    })
 
     await user.click(sectionButton)
-    expect(document.getElementById('toolbox-drawer')).toBeNull()
-    expect(
-      within(toolbox).queryByRole('region', { name: /Nota da seção/ }),
-    ).not.toBeInTheDocument()
-    expect(
-      screen.queryByText('Abra uma seção para anotar'),
-    ).not.toBeInTheDocument()
-    expect(within(toolbox).queryByRole('textbox')).not.toBeInTheDocument()
-    expect(notesGet).not.toHaveBeenCalled()
+    const region = await within(toolbox).findByRole('region', {
+      name: 'Nota da seção — Resumo financeiro',
+    })
+    await within(region).findByRole('textbox')
+    await user.click(within(region).getByRole('button', { name: 'Fechar' }))
+    expect(notesGet).toHaveBeenCalled()
     expect(notesSet).not.toHaveBeenCalled()
   })
 
-  it('suspende a Nota da seção ao trocar para aba sem seção, grava o rascunho pendente e reabre ao voltar', async () => {
+  it('grava o rascunho pendente na chave antiga ao trocar de aba e reabre ao voltar', async () => {
     const user = userEvent.setup()
     render(<App {...services} />)
 
@@ -259,21 +260,19 @@ describe('Notas da Toolbox — Nota da seção (T4, chave section/{tabId}/{secti
     const textarea = await within(region).findByRole('textbox')
     await user.type(textarea, 'rascunho pendente')
 
-    // Troca de aba sem fechar antes: a seção some, o drawer fica suspenso
-    // (sem seleção visual) e o texto pendente é gravado na chave antiga.
-    await user.click(within(header).getByRole('button', { name: 'Backup' }))
-    await waitFor(() => {
-      expect(sectionButton).toBeDisabled()
-    })
-    expect(sectionButton).toHaveAttribute('aria-expanded', 'false')
-    expect(
-      within(toolbox).queryByRole('region', { name: /Nota da seção/ }),
-    ).not.toBeInTheDocument()
+    // Troca de aba sem fechar antes: o rascunho é gravado na chave antiga e
+    // o drawer migra para a 1ª seção da nova aba (que tem seções).
+    await user.click(within(header).getByRole('button', { name: 'Dashboard' }))
     expect(
       await services.toolboxNotesService.get(
         'section/plan/balance-sources-list',
       ),
     ).toBe('rascunho pendente')
+    const dashboardRegion = await within(toolbox).findByRole('region', {
+      name: 'Nota da seção — Resumo financeiro',
+    })
+    expect(await within(dashboardRegion).findByRole('textbox')).toHaveValue('')
+    expect(sectionButton).toHaveAttribute('aria-expanded', 'true')
 
     // Ao voltar, a seleção persistida reabre a Nota da seção automaticamente.
     await user.click(

@@ -4,6 +4,7 @@ import { Eye, EyeOff } from './SectionIcons'
 import { useFocusMode } from './focusMode'
 import { useTheme } from './theme'
 import {
+  BACKUP_TOOL_ICON,
   DARK_TOOL_ICON,
   DIAGNOSTIC_TOOL_ICON,
   NOTE_TOOL_ICONS,
@@ -27,10 +28,12 @@ interface ToolboxProps {
   /** ID da seção ativa publicada pelo scrollspy: compõe `section/{tabId}/{sectionId}` (T4). */
   activeSectionId: string | null
   /**
-   * A aba ativa publica seções (false na aba Backup). Sem seções, a Nota da
-   * seção fica desabilitada e uma nota aberta é fechada após flush.
+   * A aba ativa publica seções. Sem seções, a Nota da seção fica
+   * desabilitada e uma nota aberta é fechada após flush.
    */
   hasSections?: boolean
+  /** Abre o modal global de Backup (ação de utilidade, Q7). */
+  onOpenBackup?: () => void
 }
 
 type ToolboxNote = ToolboxNoteKind
@@ -139,6 +142,7 @@ export function Toolbox({
   activeTabId,
   activeSectionId,
   hasSections = true,
+  onOpenBackup,
 }: ToolboxProps) {
   const { focusMode, setFocusMode } = useFocusMode()
   const { theme, toggleTheme } = useTheme()
@@ -154,10 +158,10 @@ export function Toolbox({
   }, [])
 
   const sectionAvailable = hasSections && activeSectionId !== null
-  // Aba sem seções (Backup) ou seção ativa transitória: preserva a seleção
-  // preferida da Nota da seção, mas oculta a superfície (o editor continua
-  // montado para fazer flush ao trocar a chave). Ao voltar para uma aba com
-  // seção ativa, a Nota reabre automaticamente.
+  // Seção ativa transitória: preserva a seleção preferida da Nota da seção,
+  // mas oculta a superfície (o editor continua montado para fazer flush ao
+  // trocar a chave). Ao voltar para uma aba com seção ativa, a Nota reabre
+  // automaticamente.
   const noteUnavailable = openNote === 'section' && !sectionAvailable
 
   const [openDiagnostic, setOpenDiagnostic] = useState(false)
@@ -208,6 +212,19 @@ export function Toolbox({
         aria-label="Ferramentas"
         className="grid w-full min-w-0 grid-cols-6 gap-1 rounded-2xl border border-slate-200 dark:border-[#334155] bg-white dark:bg-[#111827] p-2 shadow-sm"
       >
+        {onOpenBackup && (
+          <button
+            type="button"
+            className={toolButtonClass(false, TOOL_BUTTON_PRESSED)}
+            aria-label="Backup"
+            title="Backup"
+            onClick={onOpenBackup}
+          >
+            <ToolboxToolIcon className={TOOL_ICON_CLASS}>
+              {BACKUP_TOOL_ICON}
+            </ToolboxToolIcon>
+          </button>
+        )}
         <button
           type="button"
           className={toolButtonClass(focusMode, TOOL_BUTTON_PRESSED)}

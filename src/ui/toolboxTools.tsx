@@ -38,6 +38,14 @@ export const DARK_TOOL_ICON: ReactNode = (
   <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
 )
 
+export const BACKUP_TOOL_ICON: ReactNode = (
+  <>
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+    <polyline points="17 8 12 3 7 8" />
+    <line x1="12" y1="3" x2="12" y2="15" />
+  </>
+)
+
 export const DIAGNOSTIC_TOOL_ICON: ReactNode = (
   <path d="M12 9v4m0 4h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
 )

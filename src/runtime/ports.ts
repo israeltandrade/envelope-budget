@@ -118,7 +118,7 @@ export interface RuntimeModule {
     balanceSourcesService: import('../application/balance-sources-service').BalanceSourcesService
     toolboxNotesService: import('../application/toolbox-notes-service').ToolboxNotesService
   }
-  /** Ports de infraestrutura para bordas de UI (BackupPage, BackupRestoreModal). */
+  /** Ports de infraestrutura para bordas de UI (BackupModal, BackupRestoreModal). */
   ports: {
     backupFile: BackupFilePort
     runtimeInfo: RuntimeInfoPort

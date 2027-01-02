@@ -313,6 +313,7 @@ describe('Toolbox compacta — footer unificado (#159)', () => {
     const buttons = getCompactNavButtons()
     const labels = buttons.map((b) => b.getAttribute('aria-label') ?? '')
     expect(labels).toEqual([
+      'Backup',
       'Modo foco',
       'Nota geral',
       'Nota da aba',
@@ -512,21 +513,19 @@ describe('Toolbox compacta — guardrails (App.test.tsx) (#164)', () => {
     const headerButtons = within(header).getAllByRole('button')
     expect(
       headerButtons.map((b) => b.getAttribute('aria-current')),
-    ).toHaveLength(4)
+    ).toHaveLength(3)
 
-    // Navega para Backup: sem SectionNavigator, sem barra inferior
-    await user.click(within(header).getByRole('button', { name: 'Backup' }))
-    await screen.findByRole('heading', { level: 2, name: 'Backup' })
+    // O Backup não é mais uma aba: abre o modal global pela toolbar
+    // (Toolbox compacta) sem afetar a navegação de seções.
+    await user.click(screen.getAllByRole('button', { name: 'Backup' })[0]!)
+    await screen.findByRole('dialog', { name: 'Backup' })
 
     const navCount = screen.getAllByRole('navigation')
-    expect(navCount).toHaveLength(1)
-    expect(
-      screen.queryByRole('navigation', { name: /^Seções/ }),
-    ).not.toBeInTheDocument()
-    expect(document.querySelector('nav[aria-label^="Seções"]')).toBeNull()
-    expect(document.querySelector('nav.fixed')).toBeNull()
+    expect(navCount).toHaveLength(2)
+    expect(screen.queryByRole('navigation', { name: /^Seções/ })).not.toBeNull()
 
-    const main = screen.getByRole('main')
-    expect(within(main).queryByRole('navigation')).not.toBeInTheDocument()
+    // O modal de Backup não remove o SectionNavigator da aba atual
+    const sectionNav = screen.queryByRole('navigation', { name: /^Seções/ })
+    expect(sectionNav).not.toBeNull()
   })
 })

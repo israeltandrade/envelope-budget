@@ -245,7 +245,6 @@ describe('App smoke (Fontes e planejamento)', () => {
       'Fontes e planejamento',
       'Movimentações',
       'Dashboard',
-      'Backup',
     ])
     for (const button of buttons) {
       expect(button).toHaveClass('shrink-0', 'whitespace-nowrap')
@@ -305,18 +304,6 @@ describe('App smoke (Fontes e planejamento)', () => {
       expect(within(header).getByText('Fontes de saldo')).toBeInTheDocument()
     })
     expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
-
-    // Backup não tem SectionNavigator: cabeçalho fica limpo.
-    await user.click(within(header).getByRole('button', { name: 'Backup' }))
-    await waitFor(() => {
-      expect(within(header).queryByText(/›/)).not.toBeInTheDocument()
-    })
-    expect(within(header).getByText('Envelope Budget')).toBeInTheDocument()
-    expect(
-      within(header)
-        .getAllByRole('button')
-        .map((button) => button.textContent),
-    ).toEqual(['Fontes e planejamento', 'Movimentações', 'Dashboard', 'Backup'])
   })
 
   it('navega por seções em Movimentações e Dashboard, mantém o indicador na seção ativa e limpa ao trocar para Backup', async () => {
@@ -407,61 +394,44 @@ describe('App smoke (Fontes e planejamento)', () => {
     expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
   })
 
-  it('mantém a aba Backup sem SectionNavigator, com cabeçalho limpo e footer compacto da Toolbox', async () => {
+  it('abre o modal de Backup via toolbar (ação de utilidade Q7)', async () => {
     const user = userEvent.setup()
     renderApp()
     const header = screen.getByRole('banner')
-    const planNav = screen.getByRole('navigation', {
-      name: 'Seções de Fontes e planejamento',
-    })
-    await user.click(within(planNav).getByRole('link', { name: 'Receitas' }))
-    expect(await within(header).findByText('Receitas')).toBeInTheDocument()
 
-    await user.click(within(header).getByRole('button', { name: 'Backup' }))
-    const heading = await screen.findByRole('heading', {
-      level: 2,
-      name: 'Backup',
-    })
-
-    expect(within(header).queryByText(/›/)).not.toBeInTheDocument()
-    expect(within(header).getByText('Envelope Budget')).toBeInTheDocument()
-    expect(
-      within(header)
-        .getAllByRole('button')
-        .map((button) => button.textContent),
-    ).toEqual(['Fontes e planejamento', 'Movimentações', 'Dashboard', 'Backup'])
-
-    expect(screen.getAllByRole('navigation')).toHaveLength(1)
-    expect(
-      screen.queryByRole('navigation', { name: /^Seções/ }),
-    ).not.toBeInTheDocument()
-    expect(document.querySelector('nav[aria-label^="Seções"]')).toBeNull()
-    expect(document.querySelector('nav.fixed')).toBeNull()
-
-    const footer = screen.getByRole('contentinfo')
-    expect(footer).toHaveClass('fixed', 'inset-x-0', 'bottom-0', 'z-20')
-    const footerButtons = within(footer).getAllByRole('button')
-    expect(
-      footerButtons.map((button) => button.getAttribute('aria-label')),
-    ).toEqual([
-      'Modo foco',
-      'Nota geral',
-      'Nota da aba',
-      'Nota da seção',
-      'Tema escuro',
-      'Diagnóstico',
+    // Backup não é mais uma aba — a faixa de abas tem só 3 destinos de
+    // conteúdo; o Backup abre via botão de utilidade nas superfícies da
+    // Toolbox (lateral e compacta).
+    const tabButtons = within(header)
+      .getAllByRole('button')
+      .map((button) => button.textContent)
+    expect(tabButtons).toEqual([
+      'Fontes e planejamento',
+      'Movimentações',
+      'Dashboard',
     ])
+    const backupButtons = screen.getAllByRole('button', { name: 'Backup' })
+    expect(backupButtons.length).toBeGreaterThanOrEqual(1)
+    await user.click(backupButtons[0]!)
+    // O modal de backup abre (dialog).
+    const modal = await screen.findByRole('dialog', { name: 'Backup' })
+    expect(modal).toBeInTheDocument()
     expect(
-      within(footer).getByRole('button', { name: 'Nota da seção' }),
-    ).toBeDisabled()
-
-    const main = screen.getByRole('main')
-    expect(within(main).queryByRole('navigation')).not.toBeInTheDocument()
-    expect(heading.closest('details')).toBeNull()
-    expect(heading.closest('main')).toBe(main)
-    expect(
-      within(main).getByRole('button', { name: 'Exportar JSON' }),
+      within(modal).getByRole('button', { name: 'Exportar JSON' }),
     ).toBeInTheDocument()
+    expect(
+      within(modal).getByRole('button', { name: 'Importar JSON' }),
+    ).toBeInTheDocument()
+    expect(
+      within(modal).getByRole('button', { name: 'Fontes de saldo' }),
+    ).toBeInTheDocument()
+    // Fechar o modal via backdrop.
+    await user.click(screen.getByLabelText('Fechar modal de backup'))
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Backup' }),
+      ).not.toBeInTheDocument(),
+    )
   })
 
   it('creates and archives a Balance Source', async () => {
@@ -892,9 +862,10 @@ describe('wheel nas abas do header', () => {
     renderApp()
     dispatchWheel(nav(), { deltaY: 24 + 4 * 100 })
 
-    // 4 passos a partir do índice 0 → índice 4, mas há só 4 abas (0–3)
-    expect(activeTabIndex()).toBe(3)
-    expect(tabButtons()[3]).toHaveAttribute('aria-current', 'page')
+    // 4 passos a partir do índice 0 → clampado na última aba (índice 2,
+    // Dashboard — a faixa tem 3 destinos de conteúdo desde o Q7)
+    expect(activeTabIndex()).toBe(2)
+    expect(tabButtons()[2]).toHaveAttribute('aria-current', 'page')
   })
 
   it('recuo para trás clampado na primeira aba sem wrap-around', () => {
@@ -908,24 +879,20 @@ describe('wheel nas abas do header', () => {
     expect(activeTabIndex()).toBe(0)
   })
 
-  it('avanço para a última aba clampado em backup sem wrap-around', () => {
+  it('avanço para a última aba clampado em Dashboard sem wrap-around', () => {
     vi.useFakeTimers()
     renderApp()
     // Vai para a última
-    dispatchWheel(nav(), { deltaY: 100 }) // → 1
+    dispatchWheel(nav(), { deltaY: 100 }) // → 1 (Movimentações)
     act(() => {
       vi.advanceTimersByTime(30)
     })
-    dispatchWheel(nav(), { deltaY: 100 }) // → 2
-    act(() => {
-      vi.advanceTimersByTime(30)
-    })
-    dispatchWheel(nav(), { deltaY: 100 }) // → 3 (backup)
-    expect(activeTabIndex()).toBe(3)
+    dispatchWheel(nav(), { deltaY: 100 }) // → 2 (Dashboard)
+    expect(activeTabIndex()).toBe(2)
 
-    // Agora tentar avançar de novo: no backup, mais nada acontece (consumo/release)
+    // Agora tentar avançar de novo: no Dashboard, mais nada acontece (consumo/release)
     dispatchWheel(nav(), { deltaY: 100 })
-    expect(activeTabIndex()).toBe(3)
+    expect(activeTabIndex()).toBe(2)
 
     vi.useRealTimers()
   })
@@ -1190,6 +1157,7 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
     expect(toolbox).toHaveClass('left-[max(1rem,calc(25vw_-_452px))]')
 
     const labels = [
+      'Backup',
       'Modo foco',
       'Nota geral',
       'Nota da aba',
@@ -1198,7 +1166,7 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
       'Diagnóstico',
     ]
     const buttons = within(toolbox).getAllByRole('button')
-    expect(buttons).toHaveLength(6)
+    expect(buttons).toHaveLength(7)
     for (const label of labels) {
       const button = within(toolbox).getByRole('button', { name: label })
       expect(button).toHaveAttribute('title', label)
@@ -1267,17 +1235,16 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('abre o painel de diagnóstico na aba Backup (footer compacto) via diálogo modal', async () => {
+  it('abre o painel de diagnóstico via toolbar compacta em qualquer aba via diálogo modal', async () => {
     const user = userEvent.setup()
     renderApp()
     const header = screen.getByRole('banner')
     await within(header).findByText('Fontes de saldo')
 
-    await user.click(within(header).getByRole('button', { name: 'Backup' }))
-    const footer = screen.getByRole('contentinfo')
-    const diagnosticButton = within(footer).getByRole('button', {
+    // O diagnóstico é ação de utilidade da toolbar compacta (sem aba própria).
+    const diagnosticButton = screen.getAllByRole('button', {
       name: 'Diagnóstico',
-    })
+    })[0]!
     expect(diagnosticButton).toHaveAttribute('aria-pressed', 'false')
 
     await user.click(diagnosticButton)
@@ -1513,19 +1480,19 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
 
     // Backup não tem seção ativa: a Nota da seção fica suspensa (oculta) e
     // o botão desabilitado, preservando a seleção para reabrir ao voltar.
-    await user.click(within(header).getByRole('button', { name: 'Backup' }))
+    // O Backup agora é um modal de utilidade (Q7) — sem troca de aba.
+    await user.click(screen.getAllByRole('button', { name: 'Backup' })[0]!)
+    await screen.findByRole('dialog', { name: 'Backup' })
+    // O modal de Backup não afeta o estado da Nota da seção: a aba atual
+    // (Movimentações) continua com a seção ativa publicada.
+    expect(sectionButton).not.toBeDisabled()
+    expect(sectionButton).toHaveAttribute('aria-expanded', 'true')
+    await user.click(screen.getByLabelText('Fechar modal de backup'))
     await waitFor(() => {
-      expect(sectionButton).toBeDisabled()
+      expect(
+        screen.queryByRole('dialog', { name: 'Backup' }),
+      ).not.toBeInTheDocument()
     })
-    expect(sectionButton).toHaveAttribute('aria-expanded', 'false')
-    expect(
-      within(toolbox).queryByRole('region', { name: /Nota da seção/ }),
-    ).not.toBeInTheDocument()
-    expect(
-      screen.queryByText('Abra uma seção para anotar'),
-    ).not.toBeInTheDocument()
-    expect(screen.getAllByRole('navigation')).toHaveLength(1)
-    expect(document.querySelector('nav.fixed')).toBeNull()
 
     // Ao voltar para uma aba com seções, a Nota da seção reabre sozinha.
     await user.click(
@@ -1718,7 +1685,7 @@ describe('Superfícies e navegação no tema escuro (#177) — contrato de class
     expect(active).toHaveClass('bg-slate-900', 'text-white')
     expect(active).toHaveClass('dark:bg-[#2563EB]', 'dark:text-white')
 
-    for (const label of ['Movimentações', 'Dashboard', 'Backup']) {
+    for (const label of ['Movimentações', 'Dashboard']) {
       const inactive = within(header).getByRole('button', { name: label })
       expect(inactive).toHaveClass(
         'text-slate-600',
@@ -2010,23 +1977,26 @@ describe('Varredura final do tema escuro (#181) — contrato de classes', () => 
     )
   })
 
-  it('Toolbox (lateral e rodapé compacto): controle desabilitado com texto discreto no escuro', async () => {
-    const user = userEvent.setup()
+  it('Toolbox compacta: controle desabilitado com texto discreto (classes do tema escuro)', async () => {
     renderApp()
-    await user.click(await screen.findByRole('button', { name: 'Backup' }))
 
-    const lateral = screen.getByRole('complementary', { name: 'Toolbox' })
-    const lateralDisabled = within(lateral).getByRole('button', {
-      name: 'Nota da seção',
-    })
-    expect(lateralDisabled).toBeDisabled()
-    expect(lateralDisabled).toHaveClass('text-slate-300', 'dark:text-[#64748B]')
-
-    const footer = screen.getByRole('contentinfo')
-    const footerDisabled = within(footer).getByRole('button', {
-      name: 'Nota da seção',
-    })
-    expect(footerDisabled).toBeDisabled()
-    expect(footerDisabled).toHaveClass('text-slate-300', 'dark:text-[#64748B]')
+    // Sem aba sem seção (Backup virou modal, Q7), o estado desabilitado da
+    // Nota da seção é exercitado no componente standalone com hasSections=false.
+    const { CompactToolboxToolbar } = await import('./CompactToolboxToolbar')
+    const { container } = render(
+      <CompactToolboxToolbar
+        activeTabLabel="Teste"
+        activeSectionLabel={null}
+        activeTabId="plan"
+        activeSectionId={null}
+        hasSections={false}
+      />,
+    )
+    const disabledButton = within(container as HTMLElement).getByRole(
+      'button',
+      { name: 'Nota da seção' },
+    )
+    expect(disabledButton).toBeDisabled()
+    expect(disabledButton).toHaveClass('text-slate-300', 'dark:text-[#64748B]')
   })
 })

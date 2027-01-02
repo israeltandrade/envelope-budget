@@ -8,7 +8,7 @@ import type { BackupData } from '../application/ports'
 import { isoDate } from '../domain/period'
 import { createBackupFilePort as createBackupFilePortBase } from '../test/backup-file-port-mock'
 import { InMemoryBackupRepository } from '../test/in-memory-repositories'
-import { BackupPage } from './BackupPage'
+import { BackupModal } from './BackupModal'
 import type { BackupFilePort, FileOperationResult } from '../runtime/ports'
 
 function sampleData(): BackupData {
@@ -58,7 +58,7 @@ function backupFile(data: BackupData): string {
   return JSON.stringify({ schemaVersion: BACKUP_SCHEMA_VERSION, ...data })
 }
 
-describe('BackupPage (UI smoke)', () => {
+describe('BackupModal (UI smoke)', () => {
   let repository: InMemoryBackupRepository
   let service: BackupService
   let savedFiles: Array<{
@@ -120,9 +120,11 @@ describe('BackupPage (UI smoke)', () => {
 
   function renderPage(backupFilePort?: BackupFilePort) {
     return render(
-      <BackupPage
+      <BackupModal
         service={service}
         backupFile={backupFilePort ?? createBackupFilePort()}
+        isOpen
+        onClose={() => {}}
       />,
     )
   }
@@ -164,7 +166,9 @@ describe('BackupPage (UI smoke)', () => {
     await importBackupFile(user, backupFile(empty))
 
     // The gate opens with a dry-run preview; no native confirm() anymore.
-    const dialog = await screen.findByRole('dialog')
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Restaurar backup?',
+    })
     expect(
       within(dialog).getByText('Resumo do backup importado'),
     ).toBeInTheDocument()
@@ -184,7 +188,9 @@ describe('BackupPage (UI smoke)', () => {
 
     await importBackupFile(user, backupFile(sampleData()))
 
-    const dialog = await screen.findByRole('dialog')
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Restaurar backup?',
+    })
     await user.click(
       within(dialog).getByRole('button', { name: 'Baixar backup atual' }),
     )
@@ -195,7 +201,9 @@ describe('BackupPage (UI smoke)', () => {
       `envelope-budget-backup-${isoDate()}.json`,
     )
     // The gate stays open and the current data is untouched.
-    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    expect(
+      await screen.findByRole('dialog', { name: 'Restaurar backup?' }),
+    ).toBeInTheDocument()
     expect(await repository.exportAll()).toEqual(sampleData())
     expect(localStorage.getItem('envelope-budget.lastExport')).not.toBeNull()
     expect(
@@ -209,10 +217,14 @@ describe('BackupPage (UI smoke)', () => {
 
     await importBackupFile(user, backupFile(sampleData()))
 
-    const dialog = await screen.findByRole('dialog')
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Restaurar backup?',
+    })
     await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
 
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('dialog', { name: 'Restaurar backup?' }),
+    ).not.toBeInTheDocument()
     expect(screen.queryByText(/Backup importado/)).not.toBeInTheDocument()
     expect(await repository.exportAll()).toEqual(sampleData())
   })
@@ -227,7 +239,9 @@ describe('BackupPage (UI smoke)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       /Backup inválido/,
     )
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('dialog', { name: 'Restaurar backup?' }),
+    ).not.toBeInTheDocument()
     expect(confirmSpy).not.toHaveBeenCalled()
     expect(await repository.exportAll()).toEqual(sampleData())
   })
@@ -256,13 +270,15 @@ describe('BackupPage (UI smoke)', () => {
   describe('save result feedback (completed vs cancelled)', () => {
     function renderWithSaveResult(result: FileOperationResult) {
       return render(
-        <BackupPage
+        <BackupModal
           service={service}
           backupFile={createBackupFilePort({
             async saveTextFile() {
               return result
             },
           })}
+          isOpen
+          onClose={() => {}}
         />,
       )
     }
@@ -349,7 +365,9 @@ describe('BackupPage (UI smoke)', () => {
 
       await importBackupFile(user, backupFile(sampleData()))
 
-      const dialog = await screen.findByRole('dialog')
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Restaurar backup?',
+      })
       await user.click(
         within(dialog).getByRole('button', { name: 'Baixar backup atual' }),
       )
@@ -366,7 +384,9 @@ describe('BackupPage (UI smoke)', () => {
 
       await importBackupFile(user, backupFile(sampleData()))
 
-      const dialog = await screen.findByRole('dialog')
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Restaurar backup?',
+      })
       await user.click(
         within(dialog).getByRole('button', { name: 'Baixar backup atual' }),
       )
@@ -385,7 +405,9 @@ describe('BackupPage (UI smoke)', () => {
 
       await importBackupFile(user, backupFile(sampleData()))
 
-      const dialog = await screen.findByRole('dialog')
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Restaurar backup?',
+      })
       await user.click(
         within(dialog).getByRole('button', { name: 'Baixar backup atual' }),
       )
@@ -418,7 +440,9 @@ describe('BackupPage (UI smoke)', () => {
         filename: 'backup.json',
       })
 
-      const dialog = await screen.findByRole('dialog')
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Restaurar backup?',
+      })
       expect(
         within(dialog).getByText('Resumo do backup importado'),
       ).toBeInTheDocument()
@@ -441,7 +465,9 @@ describe('BackupPage (UI smoke)', () => {
         filename: 'backup.json',
       })
 
-      const dialog = await screen.findByRole('dialog')
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Restaurar backup?',
+      })
       await user.click(
         within(dialog).getByRole('button', { name: 'Restaurar e substituir' }),
       )
@@ -462,7 +488,9 @@ describe('BackupPage (UI smoke)', () => {
       expect(await screen.findByRole('alert')).toHaveTextContent(
         /Backup inválido/,
       )
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole('dialog', { name: 'Restaurar backup?' }),
+      ).not.toBeInTheDocument()
     })
 
     it('cancelled: stays silent — no dialog, no alert, no status', async () => {
@@ -470,7 +498,9 @@ describe('BackupPage (UI smoke)', () => {
       await importViaPort(user, { status: 'cancelled' })
 
       await vi.waitFor(() => {
-        expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+        expect(
+          screen.queryByRole('dialog', { name: 'Restaurar backup?' }),
+        ).not.toBeInTheDocument()
       })
       expect(screen.queryByRole('alert')).toBeNull()
       expect(screen.queryByRole('status')).toBeNull()
@@ -503,7 +533,12 @@ describe('BackupPage (UI smoke)', () => {
       } as unknown as BackupService
 
       render(
-        <BackupPage service={spyService} backupFile={createBackupFilePort()} />,
+        <BackupModal
+          service={spyService}
+          backupFile={createBackupFilePort()}
+          isOpen
+          onClose={() => {}}
+        />,
       )
 
       const exportJsonBtn = screen.getByRole('button', {
@@ -550,7 +585,12 @@ describe('BackupPage (UI smoke)', () => {
       } as unknown as BackupService
 
       render(
-        <BackupPage service={spyService} backupFile={createBackupFilePort()} />,
+        <BackupModal
+          service={spyService}
+          backupFile={createBackupFilePort()}
+          isOpen
+          onClose={() => {}}
+        />,
       )
 
       const exportJsonBtn = screen.getByRole('button', {
@@ -624,7 +664,12 @@ describe('BackupPage (UI smoke)', () => {
       } as unknown as BackupService
 
       render(
-        <BackupPage service={spyService} backupFile={createBackupFilePort()} />,
+        <BackupModal
+          service={spyService}
+          backupFile={createBackupFilePort()}
+          isOpen
+          onClose={() => {}}
+        />,
       )
 
       const exportJsonBtn = screen.getByRole('button', {
@@ -649,7 +694,9 @@ describe('BackupPage (UI smoke)', () => {
       )
 
       // Modal should be open
-      const dialog = await screen.findByRole('dialog')
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Restaurar backup?',
+      })
       const confirmBtn = within(dialog).getByRole('button', {
         name: 'Restaurar e substituir',
       })
@@ -658,7 +705,9 @@ describe('BackupPage (UI smoke)', () => {
       await user.click(confirmBtn)
 
       // Modal should be closed now
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole('dialog', { name: 'Restaurar backup?' }),
+      ).not.toBeInTheDocument()
 
       // All action buttons in main page should be disabled while isBusy is true
       expect(exportJsonBtn).toBeDisabled()
@@ -691,7 +740,12 @@ describe('BackupPage (UI smoke)', () => {
       } as unknown as BackupService
 
       render(
-        <BackupPage service={spyService} backupFile={createBackupFilePort()} />,
+        <BackupModal
+          service={spyService}
+          backupFile={createBackupFilePort()}
+          isOpen
+          onClose={() => {}}
+        />,
       )
 
       // Click export JSON - starts async operation
@@ -722,7 +776,12 @@ describe('BackupPage (UI smoke)', () => {
       } as unknown as BackupService
 
       render(
-        <BackupPage service={spyService} backupFile={createBackupFilePort()} />,
+        <BackupModal
+          service={spyService}
+          backupFile={createBackupFilePort()}
+          isOpen
+          onClose={() => {}}
+        />,
       )
 
       // Click export JSON - starts async operation
@@ -785,7 +844,12 @@ describe('BackupPage (UI smoke)', () => {
       })
 
       render(
-        <BackupPage service={spyService} backupFile={createBackupFilePort()} />,
+        <BackupModal
+          service={spyService}
+          backupFile={createBackupFilePort()}
+          isOpen
+          onClose={() => {}}
+        />,
       )
 
       await importBackupFile(
@@ -800,7 +864,9 @@ describe('BackupPage (UI smoke)', () => {
       )
 
       // Modal should be open
-      const dialog = await screen.findByRole('dialog')
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Restaurar backup?',
+      })
       expect(dialog).toBeInTheDocument()
 
       // Now start a separate busy operation (export JSON) while modal is open
@@ -809,7 +875,9 @@ describe('BackupPage (UI smoke)', () => {
       await user.click(screen.getByRole('button', { name: 'Exportar JSON' }))
 
       // Modal should still be open and accessible
-      expect(await screen.findByRole('dialog')).toBeInTheDocument()
+      expect(
+        await screen.findByRole('dialog', { name: 'Restaurar backup?' }),
+      ).toBeInTheDocument()
 
       // Modal buttons should be disabled because isBusy is true (passed as prop)
       const cancelBtn = within(dialog).getByRole('button', { name: 'Cancelar' })
@@ -828,7 +896,9 @@ describe('BackupPage (UI smoke)', () => {
       await waitFor(() => expect(savedFiles).toHaveLength(1))
 
       // Modal should still be open after busy completes
-      expect(await screen.findByRole('dialog')).toBeInTheDocument()
+      expect(
+        await screen.findByRole('dialog', { name: 'Restaurar backup?' }),
+      ).toBeInTheDocument()
 
       // Now modal buttons should be enabled again
       expect(cancelBtn).not.toBeDisabled()
@@ -879,16 +949,15 @@ describe('BackupPage (UI smoke)', () => {
       expect(csvCard).toHaveTextContent('O CSV não restaura dados.')
     })
 
-    it('mantém o wrapper space-y-6 e adiciona uma camada aninhada space-y-10 entre os cartões JSON e CSV', () => {
+    it('mantém o wrapper space-y-8 entre os cartões JSON e CSV no modal', () => {
       renderPage()
       const jsonCard = screen.getByRole('region', {
         name: 'Backup completo (JSON)',
       })
       const csvCard = screen.getByRole('region', { name: 'Exportar CSV' })
-      const breathing = jsonCard.closest('.space-y-10')
+      const breathing = jsonCard.closest('.space-y-8')
       expect(breathing).not.toBeNull()
       expect(breathing!.contains(csvCard)).toBe(true)
-      expect(jsonCard.closest('.space-y-6')).not.toBeNull()
     })
   })
 })

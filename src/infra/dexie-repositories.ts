@@ -8,6 +8,9 @@ import type {
   IncomeCategoryRepository,
   PurgeRepository,
   PurgeTarget,
+  ResetCounts,
+  ResetRepository,
+  ResetScope,
   TransactionRepository,
   ToolboxNoteRepository,
 } from '../application/ports'
@@ -249,6 +252,163 @@ export class DexieBackupRepository implements BackupRepository {
           this.db.transactions.bulkPut(data.transactions),
           this.db.toolboxNotes.bulkPut(data.toolboxNotes ?? []),
         ])
+      },
+    )
+  }
+}
+
+/**
+ * Seam C: Dexie adapter for the ResetRepository port (ADR-0022).
+ * countScope is a read transaction for direct + cascade counts;
+ * wipeScope is a single 'rw' transaction — all-or-nothing per scope
+ * (precedent: DexieBackupRepository.importAll).
+ */
+export class DexieResetRepository implements ResetRepository {
+  constructor(private readonly db: EnvelopeBudgetDatabase) {}
+
+  async countScope(scope: ResetScope): Promise<ResetCounts> {
+    return this.db.transaction(
+      'r',
+      [
+        this.db.balanceSources,
+        this.db.incomeCategories,
+        this.db.expenseEnvelopes,
+        this.db.transactions,
+        this.db.toolboxNotes,
+      ],
+      async () => {
+        switch (scope) {
+          case 'general': {
+            const [
+              sourcesCount,
+              incomeCatsCount,
+              envelopesCount,
+              transactionsCount,
+              notesCount,
+            ] = await Promise.all([
+              this.db.balanceSources.count(),
+              this.db.incomeCategories.count(),
+              this.db.expenseEnvelopes.count(),
+              this.db.transactions.count(),
+              this.db.toolboxNotes.count(),
+            ])
+            return {
+              direct:
+                sourcesCount +
+                incomeCatsCount +
+                envelopesCount +
+                transactionsCount +
+                notesCount,
+              cascade: 0,
+            }
+          }
+          case 'envelopes': {
+            const direct = await this.db.expenseEnvelopes.count()
+            const envelopes = await this.db.expenseEnvelopes.toArray()
+            const envelopeIds = new Set(envelopes.map((e) => e.id))
+            const allTransactions = await this.db.transactions.toArray()
+            const cascade = allTransactions.filter((t) =>
+              envelopeIds.has(t.envelopeId ?? ''),
+            ).length
+            return { direct, cascade }
+          }
+          case 'incomeCategories': {
+            const direct = await this.db.incomeCategories.count()
+            const categories = await this.db.incomeCategories.toArray()
+            const categoryIds = new Set(categories.map((c) => c.id))
+            const allTransactions = await this.db.transactions.toArray()
+            const cascade = allTransactions.filter((t) =>
+              categoryIds.has(t.incomeCategoryId ?? ''),
+            ).length
+            return { direct, cascade }
+          }
+          case 'periodPlanning': {
+            const [categories, envelopes] = await Promise.all([
+              this.db.incomeCategories.toArray(),
+              this.db.expenseEnvelopes.toArray(),
+            ])
+            const direct =
+              categories.filter((c) => c.plannedAmount !== 0).length +
+              envelopes.filter((e) => e.plannedAmount !== 0).length
+            return { direct, cascade: 0 }
+          }
+          case 'movements': {
+            const direct = await this.db.transactions.count()
+            return { direct, cascade: 0 }
+          }
+        }
+      },
+    )
+  }
+
+  async wipeScope(scope: ResetScope): Promise<void> {
+    await this.db.transaction(
+      'rw',
+      [
+        this.db.balanceSources,
+        this.db.incomeCategories,
+        this.db.expenseEnvelopes,
+        this.db.transactions,
+        this.db.toolboxNotes,
+      ],
+      async () => {
+        switch (scope) {
+          case 'general': {
+            await Promise.all(
+              TABLES.map((table) => this.db.table(table).clear()),
+            )
+            break
+          }
+          case 'envelopes': {
+            const envelopes = await this.db.expenseEnvelopes.toArray()
+            const envelopeIds = new Set(envelopes.map((e) => e.id))
+            const allTransactions = await this.db.transactions.toArray()
+            const doomedIds = allTransactions
+              .filter((t) => envelopeIds.has(t.envelopeId ?? ''))
+              .map((t) => t.id)
+            if (doomedIds.length > 0) {
+              await this.db.transactions.bulkDelete(doomedIds)
+            }
+            await this.db.expenseEnvelopes.clear()
+            break
+          }
+          case 'incomeCategories': {
+            const categories = await this.db.incomeCategories.toArray()
+            const categoryIds = new Set(categories.map((c) => c.id))
+            const allTransactions = await this.db.transactions.toArray()
+            const doomedIds = allTransactions
+              .filter((t) => categoryIds.has(t.incomeCategoryId ?? ''))
+              .map((t) => t.id)
+            if (doomedIds.length > 0) {
+              await this.db.transactions.bulkDelete(doomedIds)
+            }
+            await this.db.incomeCategories.clear()
+            break
+          }
+          case 'periodPlanning': {
+            const [categories, envelopes] = await Promise.all([
+              this.db.incomeCategories.toArray(),
+              this.db.expenseEnvelopes.toArray(),
+            ])
+            const zeroedCategories = categories
+              .filter((c) => c.plannedAmount !== 0)
+              .map((c) => ({ ...c, plannedAmount: 0 }))
+            const zeroedEnvelopes = envelopes
+              .filter((e) => e.plannedAmount !== 0)
+              .map((e) => ({ ...e, plannedAmount: 0 }))
+            if (zeroedCategories.length > 0) {
+              await this.db.incomeCategories.bulkPut(zeroedCategories)
+            }
+            if (zeroedEnvelopes.length > 0) {
+              await this.db.expenseEnvelopes.bulkPut(zeroedEnvelopes)
+            }
+            break
+          }
+          case 'movements': {
+            await this.db.transactions.clear()
+            break
+          }
+        }
       },
     )
   }

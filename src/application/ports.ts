@@ -110,3 +110,51 @@ export interface BackupRepository {
   exportAll(): Promise<BackupData>
   importAll(data: BackupData): Promise<void>
 }
+
+/**
+ * Reset scope — which group of entities to zero.
+ * - `general`: all 5 tables (balanceSources, incomeCategories, expenseEnvelopes, transactions, toolboxNotes)
+ * - `envelopes`: expenseEnvelopes + cascaded transactions
+ * - `incomeCategories`: incomeCategories + cascaded transactions
+ * - `periodPlanning`: UPDATE plannedAmount=0 on incomeCategories + expenseEnvelopes (no entity deletion)
+ * - `movements`: transactions
+ * Fontes de Saldo only in `general`. Dashboard never. toolboxNotes only in `general`.
+ * (ADR-0022)
+ */
+export type ResetScope =
+  'general' | 'envelopes' | 'incomeCategories' | 'periodPlanning' | 'movements'
+
+/** Direct + cascade counts for a given scope. */
+export interface ResetCounts {
+  /** Direct count of the target entity/entities for this scope. */
+  direct: number
+  /** Cascade count (dependent transactions). Zero for periodPlanning and movements. */
+  cascade: number
+}
+
+/** Impact preview returned by ResetService.preview(). */
+export interface ResetImpact {
+  scope: ResetScope
+  counts: ResetCounts
+  /** Human-readable warning for the confirmation modal. */
+  warning: string
+}
+
+/**
+ * Reset port. The service (Seam A) owns scope logic and counts; the adapter
+ * (Seam C) executes the wipe atomically — all-or-nothing per scope
+ * (precedent: DexieBackupRepository.importAll).
+ */
+export interface ResetRepository {
+  /**
+   * Returns direct + cascade counts for the given scope.
+   * Read transaction only.
+   */
+  countScope(scope: ResetScope): Promise<ResetCounts>
+
+  /**
+   * Atomically wipes the given scope.
+   * Single 'rw' transaction — either everything is removed or nothing.
+   */
+  wipeScope(scope: ResetScope): Promise<void>
+}

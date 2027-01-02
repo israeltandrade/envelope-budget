@@ -5,6 +5,9 @@ import type {
   PlannedItemRepository,
   PurgeRepository,
   PurgeTarget,
+  ResetCounts,
+  ResetRepository,
+  ResetScope,
   TransactionRepository,
   ToolboxNoteRepository,
 } from '../application/ports'
@@ -140,6 +143,10 @@ export class InMemoryTransactionRepository implements TransactionRepository {
       isArchived: transaction.isArchived ?? false,
     }))
   }
+
+  clear(): void {
+    this.items = []
+  }
 }
 
 /**
@@ -255,5 +262,149 @@ export class InMemoryToolboxNoteRepository implements ToolboxNoteRepository {
 
   clear(): void {
     this.items.clear()
+  }
+}
+
+/**
+ * In-memory ResetRepository (Seam A tests). Mirrors the Dexie adapter:
+ * countScope returns direct + cascade counts; wipeScope executes the
+ * atomic wipe per scope. `failOnWipe` lets tests exercise the
+ * persistence-failure path.
+ */
+export class InMemoryResetRepository implements ResetRepository {
+  constructor(
+    private readonly sources: InMemoryBalanceSourceRepository,
+    private readonly incomeCategories: InMemoryPlannedItemRepository<IncomeCategory>,
+    private readonly envelopes: InMemoryPlannedItemRepository<ExpenseEnvelope>,
+    private readonly transactions: InMemoryTransactionRepository,
+    private readonly toolboxNotes: InMemoryToolboxNoteRepository,
+  ) {}
+
+  failOnWipe = false
+  wipeCalls: ResetScope[] = []
+
+  async countScope(scope: ResetScope): Promise<ResetCounts> {
+    const [, incomeCats, envelopes, transactions] = await Promise.all([
+      this.sources.listAll(),
+      this.incomeCategories.listAll(),
+      this.envelopes.listAll(),
+      this.transactions.listAll(),
+      this.toolboxNotes.listAll(),
+    ])
+
+    switch (scope) {
+      case 'general': {
+        const [allSources, , , allTransactions, allNotes] = await Promise.all([
+          this.sources.listAll(),
+          this.incomeCategories.listAll(),
+          this.envelopes.listAll(),
+          this.transactions.listAll(),
+          this.toolboxNotes.listAll(),
+        ])
+        const direct =
+          allSources.length +
+          incomeCats.length +
+          envelopes.length +
+          allTransactions.length +
+          allNotes.length
+        return { direct, cascade: 0 }
+      }
+      case 'envelopes': {
+        const direct = envelopes.length
+        const envelopeIds = new Set(envelopes.map((e) => e.id))
+        const cascade = transactions.filter((t) =>
+          envelopeIds.has(t.envelopeId ?? ''),
+        ).length
+        return { direct, cascade }
+      }
+      case 'incomeCategories': {
+        const direct = incomeCats.length
+        const categoryIds = new Set(incomeCats.map((c) => c.id))
+        const cascade = transactions.filter((t) =>
+          categoryIds.has(t.incomeCategoryId ?? ''),
+        ).length
+        return { direct, cascade }
+      }
+      case 'periodPlanning': {
+        // Direct = entities with plannedAmount !== 0 (both income and envelopes)
+        const direct =
+          incomeCats.filter((c) => c.plannedAmount !== 0).length +
+          envelopes.filter((e) => e.plannedAmount !== 0).length
+        return { direct, cascade: 0 }
+      }
+      case 'movements': {
+        const direct = transactions.length
+        return { direct, cascade: 0 }
+      }
+    }
+  }
+
+  async wipeScope(scope: ResetScope): Promise<void> {
+    this.wipeCalls.push(scope)
+    if (this.failOnWipe) {
+      throw new Error('falha simulada de persistência no wipe')
+    }
+
+    const [, incomeCats, envelopes, transactions] = await Promise.all([
+      this.sources.listAll(),
+      this.incomeCategories.listAll(),
+      this.envelopes.listAll(),
+      this.transactions.listAll(),
+      this.toolboxNotes.listAll(),
+    ])
+
+    switch (scope) {
+      case 'general': {
+        // Clear all 5 tables
+        this.sources.clear()
+        this.incomeCategories.clear()
+        this.envelopes.clear()
+        this.transactions.clear()
+        this.toolboxNotes.clear()
+        break
+      }
+      case 'envelopes': {
+        const envelopeIds = new Set(envelopes.map((e) => e.id))
+        // Delete envelopes
+        this.envelopes.clear()
+        // Cascade delete transactions with envelopeId in envelopeIds
+        await this.transactions.removeMany(
+          transactions
+            .filter((t) => envelopeIds.has(t.envelopeId ?? ''))
+            .map((t) => t.id),
+        )
+        break
+      }
+      case 'incomeCategories': {
+        const categoryIds = new Set(incomeCats.map((c) => c.id))
+        // Delete income categories
+        this.incomeCategories.clear()
+        // Cascade delete transactions with incomeCategoryId in categoryIds
+        await this.transactions.removeMany(
+          transactions
+            .filter((t) => categoryIds.has(t.incomeCategoryId ?? ''))
+            .map((t) => t.id),
+        )
+        break
+      }
+      case 'periodPlanning': {
+        // UPDATE: zero plannedAmount on all incomeCategories and expenseEnvelopes
+        for (const cat of incomeCats) {
+          if (cat.plannedAmount !== 0) {
+            await this.incomeCategories.save({ ...cat, plannedAmount: 0 })
+          }
+        }
+        for (const env of envelopes) {
+          if (env.plannedAmount !== 0) {
+            await this.envelopes.save({ ...env, plannedAmount: 0 })
+          }
+        }
+        break
+      }
+      case 'movements': {
+        this.transactions.clear()
+        break
+      }
+    }
   }
 }

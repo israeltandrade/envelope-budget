@@ -25,3 +25,10 @@ export class BackupError extends Error {
     this.name = 'BackupError'
   }
 }
+
+export class ResetError extends Error {
+  constructor(message = 'Não foi possível concluir a operação de Reset.') {
+    super(message)
+    this.name = 'ResetError'
+  }
+}

@@ -143,6 +143,10 @@ export class InMemoryTransactionRepository implements TransactionRepository {
       isArchived: transaction.isArchived ?? false,
     }))
   }
+
+  clear(): void {
+    this.items = []
+  }
 }
 
 /**

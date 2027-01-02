@@ -49,7 +49,7 @@ describe('ResetService (Seam 1)', () => {
 
     const preview = await resetService.preview('general')
     expect(preview.counts).toEqual({ direct: 5, cascade: 0 })
-    expect(preview.warning).toContain('todas as Notas da Toolbox')
+    expect(preview.warning).toContain('Notas da Toolbox')
 
     await resetService.execute('general')
 

@@ -8,6 +8,9 @@ import type {
   IncomeCategoryRepository,
   PurgeRepository,
   PurgeTarget,
+  ResetCounts,
+  ResetRepository,
+  ResetScope,
   TransactionRepository,
   ToolboxNoteRepository,
 } from '../application/ports'

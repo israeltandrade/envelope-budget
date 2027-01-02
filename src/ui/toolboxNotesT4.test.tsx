@@ -25,7 +25,7 @@ import {
 } from '../test/sectionPageMocks'
 import { createBackupFilePort } from '../test/backup-file-port-mock'
 import { App } from './App'
-import type { BackupFilePort } from '../runtime/ports'
+import type { BackupFilePort, RuntimeInfoPort } from '../runtime/ports'
 
 interface AppServices {
   service: BalanceSourcesService
@@ -36,6 +36,7 @@ interface AppServices {
   backupService: BackupService
   toolboxNotesService: ToolboxNotesService
   backupFile: BackupFilePort
+  runtimeInfo: RuntimeInfoPort
 }
 
 function createAppServices(): AppServices {
@@ -89,6 +90,16 @@ function createAppServices(): AppServices {
   // Mock de BackupFilePort para testes
   const backupFile = createBackupFilePort()
 
+  // Mock de RuntimeInfoPort para testes (valores fixos e arbitrários)
+  const runtimeInfo: RuntimeInfoPort = {
+    getInfo: () => ({
+      appVersion: '0.0.0-test',
+      databaseSchemaVersion: 4,
+      backupSchemaVersion: 2,
+      environment: 'web',
+    }),
+  }
+
   return {
     service,
     movementsService,
@@ -98,6 +109,7 @@ function createAppServices(): AppServices {
     backupService,
     toolboxNotesService,
     backupFile,
+    runtimeInfo,
   }
 }
 

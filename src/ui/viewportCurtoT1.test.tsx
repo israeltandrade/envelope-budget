@@ -42,7 +42,7 @@ import { createBackupFilePort } from '../test/backup-file-port-mock'
 import { MovementsPage } from './MovementsPage'
 import { PlanPage } from './PlanPage'
 import { resolveViewportProfile } from './useViewportProfile'
-import type { BackupFilePort } from '../runtime/ports'
+import type { BackupFilePort, RuntimeInfoPort } from '../runtime/ports'
 
 interface PlanPageServices {
   service: PlanService
@@ -283,6 +283,7 @@ interface AppServices {
   backupService: BackupService
   toolboxNotesService: ToolboxNotesService
   backupFile: BackupFilePort
+  runtimeInfo: RuntimeInfoPort
 }
 
 function createAppServices(): AppServices {
@@ -332,6 +333,16 @@ function createAppServices(): AppServices {
   // Mock de BackupFilePort para testes
   const backupFile = createBackupFilePort()
 
+  // Mock de RuntimeInfoPort para testes (valores fixos e arbitrários)
+  const runtimeInfo: RuntimeInfoPort = {
+    getInfo: () => ({
+      appVersion: '0.0.0-test',
+      databaseSchemaVersion: 4,
+      backupSchemaVersion: 2,
+      environment: 'web',
+    }),
+  }
+
   return {
     service,
     movementsService,
@@ -343,6 +354,7 @@ function createAppServices(): AppServices {
       new InMemoryToolboxNoteRepository(),
     ),
     backupFile,
+    runtimeInfo,
   }
 }
 
@@ -660,6 +672,7 @@ describe('Perfil curto de viewport (#151)', () => {
         backupService={services.backupService}
         toolboxNotesService={services.toolboxNotesService}
         backupFile={services.backupFile}
+        runtimeInfo={services.runtimeInfo}
       />,
     )
 

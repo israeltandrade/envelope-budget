@@ -25,7 +25,7 @@ import {
 } from '../test/sectionPageMocks'
 import { createBackupFilePort } from '../test/backup-file-port-mock'
 import { App } from './App'
-import type { BackupFilePort } from '../runtime/ports'
+import type { BackupFilePort, RuntimeInfoPort } from '../runtime/ports'
 
 interface AppServices {
   service: BalanceSourcesService
@@ -36,6 +36,7 @@ interface AppServices {
   backupService: BackupService
   toolboxNotesService: ToolboxNotesService
   backupFile: BackupFilePort
+  runtimeInfo: RuntimeInfoPort
 }
 
 function createAppServices(): AppServices {
@@ -89,6 +90,16 @@ function createAppServices(): AppServices {
   // Mock de BackupFilePort para testes
   const backupFile = createBackupFilePort()
 
+  // Mock de RuntimeInfoPort para testes (valores fixos e arbitrários)
+  const runtimeInfo: RuntimeInfoPort = {
+    getInfo: () => ({
+      appVersion: '0.0.0-test',
+      databaseSchemaVersion: 4,
+      backupSchemaVersion: 2,
+      environment: 'web',
+    }),
+  }
+
   return {
     service,
     movementsService,
@@ -98,6 +109,7 @@ function createAppServices(): AppServices {
     backupService,
     toolboxNotesService,
     backupFile,
+    runtimeInfo,
   }
 }
 
@@ -292,7 +304,7 @@ describe('Toolbox compacta — footer unificado (#159)', () => {
     restoreSectionPageMocks()
   })
 
-  it('renderiza 5 ícones na barra inferior (sem popover Ferramentas e sem segundo <nav>)', () => {
+  it('renderiza 6 ícones na barra inferior (sem popover Ferramentas e sem segundo <nav>)', () => {
     renderAppWithServices(services)
 
     const nav = getCompactNav()
@@ -306,6 +318,7 @@ describe('Toolbox compacta — footer unificado (#159)', () => {
       'Nota da aba',
       'Nota da seção',
       'Tema escuro',
+      'Diagnóstico',
     ])
 
     // Apenas 2 <nav> no documento: header (Áreas do aplicativo) + footer

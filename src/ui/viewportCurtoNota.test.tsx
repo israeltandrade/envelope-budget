@@ -24,6 +24,7 @@ import {
   setWindowWidth,
 } from '../test/sectionPageMocks'
 import { createBackupFilePort } from '../test/backup-file-port-mock'
+import type { RuntimeInfoPort } from '../runtime/ports'
 import { App } from './App'
 
 function createAppServices() {
@@ -77,6 +78,16 @@ function createAppServices() {
   // Mock de BackupFilePort para testes
   const backupFile = createBackupFilePort()
 
+  // Mock de RuntimeInfoPort para testes (valores fixos e arbitrários)
+  const runtimeInfo: RuntimeInfoPort = {
+    getInfo: () => ({
+      appVersion: '0.0.0-test',
+      databaseSchemaVersion: 4,
+      backupSchemaVersion: 2,
+      environment: 'web',
+    }),
+  }
+
   return {
     service,
     movementsService,
@@ -86,6 +97,7 @@ function createAppServices() {
     backupService,
     toolboxNotesService,
     backupFile,
+    runtimeInfo,
   }
 }
 
@@ -113,7 +125,13 @@ describe.each([
       'general',
       Array.from({ length: 60 }, (_, index) => `linha ${index + 1}`).join('\n'),
     )
-    render(<App {...services} backupFile={services.backupFile} />)
+    render(
+      <App
+        {...services}
+        backupFile={services.backupFile}
+        runtimeInfo={services.runtimeInfo}
+      />,
+    )
 
     const before = document.body.scrollHeight
     const bodyOverflowBefore = document.body.style.overflow

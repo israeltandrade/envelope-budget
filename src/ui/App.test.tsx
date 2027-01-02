@@ -24,7 +24,11 @@ import {
 import { createBackupFilePort } from '../test/backup-file-port-mock'
 import { App } from './App'
 import { formatBRL, formatCentsForInput } from '../domain/money'
-import type { BackupFilePort } from '../runtime/ports'
+import type {
+  BackupFilePort,
+  RuntimeInfoPort,
+  RuntimeInfo,
+} from '../runtime/ports'
 
 /**
  * formatBRL uses a non-breaking space after "R$"; getByText compares
@@ -42,6 +46,7 @@ interface AppServices {
   backupService: BackupService
   toolboxNotesService: ToolboxNotesService
   backupFile: BackupFilePort
+  runtimeInfo: RuntimeInfoPort
 }
 
 function createAppServices(): AppServices {
@@ -95,6 +100,17 @@ function createAppServices(): AppServices {
   // Mock de BackupFilePort para testes
   const backupFile = createBackupFilePort()
 
+  // Mock de RuntimeInfoPort para testes
+  const testRuntimeInfo: RuntimeInfo = {
+    appVersion: '0.0.0-test',
+    databaseSchemaVersion: 4,
+    backupSchemaVersion: 2,
+    environment: 'web',
+  }
+  const runtimeInfo: RuntimeInfoPort = {
+    getInfo: () => testRuntimeInfo,
+  }
+
   return {
     service,
     movementsService,
@@ -104,6 +120,7 @@ function createAppServices(): AppServices {
     backupService,
     toolboxNotesService,
     backupFile,
+    runtimeInfo,
   }
 }
 
@@ -116,6 +133,7 @@ function renderAppWithServices({
   backupService,
   toolboxNotesService,
   backupFile,
+  runtimeInfo,
 }: AppServices) {
   return render(
     <App
@@ -127,6 +145,7 @@ function renderAppWithServices({
       backupService={backupService}
       toolboxNotesService={toolboxNotesService}
       backupFile={backupFile}
+      runtimeInfo={runtimeInfo}
     />,
   )
 }
@@ -140,6 +159,7 @@ describe('App smoke (Fontes e planejamento)', () => {
   let backupService: BackupService
   let toolboxNotesService: ToolboxNotesService
   let backupFile: BackupFilePort
+  let runtimeInfo: RuntimeInfoPort
   let scrollTo: ReturnType<typeof vi.fn>
   let scrollIntoView: ReturnType<typeof vi.fn>
 
@@ -156,6 +176,7 @@ describe('App smoke (Fontes e planejamento)', () => {
     backupService = services.backupService
     toolboxNotesService = services.toolboxNotesService
     backupFile = services.backupFile
+    runtimeInfo = services.runtimeInfo
   })
 
   function renderApp() {
@@ -168,6 +189,7 @@ describe('App smoke (Fontes e planejamento)', () => {
       backupService,
       toolboxNotesService,
       backupFile,
+      runtimeInfo,
     })
   }
 
@@ -427,6 +449,7 @@ describe('App smoke (Fontes e planejamento)', () => {
       'Nota da aba',
       'Nota da seção',
       'Tema escuro',
+      'Diagnóstico',
     ])
     expect(
       within(footer).getByRole('button', { name: 'Nota da seção' }),
@@ -753,6 +776,7 @@ describe('wheel nas abas do header', () => {
   let backupService: BackupService
   let toolboxNotesService: ToolboxNotesService
   let backupFile: BackupFilePort
+  let runtimeInfo: RuntimeInfoPort
   let scrollIntoView: ReturnType<typeof vi.fn>
 
   afterEach(restoreSectionPageMocks)
@@ -768,6 +792,7 @@ describe('wheel nas abas do header', () => {
     backupService = services.backupService
     toolboxNotesService = services.toolboxNotesService
     backupFile = services.backupFile
+    runtimeInfo = services.runtimeInfo
   })
 
   function renderApp() {
@@ -780,6 +805,7 @@ describe('wheel nas abas do header', () => {
       backupService,
       toolboxNotesService,
       backupFile,
+      runtimeInfo,
     })
   }
 
@@ -1103,6 +1129,7 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
   let backupService: BackupService
   let toolboxNotesService: ToolboxNotesService
   let backupFile: BackupFilePort
+  let runtimeInfo: RuntimeInfoPort
 
   afterEach(() => {
     vi.restoreAllMocks()
@@ -1120,6 +1147,7 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
     backupService = services.backupService
     toolboxNotesService = services.toolboxNotesService
     backupFile = services.backupFile
+    runtimeInfo = services.runtimeInfo
   })
 
   function renderApp() {
@@ -1132,10 +1160,11 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
       backupService,
       toolboxNotesService,
       backupFile,
+      runtimeInfo,
     })
   }
 
-  it('renderiza a Toolbox fora do main, sem nav, com 5 ferramentas em pt-BR e contrato de posicionamento/breakpoint', () => {
+  it('renderiza a Toolbox fora do main, sem nav, com 6 ferramentas em pt-BR e contrato de posicionamento/breakpoint', () => {
     renderApp()
 
     const toolbox = screen.getByRole('complementary', { name: 'Toolbox' })
@@ -1166,9 +1195,10 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
       'Nota da aba',
       'Nota da seção',
       'Tema escuro',
+      'Diagnóstico',
     ]
     const buttons = within(toolbox).getAllByRole('button')
-    expect(buttons).toHaveLength(5)
+    expect(buttons).toHaveLength(6)
     for (const label of labels) {
       const button = within(toolbox).getByRole('button', { name: label })
       expect(button).toHaveAttribute('title', label)
@@ -1177,7 +1207,100 @@ describe('Toolbox compacta à esquerda (UI-only)', () => {
     }
 
     const grid = within(toolbox).getByRole('group', { name: 'Ferramentas' })
-    expect(grid).toHaveClass('grid', 'grid-cols-5')
+    expect(grid).toHaveClass('grid', 'grid-cols-6')
+  })
+
+  it('abre o painel de diagnóstico pela Toolbox exibindo o triplo versionamento do port e fecha por Fechar', async () => {
+    const user = userEvent.setup()
+    renderApp()
+    const header = screen.getByRole('banner')
+    await within(header).findByText('Fontes de saldo')
+
+    const toolbox = screen.getByRole('complementary', { name: 'Toolbox' })
+    // Fechado por padrão: nenhum painel no DOM.
+    expect(
+      screen.queryByRole('region', { name: 'Painel de diagnóstico' }),
+    ).not.toBeInTheDocument()
+
+    const diagnosticButton = within(toolbox).getByRole('button', {
+      name: 'Diagnóstico',
+    })
+    expect(diagnosticButton).toHaveAttribute('aria-pressed', 'false')
+
+    await user.click(diagnosticButton)
+    expect(diagnosticButton).toHaveAttribute('aria-pressed', 'true')
+
+    // O painel é irmão do drawer de notas, dentro do <aside> da Toolbox.
+    const panel = within(toolbox).getByRole('region', {
+      name: 'Painel de diagnóstico',
+    })
+    // Exibe exatamente o que o port de teste expõe (fonte única, nada hardcoded).
+    expect(
+      within(panel).getByText('Versão do aplicativo').nextElementSibling,
+    ).toHaveTextContent('0.0.0-test')
+    expect(
+      within(panel).getByText('Versão do schema do banco').nextElementSibling,
+    ).toHaveTextContent('4')
+    expect(
+      within(panel).getByText('Versão do schema de backup').nextElementSibling,
+    ).toHaveTextContent('2')
+    expect(
+      within(panel).getByText('Ambiente de execução').nextElementSibling,
+    ).toHaveTextContent('web')
+
+    // Reclique no mesmo ícone fecha (paridade com as Notas).
+    await user.click(diagnosticButton)
+    expect(diagnosticButton).toHaveAttribute('aria-pressed', 'false')
+    expect(
+      screen.queryByRole('region', { name: 'Painel de diagnóstico' }),
+    ).not.toBeInTheDocument()
+
+    // Reabre e fecha pelo botão Fechar do painel.
+    await user.click(diagnosticButton)
+    await user.click(
+      within(
+        within(toolbox).getByRole('region', { name: 'Painel de diagnóstico' }),
+      ).getByRole('button', { name: 'Fechar' }),
+    )
+    expect(
+      screen.queryByRole('region', { name: 'Painel de diagnóstico' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('abre o painel de diagnóstico na aba Backup (footer compacto) via diálogo modal', async () => {
+    const user = userEvent.setup()
+    renderApp()
+    const header = screen.getByRole('banner')
+    await within(header).findByText('Fontes de saldo')
+
+    await user.click(within(header).getByRole('button', { name: 'Backup' }))
+    const footer = screen.getByRole('contentinfo')
+    const diagnosticButton = within(footer).getByRole('button', {
+      name: 'Diagnóstico',
+    })
+    expect(diagnosticButton).toHaveAttribute('aria-pressed', 'false')
+
+    await user.click(diagnosticButton)
+    expect(diagnosticButton).toHaveAttribute('aria-pressed', 'true')
+
+    const dialog = screen.getByRole('dialog', {
+      name: 'Painel de diagnóstico',
+    })
+    expect(
+      within(dialog).getByText('Versão do aplicativo').nextElementSibling,
+    ).toHaveTextContent('0.0.0-test')
+    expect(
+      within(dialog).getByText('Versão do schema do banco').nextElementSibling,
+    ).toHaveTextContent('4')
+    expect(
+      within(dialog).getByText('Versão do schema de backup').nextElementSibling,
+    ).toHaveTextContent('2')
+
+    await user.click(diagnosticButton)
+    expect(diagnosticButton).toHaveAttribute('aria-pressed', 'false')
+    expect(
+      screen.queryByRole('dialog', { name: 'Painel de diagnóstico' }),
+    ).not.toBeInTheDocument()
   })
 
   it('alterna Modo foco e Tema escuro de forma independente; o tema se aplica ao <html> e persiste', async () => {
@@ -1532,6 +1655,7 @@ describe('Superfícies e navegação no tema escuro (#177) — contrato de class
   let backupService: BackupService
   let toolboxNotesService: ToolboxNotesService
   let backupFile: BackupFilePort
+  let runtimeInfo: RuntimeInfoPort
 
   afterEach(restoreSectionPageMocks)
 
@@ -1546,6 +1670,7 @@ describe('Superfícies e navegação no tema escuro (#177) — contrato de class
     backupService = services.backupService
     toolboxNotesService = services.toolboxNotesService
     backupFile = services.backupFile
+    runtimeInfo = services.runtimeInfo
   })
 
   function renderApp() {
@@ -1558,6 +1683,7 @@ describe('Superfícies e navegação no tema escuro (#177) — contrato de class
       backupService,
       toolboxNotesService,
       backupFile,
+      runtimeInfo,
     })
   }
 
@@ -1694,6 +1820,7 @@ describe('Controles, formulários, alertas e modais no tema escuro (#179) — co
   let backupService: BackupService
   let toolboxNotesService: ToolboxNotesService
   let backupFile: BackupFilePort
+  let runtimeInfo: RuntimeInfoPort
 
   afterEach(restoreSectionPageMocks)
 
@@ -1708,6 +1835,7 @@ describe('Controles, formulários, alertas e modais no tema escuro (#179) — co
     backupService = services.backupService
     toolboxNotesService = services.toolboxNotesService
     backupFile = services.backupFile
+    runtimeInfo = services.runtimeInfo
   })
 
   function renderApp() {
@@ -1720,6 +1848,7 @@ describe('Controles, formulários, alertas e modais no tema escuro (#179) — co
       backupService,
       toolboxNotesService,
       backupFile,
+      runtimeInfo,
     })
   }
 
@@ -1826,6 +1955,7 @@ describe('Varredura final do tema escuro (#181) — contrato de classes', () => 
   let backupService: BackupService
   let toolboxNotesService: ToolboxNotesService
   let backupFile: BackupFilePort
+  let runtimeInfo: RuntimeInfoPort
 
   afterEach(restoreSectionPageMocks)
 
@@ -1840,6 +1970,7 @@ describe('Varredura final do tema escuro (#181) — contrato de classes', () => 
     backupService = services.backupService
     toolboxNotesService = services.toolboxNotesService
     backupFile = services.backupFile
+    runtimeInfo = services.runtimeInfo
   })
 
   function renderApp() {
@@ -1852,6 +1983,7 @@ describe('Varredura final do tema escuro (#181) — contrato de classes', () => 
       backupService,
       toolboxNotesService,
       backupFile,
+      runtimeInfo,
     })
   }
 

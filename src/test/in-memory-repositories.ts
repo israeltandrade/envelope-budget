@@ -284,23 +284,29 @@ export class InMemoryResetRepository implements ResetRepository {
   wipeCalls: ResetScope[] = []
 
   async countScope(scope: ResetScope): Promise<ResetCounts> {
-    const [sources, incomeCats, envelopes, transactions, notes] =
-      await Promise.all([
-        this.sources.listAll(),
-        this.incomeCategories.listAll(),
-        this.envelopes.listAll(),
-        this.transactions.listAll(),
-        this.toolboxNotes.listAll(),
-      ])
+    const [, incomeCats, envelopes, transactions] = await Promise.all([
+      this.sources.listAll(),
+      this.incomeCategories.listAll(),
+      this.envelopes.listAll(),
+      this.transactions.listAll(),
+      this.toolboxNotes.listAll(),
+    ])
 
     switch (scope) {
       case 'general': {
+        const [allSources, , , allTransactions, allNotes] = await Promise.all([
+          this.sources.listAll(),
+          this.incomeCategories.listAll(),
+          this.envelopes.listAll(),
+          this.transactions.listAll(),
+          this.toolboxNotes.listAll(),
+        ])
         const direct =
-          sources.length +
+          allSources.length +
           incomeCats.length +
           envelopes.length +
-          transactions.length +
-          notes.length
+          allTransactions.length +
+          allNotes.length
         return { direct, cascade: 0 }
       }
       case 'envelopes': {
@@ -339,14 +345,13 @@ export class InMemoryResetRepository implements ResetRepository {
       throw new Error('falha simulada de persistência no wipe')
     }
 
-    const [sources, incomeCats, envelopes, transactions, notes] =
-      await Promise.all([
-        this.sources.listAll(),
-        this.incomeCategories.listAll(),
-        this.envelopes.listAll(),
-        this.transactions.listAll(),
-        this.toolboxNotes.listAll(),
-      ])
+    const [, incomeCats, envelopes, transactions] = await Promise.all([
+      this.sources.listAll(),
+      this.incomeCategories.listAll(),
+      this.envelopes.listAll(),
+      this.transactions.listAll(),
+      this.toolboxNotes.listAll(),
+    ])
 
     switch (scope) {
       case 'general': {

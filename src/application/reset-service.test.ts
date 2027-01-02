@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { ResetService } from './reset-service'
 import { BackupService } from './backup-service'
 import { ResetError } from './errors'
+import type { ExpenseEnvelope, IncomeCategory } from '../domain/plan'
 import {
   InMemoryBalanceSourceRepository,
   InMemoryPlannedItemRepository,
@@ -13,8 +14,8 @@ import {
 
 describe('ResetService (Seam 1)', () => {
   let sources: InMemoryBalanceSourceRepository
-  let incomeCategories: InMemoryPlannedItemRepository<any>
-  let envelopes: InMemoryPlannedItemRepository<any>
+  let incomeCategories: InMemoryPlannedItemRepository<IncomeCategory>
+  let envelopes: InMemoryPlannedItemRepository<ExpenseEnvelope>
   let transactions: InMemoryTransactionRepository
   let toolboxNotes: InMemoryToolboxNoteRepository
   let backupRepo: InMemoryBackupRepository
@@ -41,11 +42,34 @@ describe('ResetService (Seam 1)', () => {
   })
 
   it('previews and executes general reset (wipes all 5 tables including toolboxNotes)', async () => {
-    sources.seed([{ id: 's1', name: 'Conta', initialBalance: 1000, minimumBalance: 0, isArchived: false }])
-    incomeCategories.seed([{ id: 'c1', name: 'Salário', plannedAmount: 5000, isArchived: false }])
-    envelopes.seed([{ id: 'e1', name: 'Alimentação', plannedAmount: 1000, isArchived: false }])
-    transactions.seed([{ id: 't1', date: '2027-01-01', description: 'Compra', type: 'EXPENSE', amount: 100, sourceId: 's1', envelopeId: 'e1', isArchived: false }])
-    toolboxNotes.seed([{ key: 'general', title: 'Nota', content: 'Conteúdo', updatedAt: 123 }])
+    sources.seed([
+      {
+        id: 's1',
+        name: 'Conta',
+        initialBalance: 1000,
+        minimumBalance: 0,
+        isArchived: false,
+      },
+    ])
+    incomeCategories.seed([
+      { id: 'c1', name: 'Salário', plannedAmount: 5000, isArchived: false },
+    ])
+    envelopes.seed([
+      { id: 'e1', name: 'Alimentação', plannedAmount: 1000, isArchived: false },
+    ])
+    transactions.seed([
+      {
+        id: 't1',
+        date: '2027-01-01',
+        description: 'Compra',
+        type: 'EXPENSE',
+        amount: 100,
+        sourceId: 's1',
+        envelopeId: 'e1',
+        isArchived: false,
+      },
+    ])
+    toolboxNotes.seed([{ key: 'general', text: 'Nota — Conteúdo' }])
 
     const preview = await resetService.preview('general')
     expect(preview.counts).toEqual({ direct: 5, cascade: 0 })
@@ -66,9 +90,36 @@ describe('ResetService (Seam 1)', () => {
       { id: 'e2', name: 'Lazer', plannedAmount: 500, isArchived: false },
     ])
     transactions.seed([
-      { id: 't1', date: '2027-01-01', description: 'Mercado', type: 'EXPENSE', amount: 100, sourceId: 's1', envelopeId: 'e1', isArchived: false },
-      { id: 't2', date: '2027-01-02', description: 'Cinema', type: 'EXPENSE', amount: 50, sourceId: 's1', envelopeId: 'e2', isArchived: false },
-      { id: 't3', date: '2027-01-03', description: 'Receita', type: 'INCOME', amount: 2000, sourceId: 's1', incomeCategoryId: 'c1', isArchived: false },
+      {
+        id: 't1',
+        date: '2027-01-01',
+        description: 'Mercado',
+        type: 'EXPENSE',
+        amount: 100,
+        sourceId: 's1',
+        envelopeId: 'e1',
+        isArchived: false,
+      },
+      {
+        id: 't2',
+        date: '2027-01-02',
+        description: 'Cinema',
+        type: 'EXPENSE',
+        amount: 50,
+        sourceId: 's1',
+        envelopeId: 'e2',
+        isArchived: false,
+      },
+      {
+        id: 't3',
+        date: '2027-01-03',
+        description: 'Receita',
+        type: 'INCOME',
+        amount: 2000,
+        sourceId: 's1',
+        incomeCategoryId: 'c1',
+        isArchived: false,
+      },
     ])
 
     const preview = await resetService.preview('envelopes')
@@ -84,9 +135,24 @@ describe('ResetService (Seam 1)', () => {
   })
 
   it('previews and executes periodPlanning reset (updates plannedAmount to 0 without deleting entities)', async () => {
-    incomeCategories.seed([{ id: 'c1', name: 'Salário', plannedAmount: 5000, isArchived: false }])
-    envelopes.seed([{ id: 'e1', name: 'Alimentação', plannedAmount: 1000, isArchived: false }])
-    transactions.seed([{ id: 't1', date: '2027-01-01', description: 'Compra', type: 'EXPENSE', amount: 100, sourceId: 's1', envelopeId: 'e1', isArchived: false }])
+    incomeCategories.seed([
+      { id: 'c1', name: 'Salário', plannedAmount: 5000, isArchived: false },
+    ])
+    envelopes.seed([
+      { id: 'e1', name: 'Alimentação', plannedAmount: 1000, isArchived: false },
+    ])
+    transactions.seed([
+      {
+        id: 't1',
+        date: '2027-01-01',
+        description: 'Compra',
+        type: 'EXPENSE',
+        amount: 100,
+        sourceId: 's1',
+        envelopeId: 'e1',
+        isArchived: false,
+      },
+    ])
 
     const preview = await resetService.preview('periodPlanning')
     expect(preview.counts).toEqual({ direct: 2, cascade: 0 })

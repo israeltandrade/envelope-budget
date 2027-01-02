@@ -1,9 +1,13 @@
-import type { BackupData } from './backup-service'
 import { BackupError } from './errors'
 import { ResetError } from './errors'
 import type { BackupFilePort } from '../runtime/ports'
 import type { BackupService } from './backup-service'
-import type { ResetCounts, ResetImpact, ResetRepository, ResetScope } from './ports'
+import type {
+  ResetCounts,
+  ResetImpact,
+  ResetRepository,
+  ResetScope,
+} from './ports'
 
 /**
  * Human labels for Reset scopes (used in modal and tests).
@@ -89,7 +93,9 @@ export class ResetService {
 
     if (scope === 'general') {
       parts.push('Esta operação apagará **todos os dados** do aplicativo,')
-      parts.push('incluindo Fontes de Saldo, Receitas, Envelopes, Movimentações')
+      parts.push(
+        'incluindo Fontes de Saldo, Receitas, Envelopes, Movimentações',
+      )
       parts.push('e **Notas da Toolbox**, devolvendo ao estado de fábrica.')
     } else if (scope === 'envelopes') {
       parts.push(`Esta operação apagará **todos os ${label}**`)
@@ -111,13 +117,15 @@ export class ResetService {
       }
     } else if (scope === 'periodPlanning') {
       parts.push(
-        `Esta operação zerará o **Valor Previsto** de todas as Receitas e Envelopes`
-          + ` (${counts.direct} entidade(s) com valor ≠ 0).`,
+        `Esta operação zerará o **Valor Previsto** de todas as Receitas e Envelopes` +
+          ` (${counts.direct} entidade(s) com valor ≠ 0).`,
       )
       parts.push('As próprias Receitas e Envelopes **não** serão apagadas.')
       parts.push('Movimentações **não** são afetadas.')
     } else if (scope === 'movements') {
-      parts.push(`Esta operação apagará **todas as ${label}** (${counts.direct}).`)
+      parts.push(
+        `Esta operação apagará **todas as ${label}** (${counts.direct}).`,
+      )
       parts.push('Fontes de Saldo, Receitas e Envelopes **não** são afetados.')
     }
 

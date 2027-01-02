@@ -122,11 +122,7 @@ export interface BackupRepository {
  * (ADR-0022)
  */
 export type ResetScope =
-  | 'general'
-  | 'envelopes'
-  | 'incomeCategories'
-  | 'periodPlanning'
-  | 'movements'
+  'general' | 'envelopes' | 'incomeCategories' | 'periodPlanning' | 'movements'
 
 /** Direct + cascade counts for a given scope. */
 export interface ResetCounts {
